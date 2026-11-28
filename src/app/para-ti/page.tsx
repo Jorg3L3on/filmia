@@ -1,21 +1,20 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { AntojoBack } from "@/components/para-ti/AntojoBack";
 import { AntojoWords } from "@/components/para-ti/AntojoWords";
 import { OpeningMark } from "@/components/para-ti/OpeningMark";
 import { AntojoGridView } from "@/components/para-ti/AntojoGridView";
 import { AntojoShelfView } from "@/components/para-ti/AntojoShelfView";
+import { FewResults } from "@/components/para-ti/FewResults";
 import { ParaTiFilters, type ParaTiView } from "@/components/para-ti/ParaTiFilters";
 import { ParaTiRoom } from "@/components/para-ti/ParaTiRoom";
 import { ParaTiShelfRow } from "@/components/para-ti/ParaTiShelfRow";
 import { ColdStartNotice, NoPlatformsNotice } from "@/components/para-ti/ParaTiNotices";
 import { ControlsSkeleton, GridSkeleton, ShelfSkeleton, ShelvesSkeleton } from "@/components/para-ti/ParaTiSkeletons";
 import { antojoById, isAntojoId, type Antojo } from "@/lib/para-ti/antojos";
-import { filtersToParams, parseFilters, type ParaTiFilters as Filters } from "@/lib/para-ti/rank";
+import { FEW_RESULTS, filtersToParams, parseFilters, relaxations, type ParaTiFilters as Filters } from "@/lib/para-ti/rank";
 import { loadAntojoTitles, loadParaTiShelves } from "@/lib/para-ti/store";
 import { requireUserId } from "@/lib/session";
-import { focusRing } from "@/lib/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -120,8 +119,7 @@ const AntojoTitles = async ({
   filters: Filters;
   view: ParaTiView;
 }) => {
-  const { titles, noPlatforms, cold, withAllPlatforms, counts } = await loadAntojoTitles(userId, antojo.id, filters);
-  const allPlatforms = new URLSearchParams({ antojo: antojo.id, ...filtersToParams({ ...filters, onlyMine: false }) });
+  const { titles, noPlatforms, cold, counts } = await loadAntojoTitles(userId, antojo.id, filters);
   return (
     <>
       <ParaTiFilters antojo={antojo.id} filters={filters} counts={counts} noPlatforms={noPlatforms} view={view} />
@@ -131,26 +129,17 @@ const AntojoTitles = async ({
           {cold ? <ColdStartNotice /> : null}
         </div>
       ) : null}
-      {titles.length === 0 ? (
-        <div className="para-ti-empty" role="status">
-          <p className="font-serif text-2xl text-paper">Nada de «{antojo.label}» por aquí</p>
-          <p className="mt-2 text-sm text-fog">
-            {filters.onlyMine && withAllPlatforms > 0
-              ? `No está en tus plataformas con estos filtros, pero hay ${withAllPlatforms} en otras.`
-              : "Prueba con menos filtros o con otro antojo."}
-          </p>
-          <div className="mt-5 flex flex-wrap justify-center gap-3">
-            {filters.onlyMine && withAllPlatforms > 0 ? (
-              <Link href={`/para-ti?${allPlatforms}`} className={`para-ti-cta ${focusRing}`}>
-                Ver en todas las plataformas
-              </Link>
-            ) : null}
-            <Link href={`/para-ti?antojo=${antojo.id}`} className={`para-ti-cta is-ghost ${focusRing}`}>
-              Quitar filtros
-            </Link>
-          </div>
-        </div>
-      ) : view === "grid" ? (
+      {counts.total < FEW_RESULTS ? (
+        <FewResults
+          antojo={antojo.id}
+          label={antojo.label}
+          total={counts.total}
+          filters={filters}
+          options={relaxations(filters, counts, noPlatforms)}
+          view={view}
+        />
+      ) : null}
+      {titles.length === 0 ? null : view === "grid" ? (
         <AntojoGridView key={new URLSearchParams(filtersToParams(filters)).toString()} titles={titles} label={antojo.label} total={counts.total} />
       ) : (
         <AntojoShelfView

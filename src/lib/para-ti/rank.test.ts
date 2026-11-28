@@ -6,6 +6,7 @@ import {
   DEFAULT_FILTERS,
   ERAS,
   countFilterOptions,
+  relaxations,
   dailySeed,
   filtersToParams,
   parseFilters,
@@ -232,5 +233,34 @@ describe("countFilterOptions (FIL-I61-1)", () => {
     const counts = countFilterOptions([...pool, owned], { ...base, filters: { ...DEFAULT_FILTERS, onlyMine: false } });
     assert.equal(counts.total, 5);
     assert.equal(counts.era["1990s"], 3);
+  });
+});
+
+describe("relaxations (FIL-I61-3)", () => {
+  const counts = {
+    total: 1,
+    kind: { all: 21, MOVIE: 1, SERIES: 20 },
+    era: { all: 35, "2020s": 16, "2010s": 8, "2000s": 10, "1990s": 1, clasicos: 0 },
+    runtime: { all: 1, 90: 0, 120: 1 },
+    onlyMine: { on: 1, off: 13 },
+  };
+  const narrow = { kind: "MOVIE" as const, era: "1990s" as const, maxRuntime: null, onlyMine: true };
+
+  it("offers each active filter with the titles it adds, best first, skipping zero gains", () => {
+    const options = relaxations(narrow, counts, false);
+    assert.deepEqual(
+      options.map((option) => [option.key, option.gain]),
+      [
+        ["era", 34],
+        ["kind", 20],
+        ["mine", 12],
+      ],
+    );
+    assert.equal(options[0]!.filters.era, null);
+    assert.equal(options[0]!.filters.kind, "MOVIE");
+  });
+
+  it("never offers «todas las plataformas» to someone without platforms", () => {
+    assert.ok(!relaxations(narrow, counts, true).some((option) => option.key === "mine"));
   });
 });

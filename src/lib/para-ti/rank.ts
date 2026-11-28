@@ -270,6 +270,28 @@ export const countFilterOptions = (
   };
 };
 
+/** Under this many matches the screen offers one-tap fixes (FIL-I61-3). */
+export const FEW_RESULTS = 12;
+
+export type Relaxation = { key: "mine" | "era" | "runtime" | "kind"; gain: number; filters: ParaTiFilters };
+
+/**
+ * The filters a person could drop and how many titles each adds (FIL-I61-3), best first; drops
+ * that add nothing are left out. «Solo mis plataformas» only counts when they saved platforms.
+ */
+export const relaxations = (filters: ParaTiFilters, counts: FilterCounts, noPlatforms: boolean): Relaxation[] => {
+  const options: Relaxation[] = [];
+  if (filters.onlyMine && !noPlatforms) {
+    options.push({ key: "mine", gain: counts.onlyMine.off - counts.total, filters: { ...filters, onlyMine: false } });
+  }
+  if (filters.era) options.push({ key: "era", gain: counts.era.all - counts.total, filters: { ...filters, era: null } });
+  if (filters.maxRuntime) {
+    options.push({ key: "runtime", gain: counts.runtime.all - counts.total, filters: { ...filters, maxRuntime: null } });
+  }
+  if (filters.kind) options.push({ key: "kind", gain: counts.kind.all - counts.total, filters: { ...filters, kind: null } });
+  return options.filter((option) => option.gain > 0).sort((a, b) => b.gain - a.gain);
+};
+
 /** The ranked titles of a pool for one person. */
 export const rankParaTi = (candidates: readonly ParaTiCandidate[], context: RankContext): ParaTiTitle[] => {
   const limit = context.limit ?? PARA_TI_LIMIT;

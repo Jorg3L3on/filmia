@@ -14,6 +14,7 @@ import {
   type FilterCounts,
   type ParaTiFilters as Filters,
 } from "@/lib/para-ti/rank";
+import { eraName, runtimeLabel } from "@/lib/para-ti/filter-labels";
 import { focusRing } from "@/lib/ui";
 
 /**
@@ -28,16 +29,6 @@ const KINDS = [
   { value: "MOVIE", key: "MOVIE", label: "Películas" },
   { value: "SERIES", key: "SERIES", label: "Series" },
 ] as const;
-
-/** «Años 90», «2010s», «Clásicos». */
-const eraName = (id: string) => {
-  const era = ERAS.find((item) => item.id === id);
-  if (!era) return "";
-  if (era.id === "clasicos") return "Clásicos";
-  return era.id === "1990s" ? "Años 90" : era.label;
-};
-
-const runtimeLabel = (minutes: number) => `Hasta ${minutes === 120 ? "2 h" : `${minutes} min`}`;
 
 /** «38 películas · años 90 · en tus plataformas». */
 export const countLine = (total: number, filters: Filters, noPlatforms: boolean) => {

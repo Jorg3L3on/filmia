@@ -9392,6 +9392,34 @@ html[data-que-ver-lite] .hoy-peek svg {
   opacity: 0.5;
 }
 
+/* «Pocos resultados» (FIL-I61-3): say why and offer each filter that could go, with its gain. */
+.para-ti-few {
+  margin-top: 1rem;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 1.25rem;
+  background: rgb(12 16 24 / 0.6);
+  padding: 1rem 1rem 1.125rem;
+}
+
+.para-ti-fix {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.1);
+  padding: 0 1rem;
+  color: var(--paper);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.para-ti-fix-gain {
+  color: rgb(var(--room-rgb));
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Reduced motion: a flat poster rail on the same snap. */
 .para-ti-flat {
   position: absolute;
