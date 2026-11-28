@@ -73,23 +73,27 @@ const activeChips = (filters: Filters, noPlatforms: boolean): Chip[] => {
   return chips;
 };
 
+export type ParaTiView = "grid" | "shelf";
+
 export const ParaTiFilters = ({
   antojo,
   filters,
   counts,
   noPlatforms,
+  view,
 }: {
   antojo: AntojoId;
   filters: Filters;
   counts: FilterCounts;
   noPlatforms: boolean;
+  view: ParaTiView;
 }) => {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
   const titleId = useId();
-  const go = (next: Filters) => {
-    const query = new URLSearchParams({ antojo, ...filtersToParams(next) });
+  const go = (next: Filters, nextView: ParaTiView = view) => {
+    const query = new URLSearchParams({ antojo, ...filtersToParams(next), ...(nextView === "shelf" ? { vista: "estante" } : {}) });
     startTransition(() => router.replace(`/para-ti?${query}`, { scroll: false }));
   };
   const chips = activeChips(filters, noPlatforms);
@@ -125,6 +129,39 @@ export const ParaTiFilters = ({
             </span>
           </button>
         ))}
+        <div className="para-ti-view" role="radiogroup" aria-label="Vista">
+          <button
+            type="button"
+            role="radio"
+            aria-checked={view === "grid"}
+            onClick={() => go(filters, "grid")}
+            aria-label="Cuadrícula"
+            title="Cuadrícula"
+            className={cn("para-ti-view-item", focusRing)}
+          >
+            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" className="size-4">
+              <rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1" />
+              <rect x="9" y="1.5" width="5.5" height="5.5" rx="1" />
+              <rect x="1.5" y="9" width="5.5" height="5.5" rx="1" />
+              <rect x="9" y="9" width="5.5" height="5.5" rx="1" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={view === "shelf"}
+            onClick={() => go(filters, "shelf")}
+            aria-label="Estante"
+            title="Estante"
+            className={cn("para-ti-view-item", focusRing)}
+          >
+            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" className="size-4">
+              <rect x="1" y="3" width="2.5" height="10" rx="0.6" />
+              <rect x="4.5" y="3" width="2.5" height="10" rx="0.6" />
+              <rect x="8" y="1.5" width="7" height="13" rx="1" />
+            </svg>
+          </button>
+        </div>
       </div>
 
       <Sheet open={open} onClose={() => setOpen(false)} labelledBy={titleId} align="bottom" panelClassName="para-ti-sheet sm:mb-8">

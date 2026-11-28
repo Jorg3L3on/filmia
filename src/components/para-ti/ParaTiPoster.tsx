@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { AffinityChip } from "@/components/affinity/AffinityChip";
 import { PosterImage } from "@/components/PosterImage";
 import { cn } from "@/lib/cn";
@@ -16,8 +17,20 @@ export const paraTiMeta = (title: Pick<ParaTiTitle, "year" | "runtimeMinutes" | 
  * A Para ti title as a poster with its name, year, platform and affinity level (FIL-I60-4). The
  * affinity chip shows the level only, never the «Para ti» label (pinned decision).
  */
-export const ParaTiPoster = ({ title, className, priority = false }: { title: ParaTiTitle; className?: string; priority?: boolean }) => (
-  <article role="listitem" className={cn("min-w-0", className)} data-ficha={title.catalogId}>
+export const ParaTiPoster = ({
+  title,
+  className,
+  priority = false,
+  overlay,
+}: {
+  title: ParaTiTitle;
+  className?: string;
+  priority?: boolean;
+  /** A control laid over the poster's corner, outside the link (the grid's bookmark, FIL-I61-2). */
+  overlay?: ReactNode;
+}) => (
+  <article role="listitem" className={cn("relative min-w-0", className)} data-ficha={title.catalogId}>
+    {overlay}
     <Link
       href={previewFichaHref(title.kind, title.tmdbId)}
       aria-label={`${title.name}${title.year ? ` (${title.year})` : ""}`}

@@ -9326,6 +9326,72 @@ html[data-que-ver-lite] .hoy-peek svg {
   opacity: 0.4;
 }
 
+.para-ti-view {
+  display: inline-flex;
+  margin-left: auto;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 9999px;
+  background: rgb(12 16 24 / 0.6);
+  padding: 2px;
+}
+
+.para-ti-view-item {
+  display: inline-grid;
+  width: 40px;
+  height: 38px;
+  place-items: center;
+  border-radius: 9999px;
+  color: rgb(240 242 244 / 0.7);
+}
+
+.para-ti-view-item[aria-checked="true"] {
+  background: rgb(255 255 255 / 0.14);
+  color: var(--paper);
+}
+
+/* The grid (FIL-I61-2): the default browse, 3 columns on a phone up to 6 on desktop. */
+.para-ti-grid-wrap {
+  margin-top: 1rem;
+  padding-bottom: 2rem;
+}
+
+.para-ti-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .para-ti-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .para-ti-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 1.5rem 1rem;
+  }
+}
+
+.para-ti-grid-save {
+  position: absolute;
+  top: 0.375rem;
+  right: 0.375rem;
+  z-index: 1;
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 9999px;
+  background: rgb(10 12 18 / 0.72);
+  color: var(--paper);
+}
+
+.para-ti-grid-save:disabled {
+  opacity: 0.5;
+}
+
 /* Reduced motion: a flat poster rail on the same snap. */
 .para-ti-flat {
   position: absolute;

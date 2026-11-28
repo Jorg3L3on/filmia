@@ -45,3 +45,18 @@ export const ControlsSkeleton = () => (
     </div>
   </div>
 );
+
+/** The grid while it loads (FIL-I61-2): same columns and poster ratio as `AntojoGridView`. */
+export const GridSkeleton = () => (
+  <div className="para-ti-grid-wrap" aria-busy="true" aria-label="Cargando títulos">
+    <div className="para-ti-grid">
+      {Array.from({ length: 12 }, (_, index) => (
+        <div key={index}>
+          <span className="shimmer block aspect-[2/3] w-full rounded-poster" aria-hidden="true" />
+          <Bar className="mt-2 h-3.5 w-4/5" />
+          <Bar className="mt-1.5 h-2.5 w-1/2" />
+        </div>
+      ))}
+    </div>
+  </div>
+);

@@ -205,7 +205,10 @@ export type AntojoReading = {
   counts: FilterCounts;
 };
 
-/** One antojo's titles for one person: up to 40, ranked. */
+/** How many of an antojo's titles one reading returns: the grid pages through them 30 at a time (FIL-I61-2). */
+export const ANTOJO_LIMIT = 240;
+
+/** One antojo's titles for one person: up to ANTOJO_LIMIT, ranked. */
 export const loadAntojoTitles = async (
   userId: string,
   antojo: AntojoId,
@@ -215,7 +218,7 @@ export const loadAntojoTitles = async (
   const { context, noPlatforms, cold, pool } = await reader(userId, filters, now, async () =>
     (await loadPools()).filter((row) => row.antojo === antojo),
   );
-  const titles = rankParaTi(pool, context);
+  const titles = rankParaTi(pool, { ...context, limit: ANTOJO_LIMIT });
   const counts = countFilterOptions(pool, context);
   return { titles, noPlatforms, cold, withAllPlatforms: counts.onlyMine.off, counts };
 };
