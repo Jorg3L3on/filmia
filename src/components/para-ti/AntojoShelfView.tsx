@@ -31,7 +31,7 @@ const tmdbInput = (title: ParaTiTitle) => ({
 });
 
 /**
- * The three actions on a Para ti title (FIL-I60-6, shared by the grid and the shelf in FIL-I61-2):
+ * The three actions on a Para ti title (FIL-I60-6; a hook since FIL-I61-2):
  * «Guardar» (Quiero ver), «Esta noche» (first in Hoy) and «No me interesa». Each takes the title
  * off the screen at once; a failure puts it back and says why; «Deshacer» undoes it.
  */
@@ -156,7 +156,7 @@ export const useParaTiActions = (titles: ParaTiTitle[]) => {
   return { shown, busy, centerOn, save, tonight, dismiss };
 };
 
-/** An antojo's 3D shelf with the centred title's card and its actions (the «Estante» mode). */
+/** An antojo's 3D shelf (the mazo) with the centred title's card and its actions: the only view of an antojo (FIL-52). */
 export const AntojoShelfView = ({
   titles,
   antojo,
