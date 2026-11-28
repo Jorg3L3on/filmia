@@ -1,5 +1,6 @@
 import type { TitleKind } from "@/db/schema";
 import { ANTOJOS, POOL_KINDS, POOL_MIN_VOTES, antojoById, type AntojoId } from "@/lib/para-ti/antojos";
+import { ERAS, type EraId } from "@/lib/para-ti/rank";
 import { runPool } from "@/lib/run-pool";
 import type { TmdbDiscoverOptions } from "@/lib/tmdb-discover-params";
 
@@ -10,9 +11,25 @@ import type { TmdbDiscoverOptions } from "@/lib/tmdb-discover-params";
  * failed keeps what it had. `pool-store.ts` plugs the real TMDB and Postgres in.
  */
 
-export type PoolKey = { antojo: AntojoId; kind: TitleKind };
+/**
+ * A pool: one antojo × kind, or a decade slice of it (FIL-I61-4), stored in the same table under
+ * the name «antojo@era» so a thin decade gets its own 100 titles without a migration.
+ */
+export type PoolKey = { antojo: AntojoId; kind: TitleKind; era?: EraId };
 
-export const poolKeyId = (key: PoolKey) => `${key.antojo}:${key.kind}`;
+/** The `antojo` column value of a pool: «reir» or «reir@1990s». */
+export const poolName = (key: PoolKey) => (key.era ? `${key.antojo}@${key.era}` : key.antojo);
+
+export const poolKeyId = (key: PoolKey) => `${poolName(key)}:${key.kind}`;
+
+/** The antojo a stored pool name belongs to («reir@1990s» → «reir»). */
+export const poolAntojo = (name: string) => name.split("@")[0] as AntojoId;
+
+/** A decade with fewer candidates than this (across the antojo's pools) gets its own slice. */
+export const SLICE_THRESHOLD = 40;
+
+/** «Algo reciente» is already a date window: its decades are never sliced. */
+const SLICED_ANTOJOS = ANTOJOS.filter((antojo) => antojo.id !== "reciente");
 
 /** `fetchedAt` of a pool the new-row cap cut short: as stale as a pool never filled. */
 export const STALE_AT = new Date(0);
@@ -49,6 +66,11 @@ export type RefreshDeps = {
    */
   materialize: (candidate: ListedCandidate, options: { allowCreate: boolean }) => Promise<MaterializeResult>;
   writePool: (key: PoolKey, rows: readonly PoolRow[], at: Date) => Promise<void>;
+  /**
+   * Distinct candidates per antojo × kind × decade across all its pools, keyed by the slice's
+   * `poolKeyId` (FIL-I61-4). Without it the run fills only the base pools.
+   */
+  depth?: () => Promise<ReadonlyMap<string, number>>;
   /** Ms since the run started. */
   elapsedMs: () => number;
 };
@@ -89,8 +111,47 @@ export type RefreshSummary = {
   rowsWritten: number;
   newCatalogRows: number;
   tmdbCalls: number;
+  /** Decade slices refreshed in this run (FIL-I61-4). */
+  slicesRefreshed: number;
   /** Pools refreshed in this run, in the order they ran: «antojo:KIND kept/listed», «cut» when the cap stopped it. */
   order: string[];
+};
+
+/**
+ * The decade slices to fill after the base pools (FIL-I61-4): every thin antojo × kind × decade,
+ * thinnest first, then slices that exist already (to keep them fresh), stalest first.
+ */
+export const slicesToFill = (
+  depth: ReadonlyMap<string, number>,
+  freshness: ReadonlyMap<string, number>,
+  threshold = SLICE_THRESHOLD,
+): PoolKey[] => {
+  const all = SLICED_ANTOJOS.flatMap((antojo) =>
+    POOL_KINDS.flatMap((kind) => ERAS.map((era) => ({ antojo: antojo.id, kind, era: era.id }) as PoolKey)),
+  );
+  const thin = all
+    .map((key, index) => ({ key, index, depth: depth.get(poolKeyId(key)) ?? 0 }))
+    .filter((entry) => entry.depth < threshold)
+    .sort((a, b) => a.depth - b.depth || a.index - b.index);
+  const thinIds = new Set(thin.map((entry) => poolKeyId(entry.key)));
+  const existing = all
+    .map((key, index) => ({ key, index, at: freshness.get(poolKeyId(key)) }))
+    .filter((entry) => entry.at != null && !thinIds.has(poolKeyId(entry.key)))
+    .sort((a, b) => a.at! - b.at! || a.index - b.index);
+  return [...thin.map((entry) => entry.key), ...existing.map((entry) => entry.key)];
+};
+
+/** A slice's discover queries: the antojo's own, inside the decade's dates. */
+export const sliceQueries = (key: PoolKey, now: Date): TmdbDiscoverOptions[] => {
+  const base = antojoById(key.antojo)?.queries(key.kind, now) ?? [];
+  const era = key.era ? ERAS.find((item) => item.id === key.era) : null;
+  if (!era) return base.map((query) => ({ ...query, kind: key.kind }));
+  return base.map((query) => ({
+    ...query,
+    kind: key.kind,
+    ...(era.from > 0 ? { yearFrom: era.from } : {}),
+    yearTo: era.to,
+  }));
 };
 
 /** Every antojo × kind, the stalest first (never filled before filled once; ties keep antojo order). */
@@ -125,7 +186,8 @@ export const refreshParaTiPools = async (
   caps: RefreshCaps = DEFAULT_REFRESH_CAPS,
 ): Promise<RefreshSummary> => {
   const freshness = await deps.freshness();
-  const queue = stalestFirst(freshness);
+  const slices = deps.depth ? slicesToFill(await deps.depth(), freshness) : [];
+  const queue = [...stalestFirst(freshness), ...slices];
   const summary: RefreshSummary = {
     pools: queue.length,
     refreshed: 0,
@@ -135,6 +197,7 @@ export const refreshParaTiPools = async (
     rowsWritten: 0,
     newCatalogRows: 0,
     tmdbCalls: 0,
+    slicesRefreshed: 0,
     order: [],
   };
   let created = 0;
@@ -145,12 +208,13 @@ export const refreshParaTiPools = async (
       summary.skippedFresh += 1;
       continue;
     }
-    if (deps.elapsedMs() > caps.startBudgetMs || summary.tmdbCalls >= caps.maxTmdbCalls) {
+    // A slice only exists to bring new titles: with no room left to create them, it waits a night.
+    if (deps.elapsedMs() > caps.startBudgetMs || summary.tmdbCalls >= caps.maxTmdbCalls || (key.era && created >= caps.maxNewCatalog)) {
       summary.deferred += 1;
       continue;
     }
 
-    const queries = antojoById(key.antojo)?.queries(key.kind, deps.now) ?? [];
+    const queries = sliceQueries(key, deps.now);
     const pages: ListedCandidate[][] = [];
     let attempted = 0;
     let failures = 0;
@@ -163,7 +227,6 @@ export const refreshParaTiPools = async (
         try {
           const items = await deps.discover({
             ...query,
-            kind: key.kind,
             page,
             ...(key.kind === "MOVIE" ? { region: "MX" } : {}),
           });
@@ -222,6 +285,7 @@ export const refreshParaTiPools = async (
     // A pool the cap cut short is written stale (epoch), so the next run finishes it first.
     await deps.writePool(key, rows, cut ? STALE_AT : deps.now);
     summary.refreshed += 1;
+    if (key.era) summary.slicesRefreshed += 1;
     summary.rowsWritten += rows.length;
     summary.order.push(`${poolKeyId(key)} ${rows.length}/${candidates.length}${cut ? " cut" : ""}`);
   }

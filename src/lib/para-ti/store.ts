@@ -13,6 +13,7 @@ import {
   type ParaTiTitle,
   type RankContext,
 } from "@/lib/para-ti/rank";
+import { poolAntojo } from "@/lib/para-ti/refresh";
 import { buildShelves, NEW_WINDOW_DAYS, pickAnchor, type Shelf } from "@/lib/para-ti/shelves";
 import { parseStoredStreamingPlatforms } from "@/lib/streaming-platforms";
 import { getTmdbRelated } from "@/lib/tmdb";
@@ -123,7 +124,8 @@ const loadPools = async (): Promise<PoolEntry[]> => {
     })
     .from(paraTiPool)
     .innerJoin(catalog, eq(catalog.id, paraTiPool.catalogId));
-  const parsed = rows.map((row) => ({ ...toCandidate(row, row), antojo: row.antojo as AntojoId }));
+  // A decade slice («reir@1990s», FIL-I61-4) belongs to its antojo; ranking dedupes the overlap.
+  const parsed = rows.map((row) => ({ ...toCandidate(row, row), antojo: poolAntojo(row.antojo) }));
   poolCache = { at: Date.now(), version, rows: parsed };
   return parsed;
 };
