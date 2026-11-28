@@ -1,5 +1,5 @@
 import { and, desc, eq, gte, inArray, isNotNull, max } from "drizzle-orm";
-import { catalog, db, paraTiPool, pickEvents, users, type TitleKind } from "@/db";
+import { catalog, catalogTone, db, paraTiPool, pickEvents, users, type TitleKind } from "@/db";
 import { loadUserAffinity, ownsFilm } from "@/lib/affinity-store";
 import { parseStoredTmdbGenres } from "@/lib/diary-picks";
 import type { AntojoId } from "@/lib/para-ti/antojos";
@@ -14,6 +14,8 @@ import {
   type RankContext,
 } from "@/lib/para-ti/rank";
 import { poolAntojo } from "@/lib/para-ti/refresh";
+import { ANTOJO_TONE } from "@/lib/tone/antojo-tone";
+import { LAUGH_KINDS, scoreToneRules, type ToneProfile } from "@/lib/tone/rules";
 import { buildShelves, NEW_WINDOW_DAYS, pickAnchor, type Shelf } from "@/lib/para-ti/shelves";
 import { parseStoredStreamingPlatforms } from "@/lib/streaming-platforms";
 import { getTmdbRelated } from "@/lib/tmdb";
@@ -51,6 +53,15 @@ const CANDIDATE_COLUMNS = {
   originalLanguage: catalog.originalLanguage,
   watchProvidersMx: catalog.watchProvidersMx,
   availableSince: catalog.availableSince,
+  aiTone: {
+    laugh: catalogTone.laugh,
+    cry: catalogTone.cry,
+    fear: catalogTone.fear,
+    adrenaline: catalogTone.adrenaline,
+    think: catalogTone.think,
+    laughKind: catalogTone.laughKind,
+    source: catalogTone.source,
+  },
 } as const;
 
 type CandidateRow = {
@@ -71,6 +82,33 @@ type CandidateRow = {
   originalLanguage: string | null;
   watchProvidersMx: unknown;
   availableSince: Date | null;
+  /** Claude's reading (FIL-I62), null when it has not read the title (left join). */
+  aiTone: {
+    laugh: number | null;
+    cry: number | null;
+    fear: number | null;
+    adrenaline: number | null;
+    think: number | null;
+    laughKind: string | null;
+    source: string | null;
+  } | null;
+};
+
+/** Claude's tone when it read the title, else the free reader's, computed now from genres and keywords. */
+const toneOf = (row: CandidateRow, genres: ParaTiCandidate["genres"], keywords: ParaTiCandidate["keywords"]): ToneProfile => {
+  const ai = row.aiTone;
+  if (ai && ai.source === "ai" && ai.laugh != null && ai.cry != null && ai.fear != null && ai.adrenaline != null && ai.think != null) {
+    return {
+      laugh: ai.laugh,
+      cry: ai.cry,
+      fear: ai.fear,
+      adrenaline: ai.adrenaline,
+      think: ai.think,
+      laughKind: (LAUGH_KINDS as readonly string[]).includes(ai.laughKind ?? "") ? (ai.laughKind as ToneProfile["laughKind"]) : null,
+      source: "ai",
+    };
+  }
+  return scoreToneRules({ genres, keywords });
 };
 
 const toCandidate = (
@@ -91,8 +129,11 @@ const toCandidate = (
   voteAverage: pool?.voteAverage ?? null,
   voteCount: pool?.voteCount ?? 0,
   poolRank: pool?.rank ?? 50,
-  genres: parseStoredTmdbGenres(row.tmdbGenres),
-  keywords: parseStoredKeywords(row.tmdbKeywords),
+  ...(() => {
+    const genres = parseStoredTmdbGenres(row.tmdbGenres);
+    const keywords = parseStoredKeywords(row.tmdbKeywords);
+    return { genres, keywords, tone: toneOf(row, genres, keywords) };
+  })(),
   people: parseStoredPeople(row.tmdbPeople),
   originalLanguage: row.originalLanguage,
   providers: parseStoredWatchProviders(row.watchProvidersMx),
@@ -123,7 +164,8 @@ const loadPools = async (): Promise<PoolEntry[]> => {
       voteCount: paraTiPool.voteCount,
     })
     .from(paraTiPool)
-    .innerJoin(catalog, eq(catalog.id, paraTiPool.catalogId));
+    .innerJoin(catalog, eq(catalog.id, paraTiPool.catalogId))
+    .leftJoin(catalogTone, eq(catalogTone.catalogId, paraTiPool.catalogId));
   // A decade slice («reir@1990s», FIL-I61-4) belongs to its antojo; ranking dedupes the overlap.
   const parsed = rows.map((row) => ({ ...toCandidate(row, row), antojo: poolAntojo(row.antojo) }));
   poolCache = { at: Date.now(), version, rows: parsed };
@@ -141,6 +183,7 @@ const loadArrivals = async (now: Date): Promise<ParaTiCandidate[]> => {
   const rows = await db
     .select(CANDIDATE_COLUMNS)
     .from(catalog)
+    .leftJoin(catalogTone, eq(catalogTone.catalogId, catalog.id))
     .where(and(isNotNull(catalog.availableSince), gte(catalog.availableSince, since), isNotNull(catalog.posterPath)))
     .orderBy(desc(catalog.availableSince))
     .limit(300);
@@ -217,9 +260,12 @@ export const loadAntojoTitles = async (
   filters: ParaTiFilters,
   now = new Date(),
 ): Promise<AntojoReading> => {
-  const { context, noPlatforms, cold, pool } = await reader(userId, filters, now, async () =>
+  const loaded = await reader(userId, filters, now, async () =>
     (await loadPools()).filter((row) => row.antojo === antojo),
   );
+  const { noPlatforms, cold, pool } = loaded;
+  // A feeling antojo deals by its mood (FIL-I62-1): Reír keeps what makes people laugh.
+  const context = { ...loaded.context, toneAxis: ANTOJO_TONE[antojo] ?? null };
   const titles = rankParaTi(pool, { ...context, limit: ANTOJO_LIMIT });
   const counts = countFilterOptions(pool, context);
   return { titles, noPlatforms, cold, withAllPlatforms: counts.onlyMine.off, counts };

@@ -10,6 +10,7 @@ import {
   pgTable,
   primaryKey,
   real,
+  smallint,
   text,
   timestamp,
   uniqueIndex,
@@ -705,6 +706,36 @@ export const apiUsage = pgTable(
   },
   (table) => [primaryKey({ columns: [table.provider, table.day] })],
 );
+
+/**
+ * Risómetro (FIL-I62): how a title feels, 0–100 per mood, read by Claude (`source` «ai»). Titles
+ * with no row are scored at read time by the free rules scorer (`src/lib/tone/rules.ts`), so this
+ * table only holds what the AI reader wrote. `inputHash` tells when the title's data changed.
+ */
+export const catalogTone = pgTable("CatalogTone", {
+  catalogId: text("catalogId")
+    .primaryKey()
+    .references(() => catalog.id, { onDelete: "cascade" }),
+  laugh: smallint("laugh").notNull(),
+  cry: smallint("cry").notNull(),
+  fear: smallint("fear").notNull(),
+  adrenaline: smallint("adrenaline").notNull(),
+  think: smallint("think").notNull(),
+  /** absurda | ingeniosa | tierna | negra | satira | familiar, or null when it is not a comedy. */
+  laughKind: text("laughKind"),
+  /** «ai» (Claude) or «rules». */
+  source: text("source").notNull(),
+  model: text("model"),
+  inputHash: text("inputHash").notNull(),
+  scoredAt: timestamp("scoredAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+});
+
+/** Small app-wide settings an admin changes at run time (FIL-I62: the AI reader switch). */
+export const appSetting = pgTable("AppSetting", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").notNull(),
+  updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+});
 
 /**
  * MCP connector (FIL-I20). An OAuth client: registered by DCR (`id` is a random UUID) or
