@@ -9168,106 +9168,162 @@ html[data-que-ver-lite] .hoy-peek svg {
   opacity: 0.5;
 }
 
-.para-ti-filters {
-  display: flex;
-  gap: 0.5rem;
-  margin: 1rem -1rem 0;
-  padding: 0 1rem 0.25rem;
-  overflow-x: auto;
-  scrollbar-width: none;
+/* Antojo controls (FIL-I61-1): count line, sticky bar with «Filtros» and chips that wrap, the sheet. */
+.para-ti-count {
+  margin-top: 0.75rem;
+  min-height: 1.25rem;
+  color: rgb(240 242 244 / 0.82);
+  font-size: 14px;
   transition: opacity var(--duration-hover) var(--ease-out);
 }
 
-.para-ti-filters::-webkit-scrollbar {
-  display: none;
+.para-ti-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem -1rem 0;
+  padding: 0.5rem 1rem;
+  /* No blur (FIL-14): a near-solid wash keeps posters from showing through when it sticks. */
+  background: rgb(10 12 18 / 0.88);
+  transition: opacity var(--duration-hover) var(--ease-out);
 }
 
-.para-ti-filters[data-pending] {
+.para-ti-count[data-pending],
+.para-ti-bar[data-pending],
+.para-ti-sheet-body[data-pending] {
   opacity: 0.6;
 }
 
-.para-ti-segment {
+.para-ti-filter-button,
+.para-ti-chip {
   display: inline-flex;
-  flex-shrink: 0;
-  border: 1px solid rgb(255 255 255 / 0.14);
+  min-height: 44px;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid rgb(255 255 255 / 0.16);
   border-radius: 9999px;
-  background: rgb(12 16 24 / 0.5);
-  padding: 2px;
-}
-
-.para-ti-segment-item {
-  min-height: 40px;
-  border-radius: 9999px;
-  padding: 0 0.8rem;
-  /* Not --fog: over the brighter rooms it falls under 4.5:1 (FIL-I60-7). */
-  color: rgb(240 242 244 / 0.78);
-  font-size: 13px;
+  background: rgb(12 16 24 / 0.6);
+  padding: 0 0.95rem;
+  color: var(--paper);
+  font-size: 14px;
   font-weight: 500;
 }
 
-.para-ti-segment-item[aria-checked="true"] {
-  background: rgb(255 255 255 / 0.14);
-  color: var(--paper);
-}
-
-.para-ti-select {
-  position: relative;
-  flex-shrink: 0;
-}
-
-.para-ti-select select {
-  min-height: 44px;
-  appearance: none;
-  border: 1px solid rgb(255 255 255 / 0.14);
+.para-ti-filter-badge {
+  display: inline-grid;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  place-items: center;
   border-radius: 9999px;
-  background: rgb(12 16 24 / 0.5);
-  padding: 0 2rem 0 0.9rem;
-  color: var(--paper);
-  font-size: 13px;
+  background: rgb(var(--room-rgb));
+  padding: 0 0.3rem;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
 }
 
-.para-ti-select::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  right: 0.85rem;
-  width: 7px;
-  height: 7px;
-  border-right: 1.5px solid var(--fog);
-  border-bottom: 1.5px solid var(--fog);
-  pointer-events: none;
-  transform: translateY(-70%) rotate(45deg);
+.para-ti-chip {
+  background: rgb(255 255 255 / 0.1);
+  padding-right: 0.7rem;
 }
 
-.para-ti-toggle {
+.para-ti-chip-x {
+  color: rgb(240 242 244 / 0.7);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.para-ti-sheet {
+  display: flex;
+  max-height: min(86dvh, 44rem);
+  flex-direction: column;
+}
+
+.para-ti-sheet-body {
+  min-height: 0;
+  flex: 1 1 auto;
+  margin-top: 0.75rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  transition: opacity var(--duration-hover) var(--ease-out);
+}
+
+.para-ti-facet {
+  margin: 0 0 1.25rem;
+  border: 0;
+  padding: 0;
+}
+
+.para-ti-facet-label {
+  margin-bottom: 0.5rem;
+  color: rgb(240 242 244 / 0.7);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.para-ti-facet-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.para-ti-option {
   display: inline-flex;
   min-height: 44px;
-  flex-shrink: 0;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.55rem;
   border: 1px solid rgb(255 255 255 / 0.14);
   border-radius: 9999px;
-  background: rgb(12 16 24 / 0.5);
-  padding: 0 0.9rem;
-  color: rgb(240 242 244 / 0.78);
+  background: rgb(255 255 255 / 0.04);
+  padding: 0 0.95rem;
+  color: var(--paper);
+  font-size: 14px;
+}
+
+.para-ti-option-count {
+  color: rgb(240 242 244 / 0.6);
   font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 
-.para-ti-toggle-dot {
-  width: 14px;
-  height: 14px;
-  border: 1.5px solid currentColor;
-  border-radius: 9999px;
+.para-ti-option[aria-checked="true"] {
+  border-color: var(--accent);
+  background: rgb(255 255 255 / 0.12);
 }
 
-.para-ti-toggle[aria-pressed="true"] {
+.para-ti-option[aria-checked="true"] .para-ti-option-count {
   color: var(--paper);
 }
 
-.para-ti-toggle[aria-pressed="true"] .para-ti-toggle-dot {
-  border-color: rgb(var(--room-rgb));
-  background: rgb(var(--room-rgb));
-  box-shadow: 0 0 10px rgb(var(--room-rgb) / 0.6);
+.para-ti-option[data-empty] {
+  opacity: 0.4;
+}
+
+.para-ti-sheet-foot {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.75rem;
+  margin: 0 -1.25rem;
+  border-top: 1px solid rgb(255 255 255 / 0.08);
+  padding: 0.875rem 1.25rem 0.25rem;
+}
+
+.para-ti-sheet-foot .para-ti-cta {
+  background: var(--accent);
+}
+
+.para-ti-sheet-foot .para-ti-cta.is-ghost {
+  background: transparent;
+}
+
+.para-ti-sheet-foot .para-ti-cta:disabled {
+  opacity: 0.4;
 }
 
 /* Reduced motion: a flat poster rail on the same snap. */

@@ -4,8 +4,10 @@ import { loadUserAffinity, ownsFilm } from "@/lib/affinity-store";
 import { parseStoredTmdbGenres } from "@/lib/diary-picks";
 import type { AntojoId } from "@/lib/para-ti/antojos";
 import {
+  countFilterOptions,
   dailySeed,
   rankParaTi,
+  type FilterCounts,
   type ParaTiCandidate,
   type ParaTiFilters,
   type ParaTiTitle,
@@ -199,6 +201,8 @@ export type AntojoReading = {
   cold: boolean;
   /** How many would show with «Solo mis plataformas» off (for the empty state's offer). */
   withAllPlatforms: number;
+  /** How many titles match now and per filter option (FIL-I61-1). */
+  counts: FilterCounts;
 };
 
 /** One antojo's titles for one person: up to 40, ranked. */
@@ -212,11 +216,8 @@ export const loadAntojoTitles = async (
     (await loadPools()).filter((row) => row.antojo === antojo),
   );
   const titles = rankParaTi(pool, context);
-  const withAllPlatforms =
-    titles.length === 0 && filters.onlyMine
-      ? rankParaTi(pool, { ...context, filters: { ...filters, onlyMine: false } }).length
-      : titles.length;
-  return { titles, noPlatforms, cold, withAllPlatforms };
+  const counts = countFilterOptions(pool, context);
+  return { titles, noPlatforms, cold, withAllPlatforms: counts.onlyMine.off, counts };
 };
 
 export type ShelvesReading = { shelves: Shelf[]; noPlatforms: boolean; cold: boolean };

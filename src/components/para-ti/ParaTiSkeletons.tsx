@@ -32,3 +32,16 @@ export const ShelfSkeleton = () => (
     </div>
   </div>
 );
+
+/** The count line and the filter bar while they load (FIL-I61-1): same heights, no shift. */
+export const ControlsSkeleton = () => (
+  <div aria-hidden="true">
+    <div className="para-ti-count">
+      <Bar className="h-4 w-48" />
+    </div>
+    <div className="para-ti-bar">
+      <Bar className="h-11 w-28 rounded-full" />
+      <Bar className="h-11 w-32 rounded-full" />
+    </div>
+  </div>
+);

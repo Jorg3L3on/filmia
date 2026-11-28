@@ -4,6 +4,8 @@ import type { Platform } from "@/db/schema";
 import { STREAMING_PLATFORM_TMDB } from "@/lib/streaming-platforms";
 import {
   DEFAULT_FILTERS,
+  ERAS,
+  countFilterOptions,
   dailySeed,
   filtersToParams,
   parseFilters,
@@ -193,5 +195,42 @@ describe("Para ti shelves (FIL-I60-3)", () => {
     assert.equal(pickAnchor([title("Baja", 5)], "u1:2026-11-17"), null);
     const many = Array.from({ length: 8 }, (_, index) => title(`T${index}`, 8 + (index % 3)));
     assert.equal(pickAnchor(many, "u1:2026-11-17")?.title.name, pickAnchor(many, "u1:2026-11-17")?.title.name);
+  });
+});
+
+describe("countFilterOptions (FIL-I61-1)", () => {
+  const pool = [
+    film({ kind: "MOVIE", year: 1994, runtimeMinutes: 85 }),
+    film({ kind: "MOVIE", year: 1998, runtimeMinutes: 130 }),
+    film({ kind: "MOVIE", year: 2012, runtimeMinutes: 110, providers: null }),
+    film({ kind: "SERIES", year: 2021, runtimeMinutes: 45 }),
+    film({ kind: "SERIES", year: 1995, runtimeMinutes: null }),
+    film({ kind: "MOVIE", year: 2023, runtimeMinutes: 95, posterPath: null }),
+  ];
+  const owned = film({ kind: "MOVIE", year: 1996, runtimeMinutes: 80 });
+  const base = context({ excluded: new Set([owned.catalogId]), limit: 1000 });
+  const ranked = (filters: RankContext["filters"]) => rankParaTi([...pool, owned], { ...base, filters }).length;
+
+  it("matches the ranked count for every option of every facet, holding the others", () => {
+    for (const current of [DEFAULT_FILTERS, { ...DEFAULT_FILTERS, kind: "MOVIE" as const, era: "1990s" as const }]) {
+      const counts = countFilterOptions([...pool, owned], { ...base, filters: current });
+      assert.equal(counts.total, ranked(current));
+      assert.equal(counts.kind.all, ranked({ ...current, kind: null }));
+      assert.equal(counts.kind.MOVIE, ranked({ ...current, kind: "MOVIE" }));
+      assert.equal(counts.kind.SERIES, ranked({ ...current, kind: "SERIES" }));
+      assert.equal(counts.era.all, ranked({ ...current, era: null }));
+      for (const era of ERAS) assert.equal(counts.era[era.id], ranked({ ...current, era: era.id }));
+      assert.equal(counts.runtime.all, ranked({ ...current, maxRuntime: null }));
+      assert.equal(counts.runtime[90], ranked({ ...current, maxRuntime: 90 }));
+      assert.equal(counts.runtime[120], ranked({ ...current, maxRuntime: 120 }));
+      assert.equal(counts.onlyMine.on, ranked({ ...current, onlyMine: true }));
+      assert.equal(counts.onlyMine.off, ranked({ ...current, onlyMine: false }));
+    }
+  });
+
+  it("leaves out owned titles and titles without a poster", () => {
+    const counts = countFilterOptions([...pool, owned], { ...base, filters: { ...DEFAULT_FILTERS, onlyMine: false } });
+    assert.equal(counts.total, 5);
+    assert.equal(counts.era["1990s"], 3);
   });
 });

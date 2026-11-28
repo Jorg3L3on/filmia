@@ -229,11 +229,51 @@ export const dedupeCandidates = (candidates: readonly ParaTiCandidate[]) => {
   return [...best.values()];
 };
 
+/** What a person can be shown at all: deduped, with a poster, not owned or dismissed. */
+export const eligibleCandidates = (candidates: readonly ParaTiCandidate[], context: Pick<RankContext, "excluded">) =>
+  dedupeCandidates(candidates).filter((candidate) => candidate.posterPath && !context.excluded.has(candidate.catalogId));
+
+/**
+ * How many titles each filter option would leave, one facet at a time with the others held
+ * (FIL-I61-1): the counts beside every option of the «Filtros» sheet. `total` is the current match.
+ */
+export type FilterCounts = {
+  total: number;
+  kind: { all: number; MOVIE: number; SERIES: number };
+  era: Record<"all" | EraId, number>;
+  runtime: { all: number; 90: number; 120: number };
+  onlyMine: { on: number; off: number };
+};
+
+export const countFilterOptions = (
+  candidates: readonly ParaTiCandidate[],
+  context: Pick<RankContext, "excluded" | "userPlatforms" | "filters">,
+): FilterCounts => {
+  const pool = eligibleCandidates(candidates, context);
+  const current = context.filters;
+  const count = (change: Partial<ParaTiFilters>) => {
+    const filters = { ...current, ...change };
+    let matches = 0;
+    for (const candidate of pool) {
+      if (passesFilters(candidate, filters, context.userPlatforms)) matches += 1;
+    }
+    return matches;
+  };
+  const era = { all: count({ era: null }) } as FilterCounts["era"];
+  for (const item of ERAS) era[item.id] = count({ era: item.id });
+  return {
+    total: count({}),
+    kind: { all: count({ kind: null }), MOVIE: count({ kind: "MOVIE" }), SERIES: count({ kind: "SERIES" }) },
+    era,
+    runtime: { all: count({ maxRuntime: null }), 90: count({ maxRuntime: 90 }), 120: count({ maxRuntime: 120 }) },
+    onlyMine: { on: count({ onlyMine: true }), off: count({ onlyMine: false }) },
+  };
+};
+
 /** The ranked titles of a pool for one person. */
 export const rankParaTi = (candidates: readonly ParaTiCandidate[], context: RankContext): ParaTiTitle[] => {
   const limit = context.limit ?? PARA_TI_LIMIT;
-  return dedupeCandidates(candidates)
-    .filter((candidate) => candidate.posterPath && !context.excluded.has(candidate.catalogId))
+  return eligibleCandidates(candidates, context)
     .filter((candidate) => passesFilters(candidate, context.filters, context.userPlatforms))
     .map((candidate) => ({ candidate, score: scoreCandidate(candidate, context.scorer, context.seed) }))
     .sort((a, b) => b.score - a.score || a.candidate.catalogId.localeCompare(b.candidate.catalogId))

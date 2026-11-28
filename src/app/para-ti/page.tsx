@@ -9,7 +9,7 @@ import { ParaTiFilters } from "@/components/para-ti/ParaTiFilters";
 import { ParaTiRoom } from "@/components/para-ti/ParaTiRoom";
 import { ParaTiShelfRow } from "@/components/para-ti/ParaTiShelfRow";
 import { ColdStartNotice, NoPlatformsNotice } from "@/components/para-ti/ParaTiNotices";
-import { ShelfSkeleton, ShelvesSkeleton } from "@/components/para-ti/ParaTiSkeletons";
+import { ControlsSkeleton, ShelfSkeleton, ShelvesSkeleton } from "@/components/para-ti/ParaTiSkeletons";
 import { antojoById, isAntojoId, type Antojo } from "@/lib/para-ti/antojos";
 import { filtersToParams, parseFilters, type ParaTiFilters as Filters } from "@/lib/para-ti/rank";
 import { loadAntojoTitles, loadParaTiShelves } from "@/lib/para-ti/store";
@@ -89,19 +89,26 @@ const AntojoView = ({ userId, antojo, filters }: { userId: string; antojo: Antoj
         <h1 className="para-ti-antojo-title">{antojo.label}</h1>
       </div>
     </header>
-    <ParaTiFilters antojo={antojo.id} filters={filters} />
-    {/* No key: a filter change is a transition, so the shelf stays mounted and reshuffles in place. */}
-    <Suspense fallback={<ShelfSkeleton />}>
+    {/* No key: a filter change is a transition, so the controls and shelf stay mounted and update in place. */}
+    <Suspense
+      fallback={
+        <>
+          <ControlsSkeleton />
+          <ShelfSkeleton />
+        </>
+      }
+    >
       <AntojoTitles userId={userId} antojo={antojo} filters={filters} />
     </Suspense>
   </div>
 );
 
 const AntojoTitles = async ({ userId, antojo, filters }: { userId: string; antojo: Antojo; filters: Filters }) => {
-  const { titles, noPlatforms, cold, withAllPlatforms } = await loadAntojoTitles(userId, antojo.id, filters);
+  const { titles, noPlatforms, cold, withAllPlatforms, counts } = await loadAntojoTitles(userId, antojo.id, filters);
   const allPlatforms = new URLSearchParams({ antojo: antojo.id, ...filtersToParams({ ...filters, onlyMine: false }) });
   return (
     <>
+      <ParaTiFilters antojo={antojo.id} filters={filters} counts={counts} noPlatforms={noPlatforms} />
       {noPlatforms || cold ? (
         <div className="mt-4 space-y-3">
           {noPlatforms ? <NoPlatformsNotice /> : null}
