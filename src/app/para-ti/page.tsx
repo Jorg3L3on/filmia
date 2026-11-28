@@ -3,14 +3,13 @@ import { Suspense } from "react";
 import { AntojoBack } from "@/components/para-ti/AntojoBack";
 import { AntojoWords } from "@/components/para-ti/AntojoWords";
 import { OpeningMark } from "@/components/para-ti/OpeningMark";
-import { AntojoGridView } from "@/components/para-ti/AntojoGridView";
 import { AntojoShelfView } from "@/components/para-ti/AntojoShelfView";
 import { FewResults } from "@/components/para-ti/FewResults";
-import { ParaTiFilters, type ParaTiView } from "@/components/para-ti/ParaTiFilters";
+import { ParaTiFilters } from "@/components/para-ti/ParaTiFilters";
 import { ParaTiRoom } from "@/components/para-ti/ParaTiRoom";
 import { ParaTiShelfRow } from "@/components/para-ti/ParaTiShelfRow";
 import { ColdStartNotice, NoPlatformsNotice } from "@/components/para-ti/ParaTiNotices";
-import { ControlsSkeleton, GridSkeleton, ShelfSkeleton, ShelvesSkeleton } from "@/components/para-ti/ParaTiSkeletons";
+import { ControlsSkeleton, ShelfSkeleton, ShelvesSkeleton } from "@/components/para-ti/ParaTiSkeletons";
 import { antojoById, isAntojoId, type Antojo } from "@/lib/para-ti/antojos";
 import { FEW_RESULTS, filtersToParams, parseFilters, relaxations, type ParaTiFilters as Filters } from "@/lib/para-ti/rank";
 import { loadAntojoTitles, loadParaTiShelves } from "@/lib/para-ti/store";
@@ -32,15 +31,11 @@ export default async function ParaTiPage({ searchParams }: { searchParams: Promi
   const raw = [params.antojo].flat()[0];
   const antojo = isAntojoId(raw) ? antojoById(raw) : null;
   const filters = parseFilters(params);
-  const view: ParaTiView = [params.vista].flat()[0] === "estante" ? "shelf" : "grid";
 
   return (
     <ParaTiRoom antojo={antojo?.id ?? null}>
-      {antojo ? (
-        <AntojoView userId={userId} antojo={antojo} filters={filters} view={view} />
-      ) : (
-        <Opening userId={userId} filters={filters} />
-      )}
+      {/* The shelf (mazo) is the only view of an antojo (FIL-52); an old `vista=estante` lands here too. */}
+      {antojo ? <AntojoView userId={userId} antojo={antojo} filters={filters} /> : <Opening userId={userId} filters={filters} />}
     </ParaTiRoom>
   );
 }
@@ -85,7 +80,7 @@ const OpeningShelves = async ({ userId, filters }: { userId: string; filters: Fi
   );
 };
 
-const AntojoView = ({ userId, antojo, filters, view }: { userId: string; antojo: Antojo; filters: Filters; view: ParaTiView }) => (
+const AntojoView = ({ userId, antojo, filters }: { userId: string; antojo: Antojo; filters: Filters }) => (
   <div className="para-ti-antojo mx-auto w-full max-w-5xl">
     <header className="para-ti-antojo-head avatar-room">
       <AntojoBack />
@@ -99,30 +94,20 @@ const AntojoView = ({ userId, antojo, filters, view }: { userId: string; antojo:
       fallback={
         <>
           <ControlsSkeleton />
-          {view === "shelf" ? <ShelfSkeleton /> : <GridSkeleton />}
+          <ShelfSkeleton />
         </>
       }
     >
-      <AntojoTitles userId={userId} antojo={antojo} filters={filters} view={view} />
+      <AntojoTitles userId={userId} antojo={antojo} filters={filters} />
     </Suspense>
   </div>
 );
 
-const AntojoTitles = async ({
-  userId,
-  antojo,
-  filters,
-  view,
-}: {
-  userId: string;
-  antojo: Antojo;
-  filters: Filters;
-  view: ParaTiView;
-}) => {
+const AntojoTitles = async ({ userId, antojo, filters }: { userId: string; antojo: Antojo; filters: Filters }) => {
   const { titles, noPlatforms, cold, counts } = await loadAntojoTitles(userId, antojo.id, filters);
   return (
     <>
-      <ParaTiFilters antojo={antojo.id} filters={filters} counts={counts} noPlatforms={noPlatforms} view={view} />
+      <ParaTiFilters antojo={antojo.id} filters={filters} counts={counts} noPlatforms={noPlatforms} />
       {noPlatforms || cold ? (
         <div className="mt-4 space-y-3">
           {noPlatforms ? <NoPlatformsNotice /> : null}
@@ -136,12 +121,9 @@ const AntojoTitles = async ({
           total={counts.total}
           filters={filters}
           options={relaxations(filters, counts, noPlatforms)}
-          view={view}
         />
       ) : null}
-      {titles.length === 0 ? null : view === "grid" ? (
-        <AntojoGridView key={new URLSearchParams(filtersToParams(filters)).toString()} titles={titles} label={antojo.label} total={counts.total} />
-      ) : (
+      {titles.length === 0 ? null : (
         <AntojoShelfView
           titles={titles}
           antojo={antojo.id}

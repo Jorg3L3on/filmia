@@ -356,6 +356,7 @@ export const ParaTiShelf = ({ titles, memoryKey, label, lean, renderCenter, cent
         onKeyDown={onKeyDown}
         onClick={onTrackClick}
         data-shelf-track
+        data-dims={reduced ? "flat" : dims === SHELF_DESKTOP ? "desktop" : "phone"}
       >
         {titles.map((title, index) => (
           <Slot

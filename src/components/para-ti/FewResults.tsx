@@ -27,17 +27,14 @@ export const FewResults = ({
   total,
   filters,
   options,
-  view,
 }: {
   antojo: AntojoId;
   label: string;
   total: number;
   filters: ParaTiFilters;
   options: Relaxation[];
-  view: "grid" | "shelf";
 }) => {
-  const href = (next: ParaTiFilters) =>
-    `/para-ti?${new URLSearchParams({ antojo, ...filtersToParams(next), ...(view === "shelf" ? { vista: "estante" } : {}) })}`;
+  const href = (next: ParaTiFilters) => `/para-ti?${new URLSearchParams({ antojo, ...filtersToParams(next) })}`;
   return (
     <section className="para-ti-few" role="status" aria-label="Pocos resultados">
       <p className="font-serif text-xl text-paper">

@@ -207,7 +207,7 @@ export type AntojoReading = {
   counts: FilterCounts;
 };
 
-/** How many of an antojo's titles one reading returns: the grid pages through them 30 at a time (FIL-I61-2). */
+/** How many of an antojo's titles one reading returns, ranked, for the shelf (FIL-I61-2). */
 export const ANTOJO_LIMIT = 240;
 
 /** One antojo's titles for one person: up to ANTOJO_LIMIT, ranked. */

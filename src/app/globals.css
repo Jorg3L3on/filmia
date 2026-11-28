@@ -8780,25 +8780,6 @@ html[data-que-ver-lite] .hoy-peek svg {
   font-weight: 400;
 }
 
-.para-ti-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.25rem 0.75rem;
-}
-
-@media (min-width: 640px) {
-  .para-ti-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 1.5rem 1rem;
-  }
-}
-
-@media (min-width: 1024px) {
-  .para-ti-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-}
-
 .para-ti-notice {
   border: 1px solid rgb(255 255 255 / 0.1);
   border-radius: 0.875rem;
@@ -8847,29 +8828,20 @@ html[data-que-ver-lite] .hoy-peek svg {
     animation-delay: calc(var(--cascade-1) + var(--cascade-step) * var(--i));
   }
 
-  .para-ti[data-entrance] .para-ti-antojo-head,
-  .para-ti[data-entrance] .para-ti-grid {
+  .para-ti[data-entrance] .para-ti-antojo-head {
     animation: para-ti-rise var(--duration-stagger) var(--ease-out) both;
   }
 
-  .para-ti[data-entrance] .para-ti-grid {
-    animation-delay: var(--cascade-2);
-  }
-
-  .para-ti[data-entrance="bounce"] .para-ti-antojo-head,
-  .para-ti[data-entrance="bounce"] .para-ti-grid {
+  .para-ti[data-entrance="bounce"] .para-ti-antojo-head {
     animation: para-ti-pop var(--duration-pop) var(--spring) both;
   }
 
-  .para-ti[data-entrance="slow"] .para-ti-antojo-head,
-  .para-ti[data-entrance="slow"] .para-ti-grid {
+  .para-ti[data-entrance="slow"] .para-ti-antojo-head {
     animation: para-ti-fade var(--duration-sweep) var(--ease-out) both;
   }
 
   .para-ti[data-entrance="fast"] .para-ti-antojo-head,
-  .para-ti[data-entrance="fast"] .para-ti-grid,
-  .para-ti[data-entrance="quick"] .para-ti-antojo-head,
-  .para-ti[data-entrance="quick"] .para-ti-grid {
+  .para-ti[data-entrance="quick"] .para-ti-antojo-head {
     animation: para-ti-dash var(--duration-enter) var(--ease-out) both;
   }
 
@@ -8946,6 +8918,17 @@ html[data-que-ver-lite] .hoy-peek svg {
   .para-ti-track {
     margin-inline: 0;
     padding-inline: calc(50% - var(--slot) / 2);
+  }
+
+  /* The server paints phone dims; the desktop height is held from the first paint so the card
+     under the shelf does not jump when the client switches to desktop dims (FIL-52). */
+  .para-ti-shelf:not([data-reduced]) .para-ti-track {
+    min-height: calc(354px + 4rem);
+  }
+
+  /* Phone-sized boxes from the server stay unseen until desktop dims land: appearing is not a shift. */
+  .para-ti-track[data-dims="phone"] .para-ti-slot {
+    visibility: hidden;
   }
 }
 
@@ -9102,6 +9085,7 @@ html[data-que-ver-lite] .hoy-peek svg {
 
 @media (min-width: 640px) {
   .para-ti-track-skeleton {
+    height: calc(354px + 4rem);
     --depth: 236px;
   }
 
@@ -9324,72 +9308,6 @@ html[data-que-ver-lite] .hoy-peek svg {
 
 .para-ti-sheet-foot .para-ti-cta:disabled {
   opacity: 0.4;
-}
-
-.para-ti-view {
-  display: inline-flex;
-  margin-left: auto;
-  border: 1px solid rgb(255 255 255 / 0.14);
-  border-radius: 9999px;
-  background: rgb(12 16 24 / 0.6);
-  padding: 2px;
-}
-
-.para-ti-view-item {
-  display: inline-grid;
-  width: 40px;
-  height: 38px;
-  place-items: center;
-  border-radius: 9999px;
-  color: rgb(240 242 244 / 0.7);
-}
-
-.para-ti-view-item[aria-checked="true"] {
-  background: rgb(255 255 255 / 0.14);
-  color: var(--paper);
-}
-
-/* The grid (FIL-I61-2): the default browse, 3 columns on a phone up to 6 on desktop. */
-.para-ti-grid-wrap {
-  margin-top: 1rem;
-  padding-bottom: 2rem;
-}
-
-.para-ti-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.25rem 0.75rem;
-}
-
-@media (min-width: 640px) {
-  .para-ti-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1024px) {
-  .para-ti-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 1.5rem 1rem;
-  }
-}
-
-.para-ti-grid-save {
-  position: absolute;
-  top: 0.375rem;
-  right: 0.375rem;
-  z-index: 1;
-  display: grid;
-  width: 40px;
-  height: 40px;
-  place-items: center;
-  border-radius: 9999px;
-  background: rgb(10 12 18 / 0.72);
-  color: var(--paper);
-}
-
-.para-ti-grid-save:disabled {
-  opacity: 0.5;
 }
 
 /* «Pocos resultados» (FIL-I61-3): say why and offer each filter that could go, with its gain. */
