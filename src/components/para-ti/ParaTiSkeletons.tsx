@@ -32,3 +32,31 @@ export const ShelfSkeleton = () => (
     </div>
   </div>
 );
+
+/** The count line and the filter bar while they load (FIL-I61-1): same heights, no shift. */
+export const ControlsSkeleton = () => (
+  <div aria-hidden="true">
+    <div className="para-ti-count">
+      <Bar className="h-4 w-48" />
+    </div>
+    <div className="para-ti-bar">
+      <Bar className="h-11 w-28 rounded-full" />
+      <Bar className="h-11 w-32 rounded-full" />
+    </div>
+  </div>
+);
+
+/** The grid while it loads (FIL-I61-2): same columns and poster ratio as `AntojoGridView`. */
+export const GridSkeleton = () => (
+  <div className="para-ti-grid-wrap" aria-busy="true" aria-label="Cargando títulos">
+    <div className="para-ti-grid">
+      {Array.from({ length: 12 }, (_, index) => (
+        <div key={index}>
+          <span className="shimmer block aspect-[2/3] w-full rounded-poster" aria-hidden="true" />
+          <Bar className="mt-2 h-3.5 w-4/5" />
+          <Bar className="mt-1.5 h-2.5 w-1/2" />
+        </div>
+      ))}
+    </div>
+  </div>
+);

@@ -1,10 +1,13 @@
 import { and, eq, max, sql } from "drizzle-orm";
-import { db, paraTiPool } from "@/db";
+import { catalog, db, paraTiPool } from "@/db";
 import { findCatalogByTmdb, findOrCreateCatalog } from "@/lib/catalog";
 import { enrichCatalog } from "@/lib/catalog-enrich";
+import { ERAS } from "@/lib/para-ti/rank";
 import {
   DEFAULT_REFRESH_CAPS,
+  poolAntojo,
   poolKeyId,
+  poolName,
   refreshParaTiPools,
   type ListedCandidate,
   type MaterializeResult,
@@ -25,9 +28,29 @@ const poolFreshness = async () => {
     .select({ antojo: paraTiPool.antojo, kind: paraTiPool.kind, at: max(paraTiPool.fetchedAt) })
     .from(paraTiPool)
     .groupBy(paraTiPool.antojo, paraTiPool.kind);
-  return new Map(
-    rows.map((row) => [poolKeyId({ antojo: row.antojo as PoolKey["antojo"], kind: row.kind }), row.at?.getTime() ?? 0]),
-  );
+  // The stored name is the pool's own («reir» or «reir@1990s»), so the id is built from it as is.
+  return new Map(rows.map((row) => [`${row.antojo}:${row.kind}`, row.at?.getTime() ?? 0]));
+};
+
+/**
+ * Distinct candidates per antojo × kind × decade across the antojo's base pool and its slices
+ * (FIL-I61-4), keyed by the slice's id: how thin each decade is.
+ */
+const poolDepth = async () => {
+  const rows = await db
+    .select({ antojo: paraTiPool.antojo, kind: paraTiPool.kind, catalogId: paraTiPool.catalogId, year: catalog.year })
+    .from(paraTiPool)
+    .innerJoin(catalog, eq(catalog.id, paraTiPool.catalogId));
+  const seen = new Map<string, Set<string>>();
+  for (const row of rows) {
+    const era = ERAS.find((item) => row.year != null && row.year >= item.from && row.year <= item.to);
+    if (!era) continue;
+    const id = poolKeyId({ antojo: poolAntojo(row.antojo), kind: row.kind, era: era.id });
+    let titles = seen.get(id);
+    if (!titles) seen.set(id, (titles = new Set()));
+    titles.add(row.catalogId);
+  }
+  return new Map([...seen].map(([id, titles]) => [id, titles.size]));
 };
 
 /**
@@ -76,12 +99,13 @@ const materialize = async (
 
 /** Replace one pool in one batch. */
 const writePool = async (key: PoolKey, rows: readonly PoolRow[], at: Date) => {
-  const where = and(eq(paraTiPool.antojo, key.antojo), eq(paraTiPool.kind, key.kind));
+  const name = poolName(key);
+  const where = and(eq(paraTiPool.antojo, name), eq(paraTiPool.kind, key.kind));
   await db.batch([
     db.delete(paraTiPool).where(where),
     db.insert(paraTiPool).values(
       rows.map((row) => ({
-        antojo: key.antojo,
+        antojo: name,
         kind: key.kind,
         catalogId: row.catalogId,
         rank: row.rank,
@@ -103,6 +127,7 @@ export const runParaTiRefresh = (caps: Partial<RefreshCaps> = {}, now = new Date
       discover: (options) => discoverTmdb(options),
       materialize,
       writePool,
+      depth: poolDepth,
       elapsedMs: () => Date.now() - startedAt,
     },
     { ...DEFAULT_REFRESH_CAPS, ...caps },

@@ -31,6 +31,7 @@ export const GET = async (request: Request) => {
   const summary = await runParaTiRefresh();
   return NextResponse.json({
     antojosRefreshed: summary.refreshed,
+    slicesRefreshed: summary.slicesRefreshed,
     pools: summary.pools,
     skippedFresh: summary.skippedFresh,
     deferred: summary.deferred,

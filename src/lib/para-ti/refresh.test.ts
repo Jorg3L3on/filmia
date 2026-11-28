@@ -5,7 +5,11 @@ import {
   DEFAULT_REFRESH_CAPS,
   mergeListed,
   poolKeyId,
+  poolAntojo,
   refreshParaTiPools,
+  SLICE_THRESHOLD,
+  sliceQueries,
+  slicesToFill,
   stalestFirst,
   type ListedCandidate,
   type PoolKey,
@@ -131,5 +135,89 @@ describe("Para ti pool refresh (FIL-I60-2)", () => {
       "MOVIE",
     );
     assert.deepEqual(merged.map((item) => item.tmdbId), [1, 4]);
+  });
+});
+
+describe("Para ti decade slices (FIL-I61-4)", () => {
+  const allFresh = () => {
+    const freshness = new Map<string, number>();
+    for (const key of stalestFirst(new Map())) freshness.set(poolKeyId(key), NOW.getTime() - 60_000);
+    return freshness;
+  };
+
+  it("picks only decades under the threshold, thinnest first, never «reciente»", () => {
+    const depth = new Map<string, number>();
+    for (const key of slicesToFill(new Map(), new Map())) depth.set(poolKeyId(key), 80);
+    depth.set("reir@1990s:MOVIE", 9);
+    depth.set("miedo@clasicos:SERIES", 0);
+    depth.set("llorar@2000s:MOVIE", SLICE_THRESHOLD - 1);
+    depth.set("pensar@2010s:MOVIE", SLICE_THRESHOLD);
+    const ids = slicesToFill(depth, new Map()).map(poolKeyId);
+    assert.deepEqual(ids, ["miedo@clasicos:SERIES", "reir@1990s:MOVIE", `llorar@2000s:MOVIE`]);
+    assert.ok(!slicesToFill(new Map(), new Map()).some((key) => key.antojo === "reciente"));
+  });
+
+  it("keeps existing slices fresh after the thin ones", () => {
+    const depth = new Map<string, number>();
+    for (const key of slicesToFill(new Map(), new Map())) depth.set(poolKeyId(key), 80);
+    depth.set("reir@1990s:MOVIE", 9);
+    const freshness = new Map([["joya@2000s:SERIES", NOW.getTime() - 3 * DAY]]);
+    assert.deepEqual(slicesToFill(depth, freshness).map(poolKeyId), ["reir@1990s:MOVIE", "joya@2000s:SERIES"]);
+  });
+
+  it("asks TMDB for the antojo's own queries inside the decade", () => {
+    const queries = sliceQueries({ antojo: "reir", kind: "MOVIE", era: "1990s" }, NOW);
+    assert.ok(queries.length > 0);
+    for (const query of queries) {
+      assert.equal(query.kind, "MOVIE");
+      assert.equal(query.yearFrom, 1990);
+      assert.equal(query.yearTo, 1999);
+      assert.deepEqual(query.withGenres, [35]);
+    }
+    const classics = sliceQueries({ antojo: "miedo", kind: "SERIES", era: "clasicos" }, NOW);
+    assert.ok(classics.every((query) => query.yearFrom == null && query.yearTo === 1989));
+  });
+
+  it("maps a stored slice name back to its antojo", () => {
+    assert.equal(poolAntojo("reir@1990s"), "reir");
+    assert.equal(poolAntojo("joya"), "joya");
+  });
+
+  it("fills thin slices after the base pools, inside the same TMDB and new-row caps", async () => {
+    const { deps, written } = fakeDeps({
+      freshness: async () => allFresh(),
+      depth: async () => {
+        const depth = new Map<string, number>();
+        for (const key of slicesToFill(new Map(), new Map())) depth.set(poolKeyId(key), 80);
+        depth.set("reir@1990s:MOVIE", 9);
+        return depth;
+      },
+    });
+    const caps = { ...DEFAULT_REFRESH_CAPS, maxTmdbCalls: 400, maxNewCatalog: 150 };
+    const summary = await refreshParaTiPools(deps, caps);
+    assert.equal(summary.skippedFresh, 16);
+    assert.ok(summary.slicesRefreshed >= 1);
+    assert.equal(poolKeyId(written[0]!.key), "reir@1990s:MOVIE");
+    assert.ok(summary.newCatalogRows <= 150);
+    // A pool may run over by its own materializations, never by starting another.
+    assert.ok(summary.tmdbCalls <= 400 + 3 * DEFAULT_REFRESH_CAPS.poolTarget);
+  });
+
+  it("starts no slice once the new-row cap is spent", async () => {
+    const { deps } = fakeDeps({
+      freshness: async () => allFresh(),
+      depth: async () => new Map(),
+    });
+    const summary = await refreshParaTiPools(deps, { ...DEFAULT_REFRESH_CAPS, maxNewCatalog: 100 });
+    assert.equal(summary.newCatalogRows, 100);
+    assert.equal(summary.slicesRefreshed, 1);
+    assert.equal(summary.deferred, summary.pools - 16 - 1);
+  });
+
+  it("without a depth reader the run fills only the base pools", async () => {
+    const { deps } = fakeDeps({ freshness: async () => allFresh() });
+    const summary = await refreshParaTiPools(deps);
+    assert.equal(summary.slicesRefreshed, 0);
+    assert.equal(summary.pools, 16);
   });
 });

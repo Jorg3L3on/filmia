@@ -31,25 +31,15 @@ const tmdbInput = (title: ParaTiTitle) => ({
 });
 
 /**
- * An antojo's shelf with the centred title's card and its three actions (FIL-I60-6): «Guardar»
- * (Quiero ver), «Esta noche» (first in Hoy) and «No me interesa». Each takes the title off the
- * shelf at once; a failure puts it back and says why; «Deshacer» undoes it.
+ * The three actions on a Para ti title (FIL-I60-6, shared by the grid and the shelf in FIL-I61-2):
+ * «Guardar» (Quiero ver), «Esta noche» (first in Hoy) and «No me interesa». Each takes the title
+ * off the screen at once; a failure puts it back and says why; «Deshacer» undoes it.
  */
-export const AntojoShelfView = ({
-  titles,
-  antojo,
-  label,
-  memoryKey,
-}: {
-  titles: ParaTiTitle[];
-  antojo: AntojoId;
-  label: string;
-  memoryKey: string;
-}) => {
+export const useParaTiActions = (titles: ParaTiTitle[]) => {
   const router = useRouter();
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
   const [busy, setBusy] = useState<string | null>(null);
-  /** A title that just came back (failure or «Deshacer») is centred again. */
+  /** A title that just came back (failure or «Deshacer») is centred again on the shelf. */
   const [centerOn, setCenterOn] = useState<string | null>(null);
   const [, startTransition] = useTransition();
   const shown = titles.filter((title) => !hidden.has(title.catalogId));
@@ -162,6 +152,23 @@ export const AntojoShelfView = ({
         fail(title, TOAST_COPY.couldNotSave, error);
       }
     });
+
+  return { shown, busy, centerOn, save, tonight, dismiss };
+};
+
+/** An antojo's 3D shelf with the centred title's card and its actions (the «Estante» mode). */
+export const AntojoShelfView = ({
+  titles,
+  antojo,
+  label,
+  memoryKey,
+}: {
+  titles: ParaTiTitle[];
+  antojo: AntojoId;
+  label: string;
+  memoryKey: string;
+}) => {
+  const { shown, busy, centerOn, save, tonight, dismiss } = useParaTiActions(titles);
 
   if (shown.length === 0) {
     return (

@@ -4,13 +4,16 @@ import { loadUserAffinity, ownsFilm } from "@/lib/affinity-store";
 import { parseStoredTmdbGenres } from "@/lib/diary-picks";
 import type { AntojoId } from "@/lib/para-ti/antojos";
 import {
+  countFilterOptions,
   dailySeed,
   rankParaTi,
+  type FilterCounts,
   type ParaTiCandidate,
   type ParaTiFilters,
   type ParaTiTitle,
   type RankContext,
 } from "@/lib/para-ti/rank";
+import { poolAntojo } from "@/lib/para-ti/refresh";
 import { buildShelves, NEW_WINDOW_DAYS, pickAnchor, type Shelf } from "@/lib/para-ti/shelves";
 import { parseStoredStreamingPlatforms } from "@/lib/streaming-platforms";
 import { getTmdbRelated } from "@/lib/tmdb";
@@ -121,7 +124,8 @@ const loadPools = async (): Promise<PoolEntry[]> => {
     })
     .from(paraTiPool)
     .innerJoin(catalog, eq(catalog.id, paraTiPool.catalogId));
-  const parsed = rows.map((row) => ({ ...toCandidate(row, row), antojo: row.antojo as AntojoId }));
+  // A decade slice («reir@1990s», FIL-I61-4) belongs to its antojo; ranking dedupes the overlap.
+  const parsed = rows.map((row) => ({ ...toCandidate(row, row), antojo: poolAntojo(row.antojo) }));
   poolCache = { at: Date.now(), version, rows: parsed };
   return parsed;
 };
@@ -199,9 +203,14 @@ export type AntojoReading = {
   cold: boolean;
   /** How many would show with «Solo mis plataformas» off (for the empty state's offer). */
   withAllPlatforms: number;
+  /** How many titles match now and per filter option (FIL-I61-1). */
+  counts: FilterCounts;
 };
 
-/** One antojo's titles for one person: up to 40, ranked. */
+/** How many of an antojo's titles one reading returns: the grid pages through them 30 at a time (FIL-I61-2). */
+export const ANTOJO_LIMIT = 240;
+
+/** One antojo's titles for one person: up to ANTOJO_LIMIT, ranked. */
 export const loadAntojoTitles = async (
   userId: string,
   antojo: AntojoId,
@@ -211,12 +220,9 @@ export const loadAntojoTitles = async (
   const { context, noPlatforms, cold, pool } = await reader(userId, filters, now, async () =>
     (await loadPools()).filter((row) => row.antojo === antojo),
   );
-  const titles = rankParaTi(pool, context);
-  const withAllPlatforms =
-    titles.length === 0 && filters.onlyMine
-      ? rankParaTi(pool, { ...context, filters: { ...filters, onlyMine: false } }).length
-      : titles.length;
-  return { titles, noPlatforms, cold, withAllPlatforms };
+  const titles = rankParaTi(pool, { ...context, limit: ANTOJO_LIMIT });
+  const counts = countFilterOptions(pool, context);
+  return { titles, noPlatforms, cold, withAllPlatforms: counts.onlyMine.off, counts };
 };
 
 export type ShelvesReading = { shelves: Shelf[]; noPlatforms: boolean; cold: boolean };
