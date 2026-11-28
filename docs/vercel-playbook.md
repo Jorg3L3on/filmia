@@ -12,7 +12,7 @@ Parent epic: [JOR-209](https://linear.app/jorg3l3on/issue/JOR-209) (canónico F4
 | Git auto-deploys (GitHub → Vercel) | **On for `main` only** — other branches stay disabled |
 | Preview deployments | **Skipped** — `ignoreCommand` exits `0` unless `VERCEL_ENV` is production |
 | Production deploy | **Ships from `main`** — merging into `main` builds and publishes |
-| Migrations | **Outside** `next build` — run `npm run db:migrate` locally or in a dedicated CI job |
+| Migrations | **Applied by the production build itself** (FIL-49): `npm run build` runs `scripts/migrate-on-deploy.ts` before `next build`; it migrates only when `VERCEL_ENV=production` |
 
 Jorge preference while the sandbox workflow is the integration lane: **prod-only deploys when publishing**, and **no preview noise** on PRs/feature branches. Preview stays optional and documented below for a later turn-on — this lote does **not** enable it.
 
@@ -25,7 +25,7 @@ Set these in **Vercel → Project → Settings → Environment Variables**. Valu
 | Name | Scope (when publishing) | Notes |
 | --- | --- | --- |
 | `DATABASE_URL` | Production (and Preview **if** enabled later) | Neon **pooled** URL (`…-pooler…`). Runtime only. Placeholder: `postgresql://USER:PASSWORD@HOST-pooler.REGION.aws.neon.tech/neondb?sslmode=require` |
-| `DATABASE_URL_UNPOOLED` | **Not** required on the Vercel runtime | Neon **direct** URL for `drizzle-kit migrate` / CLI. Keep local or in a migrate-only secret store. Placeholder: `postgresql://USER:PASSWORD@HOST.REGION.aws.neon.tech/neondb?sslmode=require` |
+| `DATABASE_URL_UNPOOLED` | Production (recommended) | Neon **direct** URL the production build uses for `drizzle-kit migrate` (FIL-49). If it is missing the build falls back to `DATABASE_URL`; if both are missing the production build fails with a message naming the variable. Placeholder: `postgresql://USER:PASSWORD@HOST.REGION.aws.neon.tech/neondb?sslmode=require` |
 | `AUTH_SECRET` | Production (and Preview if enabled) | JWT signing secret. Generate: `openssl rand -base64 32`. Empty placeholder in `.env.example`. |
 | `AUTH_URL` | Optional | Public app origin. Local: `http://localhost:3000`. On Vercel often inferred; set if callbacks need a fixed origin. |
 | `TMDB_API_KEY` | Production (and Preview if enabled) | Posters / search. Free tier key. |
@@ -39,25 +39,31 @@ Source of truth for **names** in-repo: [`.env.example`](../.env.example). Copy t
 
 Paste hygiene for `DATABASE_URL`: URL only (`postgresql://…`), no wrapping quotes or newlines. Runtime sanitizes quotes/BOM in `src/lib/database-url.ts`; a bad URL surfaces as infra error, not “wrong password”.
 
-## 2. Migrations outside Next build
+## 2. Migrations run in the production build (FIL-49)
 
-`package.json` → `"build": "next build"` — **no** `db:migrate`, **no** `drizzle-kit migrate`, **no** `prebuild` migrate hook.
+`package.json` → `"build": "tsx scripts/migrate-on-deploy.ts && next build"`. Nobody migrates Neon by hand before a release.
 
-| Do | Don't |
+| Build | What `scripts/migrate-on-deploy.ts` does |
 | --- | --- |
-| `npm run db:migrate` locally (or a dedicated CI/job step) **before** promoting a schema change | Put migrate inside `next build` / Vercel Install/Build Command |
-| Use `DATABASE_URL_UNPOOLED` (direct) for drizzle-kit | Point migrate at the pooled `-pooler` URL if it flakes |
-| Keep the journal under `drizzle/` as source of truth | Re-apply historical Prisma SQL |
+| Vercel **production** (`VERCEL_ENV=production`, i.e. a merge into `main`) | Runs `drizzle-kit migrate` with `DATABASE_URL_UNPOOLED` (falls back to `DATABASE_URL`), then `next build` |
+| Vercel preview / development, GitHub Actions, local `npm run build` | Prints «Sin migrar» and goes straight to `next build` |
+| Production, migration fails | Exits 1: `next build` never starts, the deploy fails, Vercel keeps the previous deployment live |
+| Production, no database URL | Exits 1 with a Spanish message naming the variable (never its value) |
+
+Rules that keep this safe:
+
+- Migrations stay **additive** (Filmia's rule); a destructive step is split so the code that stops using a column ships first.
+- `drizzle-kit migrate` only applies journal entries newer than the ledger (`drizzle.__drizzle_migrations`), in one transaction, so a redeploy is a no-op and a failure rolls back.
+- Test every migration on the local Postgres only (`npm run db:migrate` with a local `DATABASE_URL`). No agent connects to Neon.
+- Keep the journal under `drizzle/` as the source of truth; never re-apply historical Prisma SQL.
 
 ```bash
-# Local or migrate-only runner — placeholders, not real secrets
-export DATABASE_URL_UNPOOLED="postgresql://USER:PASSWORD@HOST.REGION.aws.neon.tech/neondb?sslmode=require"
-npm run db:migrate
+# Local Postgres only — the same step the production build runs
+VERCEL_ENV=production DATABASE_URL_UNPOOLED="postgresql://USER@localhost:5432/filmia_local" npx tsx scripts/migrate-on-deploy.ts
+npm run db:migrate   # plain migrate, any local database
 ```
 
-GitHub Actions [`ci.yml`](../.github/workflows/ci.yml) runs lint / typecheck / test / verify (+ optional build with placeholder env). It does **not** migrate against Neon. That is intentional: CI stays offline-safe; schema apply stays an explicit human/ops step.
-
-If a future migrate CI job is added, keep it **separate** from the Next build job and never as the Vercel Build Command.
+GitHub Actions [`ci.yml`](../.github/workflows/ci.yml) runs lint / typecheck / test / verify (+ optional build with placeholder env). It never sets `VERCEL_ENV`, so it never migrates.
 
 ## 3. Preview opcional (enable / disable without shipping prod)
 
@@ -116,7 +122,7 @@ Restore the blocked file checked into this repo (Git off + `ignoreCommand: exit 
 
 - Runtime target: **Next.js on Node** (Vercel). Cloudflare Workers / OpenNext path was reverted; do not reintroduce it here.
 - Install: default `npm install` / `npm ci`. No migrate in install.
-- Build: `npm run build` → `next build` only.
+- Build: `npm run build` → `scripts/migrate-on-deploy.ts` (migrates only in production) → `next build`.
 - Images: `next.config.ts` → `images.remotePatterns` for TMDB hosts (see file comments + this playbook link).
 
 ## 5. Out of scope (this lote)
@@ -130,6 +136,6 @@ Restore the blocked file checked into this repo (Git off + `ignoreCommand: exit 
 ## Quick checklist before any future publish
 
 1. Env names present in Vercel (Production) — values from secrets store, not git.
-2. `npm run db:migrate` applied on the target Neon DB **before** traffic hits new schema.
+2. New migrations are additive and passed `npm run db:migrate` on the local Postgres; the production build applies them to Neon.
 3. `vercel.json` policy matches intent (all-off / prod-only / preview-on).
 4. CI green on the PR into `sandbox`; no prod deploy from the PR itself.

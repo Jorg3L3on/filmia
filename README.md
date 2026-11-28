@@ -199,8 +199,8 @@ Corre el mismo enriquecimiento que ocurre al guardar un título (detalles, créd
 | `npm run verify` | Verifiers offline (sin DB) |
 | `npm run ci` | lint + typecheck + test + verify |
 | `npm run db:generate` | Genera SQL de Drizzle desde `src/db/schema.ts` |
-| `npm run db:migrate` | Aplica el journal de Drizzle (`drizzle-kit migrate`) — **fuera** de `next build` |
-| `npm run db:migrate:deploy` | Alias explícito de `db:migrate` (mismo comando; no corre en Vercel build) |
+| `npm run db:migrate` | Aplica el journal de Drizzle (`drizzle-kit migrate`) a la base de `DATABASE_URL_UNPOOLED` / `DATABASE_URL` |
+| `npm run db:migrate:deploy` | Alias explícito de `db:migrate`. El build de producción migra solo (`scripts/migrate-on-deploy.ts`, FIL-49) |
 | `npm run db:push` | Empuja el schema a la DB sin archivo de migración (dev) |
 | `npm run db:seed` | Carga títulos dummy + usuario demo |
 | `npm run db:backfill-metadata` | Enriquece fichas del catálogo incompletas (TMDB + OMDb), una vez por película |
@@ -212,12 +212,12 @@ Corre el mismo enriquecimiento que ocurre al guardar un título (detalles, créd
 
 El runtime es Next.js en **Node**. El host previsto es Vercel; **Git auto-deploy y preview están apagados** (`vercel.json`). No publiques este trabajo a producción desde PRs de sandbox.
 
-Playbook canónico (env **names** only, migrate fuera de `next build`, cómo encender preview más tarde sin shippear prod): [`docs/vercel-playbook.md`](docs/vercel-playbook.md) — [JOR-213](https://linear.app/jorg3l3on/issue/JOR-213) bajo [JOR-209](https://linear.app/jorg3l3on/issue/JOR-209).
+Playbook canónico (env **names** only, el build de producción migra Neon, cómo encender preview más tarde sin shippear prod): [`docs/vercel-playbook.md`](docs/vercel-playbook.md) — [JOR-213](https://linear.app/jorg3l3on/issue/JOR-213) bajo [JOR-209](https://linear.app/jorg3l3on/issue/JOR-209).
 
 Resumen rápido:
 
 1. Variables en Vercel (nombres): `DATABASE_URL` (pooled), `AUTH_SECRET`, `TMDB_API_KEY`, `OMDB_API_KEY`; `AUTH_URL` opcional; `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` si quieres el botón de Google. Nunca secretos reales en el repo — ver `.env.example`.
-2. Migraciones: `npm run db:migrate` con `DATABASE_URL_UNPOOLED` **fuera** del build de Vercel / CI Next.
+2. Migraciones: el build de producción de Vercel (`VERCEL_ENV=production`) corre `drizzle-kit migrate` antes de `next build` (FIL-49); si falla, el despliegue falla y queda el anterior. Local y CI nunca migran Neon.
 3. Preview: opcional y documentado en el playbook; hoy blocked (`ignoreCommand` + Git off). Preferencia al publicar: prod-only.
 
 Posters TMDB: `next.config.ts` → `images.remotePatterns`.
