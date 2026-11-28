@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { runParaTiRefresh } from "@/lib/para-ti/pool-store";
+import { runAiReader } from "@/lib/tone/ai-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,7 +30,14 @@ export const GET = async (request: Request) => {
 
   const startedAt = Date.now();
   const summary = await runParaTiRefresh();
+  // Risómetro (FIL-I62-2): collect last night's Claude batch and send the next. Off, paused or
+  // without a key it sends nothing; it never fails the pool refresh.
+  const tone = await runAiReader().catch((error: unknown) => ({
+    state: "error" as const,
+    reason: error instanceof Error ? error.message.slice(0, 200) : "error",
+  }));
   return NextResponse.json({
+    tone,
     antojosRefreshed: summary.refreshed,
     slicesRefreshed: summary.slicesRefreshed,
     pools: summary.pools,
