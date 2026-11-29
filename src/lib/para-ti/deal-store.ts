@@ -1,4 +1,5 @@
-import { readJobLimit } from "@/lib/ai/store";
+import { activeSince } from "@/lib/ai/limits";
+import { readAiAudience, readJobLimit } from "@/lib/ai/store";
 import { and, count, eq, gt, gte, sql } from "drizzle-orm";
 import { db, paraTiCandidates, paraTiDeals, users, userTaste } from "@/db";
 import { loadAffinityLibrary } from "@/lib/affinity-store";
@@ -6,7 +7,7 @@ import { runBatchJob, type BatchRequest } from "@/lib/gusto/batch-job";
 import { jobBase, type AiClient } from "@/lib/gusto/jobs-store";
 import { parsePortrait, type Portrait } from "@/lib/gusto/portrait";
 import { parseJson } from "@/lib/gusto/portrait-request";
-import { CANDIDATE_ACTIVE_DAYS, TONED_ANTOJOS, type TonedAntojo } from "@/lib/para-ti/candidates";
+import { TONED_ANTOJOS, type TonedAntojo } from "@/lib/para-ti/candidates";
 import {
   DEAL_MAX_REQUESTS_PER_RUN,
   DEAL_TOP,
@@ -28,7 +29,6 @@ import { primaryAvailabilityPlatform } from "@/lib/streaming-platforms";
  * before it is stored. Cron only.
  */
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const FACTS_MAX = 250;
 
 /** The library titles a reason may cite, with the verb that fits each. */
@@ -66,12 +66,12 @@ const toDealCandidate = (candidate: ParaTiCandidate): DealCandidate => {
 type DealItem = { userId: string; antojo: TonedAntojo };
 
 const dueDeals = async (now: Date, perRun = DEAL_MAX_REQUESTS_PER_RUN): Promise<DealItem[]> => {
-  const since = new Date(now.getTime() - CANDIDATE_ACTIVE_DAYS * DAY_MS);
+  const since = activeSince(await readAiAudience(), now);
   const people = await db
     .select({ id: users.id, portraitAt: userTaste.portraitAt })
     .from(users)
     .innerJoin(userTaste, eq(userTaste.userId, users.id))
-    .where(and(gte(users.lastActiveAt, since), eq(userTaste.portraitSource, "ai")))
+    .where(and(since ? gte(users.lastActiveAt, since) : undefined, eq(userTaste.portraitSource, "ai")))
     .orderBy(sql`${users.lastActiveAt} desc nulls last`);
   const items: DealItem[] = [];
   for (const person of people) {

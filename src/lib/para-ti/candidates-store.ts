@@ -1,5 +1,5 @@
-import { DEFAULT_AI_LIMITS } from "@/lib/ai/limits";
-import { readJobLimit } from "@/lib/ai/store";
+import { DEFAULT_AI_LIMITS, activeSince } from "@/lib/ai/limits";
+import { readAiAudience, readJobLimit } from "@/lib/ai/store";
 import { and, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
 import { catalog, catalogTone, db, paraTiCandidates, pickEvents, users, userTaste, type TitleKind } from "@/db";
 import { loadAffinityLibrary } from "@/lib/affinity-store";
@@ -10,7 +10,6 @@ import { isNeverShown, parseNeverList } from "@/lib/gusto/never-list";
 import { PORTRAIT_MOODS, parsePortrait, type Portrait } from "@/lib/gusto/portrait";
 import { GUSTO_MODEL, parseJson } from "@/lib/gusto/portrait-request";
 import {
-  CANDIDATE_ACTIVE_DAYS,
   CANDIDATE_MAX_PEOPLE,
   CANDIDATE_TARGET,
   PROPOSALS_PER_REQUEST,
@@ -35,16 +34,15 @@ import { parseStoredKeywords } from "@/lib/tonight-store";
  * proposals (through the master switch). Nothing here runs while a page renders.
  */
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Active people, stalest candidates first. */
 const candidatePeople = async (now: Date, limit = CANDIDATE_MAX_PEOPLE) => {
-  const since = new Date(now.getTime() - CANDIDATE_ACTIVE_DAYS * DAY_MS);
+  const since = activeSince(await readAiAudience(), now);
   const rows = await db
     .select({ id: users.id, last: sql<Date | null>`max(${paraTiCandidates.fetchedAt})` })
     .from(users)
     .leftJoin(paraTiCandidates, eq(paraTiCandidates.userId, users.id))
-    .where(gte(users.lastActiveAt, since))
+    .where(since ? gte(users.lastActiveAt, since) : undefined)
     .groupBy(users.id)
     .orderBy(sql`max(${paraTiCandidates.fetchedAt}) asc nulls first`)
     .limit(limit);
@@ -262,12 +260,12 @@ type ProposalItem = { userId: string; antojo: TonedAntojo };
 
 /** People with a Claude portrait whose toned antojos are short of CANDIDATE_TARGET. */
 const dueProposals = async (now: Date, perRun = PROPOSAL_MAX_REQUESTS_PER_RUN) => {
-  const since = new Date(now.getTime() - CANDIDATE_ACTIVE_DAYS * DAY_MS);
+  const since = activeSince(await readAiAudience(), now);
   const people = await db
     .select({ id: users.id })
     .from(users)
     .innerJoin(userTaste, eq(userTaste.userId, users.id))
-    .where(and(gte(users.lastActiveAt, since), eq(userTaste.portraitSource, "ai")))
+    .where(and(since ? gte(users.lastActiveAt, since) : undefined, eq(userTaste.portraitSource, "ai")))
     .orderBy(sql`${users.lastActiveAt} desc nulls last`);
   if (people.length === 0) return [];
   const counts = await db

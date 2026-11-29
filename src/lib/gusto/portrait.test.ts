@@ -114,6 +114,19 @@ describe("reading Claude's portrait (FIL-I64-3)", () => {
     assert.equal(readPortraitAnswer(answer([["Nada", "Inventado"]]), context).ok, false);
   });
 
+  it("a short library may get a portrait from one vein anchored to one title (FIL-58)", () => {
+    const one = { libraryNames: ["Airplane!"], corrections: [], neverList: [] };
+    const read = readPortraitAnswer(answer([["Airplane!"]]), one);
+    assert.ok(read.ok);
+    assert.deepEqual(read.portrait.veins[0]?.anchors, ["Airplane!"]);
+    assert.equal(readPortraitAnswer(answer([["Inventada"]]), one).ok, false);
+    // A big library still needs three veins with two anchors each.
+    const big = { libraryNames: Array.from({ length: 12 }, (_, i) => `T${i}`), corrections: [], neverList: [] };
+    assert.equal(readPortraitAnswer(answer([["T1", "T2"], ["T3", "T4"]]), big).ok, false);
+    assert.ok(readPortraitAnswer(answer([["T1", "T2"], ["T3", "T4"], ["T5", "T6"]]), big).ok);
+    assert.equal(readPortraitAnswer(answer([["T1"], ["T3"], ["T5"]]), big).ok, false);
+  });
+
   it("leaves out a line the person corrected and a never value they rejected", () => {
     const read = readPortraitAnswer(answer([["Airplane!", "Superbad"], ["Hot Fuzz", "Clue"], ["Clue", "Superbad"]]), {
       ...context,
