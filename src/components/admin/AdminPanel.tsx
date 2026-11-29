@@ -6,8 +6,10 @@ import {
   type ApiUsageDay,
   type QuotaTone,
 } from "@/lib/admin-stats";
+import { RisometroSwitch } from "@/components/admin/RisometroSwitch";
 import { cn } from "@/lib/cn";
 import { relativeTimeEs } from "@/lib/relative-time";
+import type { AiReaderStatus } from "@/lib/tone/ai-store";
 
 const numberFormat = new Intl.NumberFormat("en-US");
 const dayFormat = new Intl.DateTimeFormat("es-MX", { weekday: "short", day: "numeric", timeZone: "UTC" });
@@ -29,7 +31,17 @@ const dayLabel = (day: string, index: number) =>
   index === 0 ? "Hoy" : dayFormat.format(new Date(`${day}T12:00:00Z`)).replace(".", "");
 
 /** FIL-I37 · Uso de Filmia: accounts, their counts and today's OMDb/TMDB calls. */
-export function AdminPanel({ usage, users, now }: { usage: ApiUsageDay[] | null; users: AdminUsers; now: Date }) {
+export function AdminPanel({
+  usage,
+  users,
+  now,
+  risometro,
+}: {
+  usage: ApiUsageDay[] | null;
+  users: AdminUsers;
+  now: Date;
+  risometro?: AiReaderStatus | null;
+}) {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-7 pb-10">
       <header className="flex flex-wrap items-end justify-between gap-3">
@@ -46,8 +58,46 @@ export function AdminPanel({ usage, users, now }: { usage: ApiUsageDay[] | null;
       </header>
 
       <ApiUsageSection usage={usage} />
+      <RisometroSection status={risometro} now={now} />
       <UsersSection users={users} now={now} />
     </div>
+  );
+}
+
+/** FIL-I62-2 · Risómetro: who reads how each Para ti title feels, and Jorge's switch for Claude. */
+function RisometroSection({ status, now }: { status: AiReaderStatus | null | undefined; now: Date }) {
+  if (!status) return null;
+  const { setting, hasKey, poolTitles, aiTitles, model } = status;
+  const state = !setting.enabled
+    ? { label: "Apagado", note: "Para ti usa solo el lector gratis (géneros y palabras clave).", tone: "text-fog" }
+    : setting.pausedReason
+      ? { label: "Pausado por Anthropic", note: setting.pausedReason, tone: "text-danger" }
+      : !hasKey
+        ? { label: "Sin llave", note: "Falta ANTHROPIC_API_KEY en el entorno: no se envía nada.", tone: "text-star" }
+        : { label: "Encendido", note: `Cada noche envía hasta 2,000 títulos a ${model} por lotes.`, tone: "text-success" };
+  return (
+    <section aria-labelledby="admin-risometro" className="flex flex-col gap-3">
+      <h2 id="admin-risometro" className={sectionTitle}>
+        Risómetro · lector IA
+      </h2>
+      <div className={card}>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <span className={cn("font-semibold", state.tone)}>{state.label}</span>
+          <span className="text-sm text-fog tabular-nums">
+            {numberFormat.format(aiTitles)} de {numberFormat.format(poolTitles)} títulos leídos por IA · el resto con reglas
+          </span>
+        </div>
+        <p className="text-sm text-fog">{state.note}</p>
+        {setting.batchId ? (
+          <p className="text-sm text-fog">
+            Lote en camino{setting.submittedAt ? `, enviado ${relativeTimeEs(new Date(setting.submittedAt), now)}` : ""}.
+          </p>
+        ) : setting.lastCollectedAt ? (
+          <p className="text-sm text-fog">Último lote recogido {relativeTimeEs(new Date(setting.lastCollectedAt), now)}.</p>
+        ) : null}
+        <RisometroSwitch enabled={setting.enabled && !setting.pausedReason} />
+      </div>
+    </section>
   );
 }
 

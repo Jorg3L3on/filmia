@@ -9,6 +9,8 @@ import {
 } from "@/lib/tonight/affinity";
 import { cosine, itemVector, type FeatureVector } from "@/lib/tonight/features";
 import type { TonightGenre, TonightKeyword, TonightPerson } from "@/lib/tonight/types";
+import { TONE_BAR } from "@/lib/tone/antojo-tone";
+import type { ToneAxis, ToneProfile } from "@/lib/tone/rules";
 import type { WatchProvidersMxData } from "@/lib/watch-providers";
 
 /**
@@ -41,6 +43,8 @@ export type ParaTiCandidate = {
   originalLanguage: string | null;
   providers: WatchProvidersMxData | null;
   availableSince: Date | null;
+  /** How it feels (FIL-I62): Claude's reading when there is one, else the free rules reader. */
+  tone: ToneProfile;
 };
 
 export const ERAS = [
@@ -96,6 +100,11 @@ export type RankContext = {
   /** Stable within a day: user id + date. */
   seed: string;
   limit?: number;
+  /**
+   * The mood an antojo deals by (FIL-I62-1): only titles at or above its bar are shown, and the
+   * tone weighs in the order. Absent for antojos that are not a feeling and for the opening shelves.
+   */
+  toneAxis?: ToneAxis | null;
 };
 
 export const PARA_TI_LIMIT = 40;
@@ -206,17 +215,29 @@ export const toParaTiTitle = (
   };
 };
 
-/** Score for the order: taste and quality with a scorer, quality alone without; a small pool prior and daily jitter. */
-export const scoreCandidate = (candidate: ParaTiCandidate, scorer: AffinityScorer | null, seed: string) => {
+/**
+ * Score for the order: taste and quality with a scorer, quality alone without; a small pool prior
+ * and daily jitter. In a toned antojo (FIL-I62-1) how strongly it delivers the mood weighs too:
+ * the funniest comedies come before the merely pleasant ones.
+ */
+export const scoreCandidate = (
+  candidate: ParaTiCandidate,
+  scorer: AffinityScorer | null,
+  seed: string,
+  toneAxis: ToneAxis | null = null,
+) => {
   const quality = qualityOf(candidate);
   const prior = 1 - Math.min(1, candidate.poolRank / 100);
   const jitter = (unitHash(`${seed}:${candidate.catalogId}`) - 0.5) * 0.06;
+  const tone = toneAxis ? candidate.tone[toneAxis] / 100 : 0;
   const hasFeatures = candidate.genres.length + candidate.keywords.length + candidate.people.length > 0;
   if (scorer && hasFeatures) {
     const taste = affinityScore(scorer, asTitle(candidate)).normalized;
-    return 0.6 * taste + 0.3 * quality + 0.1 * prior + jitter;
+    return toneAxis
+      ? 0.45 * taste + 0.25 * quality + 0.25 * tone + 0.05 * prior + jitter
+      : 0.6 * taste + 0.3 * quality + 0.1 * prior + jitter;
   }
-  return 0.8 * quality + 0.2 * prior + jitter;
+  return toneAxis ? 0.55 * quality + 0.35 * tone + 0.1 * prior + jitter : 0.8 * quality + 0.2 * prior + jitter;
 };
 
 /** Unique by catalog id, keeping the best pool rank. */
@@ -230,8 +251,18 @@ export const dedupeCandidates = (candidates: readonly ParaTiCandidate[]) => {
 };
 
 /** What a person can be shown at all: deduped, with a poster, not owned or dismissed. */
-export const eligibleCandidates = (candidates: readonly ParaTiCandidate[], context: Pick<RankContext, "excluded">) =>
-  dedupeCandidates(candidates).filter((candidate) => candidate.posterPath && !context.excluded.has(candidate.catalogId));
+export const eligibleCandidates = (
+  candidates: readonly ParaTiCandidate[],
+  context: Pick<RankContext, "excluded" | "toneAxis">,
+) => {
+  const axis = context.toneAxis;
+  return dedupeCandidates(candidates).filter(
+    (candidate) =>
+      candidate.posterPath &&
+      !context.excluded.has(candidate.catalogId) &&
+      (!axis || candidate.tone[axis] >= TONE_BAR[axis]),
+  );
+};
 
 /**
  * How many titles each filter option would leave, one facet at a time with the others held
@@ -247,7 +278,7 @@ export type FilterCounts = {
 
 export const countFilterOptions = (
   candidates: readonly ParaTiCandidate[],
-  context: Pick<RankContext, "excluded" | "userPlatforms" | "filters">,
+  context: Pick<RankContext, "excluded" | "userPlatforms" | "filters" | "toneAxis">,
 ): FilterCounts => {
   const pool = eligibleCandidates(candidates, context);
   const current = context.filters;
@@ -297,7 +328,7 @@ export const rankParaTi = (candidates: readonly ParaTiCandidate[], context: Rank
   const limit = context.limit ?? PARA_TI_LIMIT;
   return eligibleCandidates(candidates, context)
     .filter((candidate) => passesFilters(candidate, context.filters, context.userPlatforms))
-    .map((candidate) => ({ candidate, score: scoreCandidate(candidate, context.scorer, context.seed) }))
+    .map((candidate) => ({ candidate, score: scoreCandidate(candidate, context.scorer, context.seed, context.toneAxis ?? null) }))
     .sort((a, b) => b.score - a.score || a.candidate.catalogId.localeCompare(b.candidate.catalogId))
     .slice(0, limit)
     .map(({ candidate }) => toParaTiTitle(candidate, context.userPlatforms, context.scorer));

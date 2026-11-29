@@ -48,6 +48,7 @@ const film = (extra: Partial<ParaTiCandidate> = {}): ParaTiCandidate => {
     originalLanguage: "es",
     providers: { link: null, flatrate: [offer("NETFLIX")], rent: [], buy: [] },
     availableSince: null,
+    tone: { laugh: 70, cry: 50, fear: 60, adrenaline: 60, think: 50, laughKind: "ingeniosa", source: "rules" },
     ...extra,
   };
 };
@@ -262,5 +263,24 @@ describe("relaxations (FIL-I61-3)", () => {
 
   it("never offers «todas las plataformas» to someone without platforms", () => {
     assert.ok(!relaxations(narrow, counts, true).some((option) => option.key === "mine"));
+  });
+});
+
+describe("tone gate (FIL-I62-1)", () => {
+  const tone = (laugh: number) => ({ laugh, cry: 10, fear: 5, adrenaline: 20, think: 20, laughKind: null, source: "rules" as const });
+  const funny = film({ tone: tone(80) });
+  const drama = film({ tone: tone(25) });
+  const pleasant = film({ tone: tone(55) });
+
+  it("drops titles under the mood's bar in a toned antojo and ranks by how funny", () => {
+    const titles = rankParaTi([drama, pleasant, funny], context({ toneAxis: "laugh" }));
+    assert.deepEqual(titles.map((title) => title.catalogId), [funny.catalogId, pleasant.catalogId]);
+    const counts = countFilterOptions([drama, pleasant, funny], context({ toneAxis: "laugh" }));
+    assert.equal(counts.total, 2);
+  });
+
+  it("leaves antojos that are not a feeling (reciente, corta, joya) as they were", () => {
+    const titles = rankParaTi([drama, pleasant, funny], context({ toneAxis: null }));
+    assert.equal(titles.length, 3);
   });
 });
