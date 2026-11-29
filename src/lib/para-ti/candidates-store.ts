@@ -1,3 +1,5 @@
+import { DEFAULT_AI_LIMITS } from "@/lib/ai/limits";
+import { readJobLimit } from "@/lib/ai/store";
 import { and, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
 import { catalog, catalogTone, db, paraTiCandidates, pickEvents, users, userTaste, type TitleKind } from "@/db";
 import { loadAffinityLibrary } from "@/lib/affinity-store";
@@ -228,9 +230,15 @@ const MOOD_OF: Record<TonedAntojo, (typeof PORTRAIT_MOODS)[number]> = {
   pensar: "pensar",
 };
 
-export const proposalParams = (portrait: Portrait, antojo: TonedAntojo, owned: readonly string[], never: readonly string[]) => ({
+export const proposalParams = (
+  portrait: Portrait,
+  antojo: TonedAntojo,
+  owned: readonly string[],
+  never: readonly string[],
+  maxTokens = DEFAULT_AI_LIMITS.jobs.proposals.maxTokens,
+) => ({
   model: GUSTO_MODEL,
-  max_tokens: 6000,
+  max_tokens: maxTokens,
   // A list from what Claude already knows: no thinking before answering (this model spells «off»
   // as `between_tools`), low effort.
   thinking: { type: "between_tools" as const },
@@ -253,7 +261,7 @@ export const proposalParams = (portrait: Portrait, antojo: TonedAntojo, owned: r
 type ProposalItem = { userId: string; antojo: TonedAntojo };
 
 /** People with a Claude portrait whose toned antojos are short of CANDIDATE_TARGET. */
-const dueProposals = async (now: Date) => {
+const dueProposals = async (now: Date, perRun = PROPOSAL_MAX_REQUESTS_PER_RUN) => {
   const since = new Date(now.getTime() - CANDIDATE_ACTIVE_DAYS * DAY_MS);
   const people = await db
     .select({ id: users.id })
@@ -274,7 +282,7 @@ const dueProposals = async (now: Date) => {
       const row = byKey.get(`${person.id}|${antojo}`);
       // Claude is asked once per antojo until the store reaches the target.
       if ((row?.n ?? 0) < CANDIDATE_TARGET && (row?.claude ?? 0) === 0) items.push({ userId: person.id, antojo });
-      if (items.length >= PROPOSAL_MAX_REQUESTS_PER_RUN) return items;
+      if (items.length >= perRun) return items;
     }
   }
   return items;
@@ -322,13 +330,14 @@ export const collectProposals = async (answers: ReadonlyArray<{ key: string; tex
 
 /** Claude's proposals step: collect last night's batch, send the people × antojos short of titles. */
 export const runProposalJob = async (client: AiClient, now = new Date()) => {
+  const limits = await readJobLimit("proposals");
   const sources = new Map<string, { portrait: Portrait; owned: string[]; never: string[] }>();
   const stats: ProposalStats = { asked: 0, matched: 0, dropped: 0 };
   const summary = await runBatchJob<ProposalItem, ReturnType<typeof proposalParams>>({
     ...jobBase(client, "proposals", now),
     submit: client.submit as (requests: readonly BatchRequest<ReturnType<typeof proposalParams>>[]) => Promise<string>,
     due: async () => {
-      const items = await dueProposals(now);
+      const items = await dueProposals(now, limits.perRun);
       for (const { userId } of items) {
         if (sources.has(userId)) continue;
         const [portrait, { library }, taste] = await Promise.all([
@@ -347,7 +356,7 @@ export const runProposalJob = async (client: AiClient, now = new Date()) => {
     },
     request: (item) => {
       const source = sources.get(item.userId)!;
-      return { key: `${item.userId}|${item.antojo}`, params: proposalParams(source.portrait, item.antojo, source.owned, source.never) };
+      return { key: `${item.userId}|${item.antojo}`, params: proposalParams(source.portrait, item.antojo, source.owned, source.never, limits.maxTokens) };
     },
     collect: (answers) => collectProposals(answers, now, stats),
   });

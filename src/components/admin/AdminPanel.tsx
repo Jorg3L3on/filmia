@@ -6,7 +6,9 @@ import {
   type ApiUsageDay,
   type QuotaTone,
 } from "@/lib/admin-stats";
+import { AiLimitsForm } from "@/components/admin/AiLimitsForm";
 import { AiSwitch } from "@/components/admin/AiSwitch";
+import { DEFAULT_AI_LIMITS, jobLimit, type AiLimits } from "@/lib/ai/limits";
 import { cn } from "@/lib/cn";
 import { relativeTimeEs } from "@/lib/relative-time";
 import type { AiReaderStatus } from "@/lib/tone/ai-store";
@@ -38,6 +40,7 @@ export function AdminPanel({
   now,
   ai,
   gusto,
+  limits,
 }: {
   usage: ApiUsageDay[] | null;
   users: AdminUsers;
@@ -45,6 +48,8 @@ export function AdminPanel({
   ai?: AiReaderStatus | null;
   /** «Tu gusto» portraits (FIL-I64-3). */
   gusto?: PortraitStatus | null;
+  /** Per-job limits (FIL-56). */
+  limits?: AiLimits | null;
 }) {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-7 pb-10">
@@ -62,14 +67,24 @@ export function AdminPanel({
       </header>
 
       <ApiUsageSection usage={usage} />
-      <AiSection status={ai} now={now} gusto={gusto ?? null} />
+      <AiSection status={ai} now={now} gusto={gusto ?? null} limits={limits ?? DEFAULT_AI_LIMITS} />
       <UsersSection users={users} now={now} />
     </div>
   );
 }
 
 /** FIL-55 · the one switch for every use of the Claude API, and under it each use (today: the tone reader). */
-function AiSection({ status, now, gusto }: { status: AiReaderStatus | null | undefined; now: Date; gusto: PortraitStatus | null }) {
+function AiSection({
+  status,
+  now,
+  gusto,
+  limits,
+}: {
+  status: AiReaderStatus | null | undefined;
+  now: Date;
+  gusto: PortraitStatus | null;
+  limits: AiLimits;
+}) {
   if (!status) return null;
   const { master, setting, hasKey, poolTitles, aiTitles, model } = status;
   const state = !master.enabled
@@ -99,7 +114,7 @@ function AiSection({ status, now, gusto }: { status: AiReaderStatus | null | und
             </span>
           </div>
           <p className="text-sm text-fog">
-            {on ? `Cada noche envía hasta 2,000 títulos a ${model} por lotes.` : "En espera: usa solo las reglas (géneros y palabras clave)."}
+            {on ? `Cada noche envía hasta ${numberFormat.format(jobLimit(limits, "tone").perRun)} títulos a ${model} por lotes.` : "En espera: usa solo las reglas (géneros y palabras clave)."}
           </p>
           {setting.batchId ? (
             <p className="text-sm text-fog">
@@ -126,6 +141,10 @@ function AiSection({ status, now, gusto }: { status: AiReaderStatus | null | und
             </p>
           </div>
         ) : null}
+        <div className="flex flex-col gap-2 border-t border-line pt-3">
+          <span className="font-semibold">Límites por noche</span>
+          <AiLimitsForm limits={limits} />
+        </div>
       </div>
     </section>
   );

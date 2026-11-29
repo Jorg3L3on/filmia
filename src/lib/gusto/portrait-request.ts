@@ -9,7 +9,8 @@ import { PORTRAIT_MOODS } from "@/lib/gusto/portrait";
 
 /** One model for the portrait and the deal: it reads a whole history and writes Spanish. */
 export const GUSTO_MODEL = "claude-sonnet-5-5";
-export const PORTRAIT_MAX_TOKENS = 4000;
+/** Default answer budget; /admin can change it (FIL-56). */
+export const PORTRAIT_MAX_TOKENS = 16000;
 /** Titles per request: rated and saved first, then the most recent. */
 export const PORTRAIT_MAX_TITLES = 800;
 const REVIEW_CHARS = 300;
@@ -180,9 +181,9 @@ export const PORTRAIT_SCHEMA = {
 } as const;
 
 /** The batch request params for one person's portrait. */
-export const portraitParams = (input: PortraitInput) => ({
+export const portraitParams = (input: PortraitInput, maxTokens = PORTRAIT_MAX_TOKENS) => ({
   model: GUSTO_MODEL,
-  max_tokens: PORTRAIT_MAX_TOKENS,
+  max_tokens: maxTokens,
   output_config: { format: { type: "json_schema" as const, schema: PORTRAIT_SCHEMA } },
   system: SYSTEM,
   messages: [{ role: "user" as const, content: JSON.stringify(input) }],

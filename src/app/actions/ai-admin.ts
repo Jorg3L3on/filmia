@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { isAdmin } from "@/lib/admin";
-import { readAiSwitch, writeAiSwitch } from "@/lib/ai/store";
+import { limitsFromForm, type AiLimits } from "@/lib/ai/limits";
+import { readAiLimits, readAiSwitch, writeAiLimits, writeAiSwitch } from "@/lib/ai/store";
 import { flipAiSwitch } from "@/lib/ai/switch";
 import { getLiveSessionUser } from "@/lib/session";
 
@@ -19,4 +20,19 @@ export const setAiEnabledAction = async (_state: AiAdminResult | null, formData:
   await writeAiSwitch(flipAiSwitch(await readAiSwitch(), enabled));
   revalidatePath("/admin");
   return { ok: true, enabled } as const;
+};
+
+export type AiLimitsResult = { ok: true; limits: AiLimits } | { ok: false; error: string };
+
+/**
+ * /admin (FIL-56): Jorge's limits for each nightly Claude job, and whether they apply. Values are
+ * clamped (never below 100 tokens or 0 requests, never above the model and batch ceilings); a
+ * blank field keeps its current value. Admin only.
+ */
+export const setAiLimitsAction = async (_state: AiLimitsResult | null, formData: FormData): Promise<AiLimitsResult> => {
+  if (!isAdmin(await getLiveSessionUser())) return { ok: false, error: "Solo el admin puede cambiar esto." };
+  const limits = limitsFromForm(formData, await readAiLimits());
+  await writeAiLimits(limits);
+  revalidatePath("/admin");
+  return { ok: true, limits };
 };

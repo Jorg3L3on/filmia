@@ -11,6 +11,8 @@ import type { AntojoId } from "@/lib/para-ti/antojos";
 export const DEAL_TOP = 150;
 export const DEAL_REASON_MAX = 110;
 export const DEAL_MAX_REQUESTS_PER_RUN = 40;
+/** Default answer budget; /admin can change both (FIL-56). */
+export const DEAL_MAX_TOKENS = 16000;
 export const DEAL_MAX_AGE_DAYS = 7;
 /** New candidates since the deal that make it due again. */
 export const DEAL_NEW_CANDIDATES = 20;
@@ -58,11 +60,17 @@ const DEAL_SCHEMA = {
 } as const;
 
 /** Candidate ids sent to Claude are short and opaque (`c12`): no catalog ids, no user data. */
-export const dealParams = (portrait: Portrait, antojo: AntojoId, candidates: readonly DealCandidate[], facts: readonly Fact[]) => ({
+export const dealParams = (
+  portrait: Portrait,
+  antojo: AntojoId,
+  candidates: readonly DealCandidate[],
+  facts: readonly Fact[],
+  maxTokens = DEAL_MAX_TOKENS,
+) => ({
   model: GUSTO_MODEL,
   // 150 cards × a reason of up to 110 characters, in JSON: the whole budget goes to the answer
   // (thinking before it cut one deal off at 16,000 tokens in the local run).
-  max_tokens: 16000,
+  max_tokens: maxTokens,
   thinking: { type: "between_tools" as const },
   output_config: { format: { type: "json_schema" as const, schema: DEAL_SCHEMA } },
   system: SYSTEM,
