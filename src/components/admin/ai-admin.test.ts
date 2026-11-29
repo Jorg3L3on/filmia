@@ -48,6 +48,21 @@ describe("/admin AI card (FIL-55)", () => {
     assert.match(render({ enabled: true }, {}, false), /Sin llave/);
   });
 
+  it("shows how many people have a «Tu gusto» portrait and when the job last ran (FIL-I64-3)", () => {
+    const html = renderToStaticMarkup(
+      createElement(AdminPanel, {
+        usage: null,
+        users: { rows: [], lastActiveMissing: false },
+        now: NOW,
+        ai: { master: { ...DEFAULT_AI_SWITCH, enabled: true }, setting: DEFAULT_AI_SETTING, hasKey: true, poolTitles: 1, aiTitles: 1, model: "m" },
+        gusto: { people: 12, lastSentAt: "2026-11-29T16:00:00Z", lastCollectedAt: null, waiting: true },
+      }),
+    );
+    assert.match(html, /Tu gusto · retratos/);
+    assert.match(html, /12 personas con retrato/);
+    assert.match(html, /Última corrida .*lote en camino/);
+  });
+
   it("is absent when the status could not be read", () => {
     const html = renderToStaticMarkup(
       createElement(AdminPanel, { usage: null, users: { rows: [], lastActiveMissing: false }, now: NOW, ai: null }),

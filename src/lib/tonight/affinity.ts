@@ -175,7 +175,7 @@ export const likedTasteLeaveOneOut = (
       continue;
     }
     const vector = itemVector(title);
-    const weight = watchWeight(title, ctx.profile.mean, now, halfLife, options.collectionBonus ?? 0);
+    const weight = watchWeight(title, ctx.profile.mean, now, halfLife, options.collectionBonus ?? 0, options);
     const vSq = squaredNorm(vector);
     const pv = dot(profileVector, vector);
     const looDot = pv - weight * vSq;

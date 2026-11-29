@@ -702,6 +702,82 @@ export const catalogTone = pgTable("CatalogTone", {
   scoredAt: timestamp("scoredAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
 });
 
+/**
+ * «Tu gusto» (FIL-I64-2): what Filmia understands of one person, one row per user, created on the
+ * first write. `neverList` holds «Nunca me muestres» entries (see `src/lib/gusto/never-list.ts`),
+ * `corrections` every «No es cierto» (never shown or written again), `portrait` the Claude-written
+ * portrait (FIL-I64-3). `updatedAt` is set in code: it has no reliable DB default in this project.
+ */
+export const userTaste = pgTable("UserTaste", {
+  userId: text("userId")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  neverList: jsonb("neverList").notNull().default([]),
+  corrections: jsonb("corrections").notNull().default([]),
+  portrait: jsonb("portrait"),
+  /** «rules» | «ai». */
+  portraitSource: text("portraitSource"),
+  portraitAt: timestamp("portraitAt", { precision: 3, mode: "date" }),
+  /** The person's signal count when the portrait was written (FIL-I64-3 «changed enough»). */
+  signalsAtPortrait: integer("signalsAtPortrait").notNull().default(0),
+  createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+});
+
+/**
+ * Para ti's per-person candidates (FIL-I64-4): titles found for one person, per antojo, beyond the
+ * shared pools: TMDB recommendations of what they loved (`recs`), unseen work of directors they rate
+ * high (`director`), and Claude's proposals checked against TMDB (`claude`). Filled by the nightly
+ * `gusto` cron; a cache, safe to delete.
+ */
+export const paraTiCandidates = pgTable(
+  "ParaTiCandidate",
+  {
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    catalogId: text("catalogId")
+      .notNull()
+      .references(() => catalog.id, { onDelete: "cascade" }),
+    antojo: text("antojo").notNull(),
+    /** recs | director | claude */
+    source: text("source").notNull(),
+    /** The portrait vein it came from (FIL-I64-3), when known. */
+    vein: text("vein"),
+    /** The library title or person it came from, for the reason line. */
+    seed: text("seed"),
+    /** First found (never updated): what «new since the deal» counts (FIL-I64-5). */
+    createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+    /** Last found again by a nightly run: what the prune reads. */
+    fetchedAt: timestamp("fetchedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.catalogId, table.antojo] }),
+    index("ParaTiCandidate_userId_antojo_idx").on(table.userId, table.antojo),
+  ],
+);
+
+/**
+ * Para ti's deal (FIL-I64-5): per person and antojo, the order Claude chose for their best
+ * candidates and one fact-checked reason per card. The mazo deals it first while it is fresh, then
+ * the rest by score. A cache, safe to delete.
+ */
+export const paraTiDeals = pgTable(
+  "ParaTiDeal",
+  {
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    antojo: text("antojo").notNull(),
+    /** `[{ catalogId, reason }]` in order. */
+    cards: jsonb("cards").notNull().default([]),
+    /** The portrait it was ordered from. */
+    portraitAt: timestamp("portraitAt", { precision: 3, mode: "date" }),
+    fetchedAt: timestamp("fetchedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.antojo] })],
+);
+
 /** Small app-wide settings an admin changes at run time (FIL-I62: the AI reader switch). */
 export const appSetting = pgTable("AppSetting", {
   key: text("key").primaryKey(),

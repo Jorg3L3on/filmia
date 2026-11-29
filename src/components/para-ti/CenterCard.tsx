@@ -6,7 +6,7 @@ import { streamingPlatformLogoUrl } from "@/lib/streaming-platforms";
 
 /**
  * Under the shelf, the centred title (FIL-I60-5): name, year, score, runtime, platform, affinity
- * level (no «Para ti» label) and the reason line. Long names clamp to two lines.
+ * level (no «Para ti» label) and the reason (two lines reserved, FIL-I64-5). Long names clamp to two lines.
  */
 export const CenterCard = ({ title, children }: { title: ParaTiTitle; children?: React.ReactNode }) => {
   const logo = title.platform ? streamingPlatformLogoUrl(title.platform) : null;
@@ -35,8 +35,9 @@ export const CenterCard = ({ title, children }: { title: ParaTiTitle; children?:
         {title.affinity ? (
           <AffinityChip level={title.affinity.level} label={title.affinity.label} lowConfidence={title.affinity.lowConfidence} />
         ) : null}
-        {title.reason ? <span className="para-ti-card-reason">{title.reason}</span> : null}
       </div>
+      {/* Two lines always reserved (FIL-I64-5): a written reason never moves the actions below. */}
+      <p className="para-ti-card-reason">{title.reason ?? ""}</p>
       {children}
     </div>
   );

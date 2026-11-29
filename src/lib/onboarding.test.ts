@@ -35,15 +35,17 @@ import { payoffEmptyKind, pickPayoffCard } from "./onboarding/payoff";
 import type { TonightDecks } from "./tonight-store";
 
 describe("bienvenida steps", () => {
-  it("walks forward and back through the seven steps", () => {
-    assert.equal(ONBOARDING_STEPS.length, 7);
+  it("walks forward and back through the eight steps", () => {
+    assert.equal(ONBOARDING_STEPS.length, 8);
+    assert.equal(nextStep("plataformas"), "nunca");
+    assert.equal(nextStep("nunca"), "quiero-ver");
     assert.equal(nextStep("intro"), "favorita");
     assert.equal(nextStep("primera-noche"), null);
     assert.equal(prevStep("intro"), null);
     assert.equal(prevStep("anio"), "favorita");
     assert.equal(stepDirection("favorita", "anio"), "forward");
     assert.equal(stepDirection("anio", "favorita"), "back");
-    assert.match(stepAnnouncement("favorita"), /Paso 2 de 7/);
+    assert.match(stepAnnouncement("favorita"), /Paso 2 de 8/);
   });
 
   it("resumes a gated account where it left off", () => {
@@ -87,7 +89,7 @@ describe("tres títulos antes de Hoy (FIL-I11)", () => {
     assert.equal(stepDirection("noche", QUICK_PICK_STEP), "forward");
     assert.equal(stepDirection(QUICK_PICK_STEP, "primera-noche"), "forward");
     assert.equal(stepDirection(QUICK_PICK_STEP, "favorita"), "back");
-    // Off the film strip: it lights the last hole and keeps the strip at seven.
+    // Off the film strip: it lights the last hole and keeps the strip at eight.
     assert.equal(stepIndex(QUICK_PICK_STEP), ONBOARDING_STEPS.length - 1);
     assert.equal(stepAnnouncement(QUICK_PICK_STEP), "Antes de entrar: Elige 3 para empezar");
   });

@@ -23,6 +23,8 @@ import { withOwnListEntries } from "@/lib/list-items";
 import { toCoverflowTitle } from "@/lib/coverflow-title";
 import { scheduleDiaryWatchlistEnrichment } from "@/lib/diary-enrich";
 import { parseStoredTmdbGenres } from "@/lib/diary-picks";
+import { isNeverShown } from "@/lib/gusto/never-list";
+import { readNeverList } from "@/lib/gusto/store";
 import { WATCHLIST_SLUG } from "@/lib/lists";
 import {
   isPickEventKind,
@@ -437,7 +439,7 @@ export type PickEventWrite = {
  */
 export const deleteLatestPickEvent = async (
   userId: string,
-  kind: "not_tonight" | "less_like",
+  kind: "not_tonight" | "less_like" | "not_today",
   ref: { titleId?: string; catalogId?: string },
 ) => {
   const film = ref.titleId ? eq(pickEvents.titleId, ref.titleId) : ref.catalogId ? eq(pickEvents.catalogId, ref.catalogId) : null;
@@ -638,14 +640,29 @@ export const loadRecoEntries = async (
     return [];
   }
 
-  const owned = await loadOwnedTitleIdsByCatalog(
-    userId,
-    rows.map((row) => row.catalog.id),
-  );
+  const [owned, neverList] = await Promise.all([
+    loadOwnedTitleIdsByCatalog(
+      userId,
+      rows.map((row) => row.catalog.id),
+    ),
+    readNeverList(userId),
+  ]);
   const blocked = blockedItemIds(events, now);
 
   return rows.flatMap(({ reco, catalog: film }) => {
     if (owned.has(film.id) || blocked.has(film.id)) {
+      return [];
+    }
+    // «Nunca me muestres» (FIL-I64-2): Hoy's recommended cards respect the person's list.
+    if (
+      neverList.length > 0 &&
+      isNeverShown(neverList, {
+        kind: film.kind,
+        originalLanguage: film.originalLanguage,
+        genres: parseStoredTmdbGenres(film.tmdbGenres),
+        keywords: parseStoredKeywords(film.tmdbKeywords),
+      })
+    ) {
       return [];
     }
     return [

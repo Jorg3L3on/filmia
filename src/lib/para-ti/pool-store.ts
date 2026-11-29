@@ -58,7 +58,7 @@ const poolDepth = async () => {
  * keywords, people, runtime, providers, ambient) without OMDb: its free quota stays for saves;
  * a known row only refreshes MX providers when they are older than a week.
  */
-const materialize = async (
+export const materializePoolTitle = async (
   candidate: ListedCandidate,
   { allowCreate }: { allowCreate: boolean },
 ): Promise<MaterializeResult> => {
@@ -125,7 +125,7 @@ export const runParaTiRefresh = (caps: Partial<RefreshCaps> = {}, now = new Date
       now,
       freshness: poolFreshness,
       discover: (options) => discoverTmdb(options),
-      materialize,
+      materialize: materializePoolTitle,
       writePool,
       depth: poolDepth,
       elapsedMs: () => Date.now() - startedAt,

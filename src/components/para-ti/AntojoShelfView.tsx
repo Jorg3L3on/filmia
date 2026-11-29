@@ -1,8 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { dismissParaTi, undoDismissParaTi, undoSaveParaTi } from "@/app/actions/para-ti";
+import { useEffect, useRef, useState, useTransition } from "react";
+import {
+  dismissParaTi,
+  dismissParaTiWithWhy,
+  undoDismissParaTi,
+  undoDismissParaTiWithWhy,
+  undoSaveParaTi,
+  type DismissWhy,
+} from "@/app/actions/para-ti";
+import { quickRateWatched } from "@/app/actions/watchlist";
+import { WhyChips } from "@/components/para-ti/WhyChips";
+import { useMazoMemory } from "@/components/para-ti/useMazoMemory";
 import { addTitleFromTmdb } from "@/app/actions/titles";
 import { pinTonightFromSearch } from "@/app/actions/tonight";
 import { CenterCard } from "@/components/para-ti/CenterCard";
@@ -12,6 +22,7 @@ import { pulseNav } from "@/lib/fly-to-nav";
 import type { AntojoId } from "@/lib/para-ti/antojos";
 import type { ParaTiTitle } from "@/lib/para-ti/rank";
 import { ROOMS } from "@/lib/para-ti/rooms";
+import { WHY_WAIT_MS } from "@/lib/para-ti/memory";
 import { showToast } from "@/lib/toast";
 import { showActionError, TOAST_COPY, toastPoster } from "@/lib/toast-alerts";
 import { PARA_TI_SLUG } from "@/lib/tonight/select";
@@ -35,7 +46,7 @@ const tmdbInput = (title: ParaTiTitle) => ({
  * «Guardar» (Quiero ver), «Esta noche» (first in Hoy) and «No me interesa». Each takes the title
  * off the screen at once; a failure puts it back and says why; «Deshacer» undoes it.
  */
-export const useParaTiActions = (titles: ParaTiTitle[]) => {
+export const useParaTiActions = (titles: ParaTiTitle[], antojo: AntojoId) => {
   const router = useRouter();
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
   const [busy, setBusy] = useState<string | null>(null);
@@ -153,7 +164,59 @@ export const useParaTiActions = (titles: ParaTiTitle[]) => {
       }
     });
 
-  return { shown, busy, centerOn, save, tonight, dismiss };
+  /**
+   * The why after «No me interesa» (FIL-I64-6). Each choice takes the card off at once and shows
+   * «Listo» with «Deshacer»; «Ya la vi» also asks «Me gustó / No tanto» in the same toast.
+   */
+  const why = (title: ParaTiTitle, choice: DismissWhy) =>
+    run(title, async () => {
+      const input = {
+        catalogId: title.catalogId,
+        why: choice,
+        antojo,
+        vein: title.vein ?? null,
+        never: choice === "never" && title.neverChip ? { type: title.neverChip.type, value: title.neverChip.value } : null,
+        film: choice === "seen" ? { ...tmdbInput(title), posterPath: title.posterPath } : null,
+      };
+      try {
+        const outcome = await dismissParaTiWithWhy(input);
+        if (!outcome.ok) return fail(title, TOAST_COPY.couldNotSave, outcome.error);
+        const undo = async () => {
+          unhide(title.catalogId);
+          try {
+            const undone = await undoDismissParaTiWithWhy({ ...input, titleId: outcome.titleId, created: outcome.created });
+            if (!undone.ok) undoFailed(title);
+          } catch {
+            undoFailed(title);
+          }
+        };
+        showToast({
+          title: choice === "seen" ? "Listo: la marcamos como vista" : "Listo",
+          description:
+            choice === "never" && title.neverChip
+              ? `${title.neverChip.label.replace(/^No veo/, "Ya no verás")}`
+              : choice === "today"
+                ? `${title.name} vuelve en dos semanas`
+                : title.name,
+          poster: toastPoster(title.posterPath),
+          ...(choice === "seen" && outcome.titleId
+            ? {
+                choices: (["liked", "meh"] as const).map((answer) => ({
+                  label: answer === "liked" ? "Me gustó" : "No tanto",
+                  onChoose: () => {
+                    void quickRateWatched(outcome.titleId!, answer).catch(() => null);
+                  },
+                })),
+              }
+            : {}),
+          action: { label: "Deshacer", onClick: undo },
+        });
+      } catch (error) {
+        fail(title, TOAST_COPY.couldNotSave, error);
+      }
+    });
+
+  return { shown, busy, centerOn, save, tonight, dismiss, why };
 };
 
 /** An antojo's 3D shelf (the mazo) with the centred title's card and its actions: the only view of an antojo (FIL-52). */
@@ -168,7 +231,29 @@ export const AntojoShelfView = ({
   label: string;
   memoryKey: string;
 }) => {
-  const { shown, busy, centerOn, save, tonight, dismiss } = useParaTiActions(titles);
+  const { shown, busy, centerOn, save, tonight, dismiss, why } = useParaTiActions(titles, antojo);
+  const memory = useMazoMemory(antojo, shown);
+  // «No me interesa» first asks why (FIL-I64-6); no answer within WHY_WAIT_MS, or a scroll, is today's dismissal.
+  const [asking, setAsking] = useState<ParaTiTitle | null>(null);
+  const askingRef = useRef<ParaTiTitle | null>(null);
+  const timer = useRef(0);
+  const settleAsking = (choice: DismissWhy | null) => {
+    const title = askingRef.current;
+    window.clearTimeout(timer.current);
+    askingRef.current = null;
+    setAsking(null);
+    if (!title) return;
+    memory.acted(title.catalogId);
+    if (choice) why(title, choice);
+    else dismiss(title);
+  };
+  const ask = (title: ParaTiTitle) => {
+    window.clearTimeout(timer.current);
+    askingRef.current = title;
+    setAsking(title);
+    timer.current = window.setTimeout(() => settleAsking(null), WHY_WAIT_MS);
+  };
+  useEffect(() => () => window.clearTimeout(timer.current), []);
 
   if (shown.length === 0) {
     return (
@@ -188,14 +273,41 @@ export const AntojoShelfView = ({
       centerOn={centerOn}
       renderCenter={(title) => (
         <CenterCard title={title}>
+          <CenterWatch
+            title={title}
+            onCenter={(centred) => {
+              memory.centred(centred);
+              // A scroll while asking: the asked card gets today's dismissal.
+              if (askingRef.current && askingRef.current.catalogId !== centred.catalogId) settleAsking(null);
+            }}
+          />
+          {asking?.catalogId === title.catalogId ? (
+            <WhyChips title={title} onChoose={(choice) => settleAsking(choice)} />
+          ) : (
           <div className="para-ti-actions" role="group" aria-label={`Acciones para ${title.name}`}>
-            <button type="button" onClick={() => save(title)} disabled={busy != null} className={cn("para-ti-action is-primary", focusRing)}>
+            <button
+              type="button"
+              onClick={() => {
+                memory.acted(title.catalogId, true);
+                save(title);
+              }}
+              disabled={busy != null}
+              className={cn("para-ti-action is-primary", focusRing)}
+            >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} aria-hidden="true" className="size-[18px]">
                 <path strokeLinejoin="round" d="M7 4.5h10a1 1 0 0 1 1 1V20l-6-3.6L6 20V5.5a1 1 0 0 1 1-1Z" />
               </svg>
               Guardar
             </button>
-            <button type="button" onClick={() => tonight(title)} disabled={busy != null} className={cn("para-ti-action", focusRing)}>
+            <button
+              type="button"
+              onClick={() => {
+                memory.acted(title.catalogId, true);
+                tonight(title);
+              }}
+              disabled={busy != null}
+              className={cn("para-ti-action", focusRing)}
+            >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} aria-hidden="true" className="size-[18px]">
                 <path strokeLinejoin="round" d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5Z" />
               </svg>
@@ -203,7 +315,7 @@ export const AntojoShelfView = ({
             </button>
             <button
               type="button"
-              onClick={() => dismiss(title)}
+              onClick={() => ask(title)}
               disabled={busy != null}
               aria-label="No me interesa"
               title="No me interesa"
@@ -214,8 +326,21 @@ export const AntojoShelfView = ({
               </svg>
             </button>
           </div>
+          )}
         </CenterCard>
       )}
     />
   );
+};
+
+/** Tells the view which title is centred, once per change. */
+const CenterWatch = ({ title, onCenter }: { title: ParaTiTitle; onCenter: (title: ParaTiTitle) => void }) => {
+  const latest = useRef(onCenter);
+  useEffect(() => {
+    latest.current = onCenter;
+  });
+  useEffect(() => {
+    latest.current(title);
+  }, [title]);
+  return null;
 };

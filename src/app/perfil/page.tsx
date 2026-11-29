@@ -8,6 +8,7 @@ import { ProfileAccountCard } from "@/components/profile/ProfileAccountCard";
 import { ProfileMarquee } from "@/components/profile/ProfileMarquee";
 import { ProfileTuFilmia } from "@/components/profile/ProfileTuFilmia";
 import { ProfileUniverso } from "@/components/universo/ProfileUniverso";
+import { ProfileTuGusto } from "@/components/gusto/ProfileTuGusto";
 import { ProfileYearInFilm } from "@/components/profile/ProfileYearInFilm";
 import { ShimmerBlock } from "@/components/PageSkeletons";
 import { StreamingPlatformPicker } from "@/components/StreamingPlatformPicker";
@@ -67,6 +68,10 @@ const ProfileBody = async () => {
           {/* FIL-I26-4: TMDB counts behind it, so it never holds the rest of Perfil. */}
           <Suspense fallback={<ShimmerBlock className="h-64 w-full rounded-3xl" />}>
             <ProfileUniverso />
+          </Suspense>
+          {/* «Tu gusto» (FIL-I64-2): a library read, never blocks the rest of Perfil. */}
+          <Suspense fallback={<ShimmerBlock className="h-40 w-full rounded-2xl" />}>
+            <ProfileTuGusto />
           </Suspense>
           <ProfileTuFilmia />
         </div>

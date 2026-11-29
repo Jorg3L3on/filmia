@@ -9129,6 +9129,15 @@ html[data-que-ver-lite] .hoy-peek svg {
 .para-ti-card-reason {
   color: var(--mist);
   font-size: 12px;
+  /* Two lines reserved and clamped (FIL-I64-5): the short reason and Claude's take the same room. */
+  margin-top: 0.25rem;
+  line-height: 1.35;
+  min-height: calc(2 * 1.35em);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 
 .para-ti-surprise {
@@ -9363,6 +9372,30 @@ html[data-que-ver-lite] .hoy-peek svg {
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-top: 0.875rem;
+}
+
+/* «¿Por qué?» after «No me interesa» (FIL-I64-6): one row, the actions' height, scrolls sideways. */
+.para-ti-why {
+  flex-wrap: nowrap;
+  align-items: center;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-inline: -0.25rem;
+  padding-inline: 0.25rem;
+}
+
+.para-ti-why::-webkit-scrollbar {
+  display: none;
+}
+
+.para-ti-why-q {
+  flex-shrink: 0;
+  color: var(--fog);
+  font-size: 13px;
+}
+
+.para-ti-why-chip {
+  flex-shrink: 0;
 }
 
 .para-ti-action {
