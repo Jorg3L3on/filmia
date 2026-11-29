@@ -1,47 +1,31 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { eq, inArray, sql } from "drizzle-orm";
-import { appSetting, catalog, catalogTone, db, paraTiPool } from "@/db";
+import { catalog, catalogTone, db, paraTiPool } from "@/db";
+import { anthropic, classifyAnthropicError, hasAnthropicKey, pauseAi, readAiGate, readAiSwitch, readAppSettings, writeAppSetting } from "@/lib/ai/store";
+import { LEGACY_AI_SETTING } from "@/lib/ai/switch";
 import { recordApiCall } from "@/lib/api-usage";
 import { parseStoredTmdbGenres } from "@/lib/diary-picks";
 import { parseStoredKeywords } from "@/lib/tonight-store";
 import {
-  DEFAULT_AI_SETTING,
-  RISOMETRO_SETTING,
+  TONE_READER_SETTING,
+  resolveReaderSetting,
   runAiReaderStep,
   type AiReaderSetting,
   type BatchResult,
-  type StopError,
 } from "@/lib/tone/ai-reader";
 import { TONE_MODEL, buildToneRequest, parseToneAnswer, type ToneTitle } from "@/lib/tone/claude";
 import { toneInputHash, type ToneProfile } from "@/lib/tone/rules";
 
 /**
- * The AI reader over the real Anthropic API and Postgres (FIL-I62-2). The key lives only in the
- * environment (`ANTHROPIC_API_KEY`, set by Jorge in Vercel and `.env`); with no key, the switch
- * off or a billing/auth pause, nothing is sent and Para ti keeps the free rules reader.
+ * The tone reader over the real Anthropic API and Postgres (FIL-I62-2). It sends only while the
+ * master AI switch (`@/lib/ai/store`) says "on"; otherwise Para ti keeps the free rules reader.
  */
 
-const hasKey = () => Boolean(process.env.ANTHROPIC_API_KEY?.trim());
-
-let client: Anthropic | null = null;
-const anthropic = () => (client ??= new Anthropic());
-
 export const readAiSetting = async (): Promise<AiReaderSetting> => {
-  try {
-    const [row] = await db.select({ value: appSetting.value }).from(appSetting).where(eq(appSetting.key, RISOMETRO_SETTING));
-    return { ...DEFAULT_AI_SETTING, ...((row?.value as Partial<AiReaderSetting> | undefined) ?? {}) };
-  } catch {
-    // Before migration 0037 the table does not exist: the reader is simply off.
-    return DEFAULT_AI_SETTING;
-  }
+  const rows = await readAppSettings([TONE_READER_SETTING, LEGACY_AI_SETTING]);
+  return resolveReaderSetting(rows.get(TONE_READER_SETTING), rows.get(LEGACY_AI_SETTING));
 };
 
-export const writeAiSetting = async (setting: AiReaderSetting) => {
-  await db
-    .insert(appSetting)
-    .values({ key: RISOMETRO_SETTING, value: setting, updatedAt: new Date() })
-    .onConflictDoUpdate({ target: appSetting.key, set: { value: setting, updatedAt: new Date() } });
-};
+export const writeAiSetting = (setting: AiReaderSetting) => writeAppSetting(TONE_READER_SETTING, setting);
 
 type CatalogBits = {
   id: string;
@@ -158,24 +142,13 @@ const batchResults = async (batchId: string): Promise<BatchResult[]> => {
   return results;
 };
 
-/**
- * Errors only Jorge can fix stop the reader until he turns it on again: a bad or missing key (401),
- * no permission (403), billing (402, or 400 when the credit balance is too low). Rate limits,
- * overload and network errors are left for the next night.
- */
-export const classifyAnthropicError = (error: unknown): StopError | null => {
-  if (error instanceof Anthropic.APIError && error.status != null && [400, 401, 402, 403].includes(error.status)) {
-    return { stop: true, reason: `Anthropic ${error.status}: ${error.message.slice(0, 160)}` };
-  }
-  return null;
-};
-
 /** One nightly step against the real services (the para-ti cron). */
 export const runAiReader = (now = new Date(), limit?: number) =>
   runAiReaderStep(
     {
       now,
-      hasKey: hasKey(),
+      gate: readAiGate,
+      pauseAi,
       readSetting: readAiSetting,
       writeSetting: writeAiSetting,
       batchStatus: async (batchId) =>
@@ -190,9 +163,9 @@ export const runAiReader = (now = new Date(), limit?: number) =>
     limit,
   );
 
-/** For /admin: how many Para ti titles each reader scores, and whether a key is set. */
+/** For /admin: the master switch, the reader's batch, how many Para ti titles each reader scores, and whether a key is set. */
 export const aiReaderStatus = async () => {
-  const setting = await readAiSetting();
+  const [setting, master] = await Promise.all([readAiSetting(), readAiSwitch()]);
   let poolTitles = 0;
   let aiTitles = 0;
   try {
@@ -203,7 +176,7 @@ export const aiReaderStatus = async () => {
   } catch {
     // Before 0037: nothing read yet.
   }
-  return { setting, hasKey: hasKey(), poolTitles, aiTitles, model: TONE_MODEL };
+  return { master, setting, hasKey: hasAnthropicKey(), poolTitles, aiTitles, model: TONE_MODEL };
 };
 
 export type AiReaderStatus = Awaited<ReturnType<typeof aiReaderStatus>>;

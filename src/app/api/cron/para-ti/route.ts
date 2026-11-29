@@ -30,7 +30,7 @@ export const GET = async (request: Request) => {
 
   const startedAt = Date.now();
   const summary = await runParaTiRefresh();
-  // Risómetro (FIL-I62-2): collect last night's Claude batch and send the next. Off, paused or
+  // Tone reader (FIL-I62-2): collect last night's Claude batch and send the next. With AI off, paused or
   // without a key it sends nothing; it never fails the pool refresh.
   const tone = await runAiReader().catch((error: unknown) => ({
     state: "error" as const,
