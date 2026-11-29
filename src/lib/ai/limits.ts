@@ -38,7 +38,8 @@ export const AI_JOB_LABEL: Record<AiJob, { name: string; unit: string }> = {
  * the portrait of a 584-title library short (2026-11-29).
  */
 export const DEFAULT_AI_LIMITS: AiLimits = {
-  limited: true,
+  // Jorge (2026-11-29, FIL-59): no limits unless he turns them on in /admin.
+  limited: false,
   jobs: {
     portraits: { maxTokens: 16000, perRun: 10 },
     proposals: { maxTokens: 6000, perRun: 25 },

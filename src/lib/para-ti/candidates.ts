@@ -13,13 +13,12 @@ import type { TonightTitle } from "@/lib/tonight/types";
  * and the caps of one run. `candidates-store.ts` plugs in TMDB and Postgres.
  */
 
-/** People per nightly run: active in the last 14 days, stalest first. */
-export const CANDIDATE_MAX_PEOPLE = 5;
 /** The active window before FIL-58; /admin now decides (default 0: everyone). */
 export const CANDIDATE_ACTIVE_DAYS = 14;
-/** Caps of one run (all people together). */
-export const CANDIDATE_MAX_NEW_CATALOG = 250;
-export const CANDIDATE_MAX_TMDB_CALLS = 1500;
+/**
+ * One run's only bound: time, so the cron answers before Vercel stops it at 300 s (FIL-59 removed
+ * the people, new-catalog and TMDB-call caps). Whoever is not reached goes first the next night.
+ */
 export const CANDIDATE_MAX_SECONDS = 200;
 /** What each person should reach per toned antojo after the first week of runs. */
 export const CANDIDATE_TARGET = 150;
@@ -154,8 +153,8 @@ export const parseProposals = (raw: unknown): Proposal[] => {
 export type CandidateBudget = { newCatalog: number; tmdbCalls: number; deadline: number };
 
 export const newBudget = (now: number): CandidateBudget => ({
-  newCatalog: CANDIDATE_MAX_NEW_CATALOG,
-  tmdbCalls: CANDIDATE_MAX_TMDB_CALLS,
+  newCatalog: Number.POSITIVE_INFINITY,
+  tmdbCalls: Number.POSITIVE_INFINITY,
   deadline: now + CANDIDATE_MAX_SECONDS * 1000,
 });
 

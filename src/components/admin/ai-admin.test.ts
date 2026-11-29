@@ -77,13 +77,13 @@ describe("/admin AI card (FIL-55)", () => {
       now: NOW,
       ai: { master: { ...DEFAULT_AI_SWITCH, enabled: true }, setting: DEFAULT_AI_SETTING, hasKey: true, poolTitles: 1, aiTitles: 1, model: "m" },
     };
-    const on = renderToStaticMarkup(createElement(AdminPanel, base));
+    const on = renderToStaticMarkup(createElement(AdminPanel, { ...base, limits: { ...DEFAULT_AI_LIMITS, limited: true } }));
     assert.match(on, /Límites por noche/);
     assert.match(on, /Aplicar límites/);
     assert.match(on, /name="portraits.maxTokens"[^>]*value="16000"|value="16000"[^>]*name="portraits.maxTokens"/);
     assert.match(on, /Cada noche envía hasta 2,000 títulos/);
-    const limits = { ...DEFAULT_AI_LIMITS, limited: false };
-    const off = renderToStaticMarkup(createElement(AdminPanel, { ...base, limits }));
+    // FIL-59: no row means no limits.
+    const off = renderToStaticMarkup(createElement(AdminPanel, base));
     assert.match(off, /Sin límites: cada respuesta puede usar hasta 64,000 tokens/);
     assert.match(off, /Cada noche envía hasta 100,000 títulos/);
   });
