@@ -373,20 +373,27 @@ export const relaxations = (filters: ParaTiFilters, counts: FilterCounts, noPlat
   return options.filter((option) => option.gain > 0).sort((a, b) => b.gain - a.gain);
 };
 
-/** The ranked titles of a pool for one person. */
-export const rankParaTi = (candidates: readonly ParaTiCandidate[], context: RankContext): ParaTiTitle[] => {
-  const limit = context.limit ?? PARA_TI_LIMIT;
-  return eligibleCandidates(candidates, context)
+/** A pool's candidates for one person: eligible, through the filters, best first (no card built yet). */
+export const scoredCandidates = (candidates: readonly ParaTiCandidate[], context: RankContext): ParaTiCandidate[] =>
+  eligibleCandidates(candidates, context)
     .filter((candidate) => passesFilters(candidate, context.filters, context.userPlatforms))
     .map((candidate) => ({
       candidate,
       score: scoreCandidate(candidate, context.scorer, context.seed, context.toneAxis ?? null, context.taste ?? null),
     }))
     .sort((a, b) => b.score - a.score || a.candidate.catalogId.localeCompare(b.candidate.catalogId))
+    .map(({ candidate }) => candidate);
+
+/** The card of a candidate for this person. */
+export const cardOf = (candidate: ParaTiCandidate, context: RankContext) =>
+  toParaTiTitle(candidate, context.userPlatforms, context.scorer, context.taste ?? null, context.toneAxis ?? null);
+
+/** The ranked titles of a pool for one person. */
+export const rankParaTi = (candidates: readonly ParaTiCandidate[], context: RankContext): ParaTiTitle[] => {
+  const limit = context.limit ?? PARA_TI_LIMIT;
+  return scoredCandidates(candidates, context)
     .slice(0, limit)
-    .map(({ candidate }) =>
-      toParaTiTitle(candidate, context.userPlatforms, context.scorer, context.taste ?? null, context.toneAxis ?? null),
-    );
+    .map((candidate) => cardOf(candidate, context));
 };
 
 /** Candidates ordered by likeness to one title (the anchor of «Porque te gustó…»). */

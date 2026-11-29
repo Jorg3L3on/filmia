@@ -1,5 +1,6 @@
 import { and, count, desc, eq, gte, inArray, isNotNull, max } from "drizzle-orm";
-import { catalog, catalogTone, db, paraTiCandidates, paraTiPool, pickEvents, users, type TitleKind } from "@/db";
+import { catalog, catalogTone, db, paraTiCandidates, paraTiDeals, paraTiPool, pickEvents, users, type TitleKind } from "@/db";
+import { dealFresh, orderWithDeal, parseDealCards } from "@/lib/para-ti/deal";
 import { loadUserAffinity, ownsFilm } from "@/lib/affinity-store";
 import { dimensionKeyOf, isNeverShown } from "@/lib/gusto/never-list";
 import { moodHintsOf, parsePortrait } from "@/lib/gusto/portrait";
@@ -8,9 +9,10 @@ import { loadUserTaste } from "@/lib/gusto/store";
 import { parseStoredTmdbGenres } from "@/lib/diary-picks";
 import type { AntojoId } from "@/lib/para-ti/antojos";
 import {
+  cardOf,
   countFilterOptions,
   dailySeed,
-  rankParaTi,
+  scoredCandidates,
   type FilterCounts,
   type ParaTiCandidate,
   type ParaTiFilters,
@@ -212,6 +214,36 @@ const personalVersion = async (userId: string) => {
   return `${row?.n ?? 0}:${row?.at?.getTime() ?? 0}`;
 };
 
+/**
+ * The stored deal for one person × antojo (FIL-I64-5), applied to today's ranked candidates: null
+ * when there is none or it is stale.
+ */
+const loadDeal = async (
+  userId: string,
+  antojo: AntojoId,
+  now: Date,
+  ranked: readonly ParaTiCandidate[],
+  exploreGenres: ReadonlySet<number>,
+) => {
+  const row = await db.query.paraTiDeals.findFirst({
+    where: and(eq(paraTiDeals.userId, userId), eq(paraTiDeals.antojo, antojo)),
+  });
+  if (!row || !dealFresh({ fetchedAt: row.fetchedAt, portraitAt: row.portraitAt }, now)) return null;
+  const cards = parseDealCards(row.cards);
+  const byId = new Map(ranked.map((candidate) => [candidate.catalogId, candidate]));
+  const explore = new Set(
+    exploreGenres.size === 0
+      ? []
+      : ranked.filter((candidate) => candidate.genres.some((genre) => exploreGenres.has(genre.id))).map((candidate) => candidate.catalogId),
+  );
+  const order = orderWithDeal(
+    ranked.map((candidate) => candidate.catalogId),
+    cards,
+    explore,
+  ).map((id) => byId.get(id)!);
+  return { order, reasons: new Map(cards.flatMap((card) => (card.reason ? [[card.catalogId, card.reason] as const] : []))) };
+};
+
 const loadPersonal = async (userId: string, antojo: AntojoId | null): Promise<PoolEntry[]> => {
   const version = await personalVersion(userId);
   const hit = personalCache.get(userId);
@@ -295,7 +327,11 @@ const reader = async (userId: string, filters: ParaTiFilters, now: Date, candida
   );
   const moodHints = stored.portraitSource === "ai" ? moodHintsOf(parsePortrait(stored.portrait)) : undefined;
   const taste = user.paraTi ? { ...user.paraTi, rejected, moodHints } : null;
-  const result: Reader = {
+  // «Quieres explorar» genres (Claude's portrait, else the rules'): about one card in six (FIL-I64-5).
+  const portrait = stored.portraitSource === "ai" ? parsePortrait(stored.portrait) : null;
+  const explore = new Set<number>(portrait ? portrait.explore.flatMap((item) => item.genres) : []);
+  const result: Reader & { explore: ReadonlySet<number> } = {
+    explore,
     context: {
       excluded,
       userPlatforms: platforms,
@@ -339,7 +375,15 @@ export const loadAntojoTitles = async (
   const { noPlatforms, cold, pool } = loaded;
   // A feeling antojo deals by its mood (FIL-I62-1): Reír keeps what makes people laugh.
   const context = { ...loaded.context, toneAxis: ANTOJO_TONE[antojo] ?? null };
-  const titles = rankParaTi(pool, { ...context, limit: ANTOJO_LIMIT });
+  const ranked = scoredCandidates(pool, context);
+  // Claude's order and reasons (FIL-I64-5) lead while the deal is fresh; the scorer orders the rest.
+  const deal = await loadDeal(userId, antojo, now, ranked, loaded.explore);
+  const ordered = deal ? deal.order : ranked;
+  const titles = ordered.slice(0, ANTOJO_LIMIT).map((candidate) => {
+    const card = cardOf(candidate, context);
+    const reason = deal?.reasons.get(candidate.catalogId);
+    return reason && card.affinity?.level !== "baja" ? { ...card, reason } : card;
+  });
   const counts = countFilterOptions(pool, context);
   return { titles, noPlatforms, cold, withAllPlatforms: counts.onlyMine.off, counts };
 };
@@ -384,3 +428,17 @@ export const loadParaTiShelves = async (userId: string, filters: ParaTiFilters, 
 /** Whether a catalog row exists (the dismiss action refuses made-up ids). */
 export const catalogExists = async (catalogId: string) =>
   (await db.select({ id: catalog.id }).from(catalog).where(inArray(catalog.id, [catalogId])).limit(1)).length > 0;
+
+/**
+ * What the deal job sends Claude (FIL-I64-5): one person's best candidates for one antojo by the
+ * phase 1 scorer, on every platform (filters apply later, at read time). Cron only.
+ */
+export const rankedForDeal = async (userId: string, antojo: AntojoId, limit: number, now = new Date()) => {
+  const filters: ParaTiFilters = { kind: null, era: null, maxRuntime: null, onlyMine: false, vein: null };
+  const loaded = await reader(userId, filters, now, async () => {
+    const [personal, pools] = await Promise.all([loadPersonal(userId, antojo), loadPools()]);
+    return [...personal, ...pools.filter((row) => row.antojo === antojo)];
+  });
+  const context = { ...loaded.context, toneAxis: ANTOJO_TONE[antojo] ?? null };
+  return { ranked: scoredCandidates(loaded.pool, context).slice(0, limit), cold: loaded.cold };
+};

@@ -9129,6 +9129,15 @@ html[data-que-ver-lite] .hoy-peek svg {
 .para-ti-card-reason {
   color: var(--mist);
   font-size: 12px;
+  /* Two lines reserved and clamped (FIL-I64-5): the short reason and Claude's take the same room. */
+  margin-top: 0.25rem;
+  line-height: 1.35;
+  min-height: calc(2 * 1.35em);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 
 .para-ti-surprise {

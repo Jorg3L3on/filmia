@@ -754,6 +754,27 @@ export const paraTiCandidates = pgTable(
   ],
 );
 
+/**
+ * Para ti's deal (FIL-I64-5): per person and antojo, the order Claude chose for their best
+ * candidates and one fact-checked reason per card. The mazo deals it first while it is fresh, then
+ * the rest by score. A cache, safe to delete.
+ */
+export const paraTiDeals = pgTable(
+  "ParaTiDeal",
+  {
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    antojo: text("antojo").notNull(),
+    /** `[{ catalogId, reason }]` in order. */
+    cards: jsonb("cards").notNull().default([]),
+    /** The portrait it was ordered from. */
+    portraitAt: timestamp("portraitAt", { precision: 3, mode: "date" }),
+    fetchedAt: timestamp("fetchedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.antojo] })],
+);
+
 /** Small app-wide settings an admin changes at run time (FIL-I62: the AI reader switch). */
 export const appSetting = pgTable("AppSetting", {
   key: text("key").primaryKey(),

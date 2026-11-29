@@ -274,6 +274,13 @@
       "when": 1795933351304,
       "tag": "0039_candidatos",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1795934522550,
+      "tag": "0040_reparto",
+      "breakpoints": true
     }
   ]
 }
