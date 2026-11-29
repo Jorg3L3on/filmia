@@ -46,6 +46,10 @@ export type ParaTiCandidate = {
   availableSince: Date | null;
   /** How it feels (FIL-I62): Claude's reading when there is one, else the free rules reader. */
   tone: ToneProfile;
+  /** Set on the person's own candidates (FIL-I64-4): where it came from, for the reason line. */
+  source?: "recs" | "director" | "claude";
+  vein?: string | null;
+  seed?: string | null;
 };
 
 export const ERAS = [
@@ -67,9 +71,11 @@ export type ParaTiFilters = {
   maxRuntime: RuntimeCeiling | null;
   /** Only titles included on one of the user's platforms (default on). */
   onlyMine: boolean;
+  /** Only the person's candidates of one portrait vein (FIL-I64-4, «Más de …»). */
+  vein?: string | null;
 };
 
-export const DEFAULT_FILTERS: ParaTiFilters = { kind: null, era: null, maxRuntime: null, onlyMine: true };
+export const DEFAULT_FILTERS: ParaTiFilters = { kind: null, era: null, maxRuntime: null, onlyMine: true, vein: null };
 
 export type ParaTiAffinity = { level: AffinityLevel; label: string; lowConfidence: boolean };
 
@@ -148,6 +154,17 @@ export const qualityOf = (candidate: Pick<ParaTiCandidate, "imdbRating" | "imdbV
 
 const eraOf = (id: EraId | null) => (id ? ERAS.find((era) => era.id === id) ?? null : null);
 
+/** Platform availability per candidate and platform set: the filter counts ask it a dozen times per title. */
+const availability = new WeakMap<ParaTiCandidate, { key: string; value: boolean }>();
+const availableOnMine = (candidate: ParaTiCandidate, userPlatforms: readonly Platform[]) => {
+  const key = userPlatforms.join(",");
+  const known = availability.get(candidate);
+  if (known && known.key === key) return known.value;
+  const value = titleAvailableOnUserPlatforms(candidate.providers, userPlatforms);
+  availability.set(candidate, { key, value });
+  return value;
+};
+
 /** Whether a candidate passes the kind, era, runtime and platform filters. */
 export const passesFilters = (
   candidate: ParaTiCandidate,
@@ -155,16 +172,29 @@ export const passesFilters = (
   userPlatforms: readonly Platform[],
 ) => {
   if (filters.kind && candidate.kind !== filters.kind) return false;
+  if (filters.vein && candidate.vein !== filters.vein) return false;
   const era = eraOf(filters.era);
   if (era && (candidate.year == null || candidate.year < era.from || candidate.year > era.to)) return false;
   if (filters.maxRuntime != null && (candidate.runtimeMinutes == null || candidate.runtimeMinutes > filters.maxRuntime)) {
     return false;
   }
   // With no platforms saved the switch cannot apply: everything shows and the page says why.
-  if (filters.onlyMine && userPlatforms.length > 0 && !titleAvailableOnUserPlatforms(candidate.providers, userPlatforms)) {
+  if (filters.onlyMine && userPlatforms.length > 0 && !availableOnMine(candidate, userPlatforms)) {
     return false;
   }
   return true;
+};
+
+/** A candidate as the engine's title and its feature vector, kept per candidate object (cached rows reuse them). */
+const shapes = new WeakMap<ParaTiCandidate, { title: ReturnType<typeof filmAsTitle>; vector: FeatureVector }>();
+const shapeOf = (candidate: ParaTiCandidate) => {
+  let shape = shapes.get(candidate);
+  if (!shape) {
+    const title = asTitle(candidate);
+    shape = { title, vector: itemVector(title) };
+    shapes.set(candidate, shape);
+  }
+  return shape;
 };
 
 const asTitle = (candidate: ParaTiCandidate) =>
@@ -210,6 +240,11 @@ export const toParaTiTitle = (
     affinity = { level: result.level, label: result.label, lowConfidence: result.lowConfidence };
     reason = result.reasons.find((item) => item.personal)?.text ?? null;
   }
+  // Found for this person (FIL-I64-4): say where it came from, unless it is outside their zone.
+  if (candidate.seed && affinity?.level !== "baja") {
+    if (candidate.source === "recs") reason = `Porque te gustó ${candidate.seed}`;
+    else if (candidate.source === "director") reason = `De ${candidate.seed}, que calificas alto`;
+  }
   return {
     catalogId: candidate.catalogId,
     tmdbId: candidate.tmdbId,
@@ -244,20 +279,23 @@ export const scoreCandidate = (
   const tone = toneAxis ? candidate.tone[toneAxis] / 100 : 0;
   const hasFeatures = candidate.genres.length + candidate.keywords.length + candidate.people.length > 0;
   if ((taste || scorer) && hasFeatures) {
+    const shape = shapeOf(candidate);
     const fit = taste
-      ? paraTiScore(taste, asTitle(candidate), toneAxis).normalized
-      : affinityScore(scorer!, asTitle(candidate)).normalized;
+      ? paraTiScore(taste, shape.title, toneAxis, shape.vector).normalized
+      : affinityScore(scorer!, shape.title).normalized;
     return toneAxis ? 0.5 * fit + 0.25 * quality + 0.25 * tone + jitter : 0.65 * fit + 0.35 * quality + jitter;
   }
   return toneAxis ? 0.6 * quality + 0.4 * tone + jitter : quality + jitter;
 };
 
-/** Unique by catalog id, keeping the best pool rank. */
+/** Unique by catalog id: the person's own candidate (with its source and vein) wins, else the best pool rank. */
 export const dedupeCandidates = (candidates: readonly ParaTiCandidate[]) => {
   const best = new Map<string, ParaTiCandidate>();
   for (const candidate of candidates) {
     const known = best.get(candidate.catalogId);
-    if (!known || candidate.poolRank < known.poolRank) best.set(candidate.catalogId, candidate);
+    if (!known || (candidate.source && !known.source) || (!known.source === !candidate.source && candidate.poolRank < known.poolRank)) {
+      best.set(candidate.catalogId, candidate);
+    }
   }
   return [...best.values()];
 };
@@ -363,7 +401,7 @@ export const rankByLikeness = (
     .filter((candidate) => candidate.posterPath && !context.excluded.has(candidate.catalogId))
     .filter((candidate) => passesFilters(candidate, context.filters, context.userPlatforms))
     .map((candidate) => {
-      const likeness = cosine(anchor, itemVector(asTitle(candidate)));
+      const likeness = cosine(anchor, shapeOf(candidate).vector);
       // TMDB's own «recommendations» for the anchor lead; content likeness orders the rest.
       const score = likeness + (related.has(candidate.tmdbId) ? 1 : 0) + 0.15 * qualityOf(candidate);
       return { candidate, score };
@@ -383,11 +421,13 @@ export const parseFilters = (params: Record<string, string | string[] | undefine
   const tipo = one(params.tipo);
   const era = one(params.epoca);
   const runtime = Number(one(params.duracion));
+  const vein = one(params.vena);
   return {
     kind: tipo === "pelicula" ? "MOVIE" : tipo === "serie" ? "SERIES" : null,
     era: ERAS.some((item) => item.id === era) ? (era as EraId) : null,
     maxRuntime: (RUNTIMES as readonly number[]).includes(runtime) ? (runtime as RuntimeCeiling) : null,
     onlyMine: one(params.todas) !== "1",
+    vein: vein && /^[a-z0-9-]{1,40}$/.test(vein) ? vein : null,
   };
 };
 
@@ -398,5 +438,6 @@ export const filtersToParams = (filters: ParaTiFilters): Record<string, string> 
   if (filters.era) params.epoca = filters.era;
   if (filters.maxRuntime) params.duracion = String(filters.maxRuntime);
   if (!filters.onlyMine) params.todas = "1";
+  if (filters.vein) params.vena = filters.vein;
   return params;
 };

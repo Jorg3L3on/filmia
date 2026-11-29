@@ -448,6 +448,8 @@ export type TmdbDiscoverResult = TmdbCatalogResult & {
   popularity: number;
   /** TMDB genre ids straight from the list payload: a taste signal with no extra call. */
   genreIds: number[];
+  /** ISO 639-1, for «Nunca me muestres» before anything is stored (FIL-I64-4). */
+  originalLanguage?: string | null;
 };
 
 type TmdbDiscoverItem = {
@@ -465,6 +467,7 @@ type TmdbDiscoverItem = {
   vote_count?: number;
   popularity?: number;
   genre_ids?: number[];
+  original_language?: string;
 };
 
 const toDiscoverResult = (
@@ -488,6 +491,7 @@ const toDiscoverResult = (
     voteCount: item.vote_count ?? 0,
     popularity: item.popularity ?? 0,
     genreIds: Array.isArray(item.genre_ids) ? item.genre_ids.filter(Number.isInteger) : [],
+    originalLanguage: typeof item.original_language === "string" ? item.original_language : null,
   };
 };
 

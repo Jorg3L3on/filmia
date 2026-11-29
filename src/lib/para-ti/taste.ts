@@ -10,7 +10,7 @@ import {
   type AffinityLevel,
   type AffinityScorer,
 } from "@/lib/tonight/affinity";
-import { addScaled, cosine, itemVector, type FeatureVector } from "@/lib/tonight/features";
+import { addScaled, cosine, freezeVector, itemVector, type FeatureVector } from "@/lib/tonight/features";
 import { RECENCY_HALF_LIFE_MONTHS, watchWeight } from "@/lib/tonight/profile";
 import type { TonightEvent, TonightTitle } from "@/lib/tonight/types";
 import { TONE_BAR } from "@/lib/tone/antojo-tone";
@@ -222,6 +222,7 @@ export const buildMoodVectors = (
   }
   for (const axis of AXES) {
     if ((counts.get(axis) ?? 0) < MOOD_MIN_TITLES) delete moods[axis];
+    else freezeVector(moods[axis]!);
   }
   return moods;
 };
@@ -276,10 +277,14 @@ export type ParaTiAffinityScore = {
  * profile with the whole one; explicit dimensions scale it; a «never» value scales it hard, skips
  * the confidence shrink (an unknown territory is low, not «maybe») and caps the level at «baja».
  */
-export const paraTiScore = (taste: ParaTiTaste, title: TonightTitle, axis: ToneAxis | null): ParaTiAffinityScore => {
+export const paraTiScore = (
+  taste: ParaTiTaste,
+  title: TonightTitle,
+  axis: ToneAxis | null,
+  vector: FeatureVector = itemVector(title),
+): ParaTiAffinityScore => {
   const { scorer, dims } = taste;
   const { ctx, cutoffs } = scorer;
-  const vector = itemVector(title);
   const whole = cosine(ctx.profile.vector, vector);
   const mood = axis ? taste.moods[axis] : undefined;
   const value = mood ? MOOD_SHARE * cosine(mood, vector) + (1 - MOOD_SHARE) * whole : whole;

@@ -61,6 +61,10 @@ const activeChips = (filters: Filters, noPlatforms: boolean): Chip[] => {
   if (filters.onlyMine && !noPlatforms) {
     chips.push({ key: "mine", label: "Tus plataformas", without: { ...filters, onlyMine: false } });
   }
+  if (filters.vein) {
+    // «Más de …» (FIL-I64-4): the mazo of one vein of your taste.
+    chips.push({ key: "vein", label: "Solo esta veta", without: { ...filters, vein: null } });
+  }
   return chips;
 };
 

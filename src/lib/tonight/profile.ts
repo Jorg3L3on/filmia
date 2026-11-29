@@ -2,6 +2,7 @@ import {
   addScaled,
   clamp,
   cosine,
+  freezeVector,
   itemVector,
   type FeatureVector,
 } from "@/lib/tonight/features";
@@ -238,7 +239,7 @@ export const buildTasteProfile = (
   anchors.sort((a, b) => b.weight - a.weight);
 
   return {
-    vector,
+    vector: freezeVector(vector),
     mean,
     ratedCount: rated.length,
     size: watched.length,
@@ -284,5 +285,5 @@ export const withQueueTaste = (
       genreAffinity.set(genre.id, (genreAffinity.get(genre.id) ?? 0) + weight);
     }
   }
-  return { ...profile, vector, genreAffinity, size: profile.size + queued.length };
+  return { ...profile, vector: freezeVector(vector), genreAffinity, size: profile.size + queued.length };
 };

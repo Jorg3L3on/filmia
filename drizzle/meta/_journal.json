@@ -267,6 +267,13 @@
       "when": 1795931507209,
       "tag": "0038_gusto",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1795933351304,
+      "tag": "0039_candidatos",
+      "breakpoints": true
     }
   ]
 }

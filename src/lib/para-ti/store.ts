@@ -1,8 +1,9 @@
-import { and, desc, eq, gte, inArray, isNotNull, max } from "drizzle-orm";
-import { catalog, catalogTone, db, paraTiPool, pickEvents, users, type TitleKind } from "@/db";
+import { and, count, desc, eq, gte, inArray, isNotNull, max } from "drizzle-orm";
+import { catalog, catalogTone, db, paraTiCandidates, paraTiPool, pickEvents, users, type TitleKind } from "@/db";
 import { loadUserAffinity, ownsFilm } from "@/lib/affinity-store";
 import { dimensionKeyOf, isNeverShown } from "@/lib/gusto/never-list";
 import { moodHintsOf, parsePortrait } from "@/lib/gusto/portrait";
+import { veinShelves } from "@/lib/para-ti/shelves";
 import { loadUserTaste } from "@/lib/gusto/store";
 import { parseStoredTmdbGenres } from "@/lib/diary-picks";
 import type { AntojoId } from "@/lib/para-ti/antojos";
@@ -195,10 +196,60 @@ const loadArrivals = async (now: Date): Promise<ParaTiCandidate[]> => {
   return parsed;
 };
 
+/**
+ * The person's own candidates (FIL-I64-4), parsed once per instance until the nightly run changes
+ * them (count + last fetch), like the shared pools. `antojo` null = every antojo (the opening's
+ * «Más de …» shelves).
+ */
+const PERSONAL_CACHE_USERS = 50;
+const personalCache = new Map<string, { version: string; at: number; rows: PoolEntry[] }>();
+
+const personalVersion = async (userId: string) => {
+  const [row] = await db
+    .select({ n: count(), at: max(paraTiCandidates.fetchedAt) })
+    .from(paraTiCandidates)
+    .where(eq(paraTiCandidates.userId, userId));
+  return `${row?.n ?? 0}:${row?.at?.getTime() ?? 0}`;
+};
+
+const loadPersonal = async (userId: string, antojo: AntojoId | null): Promise<PoolEntry[]> => {
+  const version = await personalVersion(userId);
+  const hit = personalCache.get(userId);
+  let rows = hit && hit.version === version && Date.now() - hit.at < CACHE_TTL_MS ? hit.rows : null;
+  if (!rows) {
+    const found = version.startsWith("0:")
+      ? []
+      : await db
+          .select({
+            ...CANDIDATE_COLUMNS,
+            antojo: paraTiCandidates.antojo,
+            source: paraTiCandidates.source,
+            vein: paraTiCandidates.vein,
+            seed: paraTiCandidates.seed,
+          })
+          .from(paraTiCandidates)
+          .innerJoin(catalog, eq(catalog.id, paraTiCandidates.catalogId))
+          .leftJoin(catalogTone, eq(catalogTone.catalogId, paraTiCandidates.catalogId))
+          .where(eq(paraTiCandidates.userId, userId));
+    rows = found.map((row) => ({
+      ...toCandidate(row, { rank: 0, voteAverage: null, voteCount: 0 }),
+      antojo: poolAntojo(row.antojo),
+      source: row.source === "claude" || row.source === "director" ? row.source : "recs",
+      vein: row.vein,
+      seed: row.seed,
+    }));
+    personalCache.delete(userId);
+    personalCache.set(userId, { version, at: Date.now(), rows });
+    while (personalCache.size > PERSONAL_CACHE_USERS) personalCache.delete(personalCache.keys().next().value!);
+  }
+  return antojo ? rows.filter((row) => row.antojo === antojo) : rows;
+};
+
 /** Forget the shared caches (tests, and the fill script). */
 export const forgetParaTiCaches = () => {
   poolCache = null;
   arrivalsCache = null;
+  personalCache.clear();
 };
 
 /** Catalog ids the person dismissed with «No me interesa» (or «Menos así» anywhere): never shown again. */
@@ -280,9 +331,11 @@ export const loadAntojoTitles = async (
   filters: ParaTiFilters,
   now = new Date(),
 ): Promise<AntojoReading> => {
-  const loaded = await reader(userId, filters, now, async () =>
-    (await loadPools()).filter((row) => row.antojo === antojo),
-  );
+  const loaded = await reader(userId, filters, now, async () => {
+    // The person's own candidates first (they win the dedupe), then the shared pool.
+    const [personal, pools] = await Promise.all([loadPersonal(userId, antojo), loadPools()]);
+    return [...personal, ...pools.filter((row) => row.antojo === antojo)];
+  });
   const { noPlatforms, cold, pool } = loaded;
   // A feeling antojo deals by its mood (FIL-I62-1): Reír keeps what makes people laugh.
   const context = { ...loaded.context, toneAxis: ANTOJO_TONE[antojo] ?? null };
@@ -295,10 +348,11 @@ export type ShelvesReading = { shelves: Shelf[]; noPlatforms: boolean; cold: boo
 
 /** The three ready shelves of the opening screen. */
 export const loadParaTiShelves = async (userId: string, filters: ParaTiFilters, now = new Date()): Promise<ShelvesReading> => {
-  const arrivals = await loadArrivals(now);
+  const [arrivals, personal, stored] = await Promise.all([loadArrivals(now), loadPersonal(userId, null), loadUserTaste(userId)]);
   const { context, noPlatforms, cold, user, pool } = await reader(userId, filters, now, async () => [
     ...(await loadPools()),
     ...arrivals,
+    ...personal,
   ]);
   const anchor = user.paraTi ? pickAnchor(user.liked, context.seed) : null;
   let related = new Set<number>();
@@ -310,7 +364,7 @@ export const loadParaTiShelves = async (userId: string, filters: ParaTiFilters, 
       // Without TMDB the shelf still orders by likeness to the anchor.
     }
   }
-  const pools = pool as PoolEntry[];
+  const pools = (pool as PoolEntry[]).filter((row) => !row.source);
   const shelves = buildShelves(
     {
       pool: pools.filter((row) => "antojo" in row),
@@ -322,7 +376,9 @@ export const loadParaTiShelves = async (userId: string, filters: ParaTiFilters, 
     },
     context,
   );
-  return { shelves, noPlatforms, cold };
+  // «Más de {veta}» (FIL-I64-4): one shelf per strong vein of the portrait, at most three.
+  const portrait = stored.portraitSource === "ai" ? parsePortrait(stored.portrait) : null;
+  return { shelves: [...shelves, ...veinShelves(personal, portrait, context)], noPlatforms, cold };
 };
 
 /** Whether a catalog row exists (the dismiss action refuses made-up ids). */

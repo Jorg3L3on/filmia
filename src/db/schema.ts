@@ -724,6 +724,36 @@ export const userTaste = pgTable("UserTaste", {
   updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
 });
 
+/**
+ * Para ti's per-person candidates (FIL-I64-4): titles found for one person, per antojo, beyond the
+ * shared pools: TMDB recommendations of what they loved (`recs`), unseen work of directors they rate
+ * high (`director`), and Claude's proposals checked against TMDB (`claude`). Filled by the nightly
+ * `gusto` cron; a cache, safe to delete.
+ */
+export const paraTiCandidates = pgTable(
+  "ParaTiCandidate",
+  {
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    catalogId: text("catalogId")
+      .notNull()
+      .references(() => catalog.id, { onDelete: "cascade" }),
+    antojo: text("antojo").notNull(),
+    /** recs | director | claude */
+    source: text("source").notNull(),
+    /** The portrait vein it came from (FIL-I64-3), when known. */
+    vein: text("vein"),
+    /** The library title or person it came from, for the reason line. */
+    seed: text("seed"),
+    fetchedAt: timestamp("fetchedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.catalogId, table.antojo] }),
+    index("ParaTiCandidate_userId_antojo_idx").on(table.userId, table.antojo),
+  ],
+);
+
 /** Small app-wide settings an admin changes at run time (FIL-I62: the AI reader switch). */
 export const appSetting = pgTable("AppSetting", {
   key: text("key").primaryKey(),

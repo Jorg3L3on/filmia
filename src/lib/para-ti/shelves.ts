@@ -8,6 +8,8 @@ import {
   type RankContext,
 } from "@/lib/para-ti/rank";
 import { itemVector } from "@/lib/tonight/features";
+import type { Portrait } from "@/lib/gusto/portrait";
+import { filtersToParams } from "@/lib/para-ti/rank";
 import type { TonightTitle } from "@/lib/tonight/types";
 
 /**
@@ -21,9 +23,10 @@ export const SHELF_MIN = 4;
 /** «Nuevo en tus plataformas»: arrived on a platform within this many days. */
 export const NEW_WINDOW_DAYS = 90;
 
-export type ShelfId = "porque" | "mejor" | "nuevo" | "joyas";
+export type ShelfId = "porque" | "mejor" | "nuevo" | "joyas" | `vena-${string}`;
 
-export type Shelf = { id: ShelfId; title: string; titles: ParaTiTitle[] };
+/** `href`: «Ver en el mazo» (the vein shelves open their antojo filtered to the vein). */
+export type Shelf = { id: ShelfId; title: string; titles: ParaTiTitle[]; href?: string };
 
 /** A title of the library that can anchor «Porque te gustó…». */
 export type AnchorCandidate = {
@@ -103,5 +106,34 @@ export const buildShelves = (input: ShelvesInput, context: RankContext): Shelf[]
   shelves.push(...keep({ id: "nuevo", title: "Nuevo en tus plataformas", titles: arrivals.slice(0, SHELF_SIZE) }));
 
   shelves.push(...keep({ id: "joyas", title: "Joyas que no has visto", titles: rankParaTi(input.joyas, base) }));
+  return shelves;
+};
+
+/** A vein needs this many of the person's own candidates for its shelf (FIL-I64-4). */
+export const VEIN_SHELF_MIN = 12;
+export const VEIN_SHELVES_MAX = 3;
+
+/**
+ * «Más de {veta}»: the person's candidates of one portrait vein, ranked, at most three shelves,
+ * each opening the antojo where that vein has the most titles, filtered to it.
+ */
+export const veinShelves = (
+  personal: ReadonlyArray<ParaTiCandidate & { antojo: string }>,
+  portrait: Portrait | null,
+  context: RankContext,
+): Shelf[] => {
+  if (!portrait) return [];
+  const shelves: Shelf[] = [];
+  for (const vein of portrait.veins) {
+    const own = personal.filter((candidate) => candidate.vein === vein.id);
+    const titles = rankParaTi(own, { ...context, limit: SHELF_SIZE });
+    if (titles.length < VEIN_SHELF_MIN) continue;
+    const byAntojo = new Map<string, number>();
+    for (const candidate of own) byAntojo.set(candidate.antojo, (byAntojo.get(candidate.antojo) ?? 0) + 1);
+    const antojo = [...byAntojo.entries()].sort((a, b) => b[1] - a[1])[0]![0];
+    const params = new URLSearchParams({ antojo, ...filtersToParams({ ...context.filters, vein: vein.id }) });
+    shelves.push({ id: `vena-${vein.id}`, title: `Más de ${vein.name.toLowerCase()}`, titles, href: `/para-ti?${params}` });
+    if (shelves.length >= VEIN_SHELVES_MAX) break;
+  }
   return shelves;
 };
