@@ -1,3 +1,4 @@
+import { readJobLimit } from "@/lib/ai/store";
 import { and, count, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { appSetting, catalog, db, lists, listItems, pickEvents, titles, users, userTaste } from "@/db";
 import { recordApiCall } from "@/lib/api-usage";
@@ -237,17 +238,18 @@ export const collectPortraits = async (
 
 /** The portrait step: collect last night's batch, send the people who are due. */
 export const runPortraitJob = async (client: AiClient, now = new Date(), limit?: number) => {
+  const limits = await readJobLimit("portraits");
   // Sources are loaded while picking who is due; `request` only shapes them.
   const sources = new Map<string, Awaited<ReturnType<typeof loadPortraitSource>>>();
   return runBatchJob<string, PortraitParams>({
     ...jobBase(client, "portrait", now),
     submit: client.submit as (requests: readonly BatchRequest<PortraitParams>[]) => Promise<string>,
     due: async () => {
-      const ids = duePortraits(await loadPortraitCandidates(), limit).map((person) => person.userId);
+      const ids = duePortraits(await loadPortraitCandidates(), limit ?? limits.perRun).map((person) => person.userId);
       for (const id of ids) sources.set(id, await loadPortraitSource(id));
       return ids;
     },
-    request: (userId) => ({ key: userId, params: portraitParams(sources.get(userId)!.input) }),
+    request: (userId) => ({ key: userId, params: portraitParams(sources.get(userId)!.input, limits.maxTokens) }),
     collect: (answers) => collectPortraits(answers, now),
   });
 };

@@ -1,6 +1,6 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import { catalog, catalogTone, db, paraTiPool } from "@/db";
-import { anthropic, classifyAnthropicError, hasAnthropicKey, pauseAi, readAiGate, readAiSwitch, readAppSettings, writeAppSetting } from "@/lib/ai/store";
+import { anthropic, classifyAnthropicError, hasAnthropicKey, pauseAi, readAiGate, readAiSwitch, readJobLimit, readAppSettings, writeAppSetting } from "@/lib/ai/store";
 import { LEGACY_AI_SETTING } from "@/lib/ai/switch";
 import { recordApiCall } from "@/lib/api-usage";
 import { parseStoredTmdbGenres } from "@/lib/diary-picks";
@@ -143,8 +143,9 @@ const batchResults = async (batchId: string): Promise<BatchResult[]> => {
 };
 
 /** One nightly step against the real services (the para-ti cron). */
-export const runAiReader = (now = new Date(), limit?: number) =>
-  runAiReaderStep(
+export const runAiReader = async (now = new Date(), limit?: number) => {
+  const limits = await readJobLimit("tone");
+  return runAiReaderStep(
     {
       now,
       gate: readAiGate,
@@ -154,14 +155,16 @@ export const runAiReader = (now = new Date(), limit?: number) =>
       batchStatus: async (batchId) =>
         (await anthropic().messages.batches.retrieve(batchId)).processing_status === "ended" ? "ended" : "processing",
       batchResults,
-      submitBatch: async (titles) => (await anthropic().messages.batches.create({ requests: titles.map(buildToneRequest) })).id,
+      submitBatch: async (titles) =>
+        (await anthropic().messages.batches.create({ requests: titles.map((title) => buildToneRequest(title, limits.maxTokens)) })).id,
       toRead,
       saveTones,
       countCalls: async () => recordApiCall("anthropic", now),
       classify: classifyAnthropicError,
     },
-    limit,
+    limit ?? limits.perRun,
   );
+};
 
 /** For /admin: the master switch, the reader's batch, how many Para ti titles each reader scores, and whether a key is set. */
 export const aiReaderStatus = async () => {
