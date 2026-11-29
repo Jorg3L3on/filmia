@@ -16,7 +16,14 @@ export type AiJob = (typeof AI_JOBS)[number];
 
 export type AiJobLimit = { maxTokens: number; perRun: number };
 
-export type AiLimits = { limited: boolean; jobs: Record<AiJob, AiJobLimit> };
+/**
+ * Who is analyzed (FIL-58), apart from the «Aplicar límites» switch: the titles a person needs for
+ * a portrait (0 = no minimum; a portrait still needs at least one title) and how recently they must
+ * have used the app to get suggestions, card orders and the TMDB fill (0 = everyone).
+ */
+export type AiAudience = { portraitMinTitles: number; activeDays: number };
+
+export type AiLimits = { limited: boolean; jobs: Record<AiJob, AiJobLimit>; audience: AiAudience };
 
 /** Labels for /admin. */
 export const AI_JOB_LABEL: Record<AiJob, { name: string; unit: string }> = {
@@ -38,6 +45,8 @@ export const DEFAULT_AI_LIMITS: AiLimits = {
     deals: { maxTokens: 16000, perRun: 40 },
     tone: { maxTokens: 300, perRun: 2000 },
   },
+  // Jorge (2026-11-29): everyone is analyzed, even with one title and however long ago they came.
+  audience: { portraitMinTitles: 0, activeDays: 0 },
 };
 
 /** The most a batch answer may use without streaming (Sonnet 5.5 and Haiku 5.5 allow 128K). */
@@ -66,8 +75,22 @@ export const parseAiLimits = (value: unknown): AiLimits => {
   return {
     limited: typeof row.limited === "boolean" ? row.limited : DEFAULT_AI_LIMITS.limited,
     jobs: Object.fromEntries(AI_JOBS.map((job) => [job, parseJob(jobs[job], DEFAULT_AI_LIMITS.jobs[job])])) as Record<AiJob, AiJobLimit>,
+    audience: parseAudience(row.audience),
   };
 };
+
+const parseAudience = (value: unknown): AiAudience => {
+  const row = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+  const fallback = DEFAULT_AI_LIMITS.audience;
+  return {
+    portraitMinTitles: clampInt(row.portraitMinTitles, 0, 100000, fallback.portraitMinTitles),
+    activeDays: clampInt(row.activeDays, 0, 3650, fallback.activeDays),
+  };
+};
+
+/** The earliest `lastActiveAt` that counts as active, or null when everyone counts (0 days). */
+export const activeSince = (audience: AiAudience, now: Date): Date | null =>
+  audience.activeDays > 0 ? new Date(now.getTime() - audience.activeDays * 24 * 60 * 60 * 1000) : null;
 
 /** What one job uses tonight: its numbers, or the ceilings when the limits are off. */
 export const jobLimit = (limits: AiLimits, job: AiJob): AiJobLimit =>
@@ -83,4 +106,8 @@ export const limitsFromForm = (form: { get: (name: string) => unknown }, current
         { maxTokens: form.get(`${job}.maxTokens`) ?? current.jobs[job].maxTokens, perRun: form.get(`${job}.perRun`) ?? current.jobs[job].perRun },
       ]),
     ),
+    audience: {
+      portraitMinTitles: form.get("audience.portraitMinTitles") ?? current.audience.portraitMinTitles,
+      activeDays: form.get("audience.activeDays") ?? current.audience.activeDays,
+    },
   });

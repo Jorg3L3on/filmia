@@ -100,6 +100,10 @@ export const readPortraitAnswer = (raw: unknown, context: ReadContext): ReadResu
   if (!raw || typeof raw !== "object") return { ok: false, reason: "not an object" };
   const answer = raw as Record<string, unknown>;
   const library = new Map(context.libraryNames.map((name) => [normalizeName(name), name]));
+  // FIL-58: anyone with a title may get a portrait, so a short library asks for less (each title
+  // counts twice here when its original name differs, hence the generous thresholds).
+  const anchorsMin = library.size >= 4 ? LIMITS.anchorsMin : 1;
+  const veinsNeeded = library.size >= 12 ? 3 : 1;
   const corrected = correctedKeys(context.corrections);
   const rejected = new Set(context.neverList.filter((entry) => entry.state === "rejected").map(entryKey));
   const dropped = { anchors: 0, never: 0, lines: 0 };
@@ -128,7 +132,7 @@ export const readPortraitAnswer = (raw: unknown, context: ReadContext): ReadResu
         dropped.anchors += 1;
       }
     }
-    if (anchors.length < LIMITS.anchorsMin) {
+    if (anchors.length < anchorsMin) {
       dropped.lines += 1;
       continue;
     }
@@ -148,7 +152,7 @@ export const readPortraitAnswer = (raw: unknown, context: ReadContext): ReadResu
       },
     });
   }
-  if (wellFormed < 3 || veins.length === 0) return { ok: false, reason: `only ${wellFormed} valid veins` };
+  if (wellFormed < veinsNeeded || veins.length === 0) return { ok: false, reason: `only ${wellFormed} valid veins` };
 
   const moods: Portrait["moods"] = {};
   const rawMoods = (answer.moods ?? {}) as Record<string, unknown>;

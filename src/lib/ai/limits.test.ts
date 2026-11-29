@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { buildToneRequest } from "@/lib/tone/claude";
+import { duePortraits } from "@/lib/gusto/due";
 import { portraitParams } from "@/lib/gusto/portrait-request";
 import {
   AI_JOBS,
   DEFAULT_AI_LIMITS,
   MAX_TOKENS_CEILING,
   PER_RUN_CEILING,
+  activeSince,
   jobLimit,
   limitsFromForm,
   parseAiLimits,
@@ -61,5 +63,32 @@ describe("AI limits from /admin (FIL-56)", () => {
     const title = { catalogId: "c1", kind: "MOVIE" as const, name: "X", originalName: null, year: 2020, overview: null, genres: [], keywords: [] };
     assert.equal(buildToneRequest(title).params.max_tokens, 300);
     assert.equal(buildToneRequest(title, 1000).params.max_tokens, 1000);
+  });
+});
+
+describe("who is analyzed (FIL-58)", () => {
+  it("defaults to everyone: no title minimum, no activity window", () => {
+    const audience = parseAiLimits(undefined).audience;
+    assert.deepEqual(audience, { portraitMinTitles: 0, activeDays: 0 });
+    assert.equal(activeSince(audience, new Date("2026-11-29T00:00:00Z")), null);
+  });
+
+  it("clamps stored values and turns days into a cutoff", () => {
+    const audience = parseAiLimits({ audience: { portraitMinTitles: -3, activeDays: "14" } }).audience;
+    assert.deepEqual(audience, { portraitMinTitles: 0, activeDays: 14 });
+    assert.equal(activeSince(audience, new Date("2026-11-29T00:00:00Z"))?.toISOString(), "2026-11-15T00:00:00.000Z");
+  });
+
+  it("reads the form, keeping current values for missing fields", () => {
+    const saved = limitsFromForm(form({ limited: "on", "audience.portraitMinTitles": "5" }), DEFAULT_AI_LIMITS);
+    assert.deepEqual(saved.audience, { portraitMinTitles: 5, activeDays: 0 });
+  });
+
+  it("a portrait still needs one title; the minimum decides above that", () => {
+    const person = (titles: number) => ({ userId: `u${titles}`, titles, signals: titles, lastActiveAt: null, aiPortrait: false, signalsAtPortrait: 0 });
+    const people = [person(0), person(1), person(5), person(25)];
+    assert.deepEqual(duePortraits(people, 10, 0).map((p) => p.titles).sort((a, b) => a - b), [1, 5, 25]);
+    assert.deepEqual(duePortraits(people, 10, 5).map((p) => p.titles).sort((a, b) => a - b), [5, 25]);
+    assert.deepEqual(duePortraits(people).map((p) => p.titles), [25]);
   });
 });
