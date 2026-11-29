@@ -231,8 +231,9 @@ const MOOD_OF: Record<TonedAntojo, (typeof PORTRAIT_MOODS)[number]> = {
 export const proposalParams = (portrait: Portrait, antojo: TonedAntojo, owned: readonly string[], never: readonly string[]) => ({
   model: GUSTO_MODEL,
   max_tokens: 6000,
-  // A list from what Claude already knows: no extended thinking, low effort (as the tone reader).
-  thinking: { type: "disabled" as const },
+  // A list from what Claude already knows: no thinking before answering (this model spells «off»
+  // as `between_tools`), low effort.
+  thinking: { type: "between_tools" as const },
   output_config: { effort: "low" as const, format: { type: "json_schema" as const, schema: PROPOSAL_SCHEMA } },
   system: PROPOSAL_SYSTEM,
   messages: [
