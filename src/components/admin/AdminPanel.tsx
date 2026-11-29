@@ -6,7 +6,7 @@ import {
   type ApiUsageDay,
   type QuotaTone,
 } from "@/lib/admin-stats";
-import { RisometroSwitch } from "@/components/admin/RisometroSwitch";
+import { AiSwitch } from "@/components/admin/AiSwitch";
 import { cn } from "@/lib/cn";
 import { relativeTimeEs } from "@/lib/relative-time";
 import type { AiReaderStatus } from "@/lib/tone/ai-store";
@@ -35,12 +35,12 @@ export function AdminPanel({
   usage,
   users,
   now,
-  risometro,
+  ai,
 }: {
   usage: ApiUsageDay[] | null;
   users: AdminUsers;
   now: Date;
-  risometro?: AiReaderStatus | null;
+  ai?: AiReaderStatus | null;
 }) {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-7 pb-10">
@@ -58,44 +58,53 @@ export function AdminPanel({
       </header>
 
       <ApiUsageSection usage={usage} />
-      <RisometroSection status={risometro} now={now} />
+      <AiSection status={ai} now={now} />
       <UsersSection users={users} now={now} />
     </div>
   );
 }
 
-/** FIL-I62-2 · Risómetro: who reads how each Para ti title feels, and Jorge's switch for Claude. */
-function RisometroSection({ status, now }: { status: AiReaderStatus | null | undefined; now: Date }) {
+/** FIL-55 · the one switch for every use of the Claude API, and under it each use (today: the tone reader). */
+function AiSection({ status, now }: { status: AiReaderStatus | null | undefined; now: Date }) {
   if (!status) return null;
-  const { setting, hasKey, poolTitles, aiTitles, model } = status;
-  const state = !setting.enabled
-    ? { label: "Apagado", note: "Para ti usa solo el lector gratis (géneros y palabras clave).", tone: "text-fog" }
-    : setting.pausedReason
-      ? { label: "Pausado por Anthropic", note: setting.pausedReason, tone: "text-danger" }
+  const { master, setting, hasKey, poolTitles, aiTitles, model } = status;
+  const state = !master.enabled
+    ? { label: "Apagada", note: "Filmia no envía nada a Claude. Todo usa su versión sin IA.", tone: "text-fog" }
+    : master.pausedReason
+      ? { label: "Pausada por Anthropic", note: master.pausedReason, tone: "text-danger" }
       : !hasKey
         ? { label: "Sin llave", note: "Falta ANTHROPIC_API_KEY en el entorno: no se envía nada.", tone: "text-star" }
-        : { label: "Encendido", note: `Cada noche envía hasta 2,000 títulos a ${model} por lotes.`, tone: "text-success" };
+        : { label: "Encendida", note: "Los usos de abajo pueden llamar a Claude.", tone: "text-success" };
+  const on = state.label === "Encendida";
   return (
-    <section aria-labelledby="admin-risometro" className="flex flex-col gap-3">
-      <h2 id="admin-risometro" className={sectionTitle}>
-        Risómetro · lector IA
+    <section aria-labelledby="admin-ai" className="flex flex-col gap-3">
+      <h2 id="admin-ai" className={sectionTitle}>
+        Inteligencia artificial · Claude
       </h2>
       <div className={card}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <span className={cn("font-semibold", state.tone)}>{state.label}</span>
-          <span className="text-sm text-fog tabular-nums">
-            {numberFormat.format(aiTitles)} de {numberFormat.format(poolTitles)} títulos leídos por IA · el resto con reglas
-          </span>
+          <AiSwitch enabled={master.enabled && !master.pausedReason} />
         </div>
         <p className="text-sm text-fog">{state.note}</p>
-        {setting.batchId ? (
+        <div className="flex flex-col gap-1 border-t border-line pt-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <span className="font-semibold">Lector de tono · Para ti</span>
+            <span className="text-sm text-fog tabular-nums">
+              {numberFormat.format(aiTitles)} de {numberFormat.format(poolTitles)} títulos leídos por Claude · el resto con reglas
+            </span>
+          </div>
           <p className="text-sm text-fog">
-            Lote en camino{setting.submittedAt ? `, enviado ${relativeTimeEs(new Date(setting.submittedAt), now)}` : ""}.
+            {on ? `Cada noche envía hasta 2,000 títulos a ${model} por lotes.` : "En espera: usa solo las reglas (géneros y palabras clave)."}
           </p>
-        ) : setting.lastCollectedAt ? (
-          <p className="text-sm text-fog">Último lote recogido {relativeTimeEs(new Date(setting.lastCollectedAt), now)}.</p>
-        ) : null}
-        <RisometroSwitch enabled={setting.enabled && !setting.pausedReason} />
+          {setting.batchId ? (
+            <p className="text-sm text-fog">
+              Lote en camino{setting.submittedAt ? `, enviado ${relativeTimeEs(new Date(setting.submittedAt), now)}` : ""}.
+            </p>
+          ) : setting.lastCollectedAt ? (
+            <p className="text-sm text-fog">Último lote recogido {relativeTimeEs(new Date(setting.lastCollectedAt), now)}.</p>
+          ) : null}
+        </div>
       </div>
     </section>
   );

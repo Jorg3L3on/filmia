@@ -11,7 +11,7 @@ import { STREAMING_PLATFORM_TMDB } from "@/lib/streaming-platforms";
  */
 /**
  * TMDB's real ids for the Spanish genre names tests use, so code that reads genres by id (the
- * Risómetro's free reader, FIL-I62) sees a «Comedia» as Comedy (35), not Drama. Unknown names keep
+ * the free tone reader, FIL-I62) sees a «Comedia» as Comedy (35), not Drama. Unknown names keep
  * the old positional id.
  */
 const TMDB_GENRE_IDS: Record<string, number> = {

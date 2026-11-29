@@ -1,0 +1,57 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { AdminPanel } from "@/components/admin/AdminPanel";
+import { DEFAULT_AI_SWITCH, type AiSwitch } from "@/lib/ai/switch";
+import { DEFAULT_AI_SETTING, type AiReaderSetting } from "@/lib/tone/ai-reader";
+
+const NOW = new Date("2026-11-29T18:00:00Z");
+const render = (master: Partial<AiSwitch>, setting: Partial<AiReaderSetting> = {}, hasKey = true) =>
+  renderToStaticMarkup(
+    createElement(AdminPanel, {
+      usage: null,
+      users: { rows: [], lastActiveMissing: false },
+      now: NOW,
+      ai: {
+        master: { ...DEFAULT_AI_SWITCH, ...master },
+        setting: { ...DEFAULT_AI_SETTING, ...setting },
+        hasKey,
+        poolTitles: 2762,
+        aiTitles: 140,
+        model: "claude-haiku-5-5",
+      },
+    }),
+  );
+
+describe("/admin AI card (FIL-55)", () => {
+  it("shows one switch for all AI, its state, and the tone reader under it", () => {
+    const off = render({});
+    assert.match(off, /Inteligencia artificial · Claude/);
+    assert.match(off, /Apagada/);
+    assert.match(off, /140 de 2,762 títulos leídos por Claude/);
+    assert.match(off, /Encender la IA/);
+    assert.match(off, /usa solo las reglas/);
+    assert.doesNotMatch(off, /Ris[oó]metro/i);
+    const on = render({ enabled: true }, { batchId: "batch_1", submittedAt: "2026-11-29T15:30:00Z" });
+    assert.match(on, /Encendida/);
+    assert.match(on, /claude-haiku-5-5/);
+    assert.match(on, /Lote en camino/);
+    assert.match(on, /Apagar la IA/);
+  });
+
+  it("says why nothing is sent: paused by Anthropic, or no key", () => {
+    const paused = render({ enabled: true, pausedReason: "Anthropic 400: Your credit balance is too low" });
+    assert.match(paused, /Pausada por Anthropic/);
+    assert.match(paused, /credit balance is too low/);
+    assert.match(paused, /Encender la IA/);
+    assert.match(render({ enabled: true }, {}, false), /Sin llave/);
+  });
+
+  it("is absent when the status could not be read", () => {
+    const html = renderToStaticMarkup(
+      createElement(AdminPanel, { usage: null, users: { rows: [], lastActiveMissing: false }, now: NOW, ai: null }),
+    );
+    assert.doesNotMatch(html, /Inteligencia artificial/);
+  });
+});

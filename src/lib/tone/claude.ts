@@ -2,7 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { LAUGH_KINDS, TONE_AXES, type LaughKind, type ToneProfile } from "@/lib/tone/rules";
 
 /**
- * Risómetro's AI reader (FIL-I62-2): what Claude is asked about one title and how its answer is
+ * The AI tone reader (FIL-I62-2): what Claude is asked about one title and how its answer is
  * read. Pure, so it is tested without the network; `ai-store.ts` sends it through the Message
  * Batches API (half price, results within a day) from the nightly job. Never on a page load.
  */

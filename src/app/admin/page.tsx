@@ -15,10 +15,10 @@ export const generateMetadata = async () => {
 export default async function AdminPage() {
   await requireAdmin();
   const now = new Date();
-  const [usage, users, risometro] = await Promise.all([
+  const [usage, users, ai] = await Promise.all([
     loadApiUsage(now),
     loadAdminUsers(),
     aiReaderStatus().catch(() => null),
   ]);
-  return <AdminPanel usage={usage} users={users} now={now} risometro={risometro} />;
+  return <AdminPanel usage={usage} users={users} now={now} ai={ai} />;
 }
