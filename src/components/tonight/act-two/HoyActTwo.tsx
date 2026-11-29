@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import type { Platform, TitleKind } from "@/db";
+import type { Platform, TitleKind } from "@/db/enums";
 import { MarqueeBulbs } from "@/components/cine/CineParts";
 import { FadeRail } from "@/components/cine/FadeRail";
 import { HitArea } from "@/components/HitArea";

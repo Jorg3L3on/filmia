@@ -1,6 +1,6 @@
 import { DockSearchDisabled } from "@/components/DockSearchDisabled";
 import { EmptyState } from "@/components/EmptyState";
-import { TMDB_UNAVAILABLE_COPY } from "@/lib/tmdb";
+import { TMDB_UNAVAILABLE_COPY } from "@/lib/tmdb-images";
 import { fieldClass } from "@/lib/ui";
 
 /** Server-friendly empty when TMDB is off — avoids mounting the search client island. */

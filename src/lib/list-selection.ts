@@ -1,4 +1,4 @@
-import { isSeriesStatusListSlug } from "@/lib/lists";
+import { isSeriesStatusListSlug } from "@/lib/list-slugs";
 
 export type SelectableList = { id: string; name: string; slug: string | null };
 

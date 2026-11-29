@@ -2,7 +2,7 @@ import { createListWithFeedback, updateListWithFeedback } from "@/app/actions/li
 import { ListFormFields } from "@/components/ListFormFields";
 import { PageHeader } from "@/components/PageHeader";
 import type { List } from "@/db";
-import { isFixedListSlug } from "@/lib/lists";
+import { isFixedListSlug } from "@/lib/list-slugs";
 
 type ListFormProps = {
   list?: List;

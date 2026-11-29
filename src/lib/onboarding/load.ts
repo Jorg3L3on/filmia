@@ -22,7 +22,7 @@ import {
   isTmdbConfigured,
   type TmdbDiscoverResult,
 } from "@/lib/tmdb";
-import { fetchMxWatchProviders } from "@/lib/watch-providers";
+import { fetchMxWatchProviders } from "@/lib/watch-providers-fetch";
 import { withTimeout } from "@/lib/with-timeout";
 
 const LOOKUP_TIMEOUT_MS = 2500;

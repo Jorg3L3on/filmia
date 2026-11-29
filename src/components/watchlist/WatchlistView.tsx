@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import type { Platform } from "@/db";
+import type { Platform } from "@/db/enums";
 import { MinePlatformsSetupCta, MissingStreamingDataNote } from "@/components/MinePlatformsNotice";
 import { useSavedViews } from "@/components/watchlist/useSavedViews";
 import { useRememberedQuery, useWatchlistQuery } from "@/components/watchlist/useWatchlistQuery";

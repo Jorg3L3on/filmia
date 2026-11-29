@@ -12,7 +12,7 @@ import { PLATFORM_SERVICE_LABEL } from "@/lib/labels";
 import { cn } from "@/lib/cn";
 import { staggerStyle } from "@/lib/motion";
 import { buildPersonSearchHref } from "@/lib/person-filmography";
-import { tmdbProfileUrl } from "@/lib/tmdb";
+import { tmdbProfileUrl } from "@/lib/tmdb-images";
 import { diaryDayLabel } from "@/lib/title-preview";
 import { focusRing } from "@/lib/ui";
 

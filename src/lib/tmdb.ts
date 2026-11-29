@@ -1,6 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
-import { TitleKind } from "@/db";
+import { TitleKind } from "@/db/enums";
 import { discoverTmdbParams, type TmdbDiscoverOptions } from "@/lib/tmdb-discover-params";
 import {
   countRoles,
@@ -34,58 +34,29 @@ import {
   type Trailer,
 } from "@/lib/tmdb-trailer";
 
+import {
+  isRemoteImage,
+  TMDB_UNAVAILABLE_COPY,
+  tmdbBackdropUrl,
+  tmdbPosterUrl,
+  tmdbProfileUrl,
+  tmdbProviderLogoUrl,
+} from "@/lib/tmdb-images";
+
+export { isRemoteImage, TMDB_UNAVAILABLE_COPY, tmdbBackdropUrl, tmdbPosterUrl, tmdbProfileUrl, tmdbProviderLogoUrl };
+
 const TMDB_BASE = "https://api.themoviedb.org/3";
 
 /**
- * Admin panel (FIL-I37): `@/lib/api-usage` installs this on the server. Client components import
- * this file for helpers like `tmdbPosterUrl`, so it must not import server-only code itself.
+ * Admin panel (FIL-I37): `@/lib/api-usage` installs this on the server. Tests and scripts import
+ * this file under tsx, so it must not import server-only code itself. Client components never
+ * import it (it reads TMDB_API_KEY): they use `@/lib/tmdb-images` (FIL-54, client-boundary.test).
  */
 type ApiUsageHook = { __filmiaRecordApiCall?: (provider: "tmdb") => void };
 
 const getTmdbApiKey = () => process.env.TMDB_API_KEY?.trim() ?? "";
 
 export const isTmdbConfigured = () => Boolean(getTmdbApiKey());
-
-// Remote images (TMDB and the older full URLs stored in the catalog) are served
-// as-is with `unoptimized`: the optimizer bills a Vercel transformation per image
-// + width, and the origin already sends long-lived caching. Local assets (`/posters/*`,
-// the logo) keep going through it. Same rule as PosterImage's `isExternal`.
-export const isRemoteImage = (src: string | null | undefined) =>
-  typeof src === "string" && /^https?:\/\//.test(src);
-
-export const tmdbBackdropUrl = (
-  backdropPath: string | null | undefined,
-  size: "w780" | "w1280" = "w780",
-) => {
-  if (!backdropPath) {
-    return null;
-  }
-
-  if (backdropPath.startsWith("http://") || backdropPath.startsWith("https://")) {
-    return backdropPath;
-  }
-
-  return `https://image.tmdb.org/t/p/${size}${backdropPath}`;
-};
-
-export const tmdbPosterUrl = (
-  posterPath: string | null | undefined,
-  size: "w185" | "w342" | "w500" = "w342",
-) => {
-  if (!posterPath) {
-    return null;
-  }
-
-  if (posterPath.startsWith("http://") || posterPath.startsWith("https://")) {
-    return posterPath;
-  }
-
-  if (posterPath.startsWith("/posters/")) {
-    return posterPath;
-  }
-
-  return `https://image.tmdb.org/t/p/${size}${posterPath}`;
-};
 
 export type TmdbSearchResult = {
   tmdbId: number;
@@ -146,9 +117,6 @@ export const parseRetryAfterSeconds = (header: string | null, nowMs = Date.now()
 
   return Math.max(0, Math.ceil((when - nowMs) / 1000));
 };
-
-export const TMDB_UNAVAILABLE_COPY =
-  "No se puede buscar títulos ahora. Tu diario y tus listas siguen disponibles.";
 
 const INFRA_LEAK = /TMDB_API_KEY|\.env\b|api[_-]?key/i;
 
@@ -636,17 +604,6 @@ export const getTmdbTrailer = cache(async (tmdbId: number, kind: TitleKind): Pro
   }
 });
 
-export const tmdbProviderLogoUrl = (
-  logoPath: string | null | undefined,
-  size: "w45" | "w92" = "w45",
-) => {
-  if (!logoPath) {
-    return null;
-  }
-
-  return `https://image.tmdb.org/t/p/${size}${logoPath}`;
-};
-
 type TmdbWatchProvidersResponse = {
   id: number;
   results?: Record<
@@ -802,9 +759,6 @@ export const getTmdbTitleExtras = cache(async (
 // and the person view (/buscar?persona=<id>&rol=…). Parsing lives in
 // person-filmography.ts; this block only fetches (same 24 h cache).
 // ---------------------------------------------------------------------------
-
-export const tmdbProfileUrl = (profilePath: string | null | undefined, size: "w185" | "h632" = "w185") =>
-  profilePath ? `https://image.tmdb.org/t/p/${size}${profilePath}` : null;
 
 type TmdbPersonHit = {
   id: number;

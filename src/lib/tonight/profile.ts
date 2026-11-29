@@ -7,7 +7,7 @@ import {
 } from "@/lib/tonight/features";
 import { monthsBetween } from "@/lib/tonight/time";
 import type { TonightEvent, TonightTitle } from "@/lib/tonight/types";
-import { FAVORITAS_SLUG, FIXED_LIST_SLUGS, POR_REWATCH_SLUG } from "@/lib/lists";
+import { FAVORITAS_SLUG, FIXED_LIST_SLUGS, POR_REWATCH_SLUG } from "@/lib/list-slugs";
 
 export type TasteAnchor = {
   titleId: string;

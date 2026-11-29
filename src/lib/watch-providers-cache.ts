@@ -3,8 +3,8 @@ import { cache } from "react";
 import { catalog, db, type TitleKind } from "@/db";
 import { scheduleAfterResponse } from "@/lib/after-response";
 import { isTmdbConfigured } from "@/lib/tmdb";
+import { fetchMxWatchProviders } from "@/lib/watch-providers-fetch";
 import {
-  fetchMxWatchProviders,
   isWatchProvidersCacheFresh,
   parseStoredWatchProviders,
   type WatchProvidersMxData,

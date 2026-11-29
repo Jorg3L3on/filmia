@@ -9,7 +9,7 @@ import { deckShowsStub, stubToastsItsOwnError } from "@/components/coverflow/dec
 import { useTonight } from "@/components/tonight/TonightContext";
 import { flyPosterToProfile } from "@/lib/fly-to-nav";
 import { useLongPress } from "@/lib/motion";
-import { tmdbPosterUrl } from "@/lib/tmdb";
+import { tmdbPosterUrl } from "@/lib/tmdb-images";
 import { PersonAvatar } from "@/components/lists/PersonAvatar";
 import { PlatformLogo } from "@/components/PlatformLogo";
 import { PosterImage } from "@/components/PosterImage";
@@ -33,7 +33,7 @@ import {
 } from "@/lib/labels";
 import { PICKS_SAVE_LABEL } from "@/lib/mark-seen";
 import { deckAvailabilityPlatform, providerDisplayName } from "@/lib/streaming-platforms";
-import type { Platform } from "@/db";
+import type { Platform } from "@/db/enums";
 import { recoPreviewHref } from "@/lib/tonight/reco-card";
 
 const DeckAvailabilityMark = ({

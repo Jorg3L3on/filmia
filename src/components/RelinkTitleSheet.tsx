@@ -8,7 +8,7 @@ import { Button } from "@/components/Button";
 import { PosterImage } from "@/components/PosterImage";
 import { Sheet, SheetHandle } from "@/components/Sheet";
 import { useTmdbDiscoverSearch } from "@/components/tmdb-search/useTmdbDiscoverSearch";
-import type { TitleKind } from "@/db";
+import type { TitleKind } from "@/db/enums";
 import { cn } from "@/lib/cn";
 import { TITLE_KIND_LABEL } from "@/lib/labels";
 import { relinkCandidates } from "@/lib/relink-core";

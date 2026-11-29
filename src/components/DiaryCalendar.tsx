@@ -24,7 +24,7 @@ import type { CatalogKindFilter } from "@/lib/catalog-href";
 import type { SeriesStatusFilter } from "@/lib/series";
 import type { CatalogSort } from "@/lib/catalog-href";
 import { focusRing } from "@/lib/ui";
-import type { Platform } from "@/db";
+import type { Platform } from "@/db/enums";
 
 export type { DiaryCalendarTitle };
 

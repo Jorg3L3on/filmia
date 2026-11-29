@@ -24,7 +24,8 @@ import { buildTasteProfile, withQueueTaste } from "@/lib/tonight/profile";
 import { RECO_POOL_SIZE, scoreRecos, type RecoInput } from "@/lib/tonight/reco";
 import type { RecoCandidate, RecoPick, TonightTitle } from "@/lib/tonight/types";
 import { loadTonightInput, parseStoredKeywords, parseStoredPeople } from "@/lib/tonight-store";
-import { fetchMxWatchProviders, parseStoredWatchProviders } from "@/lib/watch-providers";
+import { parseStoredWatchProviders } from "@/lib/watch-providers";
+import { fetchMxWatchProviders } from "@/lib/watch-providers-fetch";
 
 const CONCURRENCY = 6;
 /** Providers are checked only for the best of what scored: about 6 in 10 pass. */

@@ -17,7 +17,7 @@ import {
   TITLE_KIND_LABEL,
 } from "@/lib/labels";
 import { deckAvailabilityPlatform } from "@/lib/streaming-platforms";
-import type { Platform } from "@/db";
+import type { Platform } from "@/db/enums";
 
 export type DeckFooterProps = {
   activeTitle: CoverflowTitle;

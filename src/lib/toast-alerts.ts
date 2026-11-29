@@ -1,6 +1,6 @@
 import { SESSION_EXPIRED_DETAIL, SESSION_EXPIRED_TITLE } from "@/lib/session-expired-copy";
 import { showToast, type ToastPayload } from "@/lib/toast";
-import { tmdbPosterUrl } from "@/lib/tmdb";
+import { tmdbPosterUrl } from "@/lib/tmdb-images";
 
 /**
  * Provisional copy for FIL-I28 («{Sustantivo} {participio}»).

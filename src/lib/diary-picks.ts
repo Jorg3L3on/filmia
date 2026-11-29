@@ -1,5 +1,5 @@
 import { slugify } from "@/lib/labels";
-import { parseTmdbGenres, type TmdbGenre } from "@/lib/tmdb";
+import { parseTmdbGenres, type TmdbGenre } from "@/lib/tmdb-details";
 
 export const DIARY_PICKS_LIMIT = 5;
 export const DIARY_CATEGORY_LIMIT = 4;
