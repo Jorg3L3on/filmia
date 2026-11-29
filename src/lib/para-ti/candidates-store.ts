@@ -10,7 +10,6 @@ import { isNeverShown, parseNeverList } from "@/lib/gusto/never-list";
 import { PORTRAIT_MOODS, parsePortrait, type Portrait } from "@/lib/gusto/portrait";
 import { GUSTO_MODEL, parseJson } from "@/lib/gusto/portrait-request";
 import {
-  CANDIDATE_MAX_PEOPLE,
   CANDIDATE_TARGET,
   PROPOSALS_PER_REQUEST,
   PROPOSAL_MAX_REQUESTS_PER_RUN,
@@ -35,8 +34,8 @@ import { parseStoredKeywords } from "@/lib/tonight-store";
  */
 
 
-/** Active people, stalest candidates first. */
-const candidatePeople = async (now: Date, limit = CANDIDATE_MAX_PEOPLE) => {
+/** Everyone the /admin audience lets in, stalest candidates first (no cap: the time budget decides). */
+const candidatePeople = async (now: Date, limit?: number) => {
   const since = activeSince(await readAiAudience(), now);
   const rows = await db
     .select({ id: users.id, last: sql<Date | null>`max(${paraTiCandidates.fetchedAt})` })
@@ -45,7 +44,7 @@ const candidatePeople = async (now: Date, limit = CANDIDATE_MAX_PEOPLE) => {
     .where(since ? gte(users.lastActiveAt, since) : undefined)
     .groupBy(users.id)
     .orderBy(sql`max(${paraTiCandidates.fetchedAt}) asc nulls first`)
-    .limit(limit);
+    .limit(limit ?? Number.MAX_SAFE_INTEGER);
   return rows.map((row) => row.id);
 };
 

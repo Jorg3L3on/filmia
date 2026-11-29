@@ -11,12 +11,7 @@ import { PORTRAIT_MOODS } from "@/lib/gusto/portrait";
 export const GUSTO_MODEL = "claude-sonnet-5-5";
 /** Default answer budget; /admin can change it (FIL-56). */
 export const PORTRAIT_MAX_TOKENS = 16000;
-/** Titles per request: rated and saved first, then the most recent. */
-export const PORTRAIT_MAX_TITLES = 800;
-const REVIEW_CHARS = 300;
-const REVIEWS_MAX = 60;
-const LISTS_MAX = 30;
-const LIST_TITLES_MAX = 40;
+/* Jorge (2026-11-29, FIL-59): no caps on what is sent; the whole library, every list and review go. */
 
 export type PortraitSourceRow = {
   name: string;
@@ -77,7 +72,7 @@ export const buildPortraitInput = (input: {
   neverList: readonly NeverEntry[];
 }): PortraitInput => {
   const ordered = [...input.rows].sort((a, b) => priority(a) - priority(b) || b.touchedAt - a.touchedAt);
-  const kept = ordered.slice(0, PORTRAIT_MAX_TITLES);
+  const kept = ordered;
   return {
     titles: kept.map((row) => ({
       name: row.name,
@@ -90,12 +85,10 @@ export const buildPortraitInput = (input: {
     })),
     lists: input.lists
       .filter((list) => list.titles.length > 0)
-      .slice(0, LISTS_MAX)
-      .map((list) => ({ name: list.name.slice(0, 60), titles: list.titles.slice(0, LIST_TITLES_MAX) })),
+      .map((list) => ({ name: list.name, titles: [...list.titles] })),
     reviews: kept
       .filter((row) => row.review && row.review.trim())
-      .slice(0, REVIEWS_MAX)
-      .map((row) => ({ title: row.name, text: row.review!.trim().slice(0, REVIEW_CHARS) })),
+      .map((row) => ({ title: row.name, text: row.review!.trim() })),
     platforms: [...input.platforms],
     never: input.neverList.map((entry) => ({ type: entry.type, value: entry.value, state: entry.state })),
   };
