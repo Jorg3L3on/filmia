@@ -43,10 +43,10 @@ import {
  */
 
 /** The features one title has as explicit dimensions. */
-type TitleShape = Pick<TonightTitle, "kind" | "genres" | "originalLanguage">;
+type TitleShape = { kind: TonightTitle["kind"]; genres: readonly TonightTitle["genres"][number][]; originalLanguage: string | null };
 
 /** Animation for the family (movies: Animación + Familia; series: Kids). */
-export const isAnimationFamily = (title: Pick<TonightTitle, "genres">) => {
+export const isAnimationFamily = (title: { genres: ReadonlyArray<{ id: number; name?: string }> }) => {
   const ids = new Set(title.genres.map((genre) => genre.id));
   return (ids.has(16) && ids.has(10751)) || ids.has(10762);
 };
@@ -334,4 +334,35 @@ export const paraTiAffinity = (taste: ParaTiTaste, title: TonightTitle, axis: To
     lowConfidence: score.confidence < LOW_CONFIDENCE,
     reason: result.reasons.find((item) => item.personal)?.text ?? null,
   };
+};
+
+/** «No veo …» (FIL-I64-6): a value under this share of the library is unusual enough to offer. */
+export const UNUSUAL_SHARE = 0.05;
+
+export type NeverChip = { type: "animation-family" | "kind" | "lang" | "genre"; value: string; label: string };
+
+/**
+ * The one «No veo …» chip for a card: the first of animation, kind, a language other than the
+ * person's main one, the title's first genre, that is rare in their library. Null when none is.
+ */
+export const neverChipFor = (dims: LibraryDimensions, title: TitleShape): NeverChip | null => {
+  if (dims.size < NEVER_SOFT_MIN_LIBRARY) return null;
+  const rare = (key: string) => (dims.stats.get(key)?.count ?? 0) / dims.size <= UNUSUAL_SHARE;
+  if (isAnimationFamily(title) && rare("anim")) return { type: "animation-family", value: "1", label: "No veo animación" };
+  if (rare(`kind:${title.kind}`)) return { type: "kind", value: title.kind, label: title.kind === "SERIES" ? "No veo series" : "No veo películas" };
+  let main: string | null = null;
+  let mainCount = 0;
+  for (const [key, stat] of dims.stats) {
+    if (key.startsWith("lang:") && stat.count > mainCount) {
+      main = key;
+      mainCount = stat.count;
+    }
+  }
+  const lang = title.originalLanguage ? `lang:${title.originalLanguage}` : null;
+  if (lang && lang !== main && rare(lang)) {
+    return { type: "lang", value: title.originalLanguage!, label: `No veo cine en ${languageName(title.originalLanguage!).toLowerCase()}` };
+  }
+  const genre = title.genres[0];
+  if (genre && rare(`genre:${genre.id}`)) return { type: "genre", value: String(genre.id), label: `No veo ${genre.name.toLowerCase()}` };
+  return null;
 };

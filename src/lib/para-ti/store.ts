@@ -1,6 +1,7 @@
 import { and, count, desc, eq, gte, inArray, isNotNull, max } from "drizzle-orm";
 import { catalog, catalogTone, db, paraTiCandidates, paraTiDeals, paraTiPool, pickEvents, users, type TitleKind } from "@/db";
 import { dealFresh, orderWithDeal, parseDealCards } from "@/lib/para-ti/deal";
+import { dampedVeins, memoryExclusions, PASSED_DAYS, type MemoryEvent } from "@/lib/para-ti/memory";
 import { loadUserAffinity, ownsFilm } from "@/lib/affinity-store";
 import { dimensionKeyOf, isNeverShown } from "@/lib/gusto/never-list";
 import { moodHintsOf, parsePortrait } from "@/lib/gusto/portrait";
@@ -284,6 +285,27 @@ export const forgetParaTiCaches = () => {
   personalCache.clear();
 };
 
+/** «Hoy no» and passed cards (FIL-I64-6), the last PASSED_DAYS. */
+const loadMemory = async (userId: string, now: Date): Promise<MemoryEvent[]> => {
+  const since = new Date(now.getTime() - PASSED_DAYS * 24 * 60 * 60 * 1000);
+  const rows = await db
+    .select({ catalogId: pickEvents.catalogId, kind: pickEvents.kind, lens: pickEvents.lens, createdAt: pickEvents.createdAt })
+    .from(pickEvents)
+    .where(
+      and(
+        eq(pickEvents.userId, userId),
+        inArray(pickEvents.kind, ["not_today", "passed"]),
+        gte(pickEvents.createdAt, since),
+        isNotNull(pickEvents.catalogId),
+      ),
+    );
+  return rows.flatMap((row) =>
+    row.catalogId && (row.kind === "not_today" || row.kind === "passed")
+      ? [{ catalogId: row.catalogId, kind: row.kind, lens: row.lens, createdAt: row.createdAt }]
+      : [],
+  );
+};
+
 /** Catalog ids the person dismissed with «No me interesa» (or «Menos así» anywhere): never shown again. */
 const loadDismissed = async (userId: string) => {
   const rows = await db
@@ -306,15 +328,23 @@ type Reader = {
   user: Awaited<ReturnType<typeof loadUserAffinity>>;
 };
 
-const reader = async (userId: string, filters: ParaTiFilters, now: Date, candidates: () => Promise<readonly ParaTiCandidate[]>) => {
-  const [user, platforms, dismissed, pool, stored] = await Promise.all([
+const reader = async (
+  userId: string,
+  filters: ParaTiFilters,
+  now: Date,
+  candidates: () => Promise<readonly ParaTiCandidate[]>,
+  antojo: AntojoId | null = null,
+) => {
+  const [user, platforms, dismissed, pool, stored, memory] = await Promise.all([
     loadUserAffinity(userId),
     loadPlatforms(userId),
     loadDismissed(userId),
     candidates(),
     loadUserTaste(userId),
+    loadMemory(userId, now),
   ]);
-  const excluded = new Set(dismissed);
+  // «Hoy no» for two weeks, a passed card for three in its antojo (FIL-I64-6).
+  const excluded = new Set([...dismissed, ...memoryExclusions(memory, antojo, now)]);
   for (const candidate of pool) {
     // «Nunca me muestres» (FIL-I64-2): a confirmed entry hides its titles from every antojo and shelf.
     if (ownsFilm(user, candidate.kind, candidate.tmdbId) || isNeverShown(stored.neverList, candidate)) {
@@ -338,6 +368,7 @@ const reader = async (userId: string, filters: ParaTiFilters, now: Date, candida
       filters,
       scorer: taste?.scorer ?? null,
       taste,
+      dampedVeins: dampedVeins(memory, now, stored.portraitAt),
       seed: dailySeed(userId, now),
     },
     noPlatforms: platforms.length === 0,
@@ -367,11 +398,17 @@ export const loadAntojoTitles = async (
   filters: ParaTiFilters,
   now = new Date(),
 ): Promise<AntojoReading> => {
-  const loaded = await reader(userId, filters, now, async () => {
-    // The person's own candidates first (they win the dedupe), then the shared pool.
-    const [personal, pools] = await Promise.all([loadPersonal(userId, antojo), loadPools()]);
-    return [...personal, ...pools.filter((row) => row.antojo === antojo)];
-  });
+  const loaded = await reader(
+    userId,
+    filters,
+    now,
+    async () => {
+      // The person's own candidates first (they win the dedupe), then the shared pool.
+      const [personal, pools] = await Promise.all([loadPersonal(userId, antojo), loadPools()]);
+      return [...personal, ...pools.filter((row) => row.antojo === antojo)];
+    },
+    antojo,
+  );
   const { noPlatforms, cold, pool } = loaded;
   // A feeling antojo deals by its mood (FIL-I62-1): Reír keeps what makes people laugh.
   const context = { ...loaded.context, toneAxis: ANTOJO_TONE[antojo] ?? null };

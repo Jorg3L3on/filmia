@@ -439,7 +439,7 @@ export type PickEventWrite = {
  */
 export const deleteLatestPickEvent = async (
   userId: string,
-  kind: "not_tonight" | "less_like",
+  kind: "not_tonight" | "less_like" | "not_today",
   ref: { titleId?: string; catalogId?: string },
 ) => {
   const film = ref.titleId ? eq(pickEvents.titleId, ref.titleId) : ref.catalogId ? eq(pickEvents.catalogId, ref.catalogId) : null;

@@ -9374,6 +9374,30 @@ html[data-que-ver-lite] .hoy-peek svg {
   margin-top: 0.875rem;
 }
 
+/* «¿Por qué?» after «No me interesa» (FIL-I64-6): one row, the actions' height, scrolls sideways. */
+.para-ti-why {
+  flex-wrap: nowrap;
+  align-items: center;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-inline: -0.25rem;
+  padding-inline: 0.25rem;
+}
+
+.para-ti-why::-webkit-scrollbar {
+  display: none;
+}
+
+.para-ti-why-q {
+  flex-shrink: 0;
+  color: var(--fog);
+  font-size: 13px;
+}
+
+.para-ti-why-chip {
+  flex-shrink: 0;
+}
+
 .para-ti-action {
   display: inline-flex;
   min-height: 44px;

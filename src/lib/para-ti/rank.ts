@@ -10,7 +10,8 @@ import {
 import { cosine, itemVector, type FeatureVector } from "@/lib/tonight/features";
 import type { TonightGenre, TonightKeyword, TonightPerson } from "@/lib/tonight/types";
 import { TONE_BAR } from "@/lib/tone/antojo-tone";
-import { paraTiAffinity, paraTiScore, type ParaTiTaste } from "@/lib/para-ti/taste";
+import { neverChipFor, paraTiAffinity, paraTiScore, type NeverChip, type ParaTiTaste } from "@/lib/para-ti/taste";
+import { DAMP_FACTOR } from "@/lib/para-ti/memory";
 import type { ToneAxis, ToneProfile } from "@/lib/tone/rules";
 import type { WatchProvidersMxData } from "@/lib/watch-providers";
 
@@ -95,6 +96,10 @@ export type ParaTiTitle = {
   platform: Platform | null;
   affinity: ParaTiAffinity | null;
   reason: string | null;
+  /** «No veo …» after «No me interesa» (FIL-I64-6), when something about it is rare for the person. */
+  neverChip?: NeverChip | null;
+  /** The portrait vein it came from (FIL-I64-4), for «No este tipo» and the mazo's memory. */
+  vein?: string | null;
 };
 
 export type RankContext = {
@@ -109,6 +114,8 @@ export type RankContext = {
    * present it orders and labels instead of the plain scorer (which then only serves legacy paths).
    */
   taste?: ParaTiTaste | null;
+  /** Veins the person keeps passing (FIL-I64-6): their candidates weigh DAMP_FACTOR less. */
+  dampedVeins?: ReadonlySet<string>;
   /** Stable within a day: user id + date. */
   seed: string;
   limit?: number;
@@ -259,6 +266,8 @@ export const toParaTiTitle = (
     platform: primaryAvailabilityPlatform(candidate.providers?.flatrate, null, userPlatforms),
     affinity,
     reason: reason ?? qualityReason(candidate),
+    neverChip: taste ? neverChipFor(taste.dims, candidate) : null,
+    vein: candidate.vein ?? null,
   };
 };
 
@@ -377,10 +386,10 @@ export const relaxations = (filters: ParaTiFilters, counts: FilterCounts, noPlat
 export const scoredCandidates = (candidates: readonly ParaTiCandidate[], context: RankContext): ParaTiCandidate[] =>
   eligibleCandidates(candidates, context)
     .filter((candidate) => passesFilters(candidate, context.filters, context.userPlatforms))
-    .map((candidate) => ({
-      candidate,
-      score: scoreCandidate(candidate, context.scorer, context.seed, context.toneAxis ?? null, context.taste ?? null),
-    }))
+    .map((candidate) => {
+      const score = scoreCandidate(candidate, context.scorer, context.seed, context.toneAxis ?? null, context.taste ?? null);
+      return { candidate, score: candidate.vein && context.dampedVeins?.has(candidate.vein) ? score * DAMP_FACTOR : score };
+    })
     .sort((a, b) => b.score - a.score || a.candidate.catalogId.localeCompare(b.candidate.catalogId))
     .map(({ candidate }) => candidate);
 

@@ -54,7 +54,11 @@ export type PickEventKind =
   | "more_like"
   | "less_like"
   /** «Esta noche» from Quiero ver: force this title to the front of Para ti tonight. */
-  | "pinned";
+  | "pinned"
+  /** Para ti's memory (FIL-I64-6): a card entered the shelf window / was centred and passed / «Hoy no». */
+  | "dealt"
+  | "passed"
+  | "not_today";
 
 export type TonightEvent = {
   titleId: string;
