@@ -260,3 +260,5 @@ export const portraitStatus = async () => {
   ]);
   return { people: row?.n ?? 0, lastSentAt: state.lastSentAt, lastCollectedAt: state.lastCollectedAt, waiting: state.batchId != null };
 };
+
+export type PortraitStatus = Awaited<ReturnType<typeof portraitStatus>>;

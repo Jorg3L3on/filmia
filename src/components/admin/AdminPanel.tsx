@@ -10,6 +10,7 @@ import { AiSwitch } from "@/components/admin/AiSwitch";
 import { cn } from "@/lib/cn";
 import { relativeTimeEs } from "@/lib/relative-time";
 import type { AiReaderStatus } from "@/lib/tone/ai-store";
+import type { PortraitStatus } from "@/lib/gusto/jobs-store";
 
 const numberFormat = new Intl.NumberFormat("en-US");
 const dayFormat = new Intl.DateTimeFormat("es-MX", { weekday: "short", day: "numeric", timeZone: "UTC" });
@@ -36,11 +37,14 @@ export function AdminPanel({
   users,
   now,
   ai,
+  gusto,
 }: {
   usage: ApiUsageDay[] | null;
   users: AdminUsers;
   now: Date;
   ai?: AiReaderStatus | null;
+  /** «Tu gusto» portraits (FIL-I64-3). */
+  gusto?: PortraitStatus | null;
 }) {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-7 pb-10">
@@ -58,14 +62,14 @@ export function AdminPanel({
       </header>
 
       <ApiUsageSection usage={usage} />
-      <AiSection status={ai} now={now} />
+      <AiSection status={ai} now={now} gusto={gusto ?? null} />
       <UsersSection users={users} now={now} />
     </div>
   );
 }
 
 /** FIL-55 · the one switch for every use of the Claude API, and under it each use (today: the tone reader). */
-function AiSection({ status, now }: { status: AiReaderStatus | null | undefined; now: Date }) {
+function AiSection({ status, now, gusto }: { status: AiReaderStatus | null | undefined; now: Date; gusto: PortraitStatus | null }) {
   if (!status) return null;
   const { master, setting, hasKey, poolTitles, aiTitles, model } = status;
   const state = !master.enabled
@@ -105,6 +109,23 @@ function AiSection({ status, now }: { status: AiReaderStatus | null | undefined;
             <p className="text-sm text-fog">Último lote recogido {relativeTimeEs(new Date(setting.lastCollectedAt), now)}.</p>
           ) : null}
         </div>
+        {gusto ? (
+          <div className="flex flex-col gap-1 border-t border-line pt-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <span className="font-semibold">Tu gusto · retratos</span>
+              <span className="text-sm text-fog tabular-nums">
+                {numberFormat.format(gusto.people)} {gusto.people === 1 ? "persona con retrato" : "personas con retrato"}
+              </span>
+            </div>
+            <p className="text-sm text-fog">
+              {gusto.lastSentAt
+                ? `Última corrida ${relativeTimeEs(new Date(gusto.lastSentAt), now)}${gusto.waiting ? " · lote en camino" : ""}.`
+                : gusto.lastCollectedAt
+                  ? `Último lote recogido ${relativeTimeEs(new Date(gusto.lastCollectedAt), now)}.`
+                  : "Aún no ha corrido."}
+            </p>
+          </div>
+        ) : null}
       </div>
     </section>
   );
