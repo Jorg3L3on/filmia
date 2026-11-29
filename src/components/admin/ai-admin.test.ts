@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AdminPanel } from "@/components/admin/AdminPanel";
+import { DEFAULT_AI_LIMITS } from "@/lib/ai/limits";
 import { DEFAULT_AI_SWITCH, type AiSwitch } from "@/lib/ai/switch";
 import { DEFAULT_AI_SETTING, type AiReaderSetting } from "@/lib/tone/ai-reader";
 
@@ -68,5 +69,22 @@ describe("/admin AI card (FIL-55)", () => {
       createElement(AdminPanel, { usage: null, users: { rows: [], lastActiveMissing: false }, now: NOW, ai: null }),
     );
     assert.doesNotMatch(html, /Inteligencia artificial/);
+  });
+  it("shows the per-job limits and their switch (FIL-56)", () => {
+    const base = {
+      usage: null,
+      users: { rows: [], lastActiveMissing: false },
+      now: NOW,
+      ai: { master: { ...DEFAULT_AI_SWITCH, enabled: true }, setting: DEFAULT_AI_SETTING, hasKey: true, poolTitles: 1, aiTitles: 1, model: "m" },
+    };
+    const on = renderToStaticMarkup(createElement(AdminPanel, base));
+    assert.match(on, /Límites por noche/);
+    assert.match(on, /Aplicar límites/);
+    assert.match(on, /name="portraits.maxTokens"[^>]*value="16000"|value="16000"[^>]*name="portraits.maxTokens"/);
+    assert.match(on, /Cada noche envía hasta 2,000 títulos/);
+    const limits = { ...DEFAULT_AI_LIMITS, limited: false };
+    const off = renderToStaticMarkup(createElement(AdminPanel, { ...base, limits }));
+    assert.match(off, /Sin límites: cada respuesta puede usar hasta 64,000 tokens/);
+    assert.match(off, /Cada noche envía hasta 100,000 títulos/);
   });
 });

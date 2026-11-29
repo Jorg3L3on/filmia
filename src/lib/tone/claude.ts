@@ -57,11 +57,14 @@ const describe = (title: ToneTitle) =>
     .join("\n");
 
 /** One batch request per title; `custom_id` is the catalog id, so results come back keyed by title. */
-export const buildToneRequest = (title: ToneTitle): Anthropic.Messages.Batches.BatchCreateParams.Request => ({
+/** Default answer budget; /admin can change it (FIL-56). */
+export const TONE_MAX_TOKENS = 300;
+
+export const buildToneRequest = (title: ToneTitle, maxTokens = TONE_MAX_TOKENS): Anthropic.Messages.Batches.BatchCreateParams.Request => ({
   custom_id: title.catalogId,
   params: {
     model: TONE_MODEL,
-    max_tokens: 300,
+    max_tokens: maxTokens,
     // A small, routine judgment: lowest effort, no extended thinking (allowed at this effort).
     thinking: { type: "disabled" },
     output_config: { effort: "low", format: { type: "json_schema", schema: { ...TONE_SCHEMA } } },

@@ -1,3 +1,4 @@
+import { readJobLimit } from "@/lib/ai/store";
 import { and, count, eq, gt, gte, sql } from "drizzle-orm";
 import { db, paraTiCandidates, paraTiDeals, users, userTaste } from "@/db";
 import { loadAffinityLibrary } from "@/lib/affinity-store";
@@ -64,7 +65,7 @@ const toDealCandidate = (candidate: ParaTiCandidate): DealCandidate => {
 
 type DealItem = { userId: string; antojo: TonedAntojo };
 
-const dueDeals = async (now: Date): Promise<DealItem[]> => {
+const dueDeals = async (now: Date, perRun = DEAL_MAX_REQUESTS_PER_RUN): Promise<DealItem[]> => {
   const since = new Date(now.getTime() - CANDIDATE_ACTIVE_DAYS * DAY_MS);
   const people = await db
     .select({ id: users.id, portraitAt: userTaste.portraitAt })
@@ -88,7 +89,7 @@ const dueDeals = async (now: Date): Promise<DealItem[]> => {
       if (dealDue(deal ? { fetchedAt: deal.fetchedAt, portraitAt: deal.portraitAt } : null, person.portraitAt, fresh?.n ?? 0, now)) {
         items.push({ userId: person.id, antojo });
       }
-      if (items.length >= DEAL_MAX_REQUESTS_PER_RUN) return items;
+      if (items.length >= perRun) return items;
     }
   }
   return items;
@@ -107,13 +108,14 @@ export const storeDeal = async (userId: string, antojo: TonedAntojo, cards: unkn
 
 /** The deal step: collect last night's batch, send the people × antojos that are due. */
 export const runDealJob = async (client: AiClient, now = new Date()) => {
+  const limits = await readJobLimit("deals");
   const prepared = new Map<string, Prepared>();
   const stats: DealStats = { stored: 0, failedReasons: 0, unknownIds: 0, reasons: 0 };
   const summary = await runBatchJob<DealItem, DealParams>({
     ...jobBase(client, "deals", now),
     submit: client.submit as (requests: readonly BatchRequest<DealParams>[]) => Promise<string>,
     due: async () => {
-      const items = await dueDeals(now);
+      const items = await dueDeals(now, limits.perRun);
       const ready: DealItem[] = [];
       for (const item of items) {
         const taste = await db.query.userTaste.findFirst({ where: eq(userTaste.userId, item.userId) });
@@ -124,7 +126,7 @@ export const runDealJob = async (client: AiClient, now = new Date()) => {
         const facts = await factsOf(item.userId, now);
         const sent = ranked.map((candidate) => candidate.catalogId);
         prepared.set(`${item.userId}|${item.antojo}`, {
-          params: dealParams(portrait, item.antojo, ranked.map(toDealCandidate), facts),
+          params: dealParams(portrait, item.antojo, ranked.map(toDealCandidate), facts, limits.maxTokens),
           sent,
           byScore: sent,
           facts,
