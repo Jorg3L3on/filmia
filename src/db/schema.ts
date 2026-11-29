@@ -680,7 +680,7 @@ export const apiUsage = pgTable(
 );
 
 /**
- * Risómetro (FIL-I62): how a title feels, 0–100 per mood, read by Claude (`source` «ai»). Titles
+ * Tone (FIL-I62): how a title feels, 0–100 per mood, read by Claude (`source` «ai»). Titles
  * with no row are scored at read time by the free rules scorer (`src/lib/tone/rules.ts`), so this
  * table only holds what the AI reader wrote. `inputHash` tells when the title's data changed.
  */
