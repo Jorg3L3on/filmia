@@ -20,7 +20,7 @@ describe("AI limits from /admin (FIL-56)", () => {
   it("defaults to today's numbers, with portraits raised to 16,000 tokens", () => {
     const limits = parseAiLimits(undefined);
     assert.deepEqual(limits, DEFAULT_AI_LIMITS);
-    assert.equal(limits.limited, true);
+    assert.equal(limits.limited, false);
     assert.deepEqual(limits.jobs.portraits, { maxTokens: 16000, perRun: 10 });
     assert.deepEqual(limits.jobs.proposals, { maxTokens: 6000, perRun: 25 });
     assert.deepEqual(limits.jobs.deals, { maxTokens: 16000, perRun: 40 });
@@ -36,13 +36,13 @@ describe("AI limits from /admin (FIL-56)", () => {
     assert.deepEqual(limits.jobs.deals, { maxTokens: 16000, perRun: 13 });
     assert.deepEqual(limits.jobs.tone, { maxTokens: 100, perRun: 2000 });
     assert.deepEqual(limits.jobs.proposals, DEFAULT_AI_LIMITS.jobs.proposals);
-    assert.equal(parseAiLimits("garbage").limited, true);
+    assert.equal(parseAiLimits("garbage").limited, false);
   });
 
   it("with the limits off, every job gets the ceilings", () => {
     const off = parseAiLimits({ limited: false });
     for (const job of AI_JOBS) assert.deepEqual(jobLimit(off, job), { maxTokens: MAX_TOKENS_CEILING, perRun: PER_RUN_CEILING });
-    assert.deepEqual(jobLimit(DEFAULT_AI_LIMITS, "portraits"), { maxTokens: 16000, perRun: 10 });
+    assert.deepEqual(jobLimit({ ...DEFAULT_AI_LIMITS, limited: true }, "portraits"), { maxTokens: 16000, perRun: 10 });
   });
 
   it("reads the /admin form; an unchecked switch turns the limits off and a missing field keeps its value", () => {

@@ -55,11 +55,11 @@ describe("portrait input (FIL-I64-3)", () => {
     assert.equal(signalOf(row({ dropped: true })), "dropped");
   });
 
-  it("puts rated and saved first and caps the titles", () => {
+  it("puts rated and saved first and sends the whole library (FIL-59)", () => {
     const rows = [row({ name: "sin nota", touchedAt: 9 }), row({ name: "con nota", rating: 8 }), ...Array.from({ length: 900 }, () => row())];
     const input = buildPortraitInput({ rows, lists: [], platforms: ["NETFLIX"], neverList: [] });
     assert.equal(input.titles[0]?.name, "con nota");
-    assert.equal(input.titles.length, 800);
+    assert.equal(input.titles.length, 902);
   });
 
   it("never carries a user id, an email or a name in the request", async () => {
