@@ -32,6 +32,8 @@ export type TasteProfile = {
   mean: number;
   ratedCount: number;
   size: number;
+  /** Quiero ver titles read as intent (0 unless `saveWeight` is set). */
+  savedCount?: number;
   anchors: TasteAnchor[];
   genreAffinity: Map<number, number>;
   people: Map<number, PersonAffinity>;
@@ -82,18 +84,38 @@ export type TasteProfileOptions = {
    * Added to an unrated or liked watch, never to one you rated below your mean. Default 0 (Hoy).
    */
   collectionBonus?: number;
+} & TasteWeightOptions;
+
+/**
+ * How much each kind of signal says (FIL-I64-1). Defaults are Hoy's: a game answer weighs like
+ * stars, an unrated watch 0.3, saves are not read. Para ti passes its own (`PARA_TI_PROFILE_OPTIONS`).
+ */
+export type TasteWeightOptions = {
+  /** Multiplier on a ¿Las viste? answer's weight (stars = 1). Default 1. */
+  gameAnswerFactor?: number;
+  /** A dated watch with no rating. Default UNRATED_WEIGHT. */
+  unratedWeight?: number;
+  /** A «vista alguna vez» with no date and no rating. Default: `unratedWeight`. */
+  unratedUndatedWeight?: number;
+  /** Every Quiero ver title as intent, flat in time; never an anchor. Default 0 (not read). */
+  saveWeight?: number;
 };
 
 /** Base weight of a watched title: how much it says about your taste, signed. */
-export const titleTasteWeight = (title: TonightTitle, mean: number) => {
+export const titleTasteWeight = (title: TonightTitle, mean: number, options: TasteWeightOptions = {}) => {
   if (title.kind === "SERIES" && title.seriesStatus === "DROPPED") {
     return DROPPED_WEIGHT;
   }
   // An implied rating («Me gustó» / «No tanto», FIL-I26 / FIL-I47-3) is absolute, not relative to
   // the person's stars: against the neutral 7, so ten «Me gustó» never cancel out to no taste at all.
   const baseline = title.ratingImplied ? NEUTRAL_RATING : mean;
+  const unrated = options.unratedWeight ?? UNRATED_WEIGHT;
   let weight =
-    title.rating == null ? UNRATED_WEIGHT : clamp((title.rating - baseline) / 2, -1.5, 1.5);
+    title.rating == null
+      ? title.watchedUndated
+        ? (options.unratedUndatedWeight ?? unrated)
+        : unrated
+      : clamp((title.rating - baseline) / 2, -1.5, 1.5) * (title.ratingImplied ? (options.gameAnswerFactor ?? 1) : 1);
   if (title.listSlugs.includes(FAVORITAS_SLUG)) {
     weight = Math.max(weight, 0.8) * 1.5;
   } else if (title.listSlugs.includes(POR_REWATCH_SLUG)) {
@@ -109,8 +131,9 @@ export const watchWeight = (
   now: Date,
   halfLifeMonths: number | null = RECENCY_HALF_LIFE_MONTHS,
   collectionBonus = 0,
+  weights: TasteWeightOptions = {},
 ) => {
-  let base = titleTasteWeight(title, mean);
+  let base = titleTasteWeight(title, mean, weights);
   if (collectionBonus !== 0 && base >= 0 && customListCount(title) > 0) {
     base += collectionBonus;
   }
@@ -140,7 +163,7 @@ export const buildTasteProfile = (
   const anchors: TasteAnchor[] = [];
 
   for (const title of watched) {
-    const weight = watchWeight(title, mean, now, halfLife, collectionBonus);
+    const weight = watchWeight(title, mean, now, halfLife, collectionBonus, options);
     if (weight === 0) {
       continue;
     }
@@ -183,6 +206,22 @@ export const buildTasteProfile = (
     }
   }
 
+  // Quiero ver as intent (FIL-I64-1, Para ti only): what you saved says what you want to see.
+  const saveWeight = options.saveWeight ?? 0;
+  let savedCount = 0;
+  if (saveWeight > 0) {
+    for (const title of titles) {
+      if (title.watchedAt != null || title.seriesStatus === "DROPPED") {
+        continue;
+      }
+      savedCount += 1;
+      addScaled(vector, itemVector(title), saveWeight);
+      for (const genre of title.genres) {
+        genreAffinity.set(genre.id, (genreAffinity.get(genre.id) ?? 0) + saveWeight);
+      }
+    }
+  }
+
   // Más así / Menos así nudge the profile toward or away from that title's features.
   const byId = new Map(titles.map((title) => [title.id, title]));
   for (const event of events) {
@@ -203,6 +242,7 @@ export const buildTasteProfile = (
     mean,
     ratedCount: rated.length,
     size: watched.length,
+    savedCount,
     anchors: anchors.slice(0, ANCHOR_LIMIT),
     genreAffinity,
     people,

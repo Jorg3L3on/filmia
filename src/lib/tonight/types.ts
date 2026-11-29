@@ -27,6 +27,8 @@ export type TonightTitle = {
   rating: number | null;
   /** `rating` is a ¿Las viste? answer, not stars the person gave: reasons say «te gustó». */
   ratingImplied?: boolean;
+  /** A «vista alguna vez» from a game: no real watch date (FIL-I50). */
+  watchedUndated?: boolean;
   review: string | null;
   seriesStatus: SeriesStatus | null;
   seriesSeason: number | null;

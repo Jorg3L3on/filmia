@@ -10,6 +10,7 @@ import {
 import { cosine, itemVector, type FeatureVector } from "@/lib/tonight/features";
 import type { TonightGenre, TonightKeyword, TonightPerson } from "@/lib/tonight/types";
 import { TONE_BAR } from "@/lib/tone/antojo-tone";
+import { paraTiAffinity, paraTiScore, type ParaTiTaste } from "@/lib/para-ti/taste";
 import type { ToneAxis, ToneProfile } from "@/lib/tone/rules";
 import type { WatchProvidersMxData } from "@/lib/watch-providers";
 
@@ -97,6 +98,11 @@ export type RankContext = {
   filters: ParaTiFilters;
   /** Null at cold start (fewer than AFFINITY_MIN_RATED rated watches). */
   scorer: AffinityScorer | null;
+  /**
+   * Para ti's own reading of the person (FIL-I64-1): saves, never-watched territory, moods. When
+   * present it orders and labels instead of the plain scorer (which then only serves legacy paths).
+   */
+  taste?: ParaTiTaste | null;
   /** Stable within a day: user id + date. */
   seed: string;
   limit?: number;
@@ -189,11 +195,17 @@ export const toParaTiTitle = (
   candidate: ParaTiCandidate,
   userPlatforms: readonly Platform[],
   scorer: AffinityScorer | null,
+  taste: ParaTiTaste | null = null,
+  toneAxis: ToneAxis | null = null,
 ): ParaTiTitle => {
   let affinity: ParaTiAffinity | null = null;
   let reason: string | null = null;
   const hasFeatures = candidate.genres.length + candidate.keywords.length + candidate.people.length > 0;
-  if (scorer && hasFeatures) {
+  if (taste && hasFeatures) {
+    const result = paraTiAffinity(taste, asTitle(candidate), toneAxis);
+    affinity = { level: result.level, label: result.label, lowConfidence: result.lowConfidence };
+    reason = result.reason;
+  } else if (scorer && hasFeatures) {
     const result = affinityFor(scorer, asTitle(candidate));
     affinity = { level: result.level, label: result.label, lowConfidence: result.lowConfidence };
     reason = result.reasons.find((item) => item.personal)?.text ?? null;
@@ -216,28 +228,28 @@ export const toParaTiTitle = (
 };
 
 /**
- * Score for the order: taste and quality with a scorer, quality alone without; a small pool prior
- * and daily jitter. In a toned antojo (FIL-I62-1) how strongly it delivers the mood weighs too:
- * the funniest comedies come before the merely pleasant ones.
+ * Score for the order: taste and quality with a scorer, quality alone without, plus daily jitter.
+ * Popularity no longer orders a personal deck (FIL-I64-1: the pool-rank prior is gone). In a toned
+ * antojo (FIL-I62-1) how strongly it delivers the mood weighs too.
  */
 export const scoreCandidate = (
   candidate: ParaTiCandidate,
   scorer: AffinityScorer | null,
   seed: string,
   toneAxis: ToneAxis | null = null,
+  taste: ParaTiTaste | null = null,
 ) => {
   const quality = qualityOf(candidate);
-  const prior = 1 - Math.min(1, candidate.poolRank / 100);
   const jitter = (unitHash(`${seed}:${candidate.catalogId}`) - 0.5) * 0.06;
   const tone = toneAxis ? candidate.tone[toneAxis] / 100 : 0;
   const hasFeatures = candidate.genres.length + candidate.keywords.length + candidate.people.length > 0;
-  if (scorer && hasFeatures) {
-    const taste = affinityScore(scorer, asTitle(candidate)).normalized;
-    return toneAxis
-      ? 0.45 * taste + 0.25 * quality + 0.25 * tone + 0.05 * prior + jitter
-      : 0.6 * taste + 0.3 * quality + 0.1 * prior + jitter;
+  if ((taste || scorer) && hasFeatures) {
+    const fit = taste
+      ? paraTiScore(taste, asTitle(candidate), toneAxis).normalized
+      : affinityScore(scorer!, asTitle(candidate)).normalized;
+    return toneAxis ? 0.5 * fit + 0.25 * quality + 0.25 * tone + jitter : 0.65 * fit + 0.35 * quality + jitter;
   }
-  return toneAxis ? 0.55 * quality + 0.35 * tone + 0.1 * prior + jitter : 0.8 * quality + 0.2 * prior + jitter;
+  return toneAxis ? 0.6 * quality + 0.4 * tone + jitter : quality + jitter;
 };
 
 /** Unique by catalog id, keeping the best pool rank. */
@@ -328,10 +340,15 @@ export const rankParaTi = (candidates: readonly ParaTiCandidate[], context: Rank
   const limit = context.limit ?? PARA_TI_LIMIT;
   return eligibleCandidates(candidates, context)
     .filter((candidate) => passesFilters(candidate, context.filters, context.userPlatforms))
-    .map((candidate) => ({ candidate, score: scoreCandidate(candidate, context.scorer, context.seed, context.toneAxis ?? null) }))
+    .map((candidate) => ({
+      candidate,
+      score: scoreCandidate(candidate, context.scorer, context.seed, context.toneAxis ?? null, context.taste ?? null),
+    }))
     .sort((a, b) => b.score - a.score || a.candidate.catalogId.localeCompare(b.candidate.catalogId))
     .slice(0, limit)
-    .map(({ candidate }) => toParaTiTitle(candidate, context.userPlatforms, context.scorer));
+    .map(({ candidate }) =>
+      toParaTiTitle(candidate, context.userPlatforms, context.scorer, context.taste ?? null, context.toneAxis ?? null),
+    );
 };
 
 /** Candidates ordered by likeness to one title (the anchor of «Porque te gustó…»). */
@@ -354,7 +371,7 @@ export const rankByLikeness = (
     .filter(({ candidate, score }) => related.has(candidate.tmdbId) || score > 0.2)
     .sort((a, b) => b.score - a.score || a.candidate.catalogId.localeCompare(b.candidate.catalogId))
     .slice(0, limit)
-    .map(({ candidate }) => toParaTiTitle(candidate, context.userPlatforms, context.scorer));
+    .map(({ candidate }) => toParaTiTitle(candidate, context.userPlatforms, context.scorer, context.taste ?? null));
 };
 
 // ── URL state ────────────────────────────────────────────────────────────────────────

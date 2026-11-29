@@ -232,9 +232,16 @@ const reader = async (userId: string, filters: ParaTiFilters, now: Date, candida
     if (ownsFilm(user, candidate.kind, candidate.tmdbId)) excluded.add(candidate.catalogId);
   }
   const result: Reader = {
-    context: { excluded, userPlatforms: platforms, filters, scorer: user.scorer, seed: dailySeed(userId, now) },
+    context: {
+      excluded,
+      userPlatforms: platforms,
+      filters,
+      scorer: user.paraTi?.scorer ?? null,
+      taste: user.paraTi,
+      seed: dailySeed(userId, now),
+    },
     noPlatforms: platforms.length === 0,
-    cold: user.scorer == null,
+    cold: user.paraTi == null,
     user,
   };
   return { ...result, pool };
@@ -280,7 +287,7 @@ export const loadParaTiShelves = async (userId: string, filters: ParaTiFilters, 
     ...(await loadPools()),
     ...arrivals,
   ]);
-  const anchor = user.scorer ? pickAnchor(user.liked, context.seed) : null;
+  const anchor = user.paraTi ? pickAnchor(user.liked, context.seed) : null;
   let related = new Set<number>();
   if (anchor) {
     try {
