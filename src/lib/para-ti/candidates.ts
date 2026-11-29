@@ -15,6 +15,7 @@ import type { TonightTitle } from "@/lib/tonight/types";
 
 /** People per nightly run: active in the last 14 days, stalest first. */
 export const CANDIDATE_MAX_PEOPLE = 5;
+/** The active window before FIL-58; /admin now decides (default 0: everyone). */
 export const CANDIDATE_ACTIVE_DAYS = 14;
 /** Caps of one run (all people together). */
 export const CANDIDATE_MAX_NEW_CATALOG = 250;

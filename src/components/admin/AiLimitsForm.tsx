@@ -78,6 +78,35 @@ export function AiLimitsForm({ limits }: { limits: AiLimits }) {
         ))}
       </div>
       <p className="text-sm text-fog">Claude cobra solo lo que escribe: subir los tokens evita respuestas cortadas, no las encarece.</p>
+      <div className="flex flex-col gap-2 border-t border-line pt-3">
+        <span className="font-semibold">Quién entra</span>
+        <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] items-center gap-x-3 gap-y-2 text-sm">
+          <span>
+            Títulos para tener retrato <span className="text-fog">· 0 = desde el primero</span>
+          </span>
+          <input
+            type="number"
+            name="audience.portraitMinTitles"
+            defaultValue={saved.audience.portraitMinTitles}
+            min={0}
+            aria-label="Títulos para tener retrato"
+            className={fieldClass}
+          />
+          <span>
+            Días desde su última visita <span className="text-fog">· 0 = todos</span>
+          </span>
+          <input
+            type="number"
+            name="audience.activeDays"
+            defaultValue={saved.audience.activeDays}
+            min={0}
+            max={3650}
+            aria-label="Días desde su última visita"
+            className={fieldClass}
+          />
+        </div>
+        <p className="text-sm text-fog">Vale aunque los límites estén apagados. Los días cuentan para sugerencias y orden del mazo.</p>
+      </div>
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={pending} className={buttonClass({ variant: "ghost", size: "sm", pending })}>
           {pending ? "Guardando…" : "Guardar límites"}

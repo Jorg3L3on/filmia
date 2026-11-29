@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { inArray } from "drizzle-orm";
 import { appSetting, db } from "@/db";
-import { AI_LIMITS_SETTING, jobLimit, parseAiLimits, type AiJob, type AiJobLimit, type AiLimits } from "@/lib/ai/limits";
+import { AI_LIMITS_SETTING, jobLimit, parseAiLimits, type AiAudience, type AiJob, type AiJobLimit, type AiLimits } from "@/lib/ai/limits";
 import { AI_SETTING, LEGACY_AI_SETTING, aiGate, resolveAiSwitch, type AiGate, type AiSwitch } from "@/lib/ai/switch";
 
 /**
@@ -47,6 +47,9 @@ export const writeAiLimits = (limits: AiLimits) => writeAppSetting(AI_LIMITS_SET
 
 /** What one job may use tonight: its limits, or the ceilings when the limits are off. */
 export const readJobLimit = async (job: AiJob): Promise<AiJobLimit> => jobLimit(await readAiLimits(), job);
+
+/** Who is analyzed (FIL-58): the portrait minimum and the active window. */
+export const readAiAudience = async (): Promise<AiAudience> => (await readAiLimits()).audience;
 
 /** May Filmia call Claude right now? Anything but "on" means: send nothing, use the plain version. */
 export const readAiGate = async (): Promise<AiGate> => aiGate(await readAiSwitch(), hasAnthropicKey());
