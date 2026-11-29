@@ -10,7 +10,7 @@ import { ShareListSheet } from "@/components/lists/ShareListSheet";
 import { Sheet, SheetHandle } from "@/components/Sheet";
 import { ShareButton, ShareIcon } from "@/components/share/ShareButton";
 import { ChevronIcon, DotsIcon, PenIcon, SortIcon } from "@/components/watchlist/icons";
-import type { ListRole, Platform } from "@/db";
+import type { ListRole, Platform } from "@/db/enums";
 import { CATALOG_ORDER_OPTIONS } from "@/lib/catalog-filters";
 import type { CatalogKindFilter } from "@/lib/catalog-href";
 import { cn } from "@/lib/cn";

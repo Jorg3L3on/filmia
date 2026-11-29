@@ -1,4 +1,4 @@
-import { FAVORITAS_SLUG, POR_REWATCH_SLUG } from "@/lib/lists";
+import { FAVORITAS_SLUG, POR_REWATCH_SLUG } from "@/lib/list-slugs";
 import { PLATFORM_SERVICE_LABEL } from "@/lib/labels";
 import { providerDisplayName } from "@/lib/streaming-platforms";
 import { clamp01, cosine, type FeatureVector } from "@/lib/tonight/features";

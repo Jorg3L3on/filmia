@@ -1,7 +1,7 @@
 "use client";
 
 import { PlatformLogo } from "@/components/PlatformLogo";
-import type { Platform } from "@/db";
+import type { Platform } from "@/db/enums";
 import { cn } from "@/lib/cn";
 import { PLATFORM_SERVICE_LABEL, PLATFORMS } from "@/lib/labels";
 import { staggerStyle } from "@/lib/motion-style";

@@ -10,7 +10,7 @@ import {
 } from "@/app/actions/watchlist";
 import type { FichaView } from "@/components/watchlist/types";
 import { flyPosterToProfile, pulseNav } from "@/lib/fly-to-nav";
-import { tmdbPosterUrl } from "@/lib/tmdb";
+import { tmdbPosterUrl } from "@/lib/tmdb-images";
 import { reportPickFailure, startWatchedUndo } from "@/lib/alert-retry";
 import { showToast } from "@/lib/toast";
 import { retryAfterRevert, showActionError, TOAST_COPY, toastPoster } from "@/lib/toast-alerts";

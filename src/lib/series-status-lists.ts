@@ -1,10 +1,10 @@
-import type { SeriesStatus } from "@/db";
+import type { SeriesStatus } from "@/db/enums";
 import {
   SERIES_ABANDONADAS_SLUG,
   SERIES_EN_PROGRESO_SLUG,
   SERIES_STATUS_LIST_SLUGS,
   type SeriesStatusListSlug,
-} from "@/lib/lists";
+} from "@/lib/list-slugs";
 
 /** Lista automática que corresponde a cada estado. Terminada no tiene lista. */
 export const SERIES_STATUS_LIST_BY_STATUS: Record<SeriesStatus, SeriesStatusListSlug | null> = {

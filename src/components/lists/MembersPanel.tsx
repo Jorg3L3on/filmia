@@ -5,7 +5,7 @@ import { useId, useState, useTransition } from "react";
 import { changeMemberRole, leaveList, removeListMember, toggleInvite } from "@/app/actions/list-sharing";
 import { PersonAvatar } from "@/components/lists/PersonAvatar";
 import { Sheet, SheetHandle } from "@/components/Sheet";
-import type { ListRole } from "@/db";
+import type { ListRole } from "@/db/enums";
 import { cn } from "@/lib/cn";
 import { personFirstName } from "@/lib/person-avatar";
 import { relativeTimeEs } from "@/lib/relative-time";

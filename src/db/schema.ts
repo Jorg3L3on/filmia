@@ -15,63 +15,35 @@ import {
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import {
+  LIST_INVITE_KIND_VALUES,
+  LIST_JOIN_REQUEST_STATUS_VALUES,
+  LIST_KIND_VALUES,
+  LIST_ROLE_VALUES,
+  PLATFORM_VALUES,
+  SERIES_STATUS_VALUES,
+  TITLE_KIND_VALUES,
+} from "@/db/enums";
 
-export const titleKindEnum = pgEnum("TitleKind", ["MOVIE", "SERIES"]);
-export const seriesStatusEnum = pgEnum("SeriesStatus", [
-  "WATCHING",
-  "FINISHED",
-  "DROPPED",
-]);
-export const platformEnum = pgEnum("Platform", [
-  "NETFLIX",
-  "PRIME",
-  "MAX",
-  "DISNEY",
-  "CLARO",
-  "APPLE",
-  "MUBI",
-  "PARAMOUNT",
-  "CRUNCHYROLL",
-  "VIX",
-  "PLUTO",
-  "AMCPLUS",
-  "CURIOSITY",
-  "LIONSGATE",
-]);
-export const listKindEnum = pgEnum("ListKind", ["COLLECTION", "WATCHLIST", "YEAR_TOP"]);
+export const titleKindEnum = pgEnum("TitleKind", TITLE_KIND_VALUES);
+export const seriesStatusEnum = pgEnum("SeriesStatus", SERIES_STATUS_VALUES);
+export const platformEnum = pgEnum("Platform", PLATFORM_VALUES);
+export const listKindEnum = pgEnum("ListKind", LIST_KIND_VALUES);
 /** A member's role on a shared list. The owner is `List.userId`, never a member row. */
-export const listRoleEnum = pgEnum("ListRole", ["EDITOR", "VIEWER"]);
-export const listInviteKindEnum = pgEnum("ListInviteKind", ["PERSONAL", "GROUP"]);
-export const listJoinRequestStatusEnum = pgEnum("ListJoinRequestStatus", [
-  "PENDING",
-  "APPROVED",
-  "REJECTED",
-  "CANCELLED",
-]);
+export const listRoleEnum = pgEnum("ListRole", LIST_ROLE_VALUES);
+export const listInviteKindEnum = pgEnum("ListInviteKind", LIST_INVITE_KIND_VALUES);
+export const listJoinRequestStatusEnum = pgEnum("ListJoinRequestStatus", LIST_JOIN_REQUEST_STATUS_VALUES);
 
-const enumObject = <T extends string>(values: readonly T[]) =>
-  Object.fromEntries(values.map((value) => [value, value])) as { [K in T]: K };
-
-export type TitleKind = (typeof titleKindEnum.enumValues)[number];
-export const TitleKind = enumObject(titleKindEnum.enumValues);
-
-export type SeriesStatus = (typeof seriesStatusEnum.enumValues)[number];
-export const SeriesStatus = enumObject(seriesStatusEnum.enumValues);
-
-export type Platform = (typeof platformEnum.enumValues)[number];
-export const Platform = enumObject(platformEnum.enumValues);
-
-export type ListKind = (typeof listKindEnum.enumValues)[number];
-export const ListKind = enumObject(listKindEnum.enumValues);
-
-export type ListRole = (typeof listRoleEnum.enumValues)[number];
-export const ListRole = enumObject(listRoleEnum.enumValues);
-
-export type ListInviteKind = (typeof listInviteKindEnum.enumValues)[number];
-export const ListInviteKind = enumObject(listInviteKindEnum.enumValues);
-
-export type ListJoinRequestStatus = (typeof listJoinRequestStatusEnum.enumValues)[number];
-export const ListJoinRequestStatus = enumObject(listJoinRequestStatusEnum.enumValues);
+// FIL-54: the values and their `{ MOVIE: "MOVIE", … }` objects live in `@/db/enums` (client-safe).
+export {
+  ListInviteKind,
+  ListJoinRequestStatus,
+  ListKind,
+  ListRole,
+  Platform,
+  SeriesStatus,
+  TitleKind,
+} from "@/db/enums";
 
 export const users = pgTable(
   "User",

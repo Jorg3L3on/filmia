@@ -27,7 +27,7 @@ import { claimOncePerDay } from "@/lib/once-per-day";
 import { revealUnfoldedRow } from "@/lib/reveal-unfolded";
 import { sortedRankLabel } from "@/lib/watchlist-empty";
 import { staggerStyle } from "@/lib/motion-style";
-import { isRemoteImage, tmdbBackdropUrl, tmdbPosterUrl } from "@/lib/tmdb";
+import { isRemoteImage, tmdbBackdropUrl, tmdbPosterUrl } from "@/lib/tmdb-images";
 import { focusRing, glassRowClass } from "@/lib/ui";
 
 type WatchlistFichaProps = {

@@ -11,7 +11,7 @@ import { WatchlistFichaChips } from "@/components/watchlist/WatchlistFichaChips"
 import { WatchlistHookLine } from "@/components/watchlist/WatchlistHookLine";
 import type { FichaView } from "@/components/watchlist/types";
 import { cn } from "@/lib/cn";
-import { isRemoteImage, tmdbBackdropUrl, tmdbPosterUrl } from "@/lib/tmdb";
+import { isRemoteImage, tmdbBackdropUrl, tmdbPosterUrl } from "@/lib/tmdb-images";
 import { focusRing, pillActionClass } from "@/lib/ui";
 
 type WatchlistHeroCompactProps = {

@@ -10,7 +10,7 @@ import { WatchlistFichaDetail } from "@/components/watchlist/WatchlistFichaDetai
 import { WatchlistHookLine } from "@/components/watchlist/WatchlistHookLine";
 import type { FichaView } from "@/components/watchlist/types";
 import { cn } from "@/lib/cn";
-import { isRemoteImage, tmdbBackdropUrl, tmdbPosterUrl } from "@/lib/tmdb";
+import { isRemoteImage, tmdbBackdropUrl, tmdbPosterUrl } from "@/lib/tmdb-images";
 import { focusRing } from "@/lib/ui";
 
 type WatchlistStageProps = {

@@ -17,7 +17,7 @@ import {
 import { MarkWatchedSheet } from "@/components/MarkWatchedSheet";
 import { RatingSheet } from "@/components/RatingSheet";
 import { SearchListPicker } from "@/components/tmdb-search/SearchListPicker";
-import type { Platform } from "@/db";
+import type { Platform } from "@/db/enums";
 import { cn } from "@/lib/cn";
 import { formatStarScore } from "@/lib/labels";
 import { WATCHLIST_SAVE_LABEL } from "@/lib/mark-seen";

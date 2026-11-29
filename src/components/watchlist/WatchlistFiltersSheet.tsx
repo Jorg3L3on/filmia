@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import type { Platform } from "@/db";
+import type { Platform } from "@/db/enums";
 import { Sheet, SheetHandle, useOpenGeneration } from "@/components/Sheet";
 import {
   DurationSection,

@@ -1,6 +1,6 @@
-import { Platform } from "@/db";
+import { Platform } from "@/db/enums";
 import { PLATFORM_SERVICE_LABEL, PLATFORMS } from "@/lib/labels";
-import { tmdbProviderLogoUrl } from "@/lib/tmdb";
+import { tmdbProviderLogoUrl } from "@/lib/tmdb-images";
 import {
   parseStoredWatchProviders,
   type WatchProviderOffer,

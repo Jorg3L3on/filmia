@@ -1,4 +1,4 @@
-import { FAVORITAS_SLUG } from "@/lib/lists";
+import { FAVORITAS_SLUG } from "@/lib/list-slugs";
 import { cosine, itemVector, type FeatureVector } from "@/lib/tonight/features";
 import {
   buildTasteProfile,

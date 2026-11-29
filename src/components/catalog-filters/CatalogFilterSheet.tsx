@@ -12,7 +12,7 @@ import {
 import { MX_SHEET_PLATFORMS } from "@/lib/catalog-filters";
 import type { CatalogKindFilter, CatalogSort } from "@/lib/catalog-href";
 import { focusRing } from "@/lib/ui";
-import type { Platform } from "@/db";
+import type { Platform } from "@/db/enums";
 import type { SeriesStatusFilter } from "@/lib/series";
 
 const TitleKindMovie = "MOVIE" as const;

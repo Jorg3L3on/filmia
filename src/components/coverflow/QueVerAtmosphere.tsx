@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { usePrefersReducedMotion } from "@/lib/motion";
-import { isRemoteImage, tmdbPosterUrl } from "@/lib/tmdb";
+import { isRemoteImage, tmdbPosterUrl } from "@/lib/tmdb-images";
 
 type QueVerAtmosphereProps = {
   /** Soft double-exposure of the next poster in the haze (C). */

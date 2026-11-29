@@ -3,7 +3,7 @@
 import { useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { createInvite } from "@/app/actions/list-sharing";
 import { Sheet, SheetHandle } from "@/components/Sheet";
-import type { ListInviteKind, ListRole } from "@/db";
+import type { ListInviteKind, ListRole } from "@/db/enums";
 import { cn } from "@/lib/cn";
 import {
   GROUP_MAX_USES_DEFAULT,

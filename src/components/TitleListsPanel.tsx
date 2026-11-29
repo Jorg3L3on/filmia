@@ -5,7 +5,7 @@ import { useState } from "react";
 import { toggleTitleInList } from "@/app/actions/lists";
 import { Button } from "@/components/Button";
 import { cn } from "@/lib/cn";
-import { isFixedListSlug, isSeriesStatusListSlug, listHref } from "@/lib/lists";
+import { isFixedListSlug, isSeriesStatusListSlug, listHref } from "@/lib/list-slugs";
 import { sameIdList, useStickyOptimistic } from "@/lib/use-optimistic-action";
 import { showToast } from "@/lib/toast";
 import { TOAST_COPY, toastPoster } from "@/lib/toast-alerts";

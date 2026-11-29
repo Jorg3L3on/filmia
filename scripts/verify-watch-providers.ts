@@ -1,5 +1,5 @@
+import { fetchMxWatchProviders } from "../src/lib/watch-providers-fetch";
 import {
-  fetchMxWatchProviders,
   parseMxWatchProviders,
   titleNeedsWatchProvidersRefresh,
   WATCH_PROVIDERS_CACHE_TTL_MS,

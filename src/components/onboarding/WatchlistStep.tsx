@@ -9,7 +9,7 @@ import { PosterPickTile } from "@/components/onboarding/PosterPickTile";
 import { StepHeader } from "@/components/onboarding/StepHeader";
 import { flowTitleKey, type FlowTitle } from "@/components/onboarding/types";
 import { useOnboardingSearch } from "@/components/onboarding/useOnboardingSearch";
-import type { Platform } from "@/db";
+import type { Platform } from "@/db/enums";
 import type { SuggestionItem } from "@/lib/onboarding/load";
 import { MIN_ONBOARDING_TITLES, quickPickRemaining } from "@/lib/onboarding/steps";
 import { PLATFORM_SERVICE_LABEL } from "@/lib/labels";

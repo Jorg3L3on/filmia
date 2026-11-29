@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { Platform } from "@/db";
+import type { Platform } from "@/db/enums";
 import { useCondensedBar } from "@/components/watchlist/useCondensedBar";
 import { sessionSeed } from "@/components/watchlist/useWatchlistQuery";
 import { WatchlistChipRow } from "@/components/watchlist/WatchlistChipRow";

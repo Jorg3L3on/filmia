@@ -4,7 +4,7 @@ import { HitArea } from "@/components/HitArea";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
-import { isRemoteImage } from "@/lib/tmdb";
+import { isRemoteImage } from "@/lib/tmdb-images";
 import { trailerEmbedUrl } from "@/lib/tmdb-trailer";
 import { focusRing } from "@/lib/ui";
 

@@ -24,7 +24,7 @@ import { PlatformsStep } from "@/components/onboarding/PlatformsStep";
 import { WatchlistStep } from "@/components/onboarding/WatchlistStep";
 import { YearStep, type YearTitleRef } from "@/components/onboarding/YearStep";
 import { flowTitleKey, type FlowTitle } from "@/components/onboarding/types";
-import type { Platform } from "@/db";
+import type { Platform } from "@/db/enums";
 import { cn } from "@/lib/cn";
 import type { LibraryEntry, SuggestionItem, YearGrid, YearGridItem } from "@/lib/onboarding/load";
 import type { PayoffPayload } from "@/lib/onboarding/payoff";

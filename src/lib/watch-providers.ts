@@ -1,5 +1,4 @@
-import { TitleKind } from "@/db";
-import { getTmdbWatchProviders, tmdbProviderLogoUrl } from "@/lib/tmdb";
+import { tmdbProviderLogoUrl } from "@/lib/tmdb-images";
 
 export type WatchProviderOffer = {
   providerId: number;
@@ -108,11 +107,3 @@ export const titleNeedsWatchProvidersRefresh = (
 ) =>
   !parseStoredWatchProviders(watchProvidersMx) &&
   !isWatchProvidersCacheFresh(watchProvidersFetchedAt);
-
-export const fetchMxWatchProviders = async (
-  tmdbId: number,
-  kind: TitleKind,
-): Promise<WatchProvidersMxData> => {
-  const response = await getTmdbWatchProviders(tmdbId, kind);
-  return parseMxWatchProviders(response);
-};
