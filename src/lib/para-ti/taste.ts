@@ -134,10 +134,14 @@ export const isNeverValue = (dims: LibraryDimensions, key: string) => {
  * The first «never» value of a candidate, in the order a person would name it: animation, kind,
  * language, then a genre. `live` is never reported (nobody avoids live action).
  */
-export const neverValueOf = (dims: LibraryDimensions, title: TitleShape): string | null => {
+export const neverValueOf = (
+  dims: LibraryDimensions,
+  title: TitleShape,
+  rejected: ReadonlySet<string> = new Set(),
+): string | null => {
   if (dims.size < NEVER_SOFT_MIN_LIBRARY) return null;
   for (const key of dimensionKeys(title)) {
-    if (key === "live") continue;
+    if (key === "live" || rejected.has(key)) continue;
     if (isNeverValue(dims, key)) return key;
   }
   return null;
@@ -225,6 +229,13 @@ export type ParaTiTaste = {
   scorer: AffinityScorer;
   dims: LibraryDimensions;
   moods: MoodVectors;
+  /**
+   * Dimension keys the person said «Sí me interesa» to (FIL-I64-2): never treated as «never».
+   * Set per request from the never-list; the cached taste has none.
+   */
+  rejected?: ReadonlySet<string>;
+  /** «Tu gusto» per-mood reading (FIL-I64-3): genre ids to prefer or avoid in a toned antojo. */
+  moodHints?: Partial<Record<ToneAxis, { prefer: ReadonlySet<number>; avoid: ReadonlySet<number> }>>;
 };
 
 export const buildParaTiTaste = (
@@ -274,7 +285,7 @@ export const paraTiScore = (taste: ParaTiTaste, title: TonightTitle, axis: ToneA
   // that saturates «Muy tu estilo» on genre and director still yields to where the person lives).
   const dimension = dimensionFactor(dims, title);
 
-  const never = neverValueOf(dims, title);
+  const never = neverValueOf(dims, title, taste.rejected);
   const hard = never != null && dims.size >= NEVER_MIN_LIBRARY;
   const neverFactor = never ? (hard ? NEVER_FACTOR : NEVER_SOFT_FACTOR) : 1;
 

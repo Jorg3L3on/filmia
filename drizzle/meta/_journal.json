@@ -260,6 +260,13 @@
       "when": 1795906058054,
       "tag": "0037_risometro_tono",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1795931507209,
+      "tag": "0038_gusto",
+      "breakpoints": true
     }
   ]
 }

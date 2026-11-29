@@ -15,6 +15,7 @@ const BEATS = [
   { icon: "★", title: "Tu favorita de siempre", text: "Para saber qué te mueve." },
   { icon: "▣", title: "Lo mejor del año", text: "Marca lo que ya viste." },
   { icon: "▶", title: "Tus plataformas", text: "Hoy solo propone lo que puedes ver ya." },
+  { icon: "✕", title: "Lo que nunca ves", text: "Opcional: para no mostrártelo." },
   { icon: "+", title: "Lo que quieres ver", text: "Elige 3 para que Hoy tenga de dónde partir." },
   { icon: "☾", title: "Tu hora de dormir", text: "Para que la peli acabe a tiempo." },
 ] as const;

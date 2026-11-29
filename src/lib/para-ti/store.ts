@@ -1,6 +1,8 @@
 import { and, desc, eq, gte, inArray, isNotNull, max } from "drizzle-orm";
 import { catalog, catalogTone, db, paraTiPool, pickEvents, users, type TitleKind } from "@/db";
 import { loadUserAffinity, ownsFilm } from "@/lib/affinity-store";
+import { dimensionKeyOf, isNeverShown } from "@/lib/gusto/never-list";
+import { loadUserTaste } from "@/lib/gusto/store";
 import { parseStoredTmdbGenres } from "@/lib/diary-picks";
 import type { AntojoId } from "@/lib/para-ti/antojos";
 import {
@@ -221,23 +223,32 @@ type Reader = {
 };
 
 const reader = async (userId: string, filters: ParaTiFilters, now: Date, candidates: () => Promise<readonly ParaTiCandidate[]>) => {
-  const [user, platforms, dismissed, pool] = await Promise.all([
+  const [user, platforms, dismissed, pool, stored] = await Promise.all([
     loadUserAffinity(userId),
     loadPlatforms(userId),
     loadDismissed(userId),
     candidates(),
+    loadUserTaste(userId),
   ]);
   const excluded = new Set(dismissed);
   for (const candidate of pool) {
-    if (ownsFilm(user, candidate.kind, candidate.tmdbId)) excluded.add(candidate.catalogId);
+    // «Nunca me muestres» (FIL-I64-2): a confirmed entry hides its titles from every antojo and shelf.
+    if (ownsFilm(user, candidate.kind, candidate.tmdbId) || isNeverShown(stored.neverList, candidate)) {
+      excluded.add(candidate.catalogId);
+    }
   }
+  // «Sí me interesa»: a value the person rejected is never read as «never».
+  const rejected = new Set(
+    stored.neverList.flatMap((entry) => (entry.state === "rejected" ? [dimensionKeyOf(entry) ?? ""] : [])).filter(Boolean),
+  );
+  const taste = user.paraTi ? { ...user.paraTi, rejected } : null;
   const result: Reader = {
     context: {
       excluded,
       userPlatforms: platforms,
       filters,
-      scorer: user.paraTi?.scorer ?? null,
-      taste: user.paraTi,
+      scorer: taste?.scorer ?? null,
+      taste,
       seed: dailySeed(userId, now),
     },
     noPlatforms: platforms.length === 0,

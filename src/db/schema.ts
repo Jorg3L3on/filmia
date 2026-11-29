@@ -702,6 +702,28 @@ export const catalogTone = pgTable("CatalogTone", {
   scoredAt: timestamp("scoredAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
 });
 
+/**
+ * «Tu gusto» (FIL-I64-2): what Filmia understands of one person, one row per user, created on the
+ * first write. `neverList` holds «Nunca me muestres» entries (see `src/lib/gusto/never-list.ts`),
+ * `corrections` every «No es cierto» (never shown or written again), `portrait` the Claude-written
+ * portrait (FIL-I64-3). `updatedAt` is set in code: it has no reliable DB default in this project.
+ */
+export const userTaste = pgTable("UserTaste", {
+  userId: text("userId")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  neverList: jsonb("neverList").notNull().default([]),
+  corrections: jsonb("corrections").notNull().default([]),
+  portrait: jsonb("portrait"),
+  /** «rules» | «ai». */
+  portraitSource: text("portraitSource"),
+  portraitAt: timestamp("portraitAt", { precision: 3, mode: "date" }),
+  /** The person's signal count when the portrait was written (FIL-I64-3 «changed enough»). */
+  signalsAtPortrait: integer("signalsAtPortrait").notNull().default(0),
+  createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+});
+
 /** Small app-wide settings an admin changes at run time (FIL-I62: the AI reader switch). */
 export const appSetting = pgTable("AppSetting", {
   key: text("key").primaryKey(),
