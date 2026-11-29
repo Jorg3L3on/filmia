@@ -15,9 +15,14 @@ export const gustoAiClient: AiClient = {
     const answers: BatchAnswer[] = [];
     for await (const item of await anthropic().messages.batches.results(batchId)) {
       if (item.result.type !== "succeeded" || item.result.message.stop_reason === "refusal") {
+        console.warn(
+          `[gusto] ${item.custom_id}: ${item.result.type}`,
+          item.result.type === "errored" ? JSON.stringify(item.result.error).slice(0, 300) : item.result.type === "succeeded" ? "refusal" : "",
+        );
         answers.push({ customId: item.custom_id, text: null });
         continue;
       }
+      if (item.result.message.stop_reason === "max_tokens") console.warn(`[gusto] ${item.custom_id}: cut at max_tokens`);
       const text = item.result.message.content.find((block) => block.type === "text");
       answers.push({ customId: item.custom_id, text: text && text.type === "text" ? text.text : null });
     }

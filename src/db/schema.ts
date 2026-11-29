@@ -746,6 +746,9 @@ export const paraTiCandidates = pgTable(
     vein: text("vein"),
     /** The library title or person it came from, for the reason line. */
     seed: text("seed"),
+    /** First found (never updated): what «new since the deal» counts (FIL-I64-5). */
+    createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+    /** Last found again by a nightly run: what the prune reads. */
     fetchedAt: timestamp("fetchedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
   },
   (table) => [

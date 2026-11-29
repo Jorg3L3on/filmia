@@ -1,4 +1,4 @@
-import { and, count, eq, gte, sql } from "drizzle-orm";
+import { and, count, eq, gt, gte, sql } from "drizzle-orm";
 import { db, paraTiCandidates, paraTiDeals, users, userTaste } from "@/db";
 import { loadAffinityLibrary } from "@/lib/affinity-store";
 import { runBatchJob, type BatchRequest } from "@/lib/gusto/batch-job";
@@ -78,11 +78,12 @@ const dueDeals = async (now: Date): Promise<DealItem[]> => {
     const byAntojo = new Map(deals.map((deal) => [deal.antojo, deal]));
     for (const antojo of TONED_ANTOJOS) {
       const deal = byAntojo.get(antojo);
+      // New = first found after the deal (the nightly fill re-stamps `fetchedAt` on what it finds again).
       const [fresh] = deal
         ? await db
             .select({ n: count() })
             .from(paraTiCandidates)
-            .where(and(eq(paraTiCandidates.userId, person.id), eq(paraTiCandidates.antojo, antojo), gte(paraTiCandidates.fetchedAt, deal.fetchedAt)))
+            .where(and(eq(paraTiCandidates.userId, person.id), eq(paraTiCandidates.antojo, antojo), gt(paraTiCandidates.createdAt, deal.fetchedAt)))
         : [{ n: 0 }];
       if (dealDue(deal ? { fetchedAt: deal.fetchedAt, portraitAt: deal.portraitAt } : null, person.portraitAt, fresh?.n ?? 0, now)) {
         items.push({ userId: person.id, antojo });

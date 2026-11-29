@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS "ParaTiCandidate" (
 	"source" text NOT NULL,
 	"vein" text,
 	"seed" text,
+	"createdAt" timestamp (3) DEFAULT now() NOT NULL,
 	"fetchedAt" timestamp (3) DEFAULT now() NOT NULL,
 	CONSTRAINT "ParaTiCandidate_userId_catalogId_antojo_pk" PRIMARY KEY("userId","catalogId","antojo")
 );

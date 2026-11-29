@@ -60,7 +60,8 @@ const DEAL_SCHEMA = {
 /** Candidate ids sent to Claude are short and opaque (`c12`): no catalog ids, no user data. */
 export const dealParams = (portrait: Portrait, antojo: AntojoId, candidates: readonly DealCandidate[], facts: readonly Fact[]) => ({
   model: GUSTO_MODEL,
-  max_tokens: 8000,
+  // 150 cards × a reason of up to 110 characters, in JSON: room so the answer is never cut off.
+  max_tokens: 16000,
   output_config: { format: { type: "json_schema" as const, schema: DEAL_SCHEMA } },
   system: SYSTEM,
   messages: [
