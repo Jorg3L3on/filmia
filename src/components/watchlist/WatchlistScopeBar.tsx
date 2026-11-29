@@ -1,6 +1,6 @@
 "use client";
 
-import type { Platform } from "@/db";
+import type { Platform } from "@/db/enums";
 import { PlatformLogo } from "@/components/PlatformLogo";
 import { cn } from "@/lib/cn";
 import { minePlatformsCellLabel } from "@/lib/watchlist-chips";

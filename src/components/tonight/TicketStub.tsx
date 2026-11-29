@@ -8,7 +8,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { MarkWatchedSheet } from "@/components/MarkWatchedSheet";
-import type { Platform } from "@/db";
+import type { Platform } from "@/db/enums";
 import { cn } from "@/lib/cn";
 import { PICKS_SAVE_LABEL } from "@/lib/mark-seen";
 import {

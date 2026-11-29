@@ -27,6 +27,8 @@ export type TonightTitle = {
   rating: number | null;
   /** `rating` is a ¿Las viste? answer, not stars the person gave: reasons say «te gustó». */
   ratingImplied?: boolean;
+  /** A «vista alguna vez» from a game: no real watch date (FIL-I50). */
+  watchedUndated?: boolean;
   review: string | null;
   seriesStatus: SeriesStatus | null;
   seriesSeason: number | null;
@@ -52,7 +54,11 @@ export type PickEventKind =
   | "more_like"
   | "less_like"
   /** «Esta noche» from Quiero ver: force this title to the front of Para ti tonight. */
-  | "pinned";
+  | "pinned"
+  /** Para ti's memory (FIL-I64-6): a card entered the shelf window / was centred and passed / «Hoy no». */
+  | "dealt"
+  | "passed"
+  | "not_today";
 
 export type TonightEvent = {
   titleId: string;

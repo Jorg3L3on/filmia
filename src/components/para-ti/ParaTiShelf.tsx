@@ -36,7 +36,7 @@ import {
 import { spineLabel } from "@/components/para-ti/spine-label";
 import { previewPosterKey, rememberPosterFlight } from "@/lib/poster-flight";
 import { previewFichaHref } from "@/lib/title-preview";
-import { tmdbPosterUrl } from "@/lib/tmdb";
+import { tmdbPosterUrl } from "@/lib/tmdb-images";
 import { focusRing } from "@/lib/ui";
 
 type ParaTiShelfProps = {

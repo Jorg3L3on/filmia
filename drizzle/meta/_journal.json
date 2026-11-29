@@ -260,6 +260,27 @@
       "when": 1795906058054,
       "tag": "0037_risometro_tono",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1795931507209,
+      "tag": "0038_gusto",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1795933351304,
+      "tag": "0039_candidatos",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1795934522550,
+      "tag": "0040_reparto",
+      "breakpoints": true
     }
   ]
 }

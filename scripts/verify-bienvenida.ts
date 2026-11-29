@@ -43,7 +43,7 @@ const run = () => {
   assert(read("src/lib/nav.ts").includes('"/bienvenida"'), "Chrome hidden on /bienvenida");
   assert(read("src/lib/rendering.ts").includes("src/app/bienvenida/page.tsx"), "Bienvenida page is in the force-dynamic audit");
   assert(read("src/app/bienvenida/page.tsx").includes('export const dynamic = "force-dynamic"'), "Bienvenida page is force-dynamic");
-  assert(ONBOARDING_PATH === "/bienvenida" && ONBOARDING_STEPS.length === 7, "Seven steps under /bienvenida");
+  assert(ONBOARDING_PATH === "/bienvenida" && ONBOARDING_STEPS.length === 8, "Eight steps under /bienvenida");
   assert(resolveInitialStep({ onboardingStep: "noche" }) === "noche", "A gated account resumes where it left off");
   assert(
     resolveBienvenidaEntry({ onboardedAt: new Date(), cookieOnboarded: true }) === "home" &&

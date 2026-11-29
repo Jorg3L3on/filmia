@@ -9,7 +9,7 @@ import {
 import type { DiaryCalendarTitle } from "@/components/diary-types";
 import { Sheet, SheetHandle } from "@/components/Sheet";
 import { formatDaySheetParts } from "@/lib/dates";
-import { TitleKind } from "@/db";
+import { TitleKind } from "@/db/enums";
 import { focusRing } from "@/lib/ui";
 
 type DayLogSheetProps = {

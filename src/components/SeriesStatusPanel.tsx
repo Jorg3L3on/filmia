@@ -3,14 +3,14 @@
 import { useState, type FormEvent } from "react";
 import { setSeriesSeason, setSeriesStatus } from "@/app/actions/titles";
 import { Button } from "@/components/Button";
-import type { SeriesStatus } from "@/db";
+import type { SeriesStatus } from "@/db/enums";
 import { cn } from "@/lib/cn";
 import {
   SERIES_STATUS_LABEL,
   SERIES_STATUSES,
   formatSeriesSeason,
 } from "@/lib/labels";
-import { SERIES_STATUS_LISTS } from "@/lib/lists";
+import { SERIES_STATUS_LISTS } from "@/lib/list-slugs";
 import { seriesStatusListSlug } from "@/lib/series-status-lists";
 import { showToast } from "@/lib/toast";
 import { TOAST_COPY, toastPoster } from "@/lib/toast-alerts";

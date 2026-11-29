@@ -1,12 +1,19 @@
-import { and, desc, eq, gte, inArray, isNotNull, max } from "drizzle-orm";
-import { catalog, catalogTone, db, paraTiPool, pickEvents, users, type TitleKind } from "@/db";
+import { and, count, desc, eq, gte, inArray, isNotNull, max } from "drizzle-orm";
+import { catalog, catalogTone, db, paraTiCandidates, paraTiDeals, paraTiPool, pickEvents, users, type TitleKind } from "@/db";
+import { dealFresh, orderWithDeal, parseDealCards } from "@/lib/para-ti/deal";
+import { dampedVeins, memoryExclusions, PASSED_DAYS, type MemoryEvent } from "@/lib/para-ti/memory";
 import { loadUserAffinity, ownsFilm } from "@/lib/affinity-store";
+import { dimensionKeyOf, isNeverShown } from "@/lib/gusto/never-list";
+import { moodHintsOf, parsePortrait } from "@/lib/gusto/portrait";
+import { veinShelves } from "@/lib/para-ti/shelves";
+import { loadUserTaste } from "@/lib/gusto/store";
 import { parseStoredTmdbGenres } from "@/lib/diary-picks";
 import type { AntojoId } from "@/lib/para-ti/antojos";
 import {
+  cardOf,
   countFilterOptions,
   dailySeed,
-  rankParaTi,
+  scoredCandidates,
   type FilterCounts,
   type ParaTiCandidate,
   type ParaTiFilters,
@@ -192,10 +199,111 @@ const loadArrivals = async (now: Date): Promise<ParaTiCandidate[]> => {
   return parsed;
 };
 
+/**
+ * The person's own candidates (FIL-I64-4), parsed once per instance until the nightly run changes
+ * them (count + last fetch), like the shared pools. `antojo` null = every antojo (the opening's
+ * «Más de …» shelves).
+ */
+const PERSONAL_CACHE_USERS = 50;
+const personalCache = new Map<string, { version: string; at: number; rows: PoolEntry[] }>();
+
+const personalVersion = async (userId: string) => {
+  const [row] = await db
+    .select({ n: count(), at: max(paraTiCandidates.fetchedAt) })
+    .from(paraTiCandidates)
+    .where(eq(paraTiCandidates.userId, userId));
+  return `${row?.n ?? 0}:${row?.at?.getTime() ?? 0}`;
+};
+
+/**
+ * The stored deal for one person × antojo (FIL-I64-5), applied to today's ranked candidates: null
+ * when there is none or it is stale.
+ */
+const loadDeal = async (
+  userId: string,
+  antojo: AntojoId,
+  now: Date,
+  ranked: readonly ParaTiCandidate[],
+  exploreGenres: ReadonlySet<number>,
+) => {
+  const row = await db.query.paraTiDeals.findFirst({
+    where: and(eq(paraTiDeals.userId, userId), eq(paraTiDeals.antojo, antojo)),
+  });
+  if (!row || !dealFresh({ fetchedAt: row.fetchedAt, portraitAt: row.portraitAt }, now)) return null;
+  const cards = parseDealCards(row.cards);
+  const byId = new Map(ranked.map((candidate) => [candidate.catalogId, candidate]));
+  const explore = new Set(
+    exploreGenres.size === 0
+      ? []
+      : ranked.filter((candidate) => candidate.genres.some((genre) => exploreGenres.has(genre.id))).map((candidate) => candidate.catalogId),
+  );
+  const order = orderWithDeal(
+    ranked.map((candidate) => candidate.catalogId),
+    cards,
+    explore,
+  ).map((id) => byId.get(id)!);
+  return { order, reasons: new Map(cards.flatMap((card) => (card.reason ? [[card.catalogId, card.reason] as const] : []))) };
+};
+
+const loadPersonal = async (userId: string, antojo: AntojoId | null): Promise<PoolEntry[]> => {
+  const version = await personalVersion(userId);
+  const hit = personalCache.get(userId);
+  let rows = hit && hit.version === version && Date.now() - hit.at < CACHE_TTL_MS ? hit.rows : null;
+  if (!rows) {
+    const found = version.startsWith("0:")
+      ? []
+      : await db
+          .select({
+            ...CANDIDATE_COLUMNS,
+            antojo: paraTiCandidates.antojo,
+            source: paraTiCandidates.source,
+            vein: paraTiCandidates.vein,
+            seed: paraTiCandidates.seed,
+          })
+          .from(paraTiCandidates)
+          .innerJoin(catalog, eq(catalog.id, paraTiCandidates.catalogId))
+          .leftJoin(catalogTone, eq(catalogTone.catalogId, paraTiCandidates.catalogId))
+          .where(eq(paraTiCandidates.userId, userId));
+    rows = found.map((row) => ({
+      ...toCandidate(row, { rank: 0, voteAverage: null, voteCount: 0 }),
+      antojo: poolAntojo(row.antojo),
+      source: row.source === "claude" || row.source === "director" ? row.source : "recs",
+      vein: row.vein,
+      seed: row.seed,
+    }));
+    personalCache.delete(userId);
+    personalCache.set(userId, { version, at: Date.now(), rows });
+    while (personalCache.size > PERSONAL_CACHE_USERS) personalCache.delete(personalCache.keys().next().value!);
+  }
+  return antojo ? rows.filter((row) => row.antojo === antojo) : rows;
+};
+
 /** Forget the shared caches (tests, and the fill script). */
 export const forgetParaTiCaches = () => {
   poolCache = null;
   arrivalsCache = null;
+  personalCache.clear();
+};
+
+/** «Hoy no» and passed cards (FIL-I64-6), the last PASSED_DAYS. */
+const loadMemory = async (userId: string, now: Date): Promise<MemoryEvent[]> => {
+  const since = new Date(now.getTime() - PASSED_DAYS * 24 * 60 * 60 * 1000);
+  const rows = await db
+    .select({ catalogId: pickEvents.catalogId, kind: pickEvents.kind, lens: pickEvents.lens, createdAt: pickEvents.createdAt })
+    .from(pickEvents)
+    .where(
+      and(
+        eq(pickEvents.userId, userId),
+        inArray(pickEvents.kind, ["not_today", "passed"]),
+        gte(pickEvents.createdAt, since),
+        isNotNull(pickEvents.catalogId),
+      ),
+    );
+  return rows.flatMap((row) =>
+    row.catalogId && (row.kind === "not_today" || row.kind === "passed")
+      ? [{ catalogId: row.catalogId, kind: row.kind, lens: row.lens, createdAt: row.createdAt }]
+      : [],
+  );
 };
 
 /** Catalog ids the person dismissed with «No me interesa» (or «Menos así» anywhere): never shown again. */
@@ -220,21 +328,51 @@ type Reader = {
   user: Awaited<ReturnType<typeof loadUserAffinity>>;
 };
 
-const reader = async (userId: string, filters: ParaTiFilters, now: Date, candidates: () => Promise<readonly ParaTiCandidate[]>) => {
-  const [user, platforms, dismissed, pool] = await Promise.all([
+const reader = async (
+  userId: string,
+  filters: ParaTiFilters,
+  now: Date,
+  candidates: () => Promise<readonly ParaTiCandidate[]>,
+  antojo: AntojoId | null = null,
+) => {
+  const [user, platforms, dismissed, pool, stored, memory] = await Promise.all([
     loadUserAffinity(userId),
     loadPlatforms(userId),
     loadDismissed(userId),
     candidates(),
+    loadUserTaste(userId),
+    loadMemory(userId, now),
   ]);
-  const excluded = new Set(dismissed);
+  // «Hoy no» for two weeks, a passed card for three in its antojo (FIL-I64-6).
+  const excluded = new Set([...dismissed, ...memoryExclusions(memory, antojo, now)]);
   for (const candidate of pool) {
-    if (ownsFilm(user, candidate.kind, candidate.tmdbId)) excluded.add(candidate.catalogId);
+    // «Nunca me muestres» (FIL-I64-2): a confirmed entry hides its titles from every antojo and shelf.
+    if (ownsFilm(user, candidate.kind, candidate.tmdbId) || isNeverShown(stored.neverList, candidate)) {
+      excluded.add(candidate.catalogId);
+    }
   }
-  const result: Reader = {
-    context: { excluded, userPlatforms: platforms, filters, scorer: user.scorer, seed: dailySeed(userId, now) },
+  // «Sí me interesa»: a value the person rejected is never read as «never».
+  const rejected = new Set(
+    stored.neverList.flatMap((entry) => (entry.state === "rejected" ? [dimensionKeyOf(entry) ?? ""] : [])).filter(Boolean),
+  );
+  const moodHints = stored.portraitSource === "ai" ? moodHintsOf(parsePortrait(stored.portrait)) : undefined;
+  const taste = user.paraTi ? { ...user.paraTi, rejected, moodHints } : null;
+  // «Quieres explorar» genres (Claude's portrait, else the rules'): about one card in six (FIL-I64-5).
+  const portrait = stored.portraitSource === "ai" ? parsePortrait(stored.portrait) : null;
+  const explore = new Set<number>(portrait ? portrait.explore.flatMap((item) => item.genres) : []);
+  const result: Reader & { explore: ReadonlySet<number> } = {
+    explore,
+    context: {
+      excluded,
+      userPlatforms: platforms,
+      filters,
+      scorer: taste?.scorer ?? null,
+      taste,
+      dampedVeins: dampedVeins(memory, now, stored.portraitAt),
+      seed: dailySeed(userId, now),
+    },
     noPlatforms: platforms.length === 0,
-    cold: user.scorer == null,
+    cold: user.paraTi == null,
     user,
   };
   return { ...result, pool };
@@ -260,13 +398,29 @@ export const loadAntojoTitles = async (
   filters: ParaTiFilters,
   now = new Date(),
 ): Promise<AntojoReading> => {
-  const loaded = await reader(userId, filters, now, async () =>
-    (await loadPools()).filter((row) => row.antojo === antojo),
+  const loaded = await reader(
+    userId,
+    filters,
+    now,
+    async () => {
+      // The person's own candidates first (they win the dedupe), then the shared pool.
+      const [personal, pools] = await Promise.all([loadPersonal(userId, antojo), loadPools()]);
+      return [...personal, ...pools.filter((row) => row.antojo === antojo)];
+    },
+    antojo,
   );
   const { noPlatforms, cold, pool } = loaded;
   // A feeling antojo deals by its mood (FIL-I62-1): Reír keeps what makes people laugh.
   const context = { ...loaded.context, toneAxis: ANTOJO_TONE[antojo] ?? null };
-  const titles = rankParaTi(pool, { ...context, limit: ANTOJO_LIMIT });
+  const ranked = scoredCandidates(pool, context);
+  // Claude's order and reasons (FIL-I64-5) lead while the deal is fresh; the scorer orders the rest.
+  const deal = await loadDeal(userId, antojo, now, ranked, loaded.explore);
+  const ordered = deal ? deal.order : ranked;
+  const titles = ordered.slice(0, ANTOJO_LIMIT).map((candidate) => {
+    const card = cardOf(candidate, context);
+    const reason = deal?.reasons.get(candidate.catalogId);
+    return reason && card.affinity?.level !== "baja" ? { ...card, reason } : card;
+  });
   const counts = countFilterOptions(pool, context);
   return { titles, noPlatforms, cold, withAllPlatforms: counts.onlyMine.off, counts };
 };
@@ -275,12 +429,13 @@ export type ShelvesReading = { shelves: Shelf[]; noPlatforms: boolean; cold: boo
 
 /** The three ready shelves of the opening screen. */
 export const loadParaTiShelves = async (userId: string, filters: ParaTiFilters, now = new Date()): Promise<ShelvesReading> => {
-  const arrivals = await loadArrivals(now);
+  const [arrivals, personal, stored] = await Promise.all([loadArrivals(now), loadPersonal(userId, null), loadUserTaste(userId)]);
   const { context, noPlatforms, cold, user, pool } = await reader(userId, filters, now, async () => [
     ...(await loadPools()),
     ...arrivals,
+    ...personal,
   ]);
-  const anchor = user.scorer ? pickAnchor(user.liked, context.seed) : null;
+  const anchor = user.paraTi ? pickAnchor(user.liked, context.seed) : null;
   let related = new Set<number>();
   if (anchor) {
     try {
@@ -290,7 +445,7 @@ export const loadParaTiShelves = async (userId: string, filters: ParaTiFilters, 
       // Without TMDB the shelf still orders by likeness to the anchor.
     }
   }
-  const pools = pool as PoolEntry[];
+  const pools = (pool as PoolEntry[]).filter((row) => !row.source);
   const shelves = buildShelves(
     {
       pool: pools.filter((row) => "antojo" in row),
@@ -302,9 +457,25 @@ export const loadParaTiShelves = async (userId: string, filters: ParaTiFilters, 
     },
     context,
   );
-  return { shelves, noPlatforms, cold };
+  // «Más de {veta}» (FIL-I64-4): one shelf per strong vein of the portrait, at most three.
+  const portrait = stored.portraitSource === "ai" ? parsePortrait(stored.portrait) : null;
+  return { shelves: [...shelves, ...veinShelves(personal, portrait, context)], noPlatforms, cold };
 };
 
 /** Whether a catalog row exists (the dismiss action refuses made-up ids). */
 export const catalogExists = async (catalogId: string) =>
   (await db.select({ id: catalog.id }).from(catalog).where(inArray(catalog.id, [catalogId])).limit(1)).length > 0;
+
+/**
+ * What the deal job sends Claude (FIL-I64-5): one person's best candidates for one antojo by the
+ * phase 1 scorer, on every platform (filters apply later, at read time). Cron only.
+ */
+export const rankedForDeal = async (userId: string, antojo: AntojoId, limit: number, now = new Date()) => {
+  const filters: ParaTiFilters = { kind: null, era: null, maxRuntime: null, onlyMine: false, vein: null };
+  const loaded = await reader(userId, filters, now, async () => {
+    const [personal, pools] = await Promise.all([loadPersonal(userId, antojo), loadPools()]);
+    return [...personal, ...pools.filter((row) => row.antojo === antojo)];
+  });
+  const context = { ...loaded.context, toneAxis: ANTOJO_TONE[antojo] ?? null };
+  return { ranked: scoredCandidates(loaded.pool, context).slice(0, limit), cold: loaded.cold };
+};

@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { tmdbPosterUrl } from "@/lib/tmdb";
+import { tmdbPosterUrl } from "@/lib/tmdb-images";
 
 type AmbientBackdropProps = {
   /** "r g b" string (poster-sampled) or null for the Filmia accent. */

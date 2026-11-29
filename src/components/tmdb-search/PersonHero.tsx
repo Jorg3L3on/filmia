@@ -21,7 +21,7 @@ import {
   type PersonRole,
 } from "@/lib/person-filmography";
 import { personLifeLine } from "@/lib/person-view";
-import { tmdbPosterUrl, tmdbProfileUrl } from "@/lib/tmdb";
+import { tmdbPosterUrl, tmdbProfileUrl } from "@/lib/tmdb-images";
 import { focusRing } from "@/lib/ui";
 
 /**

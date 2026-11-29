@@ -52,7 +52,7 @@ const main = async () => {
   const { discoverTmdb, getTmdbDetails, getTmdbRelated, isTmdbConfigured } = await import(
     "../src/lib/tmdb"
   );
-  const { fetchMxWatchProviders } = await import("../src/lib/watch-providers");
+  const { fetchMxWatchProviders } = await import("../src/lib/watch-providers-fetch");
   const { titleAvailableOnUserPlatforms, userStreamingProviderIds } = await import(
     "../src/lib/streaming-platforms"
   );

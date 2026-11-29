@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { Platform } from "@/db";
+import type { Platform } from "@/db/enums";
 import { PlatformLogo } from "@/components/PlatformLogo";
 import {
   ChipWrap,

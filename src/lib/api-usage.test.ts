@@ -31,7 +31,7 @@ describe("API usage counter (FIL-I37-2)", () => {
     process.env.TMDB_API_KEY = env.tmdb;
   });
 
-  it("tmdb.ts stays importable from client components: no server-only imports", () => {
+  it("tmdb.ts keeps running under tsx (tests, scripts): no server-only imports", () => {
     const source = readFileSync(new URL("./tmdb.ts", import.meta.url), "utf8");
     assert.doesNotMatch(source, /from "@\/lib\/(api-usage|after-response|last-active)"/);
     assert.doesNotMatch(source, /from "next\/server"/);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import type { Platform } from "@/db";
+import type { Platform } from "@/db/enums";
 import { cn } from "@/lib/cn";
 import { PLATFORM_CLASS, PLATFORM_LABEL, PLATFORMS } from "@/lib/labels";
 import { focusRing } from "@/lib/ui";

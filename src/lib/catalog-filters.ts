@@ -1,4 +1,4 @@
-import { Platform, TitleKind } from "@/db";
+import { Platform, TitleKind } from "@/db/enums";
 import type { CatalogKindFilter } from "@/lib/catalog-href";
 import { PLATFORMS } from "@/lib/labels";
 import type { CatalogSort } from "@/lib/catalog-href";

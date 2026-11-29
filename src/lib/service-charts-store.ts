@@ -36,7 +36,7 @@ import {
 import { matchWatchProviderPlatform, STREAMING_PLATFORM_TMDB } from "@/lib/streaming-platforms";
 import { parseStoredWatchProviders } from "@/lib/watch-providers";
 import { discoverTmdb, searchTmdbTitlesEn, tmdbBackdropUrl, type TmdbDiscoverResult } from "@/lib/tmdb";
-import { fetchMxWatchProviders } from "@/lib/watch-providers";
+import { fetchMxWatchProviders } from "@/lib/watch-providers-fetch";
 
 /** New Catalog rows enriched per run: enrichment spends the shared OMDb budget. */
 const MAX_ENRICH_PER_RUN = 30;

@@ -6,7 +6,7 @@ import { Button } from "@/components/Button";
 import { MarkWatchedSheet } from "@/components/MarkWatchedSheet";
 import { WatchedBadge } from "@/components/WatchedBadge";
 import { ShareButton, ShareIcon } from "@/components/share/ShareButton";
-import type { Platform } from "@/db";
+import type { Platform } from "@/db/enums";
 import { formatWatchedDate, toDateInput } from "@/lib/dates";
 import { showDiaryRemovedToast } from "@/lib/diary-undo";
 import { slugify } from "@/lib/labels";

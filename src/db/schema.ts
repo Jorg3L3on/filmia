@@ -15,63 +15,35 @@ import {
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import {
+  LIST_INVITE_KIND_VALUES,
+  LIST_JOIN_REQUEST_STATUS_VALUES,
+  LIST_KIND_VALUES,
+  LIST_ROLE_VALUES,
+  PLATFORM_VALUES,
+  SERIES_STATUS_VALUES,
+  TITLE_KIND_VALUES,
+} from "@/db/enums";
 
-export const titleKindEnum = pgEnum("TitleKind", ["MOVIE", "SERIES"]);
-export const seriesStatusEnum = pgEnum("SeriesStatus", [
-  "WATCHING",
-  "FINISHED",
-  "DROPPED",
-]);
-export const platformEnum = pgEnum("Platform", [
-  "NETFLIX",
-  "PRIME",
-  "MAX",
-  "DISNEY",
-  "CLARO",
-  "APPLE",
-  "MUBI",
-  "PARAMOUNT",
-  "CRUNCHYROLL",
-  "VIX",
-  "PLUTO",
-  "AMCPLUS",
-  "CURIOSITY",
-  "LIONSGATE",
-]);
-export const listKindEnum = pgEnum("ListKind", ["COLLECTION", "WATCHLIST", "YEAR_TOP"]);
+export const titleKindEnum = pgEnum("TitleKind", TITLE_KIND_VALUES);
+export const seriesStatusEnum = pgEnum("SeriesStatus", SERIES_STATUS_VALUES);
+export const platformEnum = pgEnum("Platform", PLATFORM_VALUES);
+export const listKindEnum = pgEnum("ListKind", LIST_KIND_VALUES);
 /** A member's role on a shared list. The owner is `List.userId`, never a member row. */
-export const listRoleEnum = pgEnum("ListRole", ["EDITOR", "VIEWER"]);
-export const listInviteKindEnum = pgEnum("ListInviteKind", ["PERSONAL", "GROUP"]);
-export const listJoinRequestStatusEnum = pgEnum("ListJoinRequestStatus", [
-  "PENDING",
-  "APPROVED",
-  "REJECTED",
-  "CANCELLED",
-]);
+export const listRoleEnum = pgEnum("ListRole", LIST_ROLE_VALUES);
+export const listInviteKindEnum = pgEnum("ListInviteKind", LIST_INVITE_KIND_VALUES);
+export const listJoinRequestStatusEnum = pgEnum("ListJoinRequestStatus", LIST_JOIN_REQUEST_STATUS_VALUES);
 
-const enumObject = <T extends string>(values: readonly T[]) =>
-  Object.fromEntries(values.map((value) => [value, value])) as { [K in T]: K };
-
-export type TitleKind = (typeof titleKindEnum.enumValues)[number];
-export const TitleKind = enumObject(titleKindEnum.enumValues);
-
-export type SeriesStatus = (typeof seriesStatusEnum.enumValues)[number];
-export const SeriesStatus = enumObject(seriesStatusEnum.enumValues);
-
-export type Platform = (typeof platformEnum.enumValues)[number];
-export const Platform = enumObject(platformEnum.enumValues);
-
-export type ListKind = (typeof listKindEnum.enumValues)[number];
-export const ListKind = enumObject(listKindEnum.enumValues);
-
-export type ListRole = (typeof listRoleEnum.enumValues)[number];
-export const ListRole = enumObject(listRoleEnum.enumValues);
-
-export type ListInviteKind = (typeof listInviteKindEnum.enumValues)[number];
-export const ListInviteKind = enumObject(listInviteKindEnum.enumValues);
-
-export type ListJoinRequestStatus = (typeof listJoinRequestStatusEnum.enumValues)[number];
-export const ListJoinRequestStatus = enumObject(listJoinRequestStatusEnum.enumValues);
+// FIL-54: the values and their `{ MOVIE: "MOVIE", … }` objects live in `@/db/enums` (client-safe).
+export {
+  ListInviteKind,
+  ListJoinRequestStatus,
+  ListKind,
+  ListRole,
+  Platform,
+  SeriesStatus,
+  TitleKind,
+} from "@/db/enums";
 
 export const users = pgTable(
   "User",
@@ -708,7 +680,7 @@ export const apiUsage = pgTable(
 );
 
 /**
- * Risómetro (FIL-I62): how a title feels, 0–100 per mood, read by Claude (`source` «ai»). Titles
+ * Tone (FIL-I62): how a title feels, 0–100 per mood, read by Claude (`source` «ai»). Titles
  * with no row are scored at read time by the free rules scorer (`src/lib/tone/rules.ts`), so this
  * table only holds what the AI reader wrote. `inputHash` tells when the title's data changed.
  */
@@ -729,6 +701,82 @@ export const catalogTone = pgTable("CatalogTone", {
   inputHash: text("inputHash").notNull(),
   scoredAt: timestamp("scoredAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
 });
+
+/**
+ * «Tu gusto» (FIL-I64-2): what Filmia understands of one person, one row per user, created on the
+ * first write. `neverList` holds «Nunca me muestres» entries (see `src/lib/gusto/never-list.ts`),
+ * `corrections` every «No es cierto» (never shown or written again), `portrait` the Claude-written
+ * portrait (FIL-I64-3). `updatedAt` is set in code: it has no reliable DB default in this project.
+ */
+export const userTaste = pgTable("UserTaste", {
+  userId: text("userId")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  neverList: jsonb("neverList").notNull().default([]),
+  corrections: jsonb("corrections").notNull().default([]),
+  portrait: jsonb("portrait"),
+  /** «rules» | «ai». */
+  portraitSource: text("portraitSource"),
+  portraitAt: timestamp("portraitAt", { precision: 3, mode: "date" }),
+  /** The person's signal count when the portrait was written (FIL-I64-3 «changed enough»). */
+  signalsAtPortrait: integer("signalsAtPortrait").notNull().default(0),
+  createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+});
+
+/**
+ * Para ti's per-person candidates (FIL-I64-4): titles found for one person, per antojo, beyond the
+ * shared pools: TMDB recommendations of what they loved (`recs`), unseen work of directors they rate
+ * high (`director`), and Claude's proposals checked against TMDB (`claude`). Filled by the nightly
+ * `gusto` cron; a cache, safe to delete.
+ */
+export const paraTiCandidates = pgTable(
+  "ParaTiCandidate",
+  {
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    catalogId: text("catalogId")
+      .notNull()
+      .references(() => catalog.id, { onDelete: "cascade" }),
+    antojo: text("antojo").notNull(),
+    /** recs | director | claude */
+    source: text("source").notNull(),
+    /** The portrait vein it came from (FIL-I64-3), when known. */
+    vein: text("vein"),
+    /** The library title or person it came from, for the reason line. */
+    seed: text("seed"),
+    /** First found (never updated): what «new since the deal» counts (FIL-I64-5). */
+    createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+    /** Last found again by a nightly run: what the prune reads. */
+    fetchedAt: timestamp("fetchedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.catalogId, table.antojo] }),
+    index("ParaTiCandidate_userId_antojo_idx").on(table.userId, table.antojo),
+  ],
+);
+
+/**
+ * Para ti's deal (FIL-I64-5): per person and antojo, the order Claude chose for their best
+ * candidates and one fact-checked reason per card. The mazo deals it first while it is fresh, then
+ * the rest by score. A cache, safe to delete.
+ */
+export const paraTiDeals = pgTable(
+  "ParaTiDeal",
+  {
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    antojo: text("antojo").notNull(),
+    /** `[{ catalogId, reason }]` in order. */
+    cards: jsonb("cards").notNull().default([]),
+    /** The portrait it was ordered from. */
+    portraitAt: timestamp("portraitAt", { precision: 3, mode: "date" }),
+    fetchedAt: timestamp("fetchedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.antojo] })],
+);
 
 /** Small app-wide settings an admin changes at run time (FIL-I62: the AI reader switch). */
 export const appSetting = pgTable("AppSetting", {

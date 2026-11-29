@@ -1,7 +1,7 @@
 import { PosterImageFallback } from "@/components/PosterImageFallback";
 import { PosterPlaceholder } from "@/components/PosterPlaceholder";
 import { cn } from "@/lib/cn";
-import { tmdbPosterUrl } from "@/lib/tmdb";
+import { tmdbPosterUrl } from "@/lib/tmdb-images";
 
 const TMDB_SIZED = /^https:\/\/image\.tmdb\.org\/t\/p\/w\d+\//;
 

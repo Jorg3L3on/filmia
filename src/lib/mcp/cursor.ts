@@ -6,7 +6,16 @@ import { McpToolError } from "@/lib/mcp/errors";
  * tool and its filters, so a cursor from another query (or a hand-edited one) is rejected.
  */
 
-const secret = () => process.env.AUTH_SECRET?.trim() || "filmia-dev-cursor-secret";
+/**
+ * FIL-54: production never signs with a known string. Without AUTH_SECRET there a cursor is an
+ * error (the session token fails the same way); only dev and tests keep the fixed fallback.
+ */
+const secret = () => {
+  const configured = process.env.AUTH_SECRET?.trim();
+  if (configured) return configured;
+  if (process.env.NODE_ENV === "production") throw new Error("AUTH_SECRET no está configurado.");
+  return "filmia-dev-cursor-secret";
+};
 
 const sign = (payload: string) => createHmac("sha256", secret()).update(payload).digest("base64url").slice(0, 22);
 

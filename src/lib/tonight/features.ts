@@ -85,6 +85,18 @@ export const norm = (vector: FeatureVector) => {
   return Math.sqrt(sum);
 };
 
+/**
+ * Norms of finished vectors (a taste profile once built): a profile has thousands of features and
+ * is compared with every candidate, so its norm is computed once. Only vectors that are never
+ * changed again may be frozen.
+ */
+const frozenNorms = new WeakMap<FeatureVector, number>();
+export const freezeVector = <T extends FeatureVector>(vector: T): T => {
+  frozenNorms.set(vector, norm(vector));
+  return vector;
+};
+const normOf = (vector: FeatureVector) => frozenNorms.get(vector) ?? norm(vector);
+
 export const cosine = (a: FeatureVector, b: FeatureVector) => {
   if (a.size === 0 || b.size === 0) {
     return 0;
@@ -97,7 +109,7 @@ export const cosine = (a: FeatureVector, b: FeatureVector) => {
       dot += value * other;
     }
   }
-  const denominator = norm(a) * norm(b);
+  const denominator = normOf(a) * normOf(b);
   return denominator === 0 ? 0 : dot / denominator;
 };
 

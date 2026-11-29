@@ -125,10 +125,14 @@ describe("rankParaTi (FIL-I60-3)", () => {
 
   it("reads and writes its filters from the URL", () => {
     const filters = parseFilters({ tipo: "serie", epoca: "1990s", duracion: "90", todas: "1" });
-    assert.deepEqual(filters, { kind: "SERIES", era: "1990s", maxRuntime: 90, onlyMine: false });
+    assert.deepEqual(filters, { kind: "SERIES", era: "1990s", maxRuntime: 90, onlyMine: false, vein: null });
     assert.deepEqual(filtersToParams(filters), { tipo: "serie", epoca: "1990s", duracion: "90", todas: "1" });
     assert.deepEqual(parseFilters({ tipo: "x", epoca: "1880s", duracion: "77" }), DEFAULT_FILTERS);
     assert.deepEqual(filtersToParams(DEFAULT_FILTERS), {});
+    // «Más de …» (FIL-I64-4): one vein of the person's taste, a slug only.
+    assert.equal(parseFilters({ vena: "parodia-sin-freno" }).vein, "parodia-sin-freno");
+    assert.equal(parseFilters({ vena: "<script>" }).vein, null);
+    assert.deepEqual(filtersToParams({ ...DEFAULT_FILTERS, vein: "parodia" }), { vena: "parodia" });
   });
 });
 

@@ -8,7 +8,7 @@ import { Button } from "@/components/Button";
 import { PlatformChips } from "@/components/PlatformChips";
 import { RatingStars } from "@/components/RatingStars";
 import { Sheet, SheetHandle, useOpenGeneration } from "@/components/Sheet";
-import type { Platform } from "@/db";
+import type { Platform } from "@/db/enums";
 import { cn } from "@/lib/cn";
 import {
   dateInputForPreset,

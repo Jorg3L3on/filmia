@@ -7,7 +7,7 @@ const g = (...ids: number[]) => ids.map((id) => ({ id }));
 const k = (...names: string[]) => names.map((name) => ({ name }));
 const bar = TONE_BAR.laugh;
 
-describe("Risómetro free reader (FIL-I62-1)", () => {
+describe("Free tone reader (FIL-I62-1)", () => {
   it("keeps dramas and thrillers that merely list Comedy out of Reír", () => {
     const succession = scoreToneRules({
       genres: g(18, 35),

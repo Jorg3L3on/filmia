@@ -4,7 +4,7 @@ import { useState } from "react";
 import { updateStreamingPlatforms } from "@/app/actions/profile";
 import { PlatformToggleGrid } from "@/components/PlatformToggleGrid";
 import { ProfileSection } from "@/components/profile/ProfileRows";
-import type { Platform } from "@/db";
+import type { Platform } from "@/db/enums";
 import { cn } from "@/lib/cn";
 import { PLATFORMS } from "@/lib/labels";
 import { sameIdList, useStickyOptimistic } from "@/lib/use-optimistic-action";

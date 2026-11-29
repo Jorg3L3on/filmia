@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { AntojoBack } from "@/components/para-ti/AntojoBack";
 import { AntojoWords } from "@/components/para-ti/AntojoWords";
@@ -14,6 +15,8 @@ import { antojoById, isAntojoId, type Antojo } from "@/lib/para-ti/antojos";
 import { FEW_RESULTS, filtersToParams, parseFilters, relaxations, type ParaTiFilters as Filters } from "@/lib/para-ti/rank";
 import { loadAntojoTitles, loadParaTiShelves } from "@/lib/para-ti/store";
 import { requireUserId } from "@/lib/session";
+import { cn } from "@/lib/cn";
+import { focusRing } from "@/lib/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -60,6 +63,13 @@ const OpeningHero = () => (
   <header className="para-ti-hero avatar-room">
     <p className="para-ti-eyebrow">Para ti</p>
     <h1 className="para-ti-question">¿Qué se te antoja?</h1>
+    {/* «Tu gusto» (FIL-I64-2): what Para ti understands of you, and where to correct it. */}
+    <Link
+      href="/perfil/gusto"
+      className={cn("-ml-1 mt-1 inline-flex min-h-11 items-center px-1 text-[13px] text-fog underline underline-offset-4 hover:text-paper", focusRing)}
+    >
+      Tu gusto
+    </Link>
   </header>
 );
 

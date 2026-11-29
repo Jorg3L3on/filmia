@@ -1,4 +1,4 @@
-import { Platform, SeriesStatus, TitleKind } from "@/db";
+import { Platform, SeriesStatus, TitleKind } from "@/db/enums";
 
 export const TITLE_KIND_LABEL: Record<TitleKind, string> = {
   MOVIE: "Película",

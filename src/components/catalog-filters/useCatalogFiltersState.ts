@@ -5,7 +5,7 @@ import { useState } from "react";
 import type { CatalogFilterDraft } from "@/components/catalog-filters/CatalogFilterSheet";
 import { countSheetFilters } from "@/lib/catalog-filters";
 import { catalogHref, type CatalogKindFilter, type CatalogQuery, type CatalogSort } from "@/lib/catalog-href";
-import type { Platform } from "@/db";
+import type { Platform } from "@/db/enums";
 import type { SeriesStatusFilter } from "@/lib/series";
 
 type UseCatalogFiltersStateArgs = {

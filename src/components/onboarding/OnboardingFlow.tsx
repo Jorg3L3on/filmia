@@ -20,11 +20,12 @@ import { FavoriteStep } from "@/components/onboarding/FavoriteStep";
 import { FilmStripProgress } from "@/components/onboarding/FilmStripProgress";
 import { IntroStep } from "@/components/onboarding/IntroStep";
 import { PayoffStep } from "@/components/onboarding/PayoffStep";
+import { NeverStep } from "@/components/onboarding/NeverStep";
 import { PlatformsStep } from "@/components/onboarding/PlatformsStep";
 import { WatchlistStep } from "@/components/onboarding/WatchlistStep";
 import { YearStep, type YearTitleRef } from "@/components/onboarding/YearStep";
 import { flowTitleKey, type FlowTitle } from "@/components/onboarding/types";
-import type { Platform } from "@/db";
+import type { Platform } from "@/db/enums";
 import { cn } from "@/lib/cn";
 import type { LibraryEntry, SuggestionItem, YearGrid, YearGridItem } from "@/lib/onboarding/load";
 import type { PayoffPayload } from "@/lib/onboarding/payoff";
@@ -128,6 +129,8 @@ export const OnboardingFlow = ({
   const [extraYearItems, setExtraYearItems] = useState<YearGridItem[]>([]);
 
   const platformsState = useStickyOptimistic(initialPlatforms, sameIdList);
+  // «¿Qué no ves nunca?» (FIL-I64-2): each chip writes at once; this only drives the chips.
+  const [never, setNever] = useState<ReadonlySet<string>>(() => new Set());
   const libraryTmdbIds = library.map((entry) => entry.tmdbId);
   const [queue, setQueue] = useState<FlowTitle[]>(() => queueFromLibrary(library));
   const updateQueue = (update: (current: FlowTitle[]) => FlowTitle[]) => setQueue(update);
@@ -213,6 +216,7 @@ export const OnboardingFlow = ({
     favorita: favorite != null,
     anio: (yearSelection?.seen.size ?? 0) > 0,
     plataformas: platformsState.value.length > 0,
+    nunca: never.size > 0,
     "quiero-ver": queue.length > 0,
     noche: true,
     tres: !needsQuickPicks(titleCount),
@@ -306,6 +310,8 @@ export const OnboardingFlow = ({
             headingRef={headingRef}
           />
         );
+      case "nunca":
+        return <NeverStep value={never} onChange={setNever} headingRef={headingRef} />;
       case "quiero-ver":
         return (
           <WatchlistStep
