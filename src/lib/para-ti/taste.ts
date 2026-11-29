@@ -20,7 +20,9 @@ import {
   DIMENSION_FLOOR,
   DIMENSION_SLOPE,
   MOOD_LIKED_MIN,
+  MOOD_AVOID_FACTOR,
   MOOD_MIN_TITLES,
+  MOOD_PREFER_BONUS,
   MOOD_SHARE,
   NEVER_FACTOR,
   NEVER_MAX_SHARE,
@@ -295,8 +297,15 @@ export const paraTiScore = (taste: ParaTiTaste, title: TonightTitle, axis: ToneA
   const middle = (cutoffs.high + cutoffs.low) / 2;
   const shrunk = hard ? value : middle + (value - middle) * confidence;
   const span = cutoffs.high - cutoffs.low;
-  const normalized =
+  let normalized =
     (span <= 0 ? 0.5 : Math.min(1, Math.max(0, (shrunk - cutoffs.low) / span))) * dimension * neverFactor;
+  // The portrait's reading of this mood (FIL-I64-3): what this person means by «Reír».
+  const hints = axis ? taste.moodHints?.[axis] : undefined;
+  if (hints && !hard) {
+    const ids = title.genres.map((genre) => genre.id);
+    if (ids.some((id) => hints.avoid.has(id))) normalized *= MOOD_AVOID_FACTOR;
+    else if (ids.some((id) => hints.prefer.has(id))) normalized = Math.min(1, normalized + MOOD_PREFER_BONUS);
+  }
   // On the normalized scale: 1 is at or above «Muy tu estilo»'s cutoff, 0 at or below «Fuera de tu zona»'s.
   const level: AffinityLevel = hard ? "baja" : normalized >= 1 - 1e-9 ? "alta" : normalized <= 0 ? "baja" : "media";
   return { level, normalized: hard ? normalized * 0.1 - NEVER_BELOW : normalized, confidence, never };

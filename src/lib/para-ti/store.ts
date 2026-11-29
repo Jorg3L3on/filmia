@@ -2,6 +2,7 @@ import { and, desc, eq, gte, inArray, isNotNull, max } from "drizzle-orm";
 import { catalog, catalogTone, db, paraTiPool, pickEvents, users, type TitleKind } from "@/db";
 import { loadUserAffinity, ownsFilm } from "@/lib/affinity-store";
 import { dimensionKeyOf, isNeverShown } from "@/lib/gusto/never-list";
+import { moodHintsOf, parsePortrait } from "@/lib/gusto/portrait";
 import { loadUserTaste } from "@/lib/gusto/store";
 import { parseStoredTmdbGenres } from "@/lib/diary-picks";
 import type { AntojoId } from "@/lib/para-ti/antojos";
@@ -241,7 +242,8 @@ const reader = async (userId: string, filters: ParaTiFilters, now: Date, candida
   const rejected = new Set(
     stored.neverList.flatMap((entry) => (entry.state === "rejected" ? [dimensionKeyOf(entry) ?? ""] : [])).filter(Boolean),
   );
-  const taste = user.paraTi ? { ...user.paraTi, rejected } : null;
+  const moodHints = stored.portraitSource === "ai" ? moodHintsOf(parsePortrait(stored.portrait)) : undefined;
+  const taste = user.paraTi ? { ...user.paraTi, rejected, moodHints } : null;
   const result: Reader = {
     context: {
       excluded,

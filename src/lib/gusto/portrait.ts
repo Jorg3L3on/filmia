@@ -105,6 +105,8 @@ export const readPortraitAnswer = (raw: unknown, context: ReadContext): ReadResu
   const dropped = { anchors: 0, never: 0, lines: 0 };
 
   const veins: Vein[] = [];
+  // Veins Claude wrote well, the corrected ones included: a person who corrected many still gets a portrait.
+  let wellFormed = 0;
   for (const item of Array.isArray(answer.veins) ? answer.veins : []) {
     if (!item || typeof item !== "object") continue;
     const record = item as Record<string, unknown>;
@@ -113,6 +115,7 @@ export const readPortraitAnswer = (raw: unknown, context: ReadContext): ReadResu
     if (!name || !description) continue;
     const id = slug(str(record.id, 40) || name) || `vena-${veins.length + 1}`;
     if (corrected.has(`tuyo/vena:${id}`)) {
+      wellFormed += 1;
       dropped.lines += 1;
       continue;
     }
@@ -129,6 +132,7 @@ export const readPortraitAnswer = (raw: unknown, context: ReadContext): ReadResu
       dropped.lines += 1;
       continue;
     }
+    wellFormed += 1;
     const features = (record.features ?? {}) as Record<string, unknown>;
     const tone = typeof features.tone === "string" && (AXES as readonly string[]).includes(features.tone) ? (features.tone as ToneAxis) : null;
     veins.push({
@@ -144,7 +148,7 @@ export const readPortraitAnswer = (raw: unknown, context: ReadContext): ReadResu
       },
     });
   }
-  if (veins.length < Math.min(LIMITS.veinsMin, 3)) return { ok: false, reason: `only ${veins.length} valid veins` };
+  if (wellFormed < 3 || veins.length === 0) return { ok: false, reason: `only ${wellFormed} valid veins` };
 
   const moods: Portrait["moods"] = {};
   const rawMoods = (answer.moods ?? {}) as Record<string, unknown>;

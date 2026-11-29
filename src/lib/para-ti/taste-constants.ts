@@ -49,3 +49,7 @@ export const MOOD_MIN_TITLES = 8;
 export const MOOD_SHARE = 0.6;
 /** «Liked» for the mood profile: rated this or more (stars or a game answer), or in Favoritas. */
 export const MOOD_LIKED_MIN = 7;
+
+/** The portrait's per-mood hints (FIL-I64-3): a title it says this person prefers / avoids in that mood. */
+export const MOOD_PREFER_BONUS = 0.15;
+export const MOOD_AVOID_FACTOR = 0.5;
