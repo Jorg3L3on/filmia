@@ -157,7 +157,7 @@ const run = () => {
   );
   assert(
     rendering.includes("Route surface → decision") &&
-      AUTH_DYNAMIC_PAGES.length === 11 &&
+      AUTH_DYNAMIC_PAGES.length === 12 &&
       PUBLIC_STATIC_ELIGIBLE_PAGES.length === 2,
     "Rendering audit table documents route → dynamic/cached decisions",
   );
@@ -239,7 +239,7 @@ const run = () => {
       read("src/app/listas/[id]/page.tsx").includes("getTitleOptionsOutsideList"),
     "Listas editar skips item graph; detail excludes members in SQL",
   );
-  // JOR-213 — Vercel playbook (docs + blocked preview; migrate outside build)
+  // JOR-213 — Vercel playbook (docs + blocked preview); FIL-49 — production build migrates
   const playbook = read("docs/vercel-playbook.md");
   assert(
     playbook.includes("DATABASE_URL") &&
@@ -267,11 +267,12 @@ const run = () => {
   );
   const pkg = JSON.parse(read("package.json"));
   assert(
-    pkg.scripts.build === "next build" &&
+    pkg.scripts.build === "tsx scripts/migrate-on-deploy.ts && next build" &&
+      read("scripts/migrate-on-deploy-plan.ts").includes('env.VERCEL_ENV !== "production"') &&
       !String(pkg.scripts.prebuild ?? "").toLowerCase().includes("migrate") &&
       !String(pkg.scripts["vercel-build"] ?? "").toLowerCase().includes("migrate") &&
       typeof pkg.scripts["db:migrate"] === "string",
-    "next build stays migrate-free; db:migrate remains a separate script",
+    "FIL-49: build migrates only through the production-guarded step; db:migrate remains a separate script",
   );
   assert(
     read("next.config.ts").includes("docs/vercel-playbook.md"),

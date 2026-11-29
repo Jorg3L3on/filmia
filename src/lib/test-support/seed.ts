@@ -9,6 +9,32 @@ import { STREAMING_PLATFORM_TMDB } from "@/lib/streaming-platforms";
  * Fixtures for DB-backed tests on the LOCAL database. Every id is prefixed with the suite's
  * tag so `cleanup` removes exactly what the suite created.
  */
+/**
+ * TMDB's real ids for the Spanish genre names tests use, so code that reads genres by id (the
+ * Risómetro's free reader, FIL-I62) sees a «Comedia» as Comedy (35), not Drama. Unknown names keep
+ * the old positional id.
+ */
+const TMDB_GENRE_IDS: Record<string, number> = {
+  "Acción": 28,
+  "Aventura": 12,
+  "Animación": 16,
+  "Comedia": 35,
+  "Crimen": 80,
+  "Documental": 99,
+  "Drama": 18,
+  "Familia": 10751,
+  "Fantasía": 14,
+  "Historia": 36,
+  "Terror": 27,
+  "Música": 10402,
+  "Misterio": 9648,
+  "Romance": 10749,
+  "Ciencia ficción": 878,
+  "Suspense": 53,
+  "Bélica": 10752,
+  "Western": 37,
+};
+
 export const seeder = (tag: string) => {
   const userIds: string[] = [];
   const catalogIds: string[] = [];
@@ -47,7 +73,7 @@ export const seeder = (tag: string) => {
       year: input.year ?? 2020,
       runtimeMinutes: input.runtime ?? null,
       posterPath: `/${tag}.jpg`,
-      tmdbGenres: (input.genres ?? ["Drama"]).map((name, index) => ({ id: 18 + index, name })),
+      tmdbGenres: (input.genres ?? ["Drama"]).map((name, index) => ({ id: TMDB_GENRE_IDS[name] ?? 18 + index, name })),
       watchProvidersMx: {
         link: null,
         flatrate: (input.platforms ?? []).map((platform) => ({

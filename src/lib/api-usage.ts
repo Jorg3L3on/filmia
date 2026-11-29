@@ -6,7 +6,7 @@ import { scheduleAfterResponse } from "@/lib/after-response";
  * Admin panel (FIL-I37): counts real network calls to OMDb and TMDB per UTC day in `ApiUsage`.
  * Callers bump it right after `fetch` answers, so cache hits (`unstable_cache`) never count.
  */
-export type ApiProvider = "omdb" | "tmdb";
+export type ApiProvider = "omdb" | "tmdb" | "anthropic";
 
 /** The `ApiUsage.day` key: OMDb's free quota resets at midnight UTC. */
 export const utcDay = (now: Date = new Date()) => now.toISOString().slice(0, 10);
