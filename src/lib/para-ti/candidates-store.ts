@@ -179,8 +179,10 @@ const materialize = (item: ListedTitle, options: { allowCreate: boolean }) =>
   materializePoolTitle({ ...item, voteAverage: null }, options);
 
 /** The nightly fill from TMDB (no AI). */
-export const runCandidateFillJob = (now = new Date(), limit?: number, night = nightIndex(now)) =>
-  runCandidateFill({
+export const runCandidateFillJob = (now = new Date(), limit?: number, night = nightIndex(now), deadline?: number) => {
+  const budget = newBudget(Date.now());
+  if (deadline != null) budget.deadline = Math.min(budget.deadline, deadline);
+  return runCandidateFill({
     now: () => Date.now(),
     night,
     people: () => candidatePeople(now, limit),
@@ -196,7 +198,8 @@ export const runCandidateFillJob = (now = new Date(), limit?: number, night = ni
     materialize,
     found: foundTitles,
     write: (userId, rows) => writeCandidates(userId, rows, now),
-  });
+  }, budget);
+};
 
 // ── Claude's proposals ───────────────────────────────────────────────────────────────
 
@@ -326,12 +329,13 @@ export const collectProposals = async (answers: ReadonlyArray<{ key: string; tex
 };
 
 /** Claude's proposals step: collect last night's batch, send the people × antojos short of titles. */
-export const runProposalJob = async (client: AiClient, now = new Date()) => {
+export const runProposalJob = async (client: AiClient, now = new Date(), sentThisRun?: Set<string>) => {
   const limits = await readJobLimit("proposals");
   const sources = new Map<string, { portrait: Portrait; owned: string[]; never: string[] }>();
   const stats: ProposalStats = { asked: 0, matched: 0, dropped: 0 };
   const summary = await runBatchJob<ProposalItem, ReturnType<typeof proposalParams>>({
     ...jobBase(client, "proposals", now),
+    sentThisRun,
     submit: client.submit as (requests: readonly BatchRequest<ReturnType<typeof proposalParams>>[]) => Promise<string>,
     due: async () => {
       const items = await dueProposals(now, limits.perRun);

@@ -107,12 +107,13 @@ export const storeDeal = async (userId: string, antojo: TonedAntojo, cards: unkn
 };
 
 /** The deal step: collect last night's batch, send the people × antojos that are due. */
-export const runDealJob = async (client: AiClient, now = new Date()) => {
+export const runDealJob = async (client: AiClient, now = new Date(), sentThisRun?: Set<string>) => {
   const limits = await readJobLimit("deals");
   const prepared = new Map<string, Prepared>();
   const stats: DealStats = { stored: 0, failedReasons: 0, unknownIds: 0, reasons: 0 };
   const summary = await runBatchJob<DealItem, DealParams>({
     ...jobBase(client, "deals", now),
+    sentThisRun,
     submit: client.submit as (requests: readonly BatchRequest<DealParams>[]) => Promise<string>,
     due: async () => {
       const items = await dueDeals(now, limits.perRun);

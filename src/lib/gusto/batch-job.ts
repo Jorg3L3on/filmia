@@ -71,7 +71,16 @@ export type JobDeps<Item, P = unknown> = {
   pauseAi: (reason: string) => Promise<void>;
   /** An SDK error that only Jorge can fix (key, billing) → stop; anything else → retry tomorrow. */
   classify: (error: unknown) => { stop: true; reason: string } | null;
+  /**
+   * Keys already sent in this run (FIL-60): a run that loops over the jobs never sends the same
+   * person (or person × antojo) twice, so an answer that fails is retried another night, not in a
+   * loop. Filled with what this call sends.
+   */
+  sentThisRun?: Set<string>;
 };
+
+/** The part of a request key that names who it is for: `userId` or `userId|antojo`. */
+export const runKeyOf = (key: string) => key.split("|").slice(0, 2).join("|");
 
 export type JobSummary = {
   job: string;
@@ -104,16 +113,18 @@ export const runBatchJob = async <Item, P>(deps: JobDeps<Item, P>): Promise<JobS
       await deps.writeState(state);
     }
 
-    const items = await deps.due();
-    if (items.length === 0) return summary;
+    const shaped = (await deps.due())
+      .map((item) => deps.request(item))
+      .filter((request) => !deps.sentThisRun?.has(runKeyOf(request.key)));
+    if (shaped.length === 0) return summary;
     const ids: Record<string, string> = {};
-    const requests = items.map((item, index) => {
-      const { key, params } = deps.request(item);
+    const requests = shaped.map(({ key, params }, index) => {
       const customId = `${deps.name}-${index}`;
       ids[customId] = key;
       return { custom_id: customId, params };
     });
     const batchId = await deps.submit(requests);
+    for (const key of Object.values(ids)) deps.sentThisRun?.add(runKeyOf(key));
     await deps.countCalls(requests.length);
     state = {
       ...state,
