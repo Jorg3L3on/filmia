@@ -1,24 +1,18 @@
-import { gustoAiClient } from "@/lib/gusto/ai-client";
+import type { AiClient } from "@/lib/gusto/jobs-store";
 import { runPortraitJob } from "@/lib/gusto/jobs-store";
 import { AI_LOOP_MS, runAiLoop, type NightStep } from "@/lib/gusto/nightly";
 import { pruneGusto } from "@/lib/gusto/prune";
-import { runCandidateFillJob, runProposalJob } from "@/lib/para-ti/candidates-store";
-import { runDealJob } from "@/lib/para-ti/deal-store";
-
-/** The fill ends here, counted from the start of the run, so the prune runs before Vercel's 300 s. */
-export const FILL_END_MS = 265_000;
 
 /**
- * The steps of the «gusto» night (FIL-I64), in order. Each Claude step goes through the master
- * switch inside its job (off, paused or no key: it sends nothing); the TMDB fill and the prune
- * always run. `night` replays another night's seed window (local fills, catch-up).
- *
- * FIL-60: the three Claude steps share one loop that waits for Claude (up to AI_LOOP_MS), so one
- * run can write a portrait and then its proposals and deals; the fill gets the time that is left.
+ * The steps of the «gusto» night (FIL-I64), in order: the «Tu gusto» portraits through the master
+ * switch (off, paused or no key: nothing is sent), then the prune. FIL-I65-6 removed the old Para
+ * ti's candidate fill, proposals and deals: the new Para ti reads the whole catalog (ADN, in the
+ * para-ti cron) and ranks in the browser. `night` is kept for the route's replay parameter.
  */
-export const gustoNightSteps = (now: Date, night?: number): { steps: NightStep[]; aiAvailable: boolean } => {
+export const gustoNightSteps = (now: Date, night: number | undefined, client: AiClient): { steps: NightStep[]; aiAvailable: boolean } => {
+  void night;
   const started = Date.now();
-  const sent = { portrait: new Set<string>(), proposals: new Set<string>(), deals: new Set<string>() };
+  const sent = { portrait: new Set<string>() };
   return {
     aiAvailable: true,
     steps: [
@@ -28,14 +22,11 @@ export const gustoNightSteps = (now: Date, night?: number): { steps: NightStep[]
         run: () =>
           runAiLoop(
             [
-              { name: "portraits", run: () => runPortraitJob(gustoAiClient, now, undefined, sent.portrait) },
-              { name: "proposals", run: () => runProposalJob(gustoAiClient, now, sent.proposals) },
-              { name: "deals", run: () => runDealJob(gustoAiClient, now, sent.deals) },
+              { name: "portraits", run: () => runPortraitJob(client, now, undefined, sent.portrait) },
             ],
             { deadline: started + AI_LOOP_MS },
           ),
       },
-      { name: "candidates", ai: false, run: () => runCandidateFillJob(now, undefined, night, started + FILL_END_MS) },
       { name: "prune", ai: false, run: () => pruneGusto(now) },
     ],
   };

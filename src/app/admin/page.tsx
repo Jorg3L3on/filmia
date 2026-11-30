@@ -1,9 +1,8 @@
 import { AdminPanel } from "@/components/admin/AdminPanel";
 import { requireAdmin } from "@/lib/admin";
 import { loadAdminUsers, loadApiUsage } from "@/lib/admin-stats";
-import { aiReaderStatus } from "@/lib/tone/ai-store";
 import { portraitStatus } from "@/lib/gusto/jobs-store";
-import { readAiLimits } from "@/lib/ai/store";
+import { aiStatus, readAiLimits } from "@/lib/ai/store";
 import { readLabReport } from "@/lib/lab/run";
 import { adnStatus } from "@/lib/adn/store";
 
@@ -24,7 +23,7 @@ export default async function AdminPage() {
   const [usage, users, ai, gusto, limits, lab, adn] = await Promise.all([
     loadApiUsage(now),
     loadAdminUsers(),
-    aiReaderStatus().catch(() => null),
+    aiStatus().catch(() => null),
     portraitStatus().catch(() => null),
     readAiLimits().catch(() => null),
     readLabReport().catch(() => null),

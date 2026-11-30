@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { addCorrection, isValidCorrection } from "@/lib/gusto/corrections";
 import { removeEntry, upsertEntry, validEntry } from "@/lib/gusto/never-list";
 import { updateCorrections, updateNeverList } from "@/lib/gusto/store";
-import { forgetParaTiCaches } from "@/lib/para-ti/store";
 import { requireUserId } from "@/lib/session";
 import { scheduleTonightRecompute } from "@/lib/tonight-store";
 
@@ -16,7 +15,6 @@ import { scheduleTonightRecompute } from "@/lib/tonight-store";
 export type GustoActionResult = { ok: true } | { ok: false; error: string };
 
 const refresh = (userId: string) => {
-  forgetParaTiCaches();
   scheduleTonightRecompute(userId);
   revalidatePath("/perfil/gusto");
   revalidatePath("/perfil");

@@ -23,7 +23,7 @@ export default async function ParaTiPage({ searchParams }: { searchParams: Promi
   const params = await searchParams;
   const [payload, gate] = await Promise.all([loadSessionCandidates(userId), readAiGate().catch(() => ({ state: "off" as const }))]);
   return (
-    <ParaTiRoom antojo={null}>
+    <ParaTiRoom>
       <ParaTiSesion
         packed={packCandidates(payload.candidates)}
         cold={payload.cold}

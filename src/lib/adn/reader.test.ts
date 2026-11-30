@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { measureAgreement, pearson } from "@/lib/adn/agreement";
 import { fakeDnaAnswer } from "@/lib/adn/fake-reader";
-import { DNA_MODEL, buildDnaParams, describeTitle, dnaInputHash, needsReading, parseDnaAnswer, type DnaTitle } from "@/lib/adn/reader";
+import { DNA_AGREEMENT_MODEL, DNA_MODEL, buildDnaParams, describeTitle, dnaInputHash, needsReading, parseDnaAnswer, type DnaTitle } from "@/lib/adn/reader";
 import { DNA_SCHEMA_VERSION, TRAITS, TRAIT_COUNT } from "@/lib/adn/traits";
 
 const title: DnaTitle = {
@@ -44,6 +44,12 @@ describe("ADN reader (FIL-I65-2)", () => {
     }
     assert.match(params.messages[0]!.content, /Directed by: Stanley Kubrick/);
     assert.match(params.messages[0]!.content, /Keywords: satire, cold war, nuclear bomb/);
+  });
+
+  it("turns thinking off the way each model accepts (Sonnet 5.5 rejects «disabled»)", () => {
+    assert.deepEqual(buildDnaParams(title).thinking, { type: "disabled" });
+    assert.deepEqual(buildDnaParams(title, DNA_AGREEMENT_MODEL).thinking, { type: "between_tools" });
+    assert.equal(buildDnaParams(title, DNA_AGREEMENT_MODEL).output_config.effort, "low");
   });
 
   it("reads a valid answer and rejects missing traits, out-of-range values and junk", () => {

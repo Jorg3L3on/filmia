@@ -9,7 +9,7 @@ import { closeLocalPg } from "@/db/local-pg";
 import { labRankingLabels } from "@/lib/lab/rankings";
 import { LAB_SETTING, isCountsOnly } from "@/lib/lab/report";
 import { readLabReport, runLab, storeLabReport } from "@/lib/lab/run";
-import { forgetParaTiCaches } from "@/lib/para-ti/store";
+import { forgetFeatureSpace } from "@/lib/lectura/store";
 import { describeWithDb } from "@/lib/test-support/local-db";
 import { runAsUser } from "@/lib/test-support/run-as-user";
 import { seeder } from "@/lib/test-support/seed";
@@ -39,7 +39,7 @@ describeWithDb("El laboratorio on the database (FIL-I65-1)", () => {
         }
       }
     }
-    forgetParaTiCaches();
+    forgetFeatureSpace();
   });
 
   after(async () => {
@@ -53,7 +53,7 @@ describeWithDb("El laboratorio on the database (FIL-I65-1)", () => {
     const report = await runLab({ userIds: Object.values(accounts), budgetMs: Number.POSITIVE_INFINITY });
     assert.equal(report.accounts, 2);
     assert.equal(report.skipped, 0);
-    assert.deepEqual(report.rankings.map((row) => row.id), ["para-ti-hoy", "lectura", "imdb", "popularidad", "lectura-5", "lectura-5-ruido"]);
+    assert.deepEqual(report.rankings.map((row) => row.id), ["lectura", "imdb", "popularidad", "lectura-5", "lectura-5-ruido"]);
     for (const row of report.rankings) {
       assert.equal(row.hidden, 60);
       assert.equal(row.accounts, 2);

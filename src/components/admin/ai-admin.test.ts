@@ -5,39 +5,27 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { AdminPanel } from "@/components/admin/AdminPanel";
 import { DEFAULT_AI_LIMITS } from "@/lib/ai/limits";
 import { DEFAULT_AI_SWITCH, type AiSwitch } from "@/lib/ai/switch";
-import { DEFAULT_AI_SETTING, type AiReaderSetting } from "@/lib/tone/ai-reader";
 
 const NOW = new Date("2026-11-29T18:00:00Z");
-const render = (master: Partial<AiSwitch>, setting: Partial<AiReaderSetting> = {}, hasKey = true) =>
+const render = (master: Partial<AiSwitch>, hasKey = true) =>
   renderToStaticMarkup(
     createElement(AdminPanel, {
       usage: null,
       users: { rows: [], lastActiveMissing: false },
       now: NOW,
-      ai: {
-        master: { ...DEFAULT_AI_SWITCH, ...master },
-        setting: { ...DEFAULT_AI_SETTING, ...setting },
-        hasKey,
-        poolTitles: 2762,
-        aiTitles: 140,
-        model: "claude-haiku-5-5",
-      },
+      ai: { master: { ...DEFAULT_AI_SWITCH, ...master }, hasKey },
     }),
   );
 
 describe("/admin AI card (FIL-55)", () => {
-  it("shows one switch for all AI, its state, and the tone reader under it", () => {
+  it("shows one switch for all AI and its state; the old tone reader is gone (FIL-I65-6)", () => {
     const off = render({});
     assert.match(off, /Inteligencia artificial · Claude/);
     assert.match(off, /Apagada/);
-    assert.match(off, /140 de 2,762 títulos leídos por Claude/);
     assert.match(off, /Encender la IA/);
-    assert.match(off, /usa solo las reglas/);
-    assert.doesNotMatch(off, /Ris[oó]metro/i);
-    const on = render({ enabled: true }, { batchId: "batch_1", submittedAt: "2026-11-29T15:30:00Z" });
+    assert.doesNotMatch(off, /Lector de tono|Ris[oó]metro/i);
+    const on = render({ enabled: true });
     assert.match(on, /Encendida/);
-    assert.match(on, /claude-haiku-5-5/);
-    assert.match(on, /Lote en camino/);
     assert.match(on, /Apagar la IA/);
   });
 
@@ -46,7 +34,7 @@ describe("/admin AI card (FIL-55)", () => {
     assert.match(paused, /Pausada por Anthropic/);
     assert.match(paused, /credit balance is too low/);
     assert.match(paused, /Encender la IA/);
-    assert.match(render({ enabled: true }, {}, false), /Sin llave/);
+    assert.match(render({ enabled: true }, false), /Sin llave/);
   });
 
   it("shows how many people have a «Tu gusto» portrait and when the job last ran (FIL-I64-3)", () => {
@@ -55,7 +43,7 @@ describe("/admin AI card (FIL-55)", () => {
         usage: null,
         users: { rows: [], lastActiveMissing: false },
         now: NOW,
-        ai: { master: { ...DEFAULT_AI_SWITCH, enabled: true }, setting: DEFAULT_AI_SETTING, hasKey: true, poolTitles: 1, aiTitles: 1, model: "m" },
+        ai: { master: { ...DEFAULT_AI_SWITCH, enabled: true }, hasKey: true },
         gusto: { people: 12, lastSentAt: "2026-11-29T16:00:00Z", lastCollectedAt: null, waiting: true },
       }),
     );
@@ -69,7 +57,7 @@ describe("/admin AI card (FIL-55)", () => {
       usage: null,
       users: { rows: [], lastActiveMissing: false },
       now: NOW,
-      ai: { master: { ...DEFAULT_AI_SWITCH, enabled: true }, setting: DEFAULT_AI_SETTING, hasKey: true, poolTitles: 1, aiTitles: 1, model: "m" },
+      ai: { master: { ...DEFAULT_AI_SWITCH, enabled: true }, hasKey: true },
     };
     const adn = { read: 6200, pending: 3055, agreement: null, waiting: true, lastSentAt: "2026-11-30T16:00:00Z", model: "claude-haiku-5-5" };
     const pending = renderToStaticMarkup(createElement(AdminPanel, { ...base, adn }));
@@ -94,16 +82,16 @@ describe("/admin AI card (FIL-55)", () => {
       usage: null,
       users: { rows: [], lastActiveMissing: false },
       now: NOW,
-      ai: { master: { ...DEFAULT_AI_SWITCH, enabled: true }, setting: DEFAULT_AI_SETTING, hasKey: true, poolTitles: 1, aiTitles: 1, model: "m" },
+      ai: { master: { ...DEFAULT_AI_SWITCH, enabled: true }, hasKey: true },
     };
     const on = renderToStaticMarkup(createElement(AdminPanel, { ...base, limits: { ...DEFAULT_AI_LIMITS, limited: true } }));
     assert.match(on, /Límites por noche/);
     assert.match(on, /Aplicar límites/);
     assert.match(on, /name="portraits.maxTokens"[^>]*value="16000"|value="16000"[^>]*name="portraits.maxTokens"/);
-    assert.match(on, /Cada noche envía hasta 2,000 títulos/);
+    assert.match(on, /name="adn.perRun"[^>]*value="10000"|value="10000"[^>]*name="adn.perRun"/);
+    assert.doesNotMatch(on, /name="(tone|deals|proposals)\./);
     // FIL-59: no row means no limits.
     const off = renderToStaticMarkup(createElement(AdminPanel, base));
     assert.match(off, /Sin límites: cada respuesta puede usar hasta 64,000 tokens/);
-    assert.match(off, /Cada noche envía hasta 100,000 títulos/);
   });
 });

@@ -15,7 +15,7 @@ import { SESSION_ID, cleanEvents } from "@/lib/sesion/events";
 import { parseTitleKey } from "@/lib/sesion/payload";
 import { readTypedRequest, type TypedResult } from "@/lib/sesion/typed";
 import { requireUserId } from "@/lib/session";
-import { ensureOwnTitleFor } from "@/lib/title-writes";
+import { ensureOwnTitleFor, removeFromWatchlistFor } from "@/lib/title-writes";
 import { deleteLatestPickEvent, recordPickEvents, scheduleTonightRecompute } from "@/lib/tonight-store";
 
 /**
@@ -82,6 +82,26 @@ export const undoDismissFromSesion = async (key: string): Promise<SesionResult> 
   if (!found) return { ok: false, error: NOT_FOUND };
   if (!(await deleteLatestPickEvent(userId, "less_like", { catalogId: found.catalogId }))) return { ok: false, error: "Ya no estaba descartado." };
   refresh(userId);
+  return { ok: true };
+};
+
+/**
+ * «Deshacer» on «Guardar» (FIL-I60-6): out of Quiero ver again. When the save had just created the
+ * person's Title (and nothing was added to it since: unwatched, unrated), the Title goes too; a
+ * Title they already had only leaves Quiero ver.
+ */
+export const undoSaveFromSesion = async (titleId: string, created: boolean): Promise<SesionResult> => {
+  const userId = await requireUserId();
+  if (typeof titleId !== "string" || !/^[a-z0-9_-]{4,64}$/i.test(titleId)) return { ok: false, error: NOT_FOUND };
+  const owned = await db.query.titles.findFirst({ where: and(eq(titles.id, titleId), eq(titles.userId, userId)), columns: { id: true } });
+  if (!owned) return { ok: false, error: NOT_FOUND };
+  await removeFromWatchlistFor(userId, titleId);
+  if (created) {
+    await db.delete(titles).where(and(eq(titles.id, titleId), eq(titles.userId, userId), isNull(titles.watchedAt), isNull(titles.rating)));
+  }
+  forgetUserAffinity(userId);
+  revalidateWatchlistSurfaces(titleId);
+  revalidatePath("/para-ti");
   return { ok: true };
 };
 

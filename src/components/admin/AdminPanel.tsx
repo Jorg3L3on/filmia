@@ -14,7 +14,7 @@ import type { AdnStatus } from "@/lib/adn/store";
 import { DEFAULT_AI_LIMITS, jobLimit, type AiLimits } from "@/lib/ai/limits";
 import { cn } from "@/lib/cn";
 import { relativeTimeEs } from "@/lib/relative-time";
-import type { AiReaderStatus } from "@/lib/tone/ai-store";
+import type { AiStatus } from "@/lib/ai/store";
 import type { PortraitStatus } from "@/lib/gusto/jobs-store";
 
 const numberFormat = new Intl.NumberFormat("en-US");
@@ -50,7 +50,7 @@ export function AdminPanel({
   usage: ApiUsageDay[] | null;
   users: AdminUsers;
   now: Date;
-  ai?: AiReaderStatus | null;
+  ai?: AiStatus | null;
   /** «Tu gusto» portraits (FIL-I64-3). */
   gusto?: PortraitStatus | null;
   /** Per-job limits (FIL-56). */
@@ -88,7 +88,7 @@ export function AdminPanel({
   );
 }
 
-/** FIL-55 · the one switch for every use of the Claude API, and under it each use (today: the tone reader). */
+/** FIL-55 · the one switch for every use of the Claude API, and under it each use (ADN, «Tu gusto» portraits). */
 function AiSection({
   status,
   now,
@@ -96,14 +96,14 @@ function AiSection({
   limits,
   adn,
 }: {
-  status: AiReaderStatus | null | undefined;
+  status: AiStatus | null | undefined;
   now: Date;
   gusto: PortraitStatus | null;
   limits: AiLimits;
   adn: AdnStatus | null;
 }) {
   if (!status) return null;
-  const { master, setting, hasKey, poolTitles, aiTitles, model } = status;
+  const { master, hasKey } = status;
   const state = !master.enabled
     ? { label: "Apagada", note: "Filmia no envía nada a Claude. Todo usa su versión sin IA.", tone: "text-fog" }
     : master.pausedReason
@@ -123,24 +123,6 @@ function AiSection({
           <AiSwitch enabled={master.enabled && !master.pausedReason} />
         </div>
         <p className="text-sm text-fog">{state.note}</p>
-        <div className="flex flex-col gap-1 border-t border-line pt-3">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <span className="font-semibold">Lector de tono · Para ti</span>
-            <span className="text-sm text-fog tabular-nums">
-              {numberFormat.format(aiTitles)} de {numberFormat.format(poolTitles)} títulos leídos por Claude · el resto con reglas
-            </span>
-          </div>
-          <p className="text-sm text-fog">
-            {on ? `Cada noche envía hasta ${numberFormat.format(jobLimit(limits, "tone").perRun)} títulos a ${model} por lotes.` : "En espera: usa solo las reglas (géneros y palabras clave)."}
-          </p>
-          {setting.batchId ? (
-            <p className="text-sm text-fog">
-              Lote en camino{setting.submittedAt ? `, enviado ${relativeTimeEs(new Date(setting.submittedAt), now)}` : ""}.
-            </p>
-          ) : setting.lastCollectedAt ? (
-            <p className="text-sm text-fog">Último lote recogido {relativeTimeEs(new Date(setting.lastCollectedAt), now)}.</p>
-          ) : null}
-        </div>
         {adn ? <AdnRow adn={adn} now={now} on={on} perRun={jobLimit(limits, "adn").perRun} /> : null}
         {gusto ? (
           <div className="flex flex-col gap-1 border-t border-line pt-3">

@@ -71,3 +71,8 @@ export const classifyAnthropicError = (error: unknown): { stop: true; reason: st
   }
   return null;
 };
+
+/** For /admin (FIL-I65-6): the master switch and whether a key is set. */
+export const aiStatus = async () => ({ master: await readAiSwitch(), hasKey: hasAnthropicKey() });
+
+export type AiStatus = Awaited<ReturnType<typeof aiStatus>>;

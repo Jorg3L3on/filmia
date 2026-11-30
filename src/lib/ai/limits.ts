@@ -11,7 +11,7 @@
 /** `AppSetting` key of the limits. */
 export const AI_LIMITS_SETTING = "ai.limits";
 
-export const AI_JOBS = ["portraits", "proposals", "deals", "tone", "adn"] as const;
+export const AI_JOBS = ["portraits", "adn"] as const;
 export type AiJob = (typeof AI_JOBS)[number];
 
 export type AiJobLimit = { maxTokens: number; perRun: number };
@@ -28,9 +28,6 @@ export type AiLimits = { limited: boolean; jobs: Record<AiJob, AiJobLimit>; audi
 /** Labels for /admin. */
 export const AI_JOB_LABEL: Record<AiJob, { name: string; unit: string }> = {
   portraits: { name: "Tu gusto · retratos", unit: "personas" },
-  proposals: { name: "Para ti · sugerencias", unit: "pedidos" },
-  deals: { name: "Para ti · orden del mazo", unit: "pedidos" },
-  tone: { name: "Lector de tono", unit: "títulos" },
   adn: { name: "ADN · rasgos", unit: "títulos" },
 };
 
@@ -43,9 +40,6 @@ export const DEFAULT_AI_LIMITS: AiLimits = {
   limited: false,
   jobs: {
     portraits: { maxTokens: 16000, perRun: 10 },
-    proposals: { maxTokens: 6000, perRun: 25 },
-    deals: { maxTokens: 16000, perRun: 40 },
-    tone: { maxTokens: 300, perRun: 2000 },
     // FIL-I65-2: about twenty small integers per title; a night may read the whole catalog.
     adn: { maxTokens: 400, perRun: 10000 },
   },

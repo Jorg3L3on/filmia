@@ -1,14 +1,13 @@
 import { sql } from "drizzle-orm";
-import { catalog, db, paraTiPool } from "@/db";
+import { catalog, db } from "@/db";
 import { languageName } from "@/lib/watchlist-chips";
 
-/** Languages the «Cine en otro idioma» picker offers: the ones Para ti's pools deal, most common first. */
+/** Languages the «Cine en otro idioma» picker offers: the catalog's, most common first (FIL-I65-6: Para ti reads the whole catalog). */
 export const loadPoolLanguages = async (limit = 14) => {
   const rows = await db
     .select({ code: catalog.originalLanguage, n: sql<number>`count(*)::int` })
-    .from(paraTiPool)
-    .innerJoin(catalog, sql`${catalog.id} = ${paraTiPool.catalogId}`)
-    .where(sql`${catalog.originalLanguage} is not null`)
+    .from(catalog)
+    .where(sql`${catalog.originalLanguage} is not null and ${catalog.posterPath} is not null`)
     .groupBy(catalog.originalLanguage)
     .orderBy(sql`count(*) desc`)
     .limit(limit);

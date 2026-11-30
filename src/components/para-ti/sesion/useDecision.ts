@@ -2,8 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { dismissFromSesion, seenFromSesion, undoDismissFromSesion, undoSeenFromSesion } from "@/app/actions/sesion";
-import { undoSaveParaTi } from "@/app/actions/para-ti";
+import { dismissFromSesion, seenFromSesion, undoDismissFromSesion, undoSaveFromSesion, undoSeenFromSesion } from "@/app/actions/sesion";
 import { addTitleFromTmdb } from "@/app/actions/titles";
 import { pinTonightFromSearch } from "@/app/actions/tonight";
 import { pulseNav } from "@/lib/fly-to-nav";
@@ -82,7 +81,7 @@ export const useDecision = (sesion: Sesion) => {
               onClick: async () => {
                 sesion.restore(title.catalogId);
                 try {
-                  const undone = await undoSaveParaTi(outcome.titleId, outcome.created);
+                  const undone = await undoSaveFromSesion(outcome.titleId, outcome.created);
                   if (!undone.ok) undoFailed(title);
                 } catch {
                   undoFailed(title);

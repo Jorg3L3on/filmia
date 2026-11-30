@@ -6,7 +6,7 @@ import { ParaTiRoom } from "@/components/para-ti/ParaTiRoom";
  */
 export default function Loading() {
   return (
-    <ParaTiRoom antojo={null}>
+    <ParaTiRoom>
       <div className="sesion mx-auto w-full max-w-3xl" aria-busy="true" aria-label="Cargando tus apuestas">
         <div className="sesion-lectura">
           <header className="avatar-room">

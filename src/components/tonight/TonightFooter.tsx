@@ -12,7 +12,7 @@ import { deckAvailabilityPlatform, providerDisplayName } from "@/lib/streaming-p
 import { formatRuntimeShort } from "@/lib/tonight/time";
 import { endsAtLabel } from "@/lib/tonight/double-feature";
 import { reasonPerson } from "@/lib/watchlist-credits";
-import { moreLikeHref } from "@/lib/para-ti/antojos";
+import { moreLikeHref } from "@/lib/sesion/antojo-steps";
 import { buildPersonSearchHref } from "@/lib/person-filmography";
 import { focusRing, personLinkClass } from "@/lib/ui";
 

@@ -82,11 +82,18 @@ export const describeTitle = (title: DnaTitle) =>
     .filter(Boolean)
     .join("\n");
 
+/**
+ * Thinking off for a short judgment. Haiku 5.5 takes `disabled` (at effort high or below); Sonnet
+ * 5.5 rejects it with a 400 and turns thinking off with `between_tools` instead (no other field).
+ */
+export const thinkingOff = (model: string) =>
+  model.startsWith("claude-sonnet-5-5") ? ({ type: "between_tools" } as const) : ({ type: "disabled" } as const);
+
 /** The Messages API params of one title's request (the batch job wraps it with an opaque custom_id). */
 export const buildDnaParams = (title: DnaTitle, model = DNA_MODEL, maxTokens = DNA_MAX_TOKENS) => ({
   model,
   max_tokens: Math.max(DNA_MAX_TOKENS, maxTokens),
-  thinking: { type: "disabled" as const },
+  thinking: thinkingOff(model),
   output_config: { effort: "low" as const, format: { type: "json_schema" as const, schema: { ...DNA_SCHEMA } } },
   system: DNA_SYSTEM,
   messages: [{ role: "user" as const, content: describeTitle(title) }],
