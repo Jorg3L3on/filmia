@@ -11,6 +11,5 @@ export const pruneGusto = async (now = new Date()) => {
     .delete(pickEvents)
     .where(and(inArray(pickEvents.kind, ["dealt"]), lt(pickEvents.createdAt, new Date(now.getTime() - DEALT_KEEP_DAYS * DAY_MS))))
     .returning({ id: pickEvents.id });
-  // FIL-I65-6: ParaTiCandidate is no longer written (its drop is a debt ticket); nothing to prune there.
   return { dealt: dealt.length };
 };
