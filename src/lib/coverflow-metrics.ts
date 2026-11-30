@@ -100,6 +100,17 @@ export const stepCoverflowSpring = (
   };
 };
 
+/** How close to the centre a card must sit to be the focused one (its ficha opens on a tap). */
+export const COVERFLOW_FOCUS_DISTANCE = 0.45;
+
+/**
+ * Whether card `index` is the focused one with the deck at `display`. The engine paints the
+ * `is-focused` class from this, and a tap asks it too: React re-renders (the press state)
+ * rewrite the class, so the DOM is not a reliable source at click time (FIL-62).
+ */
+export const isCoverflowFocused = (index: number, display: number) =>
+  Math.abs(index - display) < COVERFLOW_FOCUS_DISTANCE;
+
 export const getCoverflowCardMetrics = (
   offset: number,
   sideRoom: number,
@@ -108,7 +119,7 @@ export const getCoverflowCardMetrics = (
 ): CoverflowCardMetrics => {
   const distance = Math.abs(offset);
   const side = Math.sign(offset) || 0;
-  const isActive = distance < 0.45;
+  const isActive = distance < COVERFLOW_FOCUS_DISTANCE;
   const fittedRoom = Math.max(10, sideRoom);
 
   if (cinematic) {
