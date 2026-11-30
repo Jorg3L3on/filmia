@@ -14,11 +14,15 @@ import { config as loadEnv } from "dotenv";
  *   with a pinned saved view, and «Avísame» on two upcoming premieres in Cine.
  * - Pareja: 15 titles, editor of Normal's shared list, which is their «Qué vemos juntos» room.
  * - Nueva: no titles and Bienvenida pending, for the sign-up / Elige 3 walk.
+ * - Niña and Cinéfila (FIL-I65-1, `scripts/fixtures/lab-accounts.ts`): about 60 films each, half
+ *   watched with stars and half saved, so El laboratorio runs locally (`npm run lab`).
  *
  * LOCAL ONLY: refuses any non-local host (and says so for neon.tech) before it imports the
  * database module. Idempotent: everything is looked up before it is written, so a second run
  * reports 0 writes. Shared `Catalog` rows are only inserted, never updated.
  */
+
+import { LAB_ACCOUNTS, labGenres, labWatchedAt } from "./fixtures/lab-accounts";
 
 loadEnv({ path: ".env.local" });
 loadEnv();
@@ -52,7 +56,16 @@ type Platform =
 type Kind = "MOVIE" | "SERIES";
 type SeriesStatus = "WATCHING" | "FINISHED" | "DROPPED";
 
-type Film = { tmdbId: number; kind: Kind; name: string; originalName?: string; year: number; posterPath: string };
+type Film = {
+  tmdbId: number;
+  kind: Kind;
+  name: string;
+  originalName?: string;
+  year: number;
+  posterPath: string;
+  /** TMDB genres, written only when the seed creates the Catalog row (FIL-I65-1). */
+  genres?: Array<{ id: number; name: string }>;
+};
 
 const movie = (tmdbId: number, name: string, year: number, posterPath: string, originalName?: string): Film => ({
   tmdbId, kind: "MOVIE", name, year, posterPath, originalName,
@@ -245,6 +258,30 @@ const NUEVA: Account = {
   queue: [],
 };
 
+/** FIL-I65-1 · El laboratorio's fake accounts: watched films go to the diary, saved ones to Quiero ver. */
+const LAB: Account[] = LAB_ACCOUNTS.map((account) => {
+  const asFilm = (film: (typeof account.films)[number]): Film => ({
+    tmdbId: film.tmdbId,
+    kind: "MOVIE",
+    name: film.name,
+    originalName: film.originalName,
+    year: film.year,
+    posterPath: film.posterPath,
+    genres: labGenres(film),
+  });
+  const watched = account.films.filter((film) => film.rating != null);
+  return {
+    id: account.id,
+    email: account.email,
+    password: account.password,
+    name: account.name,
+    onboarded: true,
+    platforms: account.platforms,
+    entries: watched.map((film, index) => ({ film: asFilm(film), day: labWatchedAt(index).toISOString().slice(5, 10), rating: film.rating! })),
+    queue: account.films.filter((film) => film.rating == null).map((film) => ({ film: asFilm(film) })),
+  };
+});
+
 /** Not created: for walking «Crear cuenta» from scratch. */
 const REGISTRO_EMAIL = "registro@auditoria.test";
 
@@ -318,7 +355,11 @@ const main = async () => {
     const known = catalogIds.get(key);
     if (known) return known;
     const { row, created } = await findOrCreateCatalog(film);
-    if (created) wrote("Catalog");
+    if (created) {
+      wrote("Catalog");
+      // Only a row this seed just created gets genres: shared rows are never updated.
+      if (film.genres?.length) await db.update(catalog).set({ tmdbGenres: film.genres }).where(eq(catalog.id, row.id));
+    }
     catalogIds.set(key, row.id);
     return row.id;
   };
@@ -464,6 +505,7 @@ const main = async () => {
   const normalLists = await seedAccount(NORMAL);
   await seedAccount(PAREJA);
   await seedAccount(NUEVA);
+  for (const account of LAB) await seedAccount(account);
   if (!normalLists) throw new Error("Normal no tiene listas.");
 
   // 2 · Normal's Favoritas and own lists; the shared one gets Pareja as editor.
@@ -553,7 +595,7 @@ const main = async () => {
   }
 
   // 5 · Counts and logins.
-  const accounts = [NORMAL, PAREJA, NUEVA];
+  const accounts = [NORMAL, PAREJA, NUEVA, ...LAB];
   const ids = accounts.map((account) => account.id);
   const titleCounts = new Map(
     (await db.select({ userId: titles.userId, n: count() }).from(titles).where(inArray(titles.userId, ids)).groupBy(titles.userId)).map(

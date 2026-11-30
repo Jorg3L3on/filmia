@@ -6,14 +6,12 @@ import ParaTiError from "./error";
 import Loading from "./loading";
 
 describe("Para ti states (FIL-I60-4)", () => {
-  it("the loading screen is the real question and the eight words, with the shelves as blocks", () => {
+  it("the loading screen is La lectura's heading with the bets and the question as blocks (FIL-I65-5)", () => {
     const html = renderToStaticMarkup(createElement(Loading));
-    assert.match(html, /¿Qué se te antoja\?/);
-    for (const label of ["Reír", "Llorar", "Miedo", "Adrenalina", "Pensar", "Algo reciente", "Corta", "Joya escondida"]) {
-      assert.ok(html.includes(label), label);
-    }
-    assert.match(html, /aria-label="Cargando estantes"/);
-    assert.equal((html.match(/class="para-ti-shelf-row"/g) ?? []).length, 3);
+    assert.match(html, /Tres apuestas para empezar/);
+    assert.match(html, /aria-busy="true"/);
+    assert.equal((html.match(/data-skeleton="bet"/g) ?? []).length, 3);
+    assert.doesNotMatch(html, /¿Qué se te antoja\?/);
   });
 
   it("the error boundary says it failed and offers a retry", () => {

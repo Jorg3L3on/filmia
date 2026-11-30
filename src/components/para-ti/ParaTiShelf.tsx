@@ -19,7 +19,7 @@ import { PosterImage } from "@/components/PosterImage";
 import { SharedPoster } from "@/components/SharedPoster";
 import { cn } from "@/lib/cn";
 import { usePrefersReducedMotion } from "@/lib/motion";
-import type { ParaTiTitle } from "@/lib/para-ti/rank";
+import type { ShelfTitle as ParaTiTitle } from "@/lib/sesion/titles";
 import {
   SHELF_DESKTOP,
   SHELF_PHONE,

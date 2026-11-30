@@ -8,10 +8,13 @@ import {
 } from "@/lib/admin-stats";
 import { AiLimitsForm } from "@/components/admin/AiLimitsForm";
 import { AiSwitch } from "@/components/admin/AiSwitch";
+import { LabCard } from "@/components/admin/LabCard";
+import type { LabReport } from "@/lib/lab/report";
+import type { AdnStatus } from "@/lib/adn/store";
 import { DEFAULT_AI_LIMITS, jobLimit, type AiLimits } from "@/lib/ai/limits";
 import { cn } from "@/lib/cn";
 import { relativeTimeEs } from "@/lib/relative-time";
-import type { AiReaderStatus } from "@/lib/tone/ai-store";
+import type { AiStatus } from "@/lib/ai/store";
 import type { PortraitStatus } from "@/lib/gusto/jobs-store";
 
 const numberFormat = new Intl.NumberFormat("en-US");
@@ -41,15 +44,21 @@ export function AdminPanel({
   ai,
   gusto,
   limits,
+  lab,
+  adn,
 }: {
   usage: ApiUsageDay[] | null;
   users: AdminUsers;
   now: Date;
-  ai?: AiReaderStatus | null;
+  ai?: AiStatus | null;
   /** «Tu gusto» portraits (FIL-I64-3). */
   gusto?: PortraitStatus | null;
   /** Per-job limits (FIL-56). */
   limits?: AiLimits | null;
+  /** The last «Laboratorio» run (FIL-I65-1), counts only. */
+  lab?: LabReport | null;
+  /** ADN readings (FIL-I65-2). */
+  adn?: AdnStatus | null;
 }) {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-7 pb-10">
@@ -67,26 +76,34 @@ export function AdminPanel({
       </header>
 
       <ApiUsageSection usage={usage} />
-      <AiSection status={ai} now={now} gusto={gusto ?? null} limits={limits ?? DEFAULT_AI_LIMITS} />
+      <AiSection status={ai} now={now} gusto={gusto ?? null} limits={limits ?? DEFAULT_AI_LIMITS} adn={adn ?? null} />
+      <section aria-labelledby="admin-lab" className="flex flex-col gap-3">
+        <h2 id="admin-lab" className={sectionTitle}>
+          Laboratorio · Para ti
+        </h2>
+        <LabCard report={lab ?? null} now={now} />
+      </section>
       <UsersSection users={users} now={now} />
     </div>
   );
 }
 
-/** FIL-55 · the one switch for every use of the Claude API, and under it each use (today: the tone reader). */
+/** FIL-55 · the one switch for every use of the Claude API, and under it each use (ADN, «Tu gusto» portraits). */
 function AiSection({
   status,
   now,
   gusto,
   limits,
+  adn,
 }: {
-  status: AiReaderStatus | null | undefined;
+  status: AiStatus | null | undefined;
   now: Date;
   gusto: PortraitStatus | null;
   limits: AiLimits;
+  adn: AdnStatus | null;
 }) {
   if (!status) return null;
-  const { master, setting, hasKey, poolTitles, aiTitles, model } = status;
+  const { master, hasKey } = status;
   const state = !master.enabled
     ? { label: "Apagada", note: "Filmia no envía nada a Claude. Todo usa su versión sin IA.", tone: "text-fog" }
     : master.pausedReason
@@ -106,24 +123,7 @@ function AiSection({
           <AiSwitch enabled={master.enabled && !master.pausedReason} />
         </div>
         <p className="text-sm text-fog">{state.note}</p>
-        <div className="flex flex-col gap-1 border-t border-line pt-3">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <span className="font-semibold">Lector de tono · Para ti</span>
-            <span className="text-sm text-fog tabular-nums">
-              {numberFormat.format(aiTitles)} de {numberFormat.format(poolTitles)} títulos leídos por Claude · el resto con reglas
-            </span>
-          </div>
-          <p className="text-sm text-fog">
-            {on ? `Cada noche envía hasta ${numberFormat.format(jobLimit(limits, "tone").perRun)} títulos a ${model} por lotes.` : "En espera: usa solo las reglas (géneros y palabras clave)."}
-          </p>
-          {setting.batchId ? (
-            <p className="text-sm text-fog">
-              Lote en camino{setting.submittedAt ? `, enviado ${relativeTimeEs(new Date(setting.submittedAt), now)}` : ""}.
-            </p>
-          ) : setting.lastCollectedAt ? (
-            <p className="text-sm text-fog">Último lote recogido {relativeTimeEs(new Date(setting.lastCollectedAt), now)}.</p>
-          ) : null}
-        </div>
+        {adn ? <AdnRow adn={adn} now={now} on={on} perRun={jobLimit(limits, "adn").perRun} /> : null}
         {gusto ? (
           <div className="flex flex-col gap-1 border-t border-line pt-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -147,6 +147,34 @@ function AiSection({
         </div>
       </div>
     </section>
+  );
+}
+
+/** FIL-I65-2 · ADN: how many catalog titles carry Claude's trait reading, and how well a second model agrees. */
+function AdnRow({ adn, now, on, perRun }: { adn: AdnStatus; now: Date; on: boolean; perRun: number }) {
+  const total = adn.read + adn.pending;
+  return (
+    <div className="flex flex-col gap-1 border-t border-line pt-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="font-semibold">ADN · rasgos de cada título</span>
+        <span className="text-sm text-fog tabular-nums">
+          {numberFormat.format(adn.read)} de {numberFormat.format(total)} leídos · faltan {numberFormat.format(adn.pending)}
+        </span>
+      </div>
+      <p className="text-sm text-fog">
+        {!on
+          ? "En espera: sin IA no se lee ningún título nuevo."
+          : adn.pending === 0
+            ? `Todo leído. Cada noche ${adn.model} lee lo que llegue o cambie.`
+            : `Esta noche envía ${numberFormat.format(Math.min(perRun, adn.pending))} títulos a ${adn.model} por lotes.`}
+        {adn.waiting ? " Lote en camino." : adn.lastSentAt ? ` Último envío ${relativeTimeEs(new Date(adn.lastSentAt), now)}.` : ""}
+      </p>
+      <p className="text-sm text-fog tabular-nums">
+        {adn.agreement
+          ? `Acuerdo con una segunda lectura (${adn.agreement.model}, ${numberFormat.format(adn.agreement.titles)} títulos): correlación ${adn.agreement.meanR?.toFixed(2) ?? "—"} · diferencia media ${adn.agreement.mad} puntos.`
+          : "Acuerdo: se mide una vez, con 200 títulos ya leídos."}
+      </p>
+    </div>
   );
 }
 

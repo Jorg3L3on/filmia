@@ -1,7 +1,7 @@
 import { AffinityChip } from "@/components/affinity/AffinityChip";
 import { paraTiMeta } from "@/components/para-ti/ParaTiPoster";
 import { PLATFORM_SERVICE_LABEL } from "@/lib/labels";
-import type { ParaTiTitle } from "@/lib/para-ti/rank";
+import type { ShelfTitle as ParaTiTitle } from "@/lib/sesion/titles";
 import { streamingPlatformLogoUrl } from "@/lib/streaming-platforms";
 
 /**

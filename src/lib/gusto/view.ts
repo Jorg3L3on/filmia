@@ -8,9 +8,10 @@ import { loadUserTaste } from "@/lib/gusto/store";
  * the rules portrait. Database only: no TMDB or Claude call while rendering.
  */
 export const loadGustoView = async (userId: string, now = new Date()): Promise<GustoView> => {
-  const [{ library, tones }, stored] = await Promise.all([loadAffinityLibrary(userId, now), loadUserTaste(userId)]);
-  const toneOf = (title: Parameters<typeof rulesToneOf>[0]) => tones.get(title.id) ?? rulesToneOf(title);
-  const rules = buildRulesPortrait({ library, neverList: stored.neverList, corrections: stored.corrections, toneOf });
+  const [{ library }, stored] = await Promise.all([loadAffinityLibrary(userId, now), loadUserTaste(userId)]);
+  // The rules reader of tone (genres and keywords): Claude's tone readings (CatalogTone) are no
+  // longer written since FIL-I65-6; Claude's own portrait, when there is one, still leads.
+  const rules = buildRulesPortrait({ library, neverList: stored.neverList, corrections: stored.corrections, toneOf: rulesToneOf });
   const portrait = stored.portraitSource === "ai" ? parsePortrait(stored.portrait) : null;
   return portrait ? aiPortraitView(portrait, rules, stored.corrections) : rules;
 };

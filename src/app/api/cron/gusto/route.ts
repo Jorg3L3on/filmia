@@ -1,11 +1,12 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
+import { nightAiClient } from "@/lib/gusto/ai-client";
 import { gustoNightSteps } from "@/lib/gusto/night-steps";
 import { runNight } from "@/lib/gusto/nightly";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-/** The Claude loop waits up to 150 s, the fill ends by 265 s, the prune after (FIL-60). */
+/** The Claude loop waits up to 150 s (FIL-60), the prune after. */
 export const maxDuration = 300;
 
 const isAuthorizedCron = (request: Request) => {
@@ -19,15 +20,14 @@ const isAuthorizedCron = (request: Request) => {
 };
 
 /**
- * Vercel Cron, after «para-ti» (FIL-I64): «Tu gusto»'s night. Claude's portraits, proposals and
- * deals go through the master AI switch; the TMDB candidate fill and the prune always run.
+ * Vercel Cron, after «para-ti» (FIL-I64): «Tu gusto»'s night. Claude's portraits go through the
+ * master AI switch; the prune always runs. The old Para ti's candidate fill, proposals and deals
+ * left with it (FIL-I65-6).
  */
 export const GET = async (request: Request) => {
   if (!isAuthorizedCron(request)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
-  // `?noche=N` replays another night's seed window (local fills, a catch-up after a skipped night).
-  const noche = Number(new URL(request.url).searchParams.get("noche"));
-  const { steps, aiAvailable } = gustoNightSteps(new Date(), Number.isInteger(noche) && noche > 0 ? noche : undefined);
+  const { steps, aiAvailable } = gustoNightSteps(new Date(), undefined, await nightAiClient());
   return NextResponse.json(await runNight(steps, { aiAvailable }));
 };

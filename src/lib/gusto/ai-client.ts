@@ -35,3 +35,15 @@ export const gustoAiClient: AiClient = {
       })
     ).id,
 };
+
+/**
+ * The client the nightly crons use: the real one, except on a local dev server started with
+ * FILMIA_FAKE_AI=1 (never in production), where the fake reader answers so the crons run end to
+ * end without Claude (FIL-I65-6).
+ */
+export const nightAiClient = async (): Promise<AiClient> => {
+  if (process.env.FILMIA_FAKE_AI === "1" && process.env.NODE_ENV !== "production" && process.env.VERCEL !== "1") {
+    return (await import("@/lib/adn/fake-reader")).fakeAiClient().client;
+  }
+  return gustoAiClient;
+};

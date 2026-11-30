@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { buildToneRequest } from "@/lib/tone/claude";
+import { buildDnaParams } from "@/lib/adn/reader";
 import { duePortraits } from "@/lib/gusto/due";
 import { portraitParams } from "@/lib/gusto/portrait-request";
 import {
@@ -22,20 +22,19 @@ describe("AI limits from /admin (FIL-56)", () => {
     assert.deepEqual(limits, DEFAULT_AI_LIMITS);
     assert.equal(limits.limited, false);
     assert.deepEqual(limits.jobs.portraits, { maxTokens: 16000, perRun: 10 });
-    assert.deepEqual(limits.jobs.proposals, { maxTokens: 6000, perRun: 25 });
-    assert.deepEqual(limits.jobs.deals, { maxTokens: 16000, perRun: 40 });
-    assert.deepEqual(limits.jobs.tone, { maxTokens: 300, perRun: 2000 });
+    assert.deepEqual(limits.jobs.adn, { maxTokens: 400, perRun: 10000 });
+    assert.deepEqual(Object.keys(limits.jobs).sort(), ["adn", "portraits"]);
   });
 
   it("keeps stored values, fills what is missing and clamps what is out of range", () => {
     const limits = parseAiLimits({
       limited: true,
-      jobs: { portraits: { maxTokens: 999999, perRun: -4 }, deals: { maxTokens: "abc", perRun: 12.6 }, tone: { maxTokens: 50 } },
+      jobs: { portraits: { maxTokens: 999999, perRun: -4 }, adn: { maxTokens: "abc", perRun: 12.6 }, deals: { maxTokens: 50 } },
     });
     assert.deepEqual(limits.jobs.portraits, { maxTokens: MAX_TOKENS_CEILING, perRun: 0 });
-    assert.deepEqual(limits.jobs.deals, { maxTokens: 16000, perRun: 13 });
-    assert.deepEqual(limits.jobs.tone, { maxTokens: 100, perRun: 2000 });
-    assert.deepEqual(limits.jobs.proposals, DEFAULT_AI_LIMITS.jobs.proposals);
+    assert.deepEqual(limits.jobs.adn, { maxTokens: 400, perRun: 13 });
+    // A job that no longer exists (the old deals) is dropped.
+    assert.equal("deals" in limits.jobs, false);
     assert.equal(parseAiLimits("garbage").limited, false);
   });
 
@@ -49,7 +48,7 @@ describe("AI limits from /admin (FIL-56)", () => {
     const saved = limitsFromForm(form({ limited: "on", "portraits.maxTokens": "20000", "portraits.perRun": "3" }), DEFAULT_AI_LIMITS);
     assert.equal(saved.limited, true);
     assert.deepEqual(saved.jobs.portraits, { maxTokens: 20000, perRun: 3 });
-    assert.deepEqual(saved.jobs.deals, DEFAULT_AI_LIMITS.jobs.deals);
+    assert.deepEqual(saved.jobs.adn, DEFAULT_AI_LIMITS.jobs.adn);
     // Disabled inputs are not sent: switching the limits off keeps the numbers for later.
     const off = limitsFromForm(form({}), saved);
     assert.equal(off.limited, false);
@@ -60,9 +59,9 @@ describe("AI limits from /admin (FIL-56)", () => {
     const input = { titles: [], lists: [], reviews: [], languages: [] } as unknown as Parameters<typeof portraitParams>[0];
     assert.equal(portraitParams(input).max_tokens, 16000);
     assert.equal(portraitParams(input, 32000).max_tokens, 32000);
-    const title = { catalogId: "c1", kind: "MOVIE" as const, name: "X", originalName: null, year: 2020, overview: null, genres: [], keywords: [] };
-    assert.equal(buildToneRequest(title).params.max_tokens, 300);
-    assert.equal(buildToneRequest(title, 1000).params.max_tokens, 1000);
+    const title = { catalogId: "c1", kind: "MOVIE" as const, name: "X", originalName: null, year: 2020, directors: [], overview: null, genres: [], keywords: [] };
+    assert.equal(buildDnaParams(title).max_tokens, 400);
+    assert.equal(buildDnaParams(title, undefined, 1000).max_tokens, 1000);
   });
 });
 

@@ -189,3 +189,12 @@ export const toneInputHash = (input: ToneInput) => {
   }
   return (hash >>> 0).toString(16);
 };
+
+/** A title counts as delivering a mood at or above this score (the «Tu gusto» portrait reads it). */
+export const TONE_BAR: Record<ToneAxis, number> = {
+  laugh: 50,
+  cry: 45,
+  fear: 50,
+  adrenaline: 45,
+  think: 45,
+};
