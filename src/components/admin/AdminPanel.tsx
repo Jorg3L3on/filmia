@@ -8,6 +8,8 @@ import {
 } from "@/lib/admin-stats";
 import { AiLimitsForm } from "@/components/admin/AiLimitsForm";
 import { AiSwitch } from "@/components/admin/AiSwitch";
+import { LabCard } from "@/components/admin/LabCard";
+import type { LabReport } from "@/lib/lab/report";
 import { DEFAULT_AI_LIMITS, jobLimit, type AiLimits } from "@/lib/ai/limits";
 import { cn } from "@/lib/cn";
 import { relativeTimeEs } from "@/lib/relative-time";
@@ -41,6 +43,7 @@ export function AdminPanel({
   ai,
   gusto,
   limits,
+  lab,
 }: {
   usage: ApiUsageDay[] | null;
   users: AdminUsers;
@@ -50,6 +53,8 @@ export function AdminPanel({
   gusto?: PortraitStatus | null;
   /** Per-job limits (FIL-56). */
   limits?: AiLimits | null;
+  /** The last «Laboratorio» run (FIL-I65-1), counts only. */
+  lab?: LabReport | null;
 }) {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-7 pb-10">
@@ -68,6 +73,12 @@ export function AdminPanel({
 
       <ApiUsageSection usage={usage} />
       <AiSection status={ai} now={now} gusto={gusto ?? null} limits={limits ?? DEFAULT_AI_LIMITS} />
+      <section aria-labelledby="admin-lab" className="flex flex-col gap-3">
+        <h2 id="admin-lab" className={sectionTitle}>
+          Laboratorio · Para ti
+        </h2>
+        <LabCard report={lab ?? null} now={now} />
+      </section>
       <UsersSection users={users} now={now} />
     </div>
   );

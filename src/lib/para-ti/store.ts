@@ -13,6 +13,7 @@ import {
   cardOf,
   countFilterOptions,
   dailySeed,
+  dedupeCandidates,
   scoredCandidates,
   type FilterCounts,
   type ParaTiCandidate,
@@ -283,6 +284,15 @@ export const forgetParaTiCaches = () => {
   poolCache = null;
   arrivalsCache = null;
   personalCache.clear();
+};
+
+/**
+ * FIL-I65-1 · the lab's view of today's Para ti: every title it could deal this person in any
+ * antojo (their own candidates and the shared pools), with a poster, deduped. Filters off.
+ */
+export const loadParaTiLabCandidates = async (userId: string): Promise<ParaTiCandidate[]> => {
+  const [personal, pools] = await Promise.all([loadPersonal(userId, null), loadPools()]);
+  return dedupeCandidates([...personal, ...pools]).filter((candidate) => candidate.posterPath);
 };
 
 /** «Hoy no» and passed cards (FIL-I64-6), the last PASSED_DAYS. */
