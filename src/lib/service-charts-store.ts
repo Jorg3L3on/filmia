@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gte, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
-import { catalog, db, serviceCharts, titles, tonightRecos, type Platform, type TitleKind } from "@/db";
+import { appSetting, catalog, db, serviceCharts, titles, tonightRecos, type Platform, type TitleKind } from "@/db";
 import { findOrCreateCatalog } from "@/lib/catalog";
 import { enrichCatalog } from "@/lib/catalog-enrich";
 import { addDays, mxToday } from "@/lib/cine-core";
@@ -13,8 +13,17 @@ import {
   isOfficialListUsable,
   matchCandidates,
   NETFLIX_TOP10_URL,
+  netflixMxTitleUrl,
+  netflixTop10PageUrl,
+  parseNetflixTitleName,
+  parseTop10ImportRecord,
+  parseTop10VideoIds,
+  previousRanksFor,
   streamLines,
+  top10ImportIsCurrent,
+  videoIdFor,
   weekStartOf,
+  type Top10ImportRecord,
   type Top10Row,
 } from "@/lib/netflix-top10";
 import { arrivalPlatform } from "@/lib/platform-arrivals";
@@ -35,8 +44,11 @@ import {
 } from "@/lib/service-charts";
 import { matchWatchProviderPlatform, STREAMING_PLATFORM_TMDB } from "@/lib/streaming-platforms";
 import { parseStoredWatchProviders } from "@/lib/watch-providers";
-import { discoverTmdb, searchTmdbTitlesEn, tmdbBackdropUrl, type TmdbDiscoverResult } from "@/lib/tmdb";
+import { discoverTmdb, searchTmdbTitles, tmdbBackdropUrl, type TmdbDiscoverResult, type TmdbEnglishHit } from "@/lib/tmdb";
 import { fetchMxWatchProviders } from "@/lib/watch-providers-fetch";
+
+/** AppSetting key: how the last Netflix import went (Top10ImportRecord, FIL-63). */
+const NETFLIX_IMPORT_SETTING = "netflix-top10-import";
 
 /** New Catalog rows enriched per run: enrichment spends the shared OMDb budget. */
 const MAX_ENRICH_PER_RUN = 30;
@@ -191,82 +203,164 @@ export type NetflixImportSummary =
   | { ok: false; error: "fetch_failed" | "file_empty" }
   | { ok: true; week: string; films: NetflixImportKindSummary; series: NetflixImportKindSummary };
 
-/** The first hit that streams on Netflix MX (flatrate), among up to three exact-name candidates. */
-const matchOnNetflix = async (row: Top10Row) => {
-  const candidates = matchCandidates(row.showTitle, await searchTmdbTitlesEn(row.showTitle, row.kind)).slice(0, 3);
-  for (const candidate of candidates) {
-    const providers = await fetchMxWatchProviders(candidate.tmdbId, row.kind).catch(() => null);
-    if (providers?.flatrate.some((offer) => matchWatchProviderPlatform(offer) === "NETFLIX")) {
-      return candidate;
-    }
+const streamsOnNetflix = async (tmdbId: number, kind: TitleKind) => {
+  const providers = await fetchMxWatchProviders(tmdbId, kind).catch(() => null);
+  return Boolean(providers?.flatrate.some((offer) => matchWatchProviderPlatform(offer) === "NETFLIX"));
+};
+
+/**
+ * The first of up to three exact-name candidates that streams on Netflix MX (flatrate), skipping
+ * titles another row of the list already took.
+ */
+const firstOnNetflix = async (
+  name: string,
+  hits: readonly TmdbEnglishHit[],
+  kind: TitleKind,
+  taken: ReadonlySet<number> = new Set(),
+) => {
+  for (const candidate of matchCandidates(name, hits).filter((hit) => !taken.has(hit.tmdbId)).slice(0, 3)) {
+    if (await streamsOnNetflix(candidate.tmdbId, kind)) return candidate;
   }
   return null;
+};
+
+const fetchNetflixPage = async (url: string, fetchImpl: typeof fetch) => {
+  const response = await fetchImpl(url, { cache: "no-store", headers: { "accept-language": "es-MX,es;q=0.9" } });
+  return response.ok ? response.text() : null;
+};
+
+/**
+ * The Spanish name Netflix Mexico gives a row (FIL-63): its video id from the week's Top 10 page
+ * (read once per kind), then the heading of its title page. Null when either page fails.
+ */
+const spanishNames = (kind: TitleKind, weekEnd: string, fetchImpl: typeof fetch) => {
+  let ids: Promise<Map<string, number>> | null = null;
+  return async (row: Top10Row) => {
+    ids ??= fetchNetflixPage(netflixTop10PageUrl(kind, weekEnd), fetchImpl)
+      .then((html) => (html ? parseTop10VideoIds(html) : new Map<string, number>()))
+      .catch(() => new Map<string, number>());
+    const videoId = videoIdFor(row, await ids);
+    if (videoId == null) return null;
+    const html = await fetchNetflixPage(netflixMxTitleUrl(videoId), fetchImpl).catch(() => null);
+    return html ? parseNetflixTitleName(html) : null;
+  };
+};
+
+/**
+ * The TMDB title for each Netflix row, in two passes: every row by its English name first; then
+ * the rows left by the Spanish name Netflix MX shows, searched in es-MX (TMDB has «The Grinch»
+ * where Netflix says «Dr. Seuss' The Grinch», and only «El Club del Pie Izquierdo» for «The Left
+ * Foot Club»). A Spanish name can be shared («El Grinch» is also the 2000 film, its own row), so
+ * the second pass skips titles the first one took. Always on Netflix MX, never fuzzy (FIL-63).
+ */
+const matchRows = async (rows: readonly Top10Row[], spanishName: (row: Top10Row) => Promise<string | null>) => {
+  const hits = new Map<Top10Row, TmdbEnglishHit>();
+  const failed = new Set<Top10Row>();
+  for (const row of rows) {
+    try {
+      const hit = await firstOnNetflix(row.showTitle, await searchTmdbTitles(row.showTitle, row.kind, "en-US"), row.kind);
+      if (hit) hits.set(row, hit);
+    } catch {
+      failed.add(row);
+    }
+  }
+  const taken = new Set([...hits.values()].map((hit) => hit.tmdbId));
+  for (const row of rows) {
+    if (hits.has(row) || failed.has(row)) continue;
+    try {
+      const name = await spanishName(row);
+      if (!name) continue;
+      const hit = await firstOnNetflix(name, await searchTmdbTitles(name, row.kind, "es-MX"), row.kind, taken);
+      if (hit) {
+        hits.set(row, hit);
+        taken.add(hit.tmdbId);
+      }
+    } catch {
+      // Reported below as unmatched.
+    }
+  }
+  return hits;
 };
 
 const importKind = async (
   rows: readonly Top10Row[],
   kind: TitleKind,
-  weekStart: string,
+  week: { start: string; end: string },
+  record: Top10ImportRecord | null,
   budget: Budget,
   now: Date,
-): Promise<NetflixImportKindSummary> => {
+  fetchImpl: typeof fetch,
+): Promise<NetflixImportKindSummary & { previousRanks: Record<string, number> }> => {
   const ofKind = dedupeShows(rows.filter((row) => row.kind === kind));
-  const matched: { rank: number; catalogId: string; weeks: number }[] = [];
+  const hits = await matchRows(ofKind, spanishNames(kind, week.end, fetchImpl));
+  const matched: { catalogId: string; weeks: number }[] = [];
   const unmatched: string[] = [];
   for (const row of ofKind) {
+    const hit = hits.get(row);
+    if (!hit) {
+      unmatched.push(`${row.rank}. ${row.showTitle}`);
+      continue;
+    }
     try {
-      const hit = await matchOnNetflix(row);
-      if (!hit) {
-        unmatched.push(`${row.rank}. ${row.showTitle}`);
-        continue;
-      }
       const { catalogId } = await materialize(
         { tmdbId: hit.tmdbId, name: hit.enName, originalName: hit.originalName, year: hit.year, posterPath: hit.posterPath },
         kind,
         budget,
       );
-      if (matched.some((entry) => entry.catalogId === catalogId)) continue;
-      matched.push({ rank: row.rank, catalogId, weeks: row.weeks });
+      if (matched.some((entry) => entry.catalogId === catalogId)) {
+        // Two rows on one title is a wrong match: say so, and the week is tried again.
+        unmatched.push(`${row.rank}. ${row.showTitle} (repetida)`);
+        continue;
+      }
+      matched.push({ catalogId, weeks: row.weeks });
     } catch {
       unmatched.push(`${row.rank}. ${row.showTitle}`);
     }
   }
 
-  if (!isOfficialListUsable(matched.length)) {
-    // Too few to call it the official list: Netflix keeps «Lo más popular».
-    return { rows: ofKind.length, matched: matched.length, written: false, unmatched };
-  }
-
   const previous = await db
-    .select({ catalogId: serviceCharts.catalogId, rank: serviceCharts.rank, source: serviceCharts.source })
+    .select({
+      catalogId: serviceCharts.catalogId,
+      rank: serviceCharts.rank,
+      source: serviceCharts.source,
+      period: serviceCharts.period,
+      previousRank: serviceCharts.previousRank,
+    })
     .from(serviceCharts)
     .where(and(eq(serviceCharts.platform, "NETFLIX"), eq(serviceCharts.kind, kind)));
-  const previousRank = new Map(previous.filter((row) => row.source === "official").map((row) => [row.catalogId, row.rank]));
+  const previousRanks = previousRanksFor(previous, week.start, record?.week === week.start ? record.previousRanks[kind] : undefined);
+
+  if (!isOfficialListUsable(matched.length)) {
+    // Too few to call it the official list: Netflix keeps «Lo más popular».
+    return { rows: ofKind.length, matched: matched.length, written: false, unmatched, previousRanks };
+  }
 
   await db.batch([
     db.delete(serviceCharts).where(and(eq(serviceCharts.platform, "NETFLIX"), eq(serviceCharts.kind, kind))),
     db.insert(serviceCharts).values(
-      matched.map((entry) => ({
+      // Numbered as shown: a row that still did not match (or a show's second season) leaves no gap.
+      matched.map((entry, index) => ({
         platform: "NETFLIX" as const,
         kind,
-        rank: entry.rank,
+        rank: index + 1,
         catalogId: entry.catalogId,
         source: "official",
-        period: weekStart,
-        previousRank: previousRank.get(entry.catalogId) ?? null,
+        period: week.start,
+        previousRank: previousRanks[entry.catalogId] ?? null,
         weeksOnList: entry.weeks,
         computedAt: now,
       })),
     ),
   ]);
-  return { rows: ofKind.length, matched: matched.length, written: true, unmatched };
+  return { rows: ofKind.length, matched: matched.length, written: true, unmatched, previousRanks };
 };
 
 /**
  * Weekly step (FIL-I47-2): Netflix's own Top 10 for Mexico, films and series. Downloads the file
  * (streamed, MX rows of the latest week only) once a newer week should be out; titles are matched
- * to TMDB by English name among those streaming on Netflix MX. Unmatched rows are skipped and
- * reported; under six matches a kind keeps the popularity list.
+ * to TMDB by English name, then by the Spanish name Netflix MX shows, among those streaming on
+ * Netflix MX (FIL-63). Ranks are numbered as shown; rows still unmatched are reported and the week
+ * is tried again on the next run until it is whole. Under six matches a kind keeps popularity.
  */
 export const importNetflixTop10 = async (
   options: { now?: Date; force?: boolean; fetchImpl?: typeof fetch } = {},
@@ -274,6 +368,12 @@ export const importNetflixTop10 = async (
   const now = options.now ?? new Date();
   const today = mxToday(now);
   const expectedStart = weekStartOf(expectedLatestWeekEnd(today));
+  const records = await db
+    .select({ value: appSetting.value })
+    .from(appSetting)
+    .where(eq(appSetting.key, NETFLIX_IMPORT_SETTING))
+    .catch(() => []);
+  const record = parseTop10ImportRecord(records[0]?.value);
   if (!options.force) {
     const [stored] = await db
       .select({ period: serviceCharts.period })
@@ -281,14 +381,16 @@ export const importNetflixTop10 = async (
       .where(and(eq(serviceCharts.platform, "NETFLIX"), eq(serviceCharts.source, "official")))
       .orderBy(desc(serviceCharts.period))
       .limit(1);
-    if (stored && stored.period >= expectedStart) {
+    // A week with rows that did not match is tried again on each run until it is whole (FIL-63).
+    if (stored && top10ImportIsCurrent(stored.period, expectedStart, record)) {
       return { ok: true, skipped: "up_to_date", week: stored.period };
     }
   }
 
+  const fetchImpl = options.fetchImpl ?? fetch;
   let rows: Top10Row[];
   try {
-    const response = await (options.fetchImpl ?? fetch)(NETFLIX_TOP10_URL, { cache: "no-store" });
+    const response = await fetchImpl(NETFLIX_TOP10_URL, { cache: "no-store" });
     if (!response.ok || !response.body) {
       return { ok: false, error: "fetch_failed" };
     }
@@ -300,11 +402,20 @@ export const importNetflixTop10 = async (
     return { ok: false, error: "file_empty" };
   }
 
-  const weekStart = weekStartOf(rows[0]!.week);
+  const week = { start: weekStartOf(rows[0]!.week), end: rows[0]!.week };
   const budget: Budget = { left: MAX_ENRICH_PER_RUN, enriched: 0 };
-  const films = await importKind(rows, "MOVIE", weekStart, budget, now);
-  const series = await importKind(rows, "SERIES", weekStart, budget, now);
-  return { ok: true, week: weekStart, films, series };
+  const { previousRanks: filmRanks, ...films } = await importKind(rows, "MOVIE", week, record, budget, now, fetchImpl);
+  const { previousRanks: seriesRanks, ...series } = await importKind(rows, "SERIES", week, record, budget, now, fetchImpl);
+  const next: Top10ImportRecord = {
+    week: week.start,
+    complete: films.written && series.written && films.unmatched.length === 0 && series.unmatched.length === 0,
+    previousRanks: { MOVIE: filmRanks, SERIES: seriesRanks },
+  };
+  await db
+    .insert(appSetting)
+    .values({ key: NETFLIX_IMPORT_SETTING, value: next, updatedAt: now })
+    .onConflictDoUpdate({ target: appSetting.key, set: { value: next, updatedAt: now } });
+  return { ok: true, week: week.start, films, series };
 };
 
 /** The stored lists for these platforms, ranks in order. Empty before 0028 is applied. */

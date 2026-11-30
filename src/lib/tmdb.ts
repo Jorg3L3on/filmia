@@ -527,10 +527,17 @@ export type TmdbEnglishHit = {
   popularity: number;
 };
 
-/** `/search/movie` or `/search/tv` in en-US, first page. */
-export const searchTmdbTitlesEn = async (query: string, kind: TitleKind): Promise<TmdbEnglishHit[]> => {
+/**
+ * `/search/movie` or `/search/tv`, first page; `enName` is the name in `language` (en-US for the
+ * Netflix file, es-MX for Netflix Mexico's Spanish names, FIL-63).
+ */
+export const searchTmdbTitles = async (
+  query: string,
+  kind: TitleKind,
+  language: "en-US" | "es-MX" = "en-US",
+): Promise<TmdbEnglishHit[]> => {
   const path = kind === "SERIES" ? "/search/tv" : "/search/movie";
-  const data = (await fetchTmdbJson(path, tmdbSearch(path, { query, language: "en-US", include_adult: "false" }), {
+  const data = (await fetchTmdbJson(path, tmdbSearch(path, { query, language, include_adult: "false" }), {
     store: false,
   })) as { results?: TmdbDiscoverItem[] };
   return (data.results ?? []).flatMap((item) => {
@@ -549,6 +556,9 @@ export const searchTmdbTitlesEn = async (query: string, kind: TitleKind): Promis
     ];
   });
 };
+
+/** `/search/movie` or `/search/tv` in en-US, first page. */
+export const searchTmdbTitlesEn = (query: string, kind: TitleKind) => searchTmdbTitles(query, kind, "en-US");
 
 export type TmdbRelatedKind = "recommendations" | "similar";
 

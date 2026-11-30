@@ -8,10 +8,17 @@ import {
   matchCandidates,
   nextOfficialDay,
   normalizeTitle,
+  netflixTop10PageUrl,
   officialWeekLabel,
+  parseNetflixTitleName,
   parseTop10Header,
+  parseTop10ImportRecord,
   parseTop10Line,
+  parseTop10VideoIds,
+  previousRanksFor,
   streamLines,
+  top10ImportIsCurrent,
+  videoIdFor,
   weekStartOf,
 } from "./netflix-top10";
 import { chartHeading, chartSourceLine } from "./service-charts";
@@ -129,5 +136,86 @@ describe("official list fallback and label", () => {
     assert.equal(nextOfficialDay("2026-11-10"), "2026-11-17");
     assert.equal(nextOfficialDay("2026-11-12"), "2026-11-17");
     assert.equal(nextOfficialDay("2026-11-16"), "2026-11-17");
+  });
+});
+
+describe("Spanish names from Netflix Mexico (FIL-63)", () => {
+  // Shapes copied from netflix.com/tudum/top10/mexico and netflix.com/mx/title/<id> (2026-11-29).
+  const page = [
+    '"top10Video":{"__typename":"Top10PulseVideo","title":"Despicable Me 4","videoId":81776693,"x":1}',
+    '"top10Video":{"__typename":"Top10PulseVideo","title":"Dr. Seuss\\\' The Grinch","videoId":80996790,"x":1}',
+    '"top10Video":{"__typename":"Top10PulseVideo","title":"The Left Foot Club","videoId":81946744,"x":1}',
+    '"top10Video":{"__typename":"Top10PulseVideo","title":"Alicia\\\'s Law: Season 1","videoId":82013595,"x":1}',
+    '"top10Video":{"__typename":"Top10PulseVideo","title":"The Left Foot Club","videoId":81946744,"x":1}',
+  ].join(",");
+
+  it("reads each title's video id from the Top 10 page, films by name and seasons by season title", () => {
+    const ids = parseTop10VideoIds(page);
+    assert.equal(ids.size, 4);
+    assert.equal(videoIdFor({ showTitle: "Dr. Seuss' The Grinch", seasonTitle: null }, ids), 80996790);
+    assert.equal(videoIdFor({ showTitle: "The Left Foot Club", seasonTitle: null }, ids), 81946744);
+    assert.equal(videoIdFor({ showTitle: "Alicia's Law", seasonTitle: "Alicia's Law: Season 1" }, ids), 82013595);
+    assert.equal(videoIdFor({ showTitle: "Unknown", seasonTitle: null }, ids), null);
+    assert.equal(netflixTop10PageUrl("SERIES", "2026-11-22"), "https://www.netflix.com/tudum/top10/mexico/tv?week=2026-11-22");
+  });
+
+  it("reads the Spanish name from the title page heading, or from og:title", () => {
+    assert.equal(parseNetflixTitleName('<h1 data-uia="x" class="y">El Club del Pie Izquierdo</h1>'), "El Club del Pie Izquierdo");
+    assert.equal(parseNetflixTitleName('<h1 class="y">Rock &amp; Roll</h1>'), "Rock & Roll");
+    assert.equal(
+      parseNetflixTitleName('<meta data-rh="true" property="og:title" content="Ve El Grinch | Netflix"/>'),
+      "El Grinch",
+    );
+    assert.equal(parseNetflixTitleName("<p>nothing</p>"), null);
+  });
+
+  it("matches «Dr. Seuss' The Grinch» and «The Left Foot Club» through their Spanish names", () => {
+    // TMDB en-US search: no exact name for either.
+    const enGrinch = [{ tmdbId: 360920, enName: "The Grinch", originalName: "The Grinch", popularity: 9 }];
+    assert.deepEqual(matchCandidates("Dr. Seuss' The Grinch", enGrinch), []);
+    // es-MX search with Netflix MX's names: exact.
+    const esGrinch = [
+      { tmdbId: 360920, enName: "El Grinch", originalName: "The Grinch", popularity: 9 },
+      { tmdbId: 8871, enName: "El Grinch: El Duende Que Robó la Navidad", originalName: "How the Grinch Stole Christmas", popularity: 7 },
+    ];
+    assert.deepEqual(matchCandidates("El Grinch", esGrinch).map((hit) => hit.tmdbId), [360920]);
+    const esClub = [{ tmdbId: 1743695, enName: "El Club del Pie Izquierdo", originalName: "El Club del Pie Izquierdo", popularity: 3 }];
+    assert.deepEqual(matchCandidates("El Club del Pie Izquierdo", esClub).map((hit) => hit.tmdbId), [1743695]);
+  });
+});
+
+describe("retrying an incomplete week (FIL-63)", () => {
+  const record = (week: string, complete: boolean) => parseTop10ImportRecord({ week, complete, previousRanks: {} });
+
+  it("skips only a current week whose last import matched every row", () => {
+    assert.equal(top10ImportIsCurrent("2026-11-16", "2026-11-16", record("2026-11-16", true)), true);
+    assert.equal(top10ImportIsCurrent("2026-11-16", "2026-11-16", record("2026-11-16", false)), false);
+    // Stored before this record existed (prod on 2026-11-29): try once more.
+    assert.equal(top10ImportIsCurrent("2026-11-16", "2026-11-16", null), false);
+    // A record for another week says nothing about this one.
+    assert.equal(top10ImportIsCurrent("2026-11-16", "2026-11-16", record("2026-11-09", true)), false);
+    // A newer week should be out.
+    assert.equal(top10ImportIsCurrent("2026-11-09", "2026-11-16", record("2026-11-09", true)), false);
+    assert.equal(top10ImportIsCurrent(null, "2026-11-16", null), false);
+  });
+
+  it("ignores a malformed record", () => {
+    assert.equal(parseTop10ImportRecord(null), null);
+    assert.equal(parseTop10ImportRecord({ week: "2026-11-16" }), null);
+    assert.deepEqual(parseTop10ImportRecord({ week: "2026-11-16", complete: true }), { week: "2026-11-16", complete: true, previousRanks: {} });
+  });
+
+  it("keeps last week's ranks for the chips when the same week is imported again", () => {
+    const rows = [
+      { catalogId: "a", rank: 1, source: "official", period: "2026-11-09", previousRank: null },
+      { catalogId: "b", rank: 4, source: "popularity", period: "2026-11-09", previousRank: null },
+    ];
+    assert.deepEqual(previousRanksFor(rows, "2026-11-16"), { a: 1 });
+    const sameWeek = [
+      { catalogId: "a", rank: 2, source: "official", period: "2026-11-16", previousRank: 1 },
+      { catalogId: "c", rank: 3, source: "official", period: "2026-11-16", previousRank: null },
+    ];
+    assert.deepEqual(previousRanksFor(sameWeek, "2026-11-16"), { a: 1 });
+    assert.deepEqual(previousRanksFor(sameWeek, "2026-11-16", { a: 5, z: 2 }), { a: 5, z: 2 });
   });
 });

@@ -28,6 +28,7 @@ import {
   COVERFLOW_WHEEL_SENSITIVITY,
   COVERFLOW_WHEEL_SNAP_MS,
   clampCoverflowIndex,
+  isCoverflowFocused,
   measureCoverflowCardWidth,
   paintCoverflowCard,
   prefersCoverflowReducedMotion,
@@ -65,6 +66,8 @@ type CoverflowEngine = {
   stageHeight: number;
   registerNode: (index: number, node: HTMLElement | null) => void;
   handleSelectCard: (index: number) => void;
+  /** Whether a card is the focused one right now, from the deck's own position (FIL-62). */
+  isCardFocused: (index: number) => boolean;
   /** Parent-driven move (Hoy's lens rail): glide when close; when far, fade through a cut. */
   jumpTo: (index: number) => void;
   handlePointerDown: (event: React.PointerEvent<HTMLElement>) => void;
@@ -567,6 +570,11 @@ export const useCoverflowEngine = (
     [ensureTick, snapTo],
   );
 
+  const isCardFocused = useCallback(
+    (index: number) => isCoverflowFocused(index, displayIndexRef.current),
+    [],
+  );
+
   const handleSelectCard = useCallback(
     (index: number) => {
       if (suppressClick.current) {
@@ -941,6 +949,7 @@ export const useCoverflowEngine = (
     stageHeight,
     registerNode,
     handleSelectCard,
+    isCardFocused,
     jumpTo,
     handlePointerDown,
     handleKeyDown,
