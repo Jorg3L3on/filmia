@@ -5,7 +5,7 @@ import { runNight } from "@/lib/gusto/nightly";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-/** Each step is skipped once 230 s have passed; nothing depends on finishing the same night. */
+/** The Claude loop waits up to 150 s, the fill ends by 265 s, the prune after (FIL-60). */
 export const maxDuration = 300;
 
 const isAuthorizedCron = (request: Request) => {

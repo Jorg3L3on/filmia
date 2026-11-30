@@ -237,12 +237,13 @@ export const collectPortraits = async (
 };
 
 /** The portrait step: collect last night's batch, send the people who are due. */
-export const runPortraitJob = async (client: AiClient, now = new Date(), limit?: number) => {
+export const runPortraitJob = async (client: AiClient, now = new Date(), limit?: number, sentThisRun?: Set<string>) => {
   const [limits, audience] = await Promise.all([readJobLimit("portraits"), readAiAudience()]);
   // Sources are loaded while picking who is due; `request` only shapes them.
   const sources = new Map<string, Awaited<ReturnType<typeof loadPortraitSource>>>();
   return runBatchJob<string, PortraitParams>({
     ...jobBase(client, "portrait", now),
+    sentThisRun,
     submit: client.submit as (requests: readonly BatchRequest<PortraitParams>[]) => Promise<string>,
     due: async () => {
       const ids = duePortraits(await loadPortraitCandidates(), limit ?? limits.perRun, audience.portraitMinTitles).map((person) => person.userId);
