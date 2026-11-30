@@ -1,10 +1,10 @@
 import type { Platform, TitleKind } from "@/db/schema";
+import type { ShelfTitle } from "@/lib/sesion/titles";
 import { primaryAvailabilityPlatform, titleAvailableOnUserPlatforms } from "@/lib/streaming-platforms";
 import {
   affinityFor,
   affinityScore,
   filmAsTitle,
-  type AffinityLevel,
   type AffinityScorer,
 } from "@/lib/tonight/affinity";
 import { cosine, itemVector, type FeatureVector } from "@/lib/tonight/features";
@@ -78,24 +78,11 @@ export type ParaTiFilters = {
 
 export const DEFAULT_FILTERS: ParaTiFilters = { kind: null, era: null, maxRuntime: null, onlyMine: true, vein: null };
 
-export type ParaTiAffinity = { level: AffinityLevel; label: string; lowConfidence: boolean };
+import type { ParaTiAffinity } from "@/lib/sesion/titles";
+export type { ParaTiAffinity };
 
-/** What a spine and the centred card need. */
-export type ParaTiTitle = {
-  catalogId: string;
-  tmdbId: number;
-  kind: TitleKind;
-  name: string;
-  year: number | null;
-  posterPath: string | null;
-  posterAmbient: string | null;
-  runtimeMinutes: number | null;
-  imdbRating: number | null;
-  rtScore: number | null;
-  /** Where it streams: the user's platform first, else the first known one. */
-  platform: Platform | null;
-  affinity: ParaTiAffinity | null;
-  reason: string | null;
+/** The old engine's card: the shelf's title plus the why-chips' data (removed with it in FIL-I65-6). */
+export type ParaTiTitle = ShelfTitle & {
   /** «No veo …» after «No me interesa» (FIL-I64-6), when something about it is rare for the person. */
   neverChip?: NeverChip | null;
   /** The portrait vein it came from (FIL-I64-4), for «No este tipo» and the mazo's memory. */

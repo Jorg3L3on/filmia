@@ -5,7 +5,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { catalogDna, db, titles, userLectura } from "@/db";
 import { closeLocalPg } from "@/db/local-pg";
 import { DNA_SCHEMA_VERSION, TRAIT_COUNT, traitIndex } from "@/lib/adn/traits";
-import { forgetFeatureSpace, loadLectura } from "@/lib/lectura/store";
+import { forgetFeatureSpace, isFresh, libraryVersion, loadLectura } from "@/lib/lectura/store";
 import { describeWithDb } from "@/lib/test-support/local-db";
 import { seeder } from "@/lib/test-support/seed";
 
@@ -46,8 +46,14 @@ describeWithDb("La lectura stored per person (FIL-I65-3)", () => {
     const strangeFirst = ours.slice(0, 10).filter((item) => ids.indexOf(item.catalogId) < 30).length;
     assert.ok(strangeFirst >= 7, `${strangeFirst} of the first 10 share the library's strangeness`);
 
-    const again = await loadLectura(userId);
-    assert.equal(again.computedAt.getTime(), first.computedAt.getTime());
+    // Reuse depends on the catalog too, which other suites change while this one runs: check the
+    // rule itself and that the stored row carries the versions it came from.
+    const stored = (await db.select().from(userLectura).where(eq(userLectura.userId, userId)))[0]!;
+    assert.equal(stored.libraryVersion, await libraryVersion(userId));
+    assert.ok(isFresh(stored, stored.libraryVersion, stored.catalogVersion));
+    assert.ok(!isFresh(stored, "other", stored.catalogVersion));
+    assert.ok(!isFresh(stored, stored.libraryVersion, "other"));
+    assert.ok(!isFresh(null, "a", "b"));
 
     await db.update(titles).set({ rating: 3, updatedAt: new Date(Date.now() + 1000) }).where(and(eq(titles.userId, userId), eq(titles.catalogId, ids[0]!)));
     const changed = await loadLectura(userId, "solo", new Date(Date.now() + 2000));

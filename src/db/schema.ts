@@ -826,6 +826,34 @@ export const userLectura = pgTable(
   (table) => [primaryKey({ columns: [table.userId, table.situation] })],
 );
 
+/**
+ * FIL-I65-5 · what happened in a Para ti session, so La memoria (FIL-IDEA30) can learn from it:
+ * bets shown, answers, skips, undos, reactions, a typed request (that one was made, never its
+ * words), the choice and the platform opened. No free text column exists on purpose.
+ */
+export const sessionEvents = pgTable(
+  "SessionEvent",
+  {
+    id: text("id").primaryKey(),
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Opaque id the page makes per visit. */
+    sessionId: text("sessionId").notNull(),
+    /** bet_shown | answer | skip | undo | reaction | typed | chosen | opened_platform. */
+    kind: text("kind").notNull(),
+    /** A dial key of the engine, when the event is about one. */
+    dial: text("dial"),
+    /** high | low | more | less, when it has a side. */
+    side: text("side"),
+    catalogId: text("catalogId").references(() => catalog.id, { onDelete: "cascade" }),
+    /** Place of the title in the order when it happened (1 = first), or the bet slot. */
+    position: integer("position"),
+    createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [index("SessionEvent_userId_createdAt_idx").on(table.userId, table.createdAt)],
+);
+
 export const appSetting = pgTable("AppSetting", {
   key: text("key").primaryKey(),
   value: jsonb("value").notNull(),

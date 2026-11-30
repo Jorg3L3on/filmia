@@ -85,8 +85,9 @@ export const buildPool = (candidates: readonly SessionCandidate[]): Pool => {
   TRAITS.forEach((trait, at) => dials.set(trait.key, zColumn(candidates.map((candidate) => candidate.traits?.[at] ?? null))));
   dials.set("year", zColumn(candidates.map((candidate) => candidate.year)));
   dials.set("known", zColumn(candidates.map((candidate) => candidate.known)));
-  // Runtime on the trial's own scale: (minutes − 100) / 20.
-  dials.set("runtime", Float64Array.from(candidates, (candidate) => (candidate.runtimeMinutes ? (candidate.runtimeMinutes - 100) / 20 : Number.NaN)));
+  // Runtime standardized like every dial (the trial's (minutes − 100) / 20 assumed films only:
+  // with series' episode lengths in the pool it out-spread every other dial).
+  dials.set("runtime", zColumn(candidates.map((candidate) => candidate.runtimeMinutes || null)));
   return { candidates, dials, base: Float64Array.from(candidates, (candidate) => TAU * candidate.base) };
 };
 

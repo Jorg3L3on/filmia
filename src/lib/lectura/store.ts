@@ -149,6 +149,10 @@ export const computeLectura = async (userId: string, versionHint?: string) => {
   };
 };
 
+/** A stored reading is reused only while both the library and the catalog readings are what it came from. */
+export const isFresh = (stored: { libraryVersion: string; catalogVersion: string } | null | undefined, library: string, catalogNow: string) =>
+  stored != null && stored.libraryVersion === library && stored.catalogVersion === catalogNow;
+
 /** The person's stored reading for a situation, computed again when the library or the catalog moved. */
 export const loadLectura = async (userId: string, situation = SITUATION_SOLO, now = new Date()): Promise<LecturaReading> => {
   const [library, catalogNow, stored] = await Promise.all([
@@ -156,7 +160,7 @@ export const loadLectura = async (userId: string, situation = SITUATION_SOLO, no
     catalogVersion(),
     db.query.userLectura.findFirst({ where: and(eq(userLectura.userId, userId), eq(userLectura.situation, situation)) }),
   ]);
-  if (stored && stored.libraryVersion === library && stored.catalogVersion === catalogNow) {
+  if (stored && isFresh(stored, library, catalogNow)) {
     return { cold: stored.cold, evidence: stored.evidence, top: parseTop(stored.top), computedAt: stored.computedAt };
   }
   const fresh = await computeLectura(userId, catalogNow);
