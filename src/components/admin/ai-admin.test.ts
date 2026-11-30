@@ -64,6 +64,25 @@ describe("/admin AI card (FIL-55)", () => {
     assert.match(html, /Última corrida .*lote en camino/);
   });
 
+  it("shows the ADN readings and the agreement figure (FIL-I65-2)", () => {
+    const base = {
+      usage: null,
+      users: { rows: [], lastActiveMissing: false },
+      now: NOW,
+      ai: { master: { ...DEFAULT_AI_SWITCH, enabled: true }, setting: DEFAULT_AI_SETTING, hasKey: true, poolTitles: 1, aiTitles: 1, model: "m" },
+    };
+    const adn = { read: 6200, pending: 3055, agreement: null, waiting: true, lastSentAt: "2026-11-30T16:00:00Z", model: "claude-haiku-5-5" };
+    const pending = renderToStaticMarkup(createElement(AdminPanel, { ...base, adn }));
+    assert.match(pending, /ADN · rasgos de cada título/);
+    assert.match(pending, /6,200 de 9,255 leídos · faltan 3,055/);
+    assert.match(pending, /Lote en camino/);
+    assert.match(pending, /se mide una vez, con 200 títulos/);
+    const agreement = { at: "2026-11-30T16:00:00Z", schemaVersion: 1, model: "claude-sonnet-5-5", titles: 200, meanR: 0.874, mad: 7.6, perTrait: [] };
+    const done = renderToStaticMarkup(createElement(AdminPanel, { ...base, adn: { ...adn, pending: 0, waiting: false, agreement } }));
+    assert.match(done, /Todo leído/);
+    assert.match(done, /correlación 0\.87 · diferencia media 7\.6 puntos/);
+  });
+
   it("is absent when the status could not be read", () => {
     const html = renderToStaticMarkup(
       createElement(AdminPanel, { usage: null, users: { rows: [], lastActiveMissing: false }, now: NOW, ai: null }),

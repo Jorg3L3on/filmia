@@ -779,6 +779,27 @@ export const paraTiDeals = pgTable(
 );
 
 /** Small app-wide settings an admin changes at run time (FIL-I62: the AI reader switch). */
+/**
+ * FIL-I65-2 · ADN: Claude's reading of one catalog title on the trait schema of `@/lib/adn/traits`
+ * (0–100 per trait, in schema order), the age it suits from and how well the model knows it. One
+ * row per title; read again when the title's input hash or the schema version changes. Shared like
+ * Catalog: no user data.
+ */
+export const catalogDna = pgTable("CatalogDna", {
+  catalogId: text("catalogId")
+    .primaryKey()
+    .references(() => catalog.id, { onDelete: "cascade" }),
+  traits: smallint("traits").array().notNull(),
+  /** The youngest age (years, 0–18) the title suits. */
+  age: smallint("age").notNull(),
+  /** How well the model knows the title, 0–100. */
+  confidence: smallint("confidence").notNull(),
+  model: text("model").notNull(),
+  schemaVersion: integer("schemaVersion").notNull(),
+  inputHash: text("inputHash").notNull(),
+  readAt: timestamp("readAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+});
+
 export const appSetting = pgTable("AppSetting", {
   key: text("key").primaryKey(),
   value: jsonb("value").notNull(),

@@ -2,6 +2,8 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { runParaTiRefresh } from "@/lib/para-ti/pool-store";
 import { runAiReader } from "@/lib/tone/ai-store";
+import { runAdnAgreement, runAdnReader } from "@/lib/adn/store";
+import { gustoAiClient } from "@/lib/gusto/ai-client";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,8 +38,15 @@ export const GET = async (request: Request) => {
     state: "error" as const,
     reason: error instanceof Error ? error.message.slice(0, 200) : "error",
   }));
+  // ADN (FIL-I65-2): Claude reads the traits of every catalog title, then a second model checks a
+  // fixed sample once. Same switch and same rule: never fails the rest of the run.
+  const failed = (error: unknown) => ({ state: "error" as const, reason: error instanceof Error ? error.message.slice(0, 200) : "error" });
+  const adn = await runAdnReader(gustoAiClient).catch(failed);
+  const adnAgreement = await runAdnAgreement(gustoAiClient).catch(failed);
   return NextResponse.json({
     tone,
+    adn,
+    adnAgreement,
     antojosRefreshed: summary.refreshed,
     slicesRefreshed: summary.slicesRefreshed,
     pools: summary.pools,

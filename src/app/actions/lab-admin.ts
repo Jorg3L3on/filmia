@@ -13,7 +13,8 @@ export type LabActionResult = { ok: true; report: LabReport } | { ok: false; err
  * titles and keeps the counts in AppSetting `lab.last`. Admin only; anyone else gets an error and
  * nothing runs. The result is counts only (checked before it is stored).
  */
-export const runLabAction = async (_state: LabActionResult | null, _formData: FormData): Promise<LabActionResult> => {
+export const runLabAction = async (...args: [state: LabActionResult | null, formData: FormData]): Promise<LabActionResult> => {
+  void args;
   if (!isAdmin(await getLiveSessionUser())) return { ok: false, error: "Solo el admin puede correr el laboratorio." };
   try {
     const report = await runLab();

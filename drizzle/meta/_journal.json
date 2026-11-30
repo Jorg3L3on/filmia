@@ -281,6 +281,13 @@
       "when": 1795934522550,
       "tag": "0040_reparto",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796049857220,
+      "tag": "0041_adn",
+      "breakpoints": true
     }
   ]
 }
