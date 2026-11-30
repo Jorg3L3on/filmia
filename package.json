@@ -33,6 +33,7 @@
     "perf:mazo": "node scripts/perf/mazo-swipe.mjs",
     "perf:mazo:shots": "node scripts/perf/mazo-shots.mjs",
     "perf:para-ti": "node scripts/perf/para-ti-shelf.mjs",
+    "perf:lectura": "tsx scripts/perf/lectura.ts",
     "eval:tonight": "tsx scripts/eval-tonight.ts",
     "eval:affinity": "tsx scripts/eval-affinity.ts",
     "preview:affinity": "tsx scripts/preview-affinity.ts",

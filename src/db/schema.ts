@@ -800,6 +800,32 @@ export const catalogDna = pgTable("CatalogDna", {
   readAt: timestamp("readAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
 });
 
+/**
+ * FIL-I65-3 · La lectura: one person's taste as stored, per situation (only `solo` is written now;
+ * the column is there so situations need no migration). `libraryVersion` and `catalogVersion` say
+ * what it was computed from: a change in either recomputes it. `top` holds the best catalog ids
+ * with their standardized score, `[[catalogId, score], …]`; `weights` the fitted line (null when
+ * cold). Derived data: safe to empty.
+ */
+export const userLectura = pgTable(
+  "UserLectura",
+  {
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    situation: text("situation").notNull().default("solo"),
+    libraryVersion: text("libraryVersion").notNull(),
+    catalogVersion: text("catalogVersion").notNull(),
+    evidence: integer("evidence").notNull(),
+    cold: boolean("cold").notNull(),
+    weights: real("weights").array(),
+    bias: real("bias"),
+    top: jsonb("top").notNull().default([]),
+    computedAt: timestamp("computedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.situation] })],
+);
+
 export const appSetting = pgTable("AppSetting", {
   key: text("key").primaryKey(),
   value: jsonb("value").notNull(),
