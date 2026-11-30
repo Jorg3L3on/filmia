@@ -37,6 +37,8 @@ export const RATE_LIMITS = {
   // Extras: each of these reads a large pool or calls TMDB/OMDb, so a script cannot loop them.
   tandaAccount: { name: "tanda:account", limit: 15, windowMs: 60 * MINUTE },
   juegoStartAccount: { name: "juego-start:account", limit: 60, windowMs: 60 * MINUTE },
+  /** Para ti's typed request (FIL-I65-4): each one is a Claude call. */
+  pideAccount: { name: "pide:account", limit: 30, windowMs: 60 * MINUTE },
 } as const satisfies Record<string, RateLimitRule>;
 
 export const RATE_LIMIT_MESSAGE = "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.";

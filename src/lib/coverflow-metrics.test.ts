@@ -7,6 +7,7 @@ import {
   COVERFLOW_CARD_WIDTH_MIN,
   getCoverflowCardMetrics,
   isCoverflowCardCulled,
+  isCoverflowFocused,
   measureCoverflowCardWidth,
   paintCoverflowCard,
   stepCoverflowSpring,
@@ -21,6 +22,17 @@ describe("coverflow metrics", () => {
     assert.equal(isCoverflowCardCulled(2, 60, true), false);
     assert.equal(isCoverflowCardCulled(4, 200, true), false);
     assert.equal(isCoverflowCardCulled(4, 60, false), false);
+  });
+
+  it("decides the focused card from the deck position, the same rule the paint uses (FIL-62)", () => {
+    assert.equal(isCoverflowFocused(3, 3), true);
+    assert.equal(isCoverflowFocused(3, 3.3), true);
+    assert.equal(isCoverflowFocused(3, 2.6), true);
+    assert.equal(isCoverflowFocused(3, 3.5), false);
+    assert.equal(isCoverflowFocused(4, 3), false);
+    for (const offset of [0, 0.2, 0.44, 0.46, 1, -0.3, -0.6]) {
+      assert.equal(isCoverflowFocused(5, 5 - offset), getCoverflowCardMetrics(offset, 120).isActive);
+    }
   });
 
   it("clamps the focused index to the deck", () => {

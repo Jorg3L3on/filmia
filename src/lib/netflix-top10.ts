@@ -189,3 +189,104 @@ export const nextOfficialDay = (today: string) => {
   const toTuesday = (2 - date.getUTCDay() + 7) % 7 || 7;
   return shiftDay(today, toTuesday);
 };
+
+/**
+ * Netflix's Top 10 page for Mexico (films or TV) for the week ending `weekEnd`. Unlike the TSV it
+ * carries each title's Netflix video id, which leads to its Spanish name (FIL-63).
+ */
+export const netflixTop10PageUrl = (kind: TitleKind, weekEnd: string) =>
+  `https://www.netflix.com/tudum/top10/mexico${kind === "SERIES" ? "/tv" : ""}?week=${weekEnd}`;
+
+/** A title's page on Netflix Mexico: its heading is the Spanish name Netflix MX shows. */
+export const netflixMxTitleUrl = (videoId: number) => `https://www.netflix.com/mx/title/${videoId}`;
+
+const unescapeJsString = (value: string) =>
+  value
+    .replace(/\\x([0-9a-fA-F]{2})/g, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)))
+    .replace(/\\u([0-9a-fA-F]{4})/g, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)))
+    .replace(/\\(.)/g, "$1");
+
+const decodeHtmlEntities = (value: string) =>
+  value
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex: string) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec: string) => String.fromCodePoint(Number(dec)))
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+
+/**
+ * Netflix video ids by normalized title from the Top 10 page. The page names films by their TSV
+ * `show_title` and seasons by their `season_title` («Alicia's Law: Season 1»).
+ */
+export const parseTop10VideoIds = (html: string): Map<string, number> => {
+  const ids = new Map<string, number>();
+  const pattern = /"top10Video":\{"__typename":"Top10PulseVideo","title":"((?:[^"\\]|\\.)*)","videoId":(\d+)/g;
+  for (const match of html.matchAll(pattern)) {
+    const key = normalizeTitle(unescapeJsString(match[1]!));
+    if (key && !ids.has(key)) ids.set(key, Number(match[2]));
+  }
+  return ids;
+};
+
+/** The video id of a TSV row on the Top 10 page (season title first for series), or null. */
+export const videoIdFor = (row: Pick<Top10Row, "showTitle" | "seasonTitle">, ids: ReadonlyMap<string, number>) =>
+  (row.seasonTitle ? ids.get(normalizeTitle(row.seasonTitle)) : undefined) ?? ids.get(normalizeTitle(row.showTitle)) ?? null;
+
+/** The Spanish name on a Netflix MX title page: its <h1>, else og:title without «Ve … | Netflix». */
+export const parseNetflixTitleName = (html: string): string | null => {
+  const heading = html.match(/<h1[^>]*>([^<]+)<\/h1>/)?.[1];
+  if (heading?.trim()) return decodeHtmlEntities(heading.trim());
+  const og = html.match(/<meta[^>]*property="og:title"[^>]*content="([^"]+)"/)?.[1];
+  if (!og) return null;
+  const name = decodeHtmlEntities(og)
+    .replace(/^Ve\s+/, "")
+    .replace(/\s*\|[^|]*$/, "")
+    .trim();
+  return name || null;
+};
+
+/** What the last official import left for a week: retried until every row matched (FIL-63). */
+export type Top10ImportRecord = {
+  /** Week start, YYYY-MM-DD. */
+  week: string;
+  complete: boolean;
+  /** Last week's ranks by kind and Catalog id: a retry of the same week keeps the ▲ / ▼ chips. */
+  previousRanks: Partial<Record<TitleKind, Record<string, number>>>;
+};
+
+export const parseTop10ImportRecord = (value: unknown): Top10ImportRecord | null => {
+  if (!value || typeof value !== "object") return null;
+  const record = value as Partial<Top10ImportRecord>;
+  if (typeof record.week !== "string" || typeof record.complete !== "boolean") return null;
+  const previousRanks = record.previousRanks && typeof record.previousRanks === "object" ? record.previousRanks : {};
+  return { week: record.week, complete: record.complete, previousRanks };
+};
+
+/** Download again unless the stored week is current and its last import matched every row. */
+export const top10ImportIsCurrent = (
+  storedWeek: string | null,
+  expectedWeek: string,
+  record: Top10ImportRecord | null,
+) => Boolean(storedWeek && storedWeek >= expectedWeek && record?.week === storedWeek && record.complete);
+
+/**
+ * Last week's rank of each title, for the ▲ / ▼ chips of `weekStart`'s list. A retry of the same
+ * week reuses what the first import of that week saw (`saved`); without it, same-week rows keep
+ * their stored previous rank. Popularity rows never count.
+ */
+export const previousRanksFor = (
+  rows: readonly { catalogId: string; rank: number; source: string; period: string; previousRank: number | null }[],
+  weekStart: string,
+  saved?: Record<string, number>,
+): Record<string, number> => {
+  if (saved) return { ...saved };
+  const ranks: Record<string, number> = {};
+  for (const row of rows) {
+    if (row.source !== "official") continue;
+    if (row.period < weekStart) ranks[row.catalogId] = row.rank;
+    else if (row.period === weekStart && row.previousRank != null) ranks[row.catalogId] = row.previousRank;
+  }
+  return ranks;
+};

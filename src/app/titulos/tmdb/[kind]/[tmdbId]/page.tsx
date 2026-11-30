@@ -15,6 +15,7 @@ import { fichaAffinity } from "@/lib/affinity-store";
 import type { TmdbTitleExtras } from "@/lib/tmdb";
 import {
   getOwnedTitleIdByTmdb,
+  previewNeedsLookup,
   previewTitleFromCatalog,
   resolvePreviewCatalog,
   resolvePreviewMetadata,
@@ -27,7 +28,6 @@ import { requireUserId } from "@/lib/session";
 import { resolveTitleExtras } from "@/lib/title-extras";
 import { resolveTitlePeople } from "@/lib/title-people";
 import {
-  catalogNeedsEnrichment,
   kindFromSlug,
   ownedFichaHref,
   parseDiaryLog,
@@ -124,7 +124,7 @@ const TitlePreview = async ({
 
   const title = previewTitleFromCatalog(row);
   const posterKey = `tmdb-${kind}-${tmdbId}`;
-  const pending = catalogNeedsEnrichment(row);
+  const pending = previewNeedsLookup(row);
   // TMDB (cached, fast) for backdrop and synopsis; TMDB + OMDb for the chips.
   const extrasPromise = resolveTitleExtras(title);
   const fullPromise = resolvePreviewMetadata(row).then((metadata) => withPreviewMetadata(title, metadata));

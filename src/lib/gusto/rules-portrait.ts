@@ -10,8 +10,7 @@ import {
 } from "@/lib/gusto/never-list";
 import { decadeOf } from "@/lib/tonight/features";
 import type { TonightTitle } from "@/lib/tonight/types";
-import { TONE_BAR } from "@/lib/tone/antojo-tone";
-import { scoreToneRules, type ToneAxis, type ToneProfile } from "@/lib/tone/rules";
+import { TONE_BAR, scoreToneRules, type ToneAxis, type ToneProfile } from "@/lib/tone/rules";
 import { joinEs } from "@/lib/tonight/score";
 
 /**

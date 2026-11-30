@@ -1,8 +1,6 @@
 import { and, count, eq, gte, inArray, max } from "drizzle-orm";
 import { cache } from "react";
-import { catalog, catalogTone, db, listItems, lists, pickEvents, titles, type TitleKind } from "@/db";
-import { buildParaTiTaste, rulesTone, type ParaTiTaste } from "@/lib/para-ti/taste";
-import { LAUGH_KINDS, type ToneProfile } from "@/lib/tone/rules";
+import { catalog, db, listItems, lists, pickEvents, titles, type TitleKind } from "@/db";
 import { parseStoredTmdbGenres } from "@/lib/diary-picks";
 import { WATCHLIST_SLUG } from "@/lib/lists";
 import {
@@ -67,12 +65,8 @@ type OwnedEntry = { watched: boolean; rating: number | null; on: string | null }
 
 type UserAffinity = {
   scorer: AffinityScorer | null;
-  /** Para ti's own reading (FIL-I64-1): null at cold start, like `scorer`. */
-  paraTi: ParaTiTaste | null;
   ratedCount: number;
   owned: ReadonlyMap<string, OwnedEntry>;
-  /** Watched titles rated 8 or more (or in Favoritas): Para ti's «Porque te gustó…» anchors (FIL-I60-3). */
-  liked: ReadonlyArray<{ tmdbId: number; kind: TitleKind; title: TonightTitle }>;
 };
 
 const ownedKey = (kind: TitleKind, tmdbId: number) => `${kind}:${tmdbId}`;
@@ -108,15 +102,6 @@ export const loadAffinityLibrary = async (userId: string, now: Date) => {
         impliedRating: titles.impliedRating,
         watchedAt: titles.watchedAt,
         watchedUndated: titles.watchedUndated,
-        tone: {
-          laugh: catalogTone.laugh,
-          cry: catalogTone.cry,
-          fear: catalogTone.fear,
-          adrenaline: catalogTone.adrenaline,
-          think: catalogTone.think,
-          laughKind: catalogTone.laughKind,
-          source: catalogTone.source,
-        },
         seriesStatus: titles.seriesStatus,
         createdAt: titles.createdAt,
         tmdbId: catalog.tmdbId,
@@ -132,7 +117,6 @@ export const loadAffinityLibrary = async (userId: string, now: Date) => {
       })
       .from(titles)
       .innerJoin(catalog, eq(catalog.id, titles.catalogId))
-      .leftJoin(catalogTone, eq(catalogTone.catalogId, titles.catalogId))
       .where(eq(titles.userId, userId))
       .then((found) => found.map((row) => ({ ...row, rating: row.rating ?? row.impliedRating, ratingImplied: row.rating == null && row.impliedRating != null }))),
     db
@@ -199,28 +183,12 @@ export const loadAffinityLibrary = async (userId: string, now: Date) => {
     createdAt: row.createdAt,
   }));
   const ownedByCatalog = new Map(rows.map((row) => [row.catalogId, row.id]));
-  const tones = new Map<string, ToneProfile>();
-  for (const row of rows) {
-    const tone = row.tone;
-    if (tone && tone.source === "ai" && tone.laugh != null && tone.cry != null && tone.fear != null && tone.adrenaline != null && tone.think != null) {
-      tones.set(row.id, {
-        laugh: tone.laugh,
-        cry: tone.cry,
-        fear: tone.fear,
-        adrenaline: tone.adrenaline,
-        think: tone.think,
-        laughKind: (LAUGH_KINDS as readonly string[]).includes(tone.laughKind ?? "") ? (tone.laughKind as ToneProfile["laughKind"]) : null,
-        source: "ai",
-      });
-    }
-  }
-  return { rows, library, tones, events: toTonightEvents(events, ownedByCatalog) };
+  return { rows, library, events: toTonightEvents(events, ownedByCatalog) };
 };
 
 const buildUserAffinity = async (userId: string, now: Date): Promise<UserAffinity> => {
-  const { rows, library, tones, events } = await loadAffinityLibrary(userId, now);
+  const { rows, library, events } = await loadAffinityLibrary(userId, now);
   const scorer = buildAffinityScorer(library, events, now);
-  const paraTi = buildParaTiTaste(library, events, now, (title) => tones.get(title.id) ?? rulesTone(title));
   const owned = new Map<string, OwnedEntry>();
   rows.forEach((row) => {
     owned.set(ownedKey(row.kind, row.tmdbId), {
@@ -230,12 +198,7 @@ const buildUserAffinity = async (userId: string, now: Date): Promise<UserAffinit
     });
   });
   const ratedCount = library.filter((t) => t.watchedAt != null && t.rating != null).length;
-  const liked = rows.flatMap((row, index) => {
-    const title = library[index]!;
-    const keep = title.watchedAt != null && ((title.rating ?? 0) >= 8 || title.listSlugs.includes("favoritas"));
-    return keep ? [{ tmdbId: row.tmdbId, kind: row.kind, title }] : [];
-  });
-  return { scorer, paraTi, ratedCount, owned, liked };
+  return { scorer, ratedCount, owned };
 };
 
 /**

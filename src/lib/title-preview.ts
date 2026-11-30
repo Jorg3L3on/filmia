@@ -81,6 +81,7 @@ export const diaryMonthHref = (isoDate: string | null) =>
 
 type EnrichmentState = {
   imdbId?: string | null;
+  imdbRating?: number | null;
   runtimeMinutes?: number | null;
   tmdbGenres?: unknown;
   overview?: string | null;
@@ -95,3 +96,10 @@ export const catalogNeedsEnrichment = (row: EnrichmentState) => {
   const genres = Array.isArray(row.tmdbGenres) ? row.tmdbGenres : [];
   return !row.imdbId && (row.runtimeMinutes == null || genres.length === 0);
 };
+
+/**
+ * A row that knows its IMDb id but never got the score: Para ti's pool fills rows
+ * from TMDB only (FIL-I60-2). The ficha then asks OMDb for the score alone (FIL-61).
+ */
+export const catalogNeedsScore = (row: EnrichmentState) =>
+  Boolean(row.imdbId?.trim()) && row.imdbRating == null;

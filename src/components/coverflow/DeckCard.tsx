@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { memo, useCallback, useRef, useState, type CSSProperties } from "react";
+import { memo, useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { MarkSeenEye } from "@/components/MarkSeenEye";
 import { TicketStub } from "@/components/tonight/TicketStub";
 import { ClosingCardContent } from "@/components/tonight/TonightClosingCard";
@@ -83,6 +83,8 @@ type DeckCardProps = {
   cinematic?: boolean;
   showMarkSeenEye?: boolean;
   onSelect: (index: number) => void;
+  /** Whether this card is the focused one now, from the engine (not the DOM class, FIL-62). */
+  isFocused: (index: number) => boolean;
   onPointerDown: (event: React.PointerEvent<HTMLElement>) => void;
   registerNode: (index: number, node: HTMLElement | null) => void;
   onMarkedSeen?: (titleId: string) => void;
@@ -118,6 +120,7 @@ export const DeckCard = memo(function DeckCard({
   cinematic = false,
   showMarkSeenEye = false,
   onSelect,
+  isFocused,
   onPointerDown,
   registerNode,
   onMarkedSeen,
@@ -185,8 +188,7 @@ export const DeckCard = memo(function DeckCard({
   );
 
   const handleClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    const selected = event.currentTarget.closest("article")?.classList.contains("is-focused");
-    if (selected) {
+    if (isFocused(index)) {
       return;
     }
 
@@ -208,6 +210,15 @@ export const DeckCard = memo(function DeckCard({
     [index, registerNode],
   );
 
+  // React renders the className without `is-focused` (the engine paints it): a re-render
+  // while the card is centred (the hold's press state) must not take it away (FIL-62).
+  useLayoutEffect(() => {
+    const node = rootRef.current;
+    if (node && isFocused(index) && !node.classList.contains("is-focused")) {
+      node.classList.add("is-focused");
+    }
+  });
+
   if (title.closing && sala) {
     // The closing card (FIL-I21-6): the deck's floor made visible. Same transforms as any
     // card (face + dim markers), no ficha, no stub, no hold menu.
@@ -227,7 +238,7 @@ export const DeckCard = memo(function DeckCard({
           style={{ "--deal-i": index } as CSSProperties}
           className="coverflow-card-face closing-card-face relative block h-full overflow-hidden rounded-[22px]"
           onClick={() => {
-            if (!rootRef.current?.classList.contains("is-focused")) {
+            if (!isFocused(index)) {
               onSelect(index);
             }
           }}
@@ -264,7 +275,7 @@ export const DeckCard = memo(function DeckCard({
           style={{ "--deal-i": index } as CSSProperties}
           className="coverflow-card-face closing-card-face relative block h-full overflow-hidden rounded-[22px]"
           onClick={() => {
-            if (!rootRef.current?.classList.contains("is-focused")) {
+            if (!isFocused(index)) {
               onSelect(index);
             }
           }}

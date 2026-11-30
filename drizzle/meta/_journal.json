@@ -281,6 +281,27 @@
       "when": 1795934522550,
       "tag": "0040_reparto",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796049857220,
+      "tag": "0041_adn",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796050573411,
+      "tag": "0042_lectura",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796052097816,
+      "tag": "0043_sesion",
+      "breakpoints": true
     }
   ]
 }

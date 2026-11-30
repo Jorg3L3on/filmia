@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { TONE_BAR } from "./antojo-tone";
+import { TONE_BAR } from "./rules";
 import { scoreToneRules, toneInputHash } from "./rules";
 
 const g = (...ids: number[]) => ids.map((id) => ({ id }));

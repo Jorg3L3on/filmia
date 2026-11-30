@@ -80,6 +80,7 @@ export const CoverflowDeck = ({
     stageWidth,
     registerNode,
     handleSelectCard,
+    isCardFocused,
     jumpTo,
     handlePointerDown,
     handleKeyDown,
@@ -238,6 +239,7 @@ export const CoverflowDeck = ({
                   farPoster={cinematic && stageWidth < 500 && Math.abs(index - activeIndex) >= 4}
                   showMarkSeenEye={showMarkSeenEye}
                   onSelect={handleSelectCard}
+                  isFocused={isCardFocused}
                   onPointerDown={handlePointerDown}
                   registerNode={registerNode}
                   onMarkedSeen={handleMarkedSeen}

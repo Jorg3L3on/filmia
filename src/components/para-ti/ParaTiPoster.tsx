@@ -3,7 +3,7 @@ import { AffinityChip } from "@/components/affinity/AffinityChip";
 import { PosterImage } from "@/components/PosterImage";
 import { cn } from "@/lib/cn";
 import { PLATFORM_SERVICE_LABEL } from "@/lib/labels";
-import type { ParaTiTitle } from "@/lib/para-ti/rank";
+import type { ShelfTitle as ParaTiTitle } from "@/lib/sesion/titles";
 import { previewFichaHref } from "@/lib/title-preview";
 import { focusRing, posterFrame } from "@/lib/ui";
 

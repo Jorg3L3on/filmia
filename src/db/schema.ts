@@ -779,6 +779,81 @@ export const paraTiDeals = pgTable(
 );
 
 /** Small app-wide settings an admin changes at run time (FIL-I62: the AI reader switch). */
+/**
+ * FIL-I65-2 · ADN: Claude's reading of one catalog title on the trait schema of `@/lib/adn/traits`
+ * (0–100 per trait, in schema order), the age it suits from and how well the model knows it. One
+ * row per title; read again when the title's input hash or the schema version changes. Shared like
+ * Catalog: no user data.
+ */
+export const catalogDna = pgTable("CatalogDna", {
+  catalogId: text("catalogId")
+    .primaryKey()
+    .references(() => catalog.id, { onDelete: "cascade" }),
+  traits: smallint("traits").array().notNull(),
+  /** The youngest age (years, 0–18) the title suits. */
+  age: smallint("age").notNull(),
+  /** How well the model knows the title, 0–100. */
+  confidence: smallint("confidence").notNull(),
+  model: text("model").notNull(),
+  schemaVersion: integer("schemaVersion").notNull(),
+  inputHash: text("inputHash").notNull(),
+  readAt: timestamp("readAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+});
+
+/**
+ * FIL-I65-3 · La lectura: one person's taste as stored, per situation (only `solo` is written now;
+ * the column is there so situations need no migration). `libraryVersion` and `catalogVersion` say
+ * what it was computed from: a change in either recomputes it. `top` holds the best catalog ids
+ * with their standardized score, `[[catalogId, score], …]`; `weights` the fitted line (null when
+ * cold). Derived data: safe to empty.
+ */
+export const userLectura = pgTable(
+  "UserLectura",
+  {
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    situation: text("situation").notNull().default("solo"),
+    libraryVersion: text("libraryVersion").notNull(),
+    catalogVersion: text("catalogVersion").notNull(),
+    evidence: integer("evidence").notNull(),
+    cold: boolean("cold").notNull(),
+    weights: real("weights").array(),
+    bias: real("bias"),
+    top: jsonb("top").notNull().default([]),
+    computedAt: timestamp("computedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.situation] })],
+);
+
+/**
+ * FIL-I65-5 · what happened in a Para ti session, so La memoria (FIL-IDEA30) can learn from it:
+ * bets shown, answers, skips, undos, reactions, a typed request (that one was made, never its
+ * words), the choice and the platform opened. No free text column exists on purpose.
+ */
+export const sessionEvents = pgTable(
+  "SessionEvent",
+  {
+    id: text("id").primaryKey(),
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Opaque id the page makes per visit. */
+    sessionId: text("sessionId").notNull(),
+    /** bet_shown | answer | skip | undo | reaction | typed | chosen | opened_platform. */
+    kind: text("kind").notNull(),
+    /** A dial key of the engine, when the event is about one. */
+    dial: text("dial"),
+    /** high | low | more | less, when it has a side. */
+    side: text("side"),
+    catalogId: text("catalogId").references(() => catalog.id, { onDelete: "cascade" }),
+    /** Place of the title in the order when it happened (1 = first), or the bet slot. */
+    position: integer("position"),
+    createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [index("SessionEvent_userId_createdAt_idx").on(table.userId, table.createdAt)],
+);
+
 export const appSetting = pgTable("AppSetting", {
   key: text("key").primaryKey(),
   value: jsonb("value").notNull(),
