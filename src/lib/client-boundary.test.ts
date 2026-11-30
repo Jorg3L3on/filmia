@@ -27,8 +27,12 @@ const SERVER_MODULES = [
   "lib/database-url.ts",
   "lib/tmdb.ts",
   "lib/omdb.ts",
-  "lib/tone/ai-store.ts",
-  "lib/tone/claude.ts",
+  "lib/ai/store.ts",
+  "lib/adn/store.ts",
+  "lib/adn/reader.ts",
+  "lib/lectura/store.ts",
+  "lib/sesion/candidates.ts",
+  "lib/lab/run.ts",
   "lib/lists.ts",
 ].map((file) => path.join(SRC, file));
 
