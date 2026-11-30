@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   catalogNeedsEnrichment,
+  catalogNeedsScore,
   diaryDayLabel,
   diaryMonthHref,
   kindFromSlug,
@@ -68,5 +69,15 @@ describe("catalogNeedsEnrichment", () => {
       false,
     );
     assert.equal(catalogNeedsEnrichment({ imdbId: "tt123", runtimeMinutes: null, tmdbGenres: [] }), false);
+  });
+});
+
+describe("catalogNeedsScore", () => {
+  it("is true only with an IMDb id and no score", () => {
+    assert.equal(catalogNeedsScore({ imdbId: "tt1439629", imdbRating: null }), true);
+    assert.equal(catalogNeedsScore({ imdbId: "tt1439629" }), true);
+    assert.equal(catalogNeedsScore({ imdbId: "tt1439629", imdbRating: 8.7 }), false);
+    assert.equal(catalogNeedsScore({ imdbId: null, imdbRating: null }), false);
+    assert.equal(catalogNeedsScore({ imdbId: "  ", imdbRating: null }), false);
   });
 });

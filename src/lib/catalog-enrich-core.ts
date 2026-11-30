@@ -1,4 +1,5 @@
 import type { TitleMetadata } from "@/lib/metadata";
+import type { ImdbScore } from "@/lib/omdb";
 import type { TmdbGenre, TmdbKeyword, TmdbPerson } from "@/lib/tmdb";
 
 /** The catalog columns enrichment may write. */
@@ -86,6 +87,21 @@ export const catalogEnrichmentPatch = (
     tmdbPeople: nonEmpty(resolved.tmdbPeople),
     originalLanguage: text(resolved.originalLanguage),
     posterAmbient: text(extra.posterAmbient),
+  };
+
+  return Object.fromEntries(
+    Object.entries(patch).filter(([, value]) => value !== undefined),
+  ) as CatalogEnrichmentPatch;
+};
+
+/** The score columns alone, from one OMDb answer (FIL-61): only what came back. */
+export const catalogScorePatch = (score: ImdbScore): CatalogEnrichmentPatch => {
+  const patch: CatalogEnrichmentPatch = {
+    imdbRating: positive(score.rating),
+    imdbVotes: positive(score.votes),
+    awards: text(score.awards),
+    rtScore: percent(score.rt),
+    metascore: percent(score.metascore),
   };
 
   return Object.fromEntries(

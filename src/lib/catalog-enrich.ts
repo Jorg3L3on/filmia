@@ -1,8 +1,9 @@
 import { eq } from "drizzle-orm";
 import { catalog, db, type CatalogRow } from "@/db";
 import { scheduleAfterResponse } from "@/lib/after-response";
-import { catalogEnrichmentPatch, onlyMissingFields } from "@/lib/catalog-enrich-core";
+import { catalogEnrichmentPatch, catalogScorePatch, onlyMissingFields } from "@/lib/catalog-enrich-core";
 import { resolveTitleMetadata } from "@/lib/metadata";
+import { fetchImdbScore } from "@/lib/omdb";
 import { formatAmbientRgb } from "@/lib/poster-ambient";
 import { sampleAmbientFromPosterPath } from "@/lib/poster-ambient-server";
 import { revalidateTitlePages } from "@/lib/revalidate-surfaces";
@@ -71,6 +72,42 @@ export const scheduleCatalogEnrichment = (
     }
     if (follow.userId) {
       scheduleTonightRecompute(follow.userId);
+    }
+  });
+};
+
+type CatalogScoreTarget = Pick<
+  CatalogRow,
+  "id" | "imdbId" | "imdbRating" | "imdbVotes" | "awards" | "rtScore" | "metascore"
+>;
+
+/**
+ * Fill only the score columns a row is missing from OMDb (FIL-61): rows Para ti's
+ * pool made know their IMDb id but never asked OMDb. The lookup is cached, so a
+ * title IMDb has no score for costs one call a cache window, not one per view.
+ */
+export const fillCatalogScore = async (row: CatalogScoreTarget) => {
+  if (!row.imdbId) {
+    return false;
+  }
+  const patch = onlyMissingFields(
+    catalogScorePatch(await fetchImdbScore(row.imdbId)),
+    row as Record<string, unknown>,
+  );
+  if (Object.keys(patch).length === 0) {
+    return false;
+  }
+  await db.update(catalog).set(patch).where(eq(catalog.id, row.id));
+  return true;
+};
+
+/** Best-effort score fill after the response; the next read of the row shows it everywhere. */
+export const scheduleCatalogScore = (row: CatalogScoreTarget) => {
+  scheduleAfterResponse(async () => {
+    try {
+      await fillCatalogScore(row);
+    } catch {
+      // The ficha already showed the streamed score; the row tries again on its next view.
     }
   });
 };

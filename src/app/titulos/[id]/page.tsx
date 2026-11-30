@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { findCatalogById } from "@/lib/catalog";
+import { resolveMissingScore } from "@/lib/catalog-preview";
 import { previewFichaHref } from "@/lib/title-preview";
 import type { Metadata } from "next";
 import { FichaWatchedSection } from "@/components/FichaWatchedSection";
@@ -118,6 +119,16 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
   }
 
   const extrasPromise = resolveTitleExtras(title);
+  // A row Para ti made has its IMDb id but no score yet (FIL-61).
+  const scorePromise = resolveMissingScore({
+    id: title.catalogId,
+    imdbId: title.imdbId,
+    imdbRating: title.imdbRating,
+    imdbVotes: title.imdbVotes,
+    awards: title.awards,
+    rtScore: title.rtScore,
+    metascore: title.metascore,
+  });
   const peoplePromise = resolveTitlePeople(title);
   const listsPromise = getAssignableLists();
   const platformsPromise = getUserStreamingPlatforms();
@@ -167,6 +178,7 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
             <TitleHeroFallback
               title={title}
               extras={storedTitleExtras(title)}
+              imdbPending={scorePromise != null}
               affinity={affinity}
               trailer={trailer}
               cinema={cinema}
@@ -176,6 +188,7 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
           <TitleHeroBlock
             title={title}
             extrasPromise={extrasPromise}
+            scorePromise={scorePromise}
             affinity={affinity}
             trailer={trailer}
             cinema={cinema}
