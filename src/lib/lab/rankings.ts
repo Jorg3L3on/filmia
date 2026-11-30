@@ -22,5 +22,18 @@ export const LAB_RANKINGS: readonly LabRanking[] = [
   same(popularityOrder),
 ];
 
-/** id → label of every registered ranking (the stored report may only name these). */
-export const labRankingLabels = () => new Map(LAB_RANKINGS.map((ranking) => [ranking.id, ranking.label]));
+/**
+ * FIL-I65-4 · sessions the lab simulates on top of La lectura: five answers given the way the
+ * hidden title would, and the same with one answer in five wrong. The row counts where the hidden
+ * title is after the fifth answer.
+ */
+export type LabSession = { id: string; label: string; answers: number; noise: number };
+
+export const LAB_SESSIONS: readonly LabSession[] = [
+  { id: "lectura-5", label: "La lectura + 5 respuestas", answers: 5, noise: 0 },
+  { id: "lectura-5-ruido", label: "Igual, con 1 de 5 mal", answers: 5, noise: 0.2 },
+];
+
+/** id → label of every registered ranking and session (the stored report may only name these). */
+export const labRankingLabels = () =>
+  new Map([...LAB_RANKINGS, ...LAB_SESSIONS].map((ranking) => [ranking.id, ranking.label]));

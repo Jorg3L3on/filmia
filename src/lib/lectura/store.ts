@@ -89,6 +89,7 @@ export const loadLibraryEvidence = async (userId: string, space: FeatureSpace) =
     .from(titles)
     .where(eq(titles.userId, userId));
   const owned = new Set(rows.map((row) => row.catalogId));
+  const saved = new Set(rows.flatMap((row) => (row.watchedAt == null && row.seriesStatus == null ? [row.catalogId] : [])));
   const evidence: Evidence[] = rows.flatMap((row) => {
     const at = space.index.get(row.catalogId);
     if (at == null) return [];
@@ -99,31 +100,36 @@ export const loadLibraryEvidence = async (userId: string, space: FeatureSpace) =
     });
     return weight === 0 ? [] : [{ row: at, weight }];
   });
-  return { evidence, owned };
+  return { evidence, owned, saved };
 };
 
 export type LecturaReading = {
   cold: boolean;
   evidence: number;
-  /** The best unowned catalog titles, best first, with their standardized score. */
-  top: Array<{ catalogId: string; score: number }>;
+  /**
+   * The best catalog titles the person has not watched, best first, with their standardized score;
+   * `saved` marks the ones already in Quiero ver (they are read like the rest).
+   */
+  top: Array<{ catalogId: string; score: number; saved: boolean }>;
   computedAt: Date;
 };
 
 const parseTop = (value: unknown): LecturaReading["top"] =>
   Array.isArray(value)
     ? value.flatMap((item) =>
-        Array.isArray(item) && typeof item[0] === "string" && typeof item[1] === "number" ? [{ catalogId: item[0], score: item[1] }] : [],
+        Array.isArray(item) && typeof item[0] === "string" && typeof item[1] === "number"
+          ? [{ catalogId: item[0], score: item[1], saved: item[2] === 1 }]
+          : [],
       )
     : [];
 
 /** Computes a reading now (no storage). */
 export const computeLectura = async (userId: string, versionHint?: string) => {
   const { version, space } = await loadFeatureSpace(versionHint);
-  const { evidence, owned } = await loadLibraryEvidence(userId, space);
+  const { evidence, owned, saved } = await loadLibraryEvidence(userId, space);
   const candidates: number[] = [];
   space.ids.forEach((id, at) => {
-    if (!owned.has(id)) candidates.push(at);
+    if (!owned.has(id) || saved.has(id)) candidates.push(at);
   });
   const reading = readTaste(space, evidence, candidates);
   const order = candidates
@@ -136,7 +142,10 @@ export const computeLectura = async (userId: string, versionHint?: string) => {
     evidence: reading.evidence,
     weights: reading.line ? Array.from(reading.line.weights) : null,
     bias: reading.line?.bias ?? null,
-    top: order.map((item) => ({ catalogId: space.ids[item.row]!, score: Math.round(item.score * 1000) / 1000 })),
+    top: order.map((item) => {
+      const catalogId = space.ids[item.row]!;
+      return { catalogId, score: Math.round(item.score * 1000) / 1000, saved: saved.has(catalogId) };
+    }),
   };
 };
 
@@ -160,7 +169,7 @@ export const loadLectura = async (userId: string, situation = SITUATION_SOLO, no
     cold: fresh.cold,
     weights: fresh.weights,
     bias: fresh.bias,
-    top: fresh.top.map((item) => [item.catalogId, item.score]),
+    top: fresh.top.map((item) => [item.catalogId, item.score, item.saved ? 1 : 0]),
     computedAt: now,
   };
   await db

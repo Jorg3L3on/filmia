@@ -53,7 +53,7 @@ describeWithDb("El laboratorio on the database (FIL-I65-1)", () => {
     const report = await runLab({ userIds: Object.values(accounts), budgetMs: Number.POSITIVE_INFINITY });
     assert.equal(report.accounts, 2);
     assert.equal(report.skipped, 0);
-    assert.deepEqual(report.rankings.map((row) => row.id), ["para-ti-hoy", "lectura", "imdb", "popularidad"]);
+    assert.deepEqual(report.rankings.map((row) => row.id), ["para-ti-hoy", "lectura", "imdb", "popularidad", "lectura-5", "lectura-5-ruido"]);
     for (const row of report.rankings) {
       assert.equal(row.hidden, 60);
       assert.equal(row.accounts, 2);

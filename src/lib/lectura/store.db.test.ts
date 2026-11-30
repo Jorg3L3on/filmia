@@ -42,7 +42,7 @@ describeWithDb("La lectura stored per person (FIL-I65-3)", () => {
     assert.equal(first.cold, false);
     assert.equal(first.evidence, 12);
     const ours = first.top.filter((item) => ids.includes(item.catalogId));
-    assert.ok(!ours.some((item) => ids.slice(0, 12).includes(item.catalogId)), "owned titles are never in the reading");
+    assert.ok(!ours.some((item) => ids.slice(0, 12).includes(item.catalogId)), "watched titles are never in the reading");
     const strangeFirst = ours.slice(0, 10).filter((item) => ids.indexOf(item.catalogId) < 30).length;
     assert.ok(strangeFirst >= 7, `${strangeFirst} of the first 10 share the library's strangeness`);
 

@@ -12,10 +12,15 @@ export const LECTURA_LABEL = "La lectura";
 
 export const lecturaRanker = async (): Promise<Ranker> => {
   const { space } = await loadFeatureSpace();
+  // The holdout and each simulated session read the same folds: one reading per fold is enough.
+  const memo = new Map<string, Float64Array>();
   return {
     id: LECTURA_ID,
     label: LECTURA_LABEL,
-    score: ({ evidence, pool }) => {
+    score: ({ evidence, hidden, pool }) => {
+      const key = `${pool.length}:${[...hidden].sort().join(",")}`;
+      const known = memo.get(key);
+      if (known) return known;
       const rows: Evidence[] = evidence.flatMap((entry) => {
         const row = space.index.get(entry.id);
         const weight = evidenceWeight(entry);
@@ -35,6 +40,7 @@ export const lecturaRanker = async (): Promise<Ranker> => {
       at.forEach((index, k) => {
         scores[index] = reading.scores[k]!;
       });
+      memo.set(key, scores);
       return scores;
     },
   };

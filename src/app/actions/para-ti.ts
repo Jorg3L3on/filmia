@@ -12,6 +12,11 @@ import { revalidateWatchlistSurfaces } from "@/lib/revalidate-surfaces";
 import { requireUserId } from "@/lib/session";
 import { ensureOwnTitleFor, removeFromWatchlistFor } from "@/lib/title-writes";
 import { deleteLatestPickEvent, recordPickEvents, scheduleTonightRecompute } from "@/lib/tonight-store";
+import { anthropic, classifyAnthropicError, pauseAi, readAiGate } from "@/lib/ai/store";
+import { recordApiCall } from "@/lib/api-usage";
+import { RATE_LIMITS, RATE_LIMIT_MESSAGE, checkRateLimit } from "@/lib/rate-limit";
+import { postgresRateLimitStore } from "@/lib/rate-limit-store";
+import { readTypedRequest, type TypedResult } from "@/lib/sesion/typed";
 
 export type ParaTiActionResult = { ok: true } | { ok: false; error: string };
 
@@ -225,4 +230,32 @@ export const recordParaTiMemory = async (events: readonly MemoryWrite[]): Promis
     valid.map((event) => ({ catalogId: event.catalogId, kind: event.kind, lens: lensOf(event) })),
   );
   return { ok: true };
+};
+
+/**
+ * FIL-I65-4 · the typed request on La lectura: Claude Haiku turns the words into answers and hard
+ * limits; the page applies them in the browser. Only the text travels. Refuses with the AI switch
+ * off (the field is hidden then) and past 30 requests an hour per person.
+ */
+export const readTypedParaTi = async (text: string): Promise<TypedResult> => {
+  const userId = await requireUserId();
+  const limit = await checkRateLimit(postgresRateLimitStore, [{ rule: RATE_LIMITS.pideAccount, subject: userId }]);
+  if (!limit.ok) return { ok: false, error: RATE_LIMIT_MESSAGE };
+  try {
+    return await readTypedRequest(text, {
+      gate: readAiGate,
+      countCall: () => recordApiCall("anthropic"),
+      ask: async (params) => {
+        const message = await anthropic().messages.create(params as Parameters<ReturnType<typeof anthropic>["messages"]["create"]>[0]);
+        if (!("content" in message) || message.stop_reason === "refusal") return null;
+        const block = message.content.find((item) => item.type === "text");
+        return block && block.type === "text" ? block.text : null;
+      },
+    });
+  } catch (error) {
+    const stop = classifyAnthropicError(error);
+    if (stop) await pauseAi(stop.reason);
+    console.error("[para-ti] pide", error instanceof Error ? error.message.slice(0, 200) : error);
+    return { ok: false, error: "No pude leer eso ahora. Responde las preguntas mientras tanto." };
+  }
 };

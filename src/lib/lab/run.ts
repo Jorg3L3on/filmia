@@ -2,7 +2,11 @@ import { and, count, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { catalog, db, titles } from "@/db";
 import { readAppSettings, writeAppSetting } from "@/lib/ai/store";
 import { holdout } from "@/lib/lab/holdout";
-import { LAB_RANKINGS, labRankingLabels } from "@/lib/lab/rankings";
+import { LAB_RANKINGS, LAB_SESSIONS, labRankingLabels } from "@/lib/lab/rankings";
+import { lecturaRanker } from "@/lib/lab/lectura-ranker";
+import { engineSessionFactory } from "@/lib/lab/session-model";
+import { simulate } from "@/lib/lab/simulate";
+import { loadFeatureSpace } from "@/lib/lectura/store";
 import { LAB_MIN_SAVED, LAB_REPORT_VERSION, LAB_SETTING, RankingTally, parseLabReport, type LabReport } from "@/lib/lab/report";
 import type { LabEvidence, LabTitle } from "@/lib/lab/types";
 
@@ -80,6 +84,9 @@ export const runLab = async (options: LabRunOptions = {}): Promise<LabReport> =>
   const budget = options.budgetMs ?? LAB_BUDGET_MS;
   const [accounts, everything] = await Promise.all([labAccounts(minSaved, options.userIds), loadLabCatalog()]);
   const tallies = LAB_RANKINGS.map((ranking) => new RankingTally(ranking.id, ranking.label));
+  const sessionTallies = LAB_SESSIONS.map((session) => new RankingTally(session.id, session.label));
+  const { space } = await loadFeatureSpace();
+  const factory = engineSessionFactory(space);
   let tested = 0;
   let poolTotal = 0;
   for (const userId of accounts) {
@@ -87,9 +94,18 @@ export const runLab = async (options: LabRunOptions = {}): Promise<LabReport> =>
     const { library, libraryTitles } = await loadLabLibrary(userId);
     const pool = everything.filter((title) => !libraryTitles.has(title.id));
     const input = { library, libraryTitles, pool };
+    const base = await lecturaRanker();
     for (const [index, ranking] of LAB_RANKINGS.entries()) {
-      const ranker = await ranking.forAccount(userId, now);
+      const ranker = ranking.id === base.id ? base : await ranking.forAccount(userId, now);
+      const started = Date.now();
       tallies[index]!.add(await holdout(input, ranker));
+      if (process.env.LAB_TIMING) console.info(`[laboratorio] ${ranking.id} ${Date.now() - started} ms`);
+    }
+    for (const [index, session] of LAB_SESSIONS.entries()) {
+      const started = Date.now();
+      const steps = await simulate(input, base, factory, { answers: session.answers, noise: session.noise, seed: `${session.id}:${userId}` });
+      if (process.env.LAB_TIMING) console.info(`[laboratorio] ${session.id} ${Date.now() - started} ms`);
+      sessionTallies[index]!.add(steps[session.answers]!);
     }
     tested += 1;
     poolTotal += pool.length;
@@ -102,7 +118,7 @@ export const runLab = async (options: LabRunOptions = {}): Promise<LabReport> =>
     skipped: accounts.length - tested,
     poolSize: tested === 0 ? 0 : Math.round(poolTotal / tested),
     minSaved,
-    rankings: tallies.map((tally) => tally.row()),
+    rankings: [...tallies, ...sessionTallies].map((tally) => tally.row()),
   };
 };
 
