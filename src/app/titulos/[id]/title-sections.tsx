@@ -13,6 +13,7 @@ import { CinemaBadge } from "@/components/cine/CinemaBadge";
 import { CinemaChip } from "@/components/cine/CinemaChip";
 import { TitleKind } from "@/db";
 import { awardChipLabel } from "@/lib/awards";
+import { onlyMissingFields, type CatalogEnrichmentPatch } from "@/lib/catalog-enrich-core";
 import { toDateInput } from "@/lib/dates";
 import { parseStoredTmdbGenres } from "@/lib/diary-picks";
 import { impliedRatingLabel } from "@/lib/piezas/core";
@@ -115,30 +116,39 @@ export const heroProps = (
 export const TitleHeroFallback = ({
   title,
   extras,
+  imdbPending,
   affinity,
   trailer,
   cinema,
 }: {
   title: TitleDetail;
   extras?: TmdbTitleExtras | null;
+  imdbPending?: boolean;
   affinity?: ReactNode;
   trailer?: ReactNode;
   cinema?: ReactNode;
-}) => <TitleHero {...heroProps(title, extras, { affinity, trailer, cinema })} />;
+}) => <TitleHero {...heroProps(title, extras, { imdbPending, affinity, trailer, cinema })} />;
 
 export const TitleHeroBlock = async ({
   title,
   extrasPromise,
+  scorePromise,
   affinity,
   trailer,
   cinema,
 }: {
   title: TitleDetail;
   extrasPromise: Promise<TmdbTitleExtras | null>;
+  /** The OMDb score a row with an IMDb id but no score streams in (FIL-61); stored values win. */
+  scorePromise?: Promise<CatalogEnrichmentPatch | null> | null;
   affinity?: ReactNode;
   trailer?: ReactNode;
   cinema?: ReactNode;
-}) => <TitleHero {...heroProps(title, await extrasPromise, { affinity, trailer, cinema })} />;
+}) => {
+  const [extras, score] = await Promise.all([extrasPromise, scorePromise ?? null]);
+  const withScore = score ? { ...title, ...onlyMissingFields(score, title as Record<string, unknown>) } : title;
+  return <TitleHero {...heroProps(withScore, extras, { affinity, trailer, cinema })} />;
+};
 
 /**
  * The cinema chip in the hero (FIL-I23-3), streamed on its own: «● En cines · Horarios ›» or

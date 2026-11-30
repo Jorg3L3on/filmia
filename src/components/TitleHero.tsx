@@ -152,7 +152,21 @@ export const TitleHero = ({
           ) : null}
           {affinity}
           {!hasScores && !imdbPending ? (
-            <span className="text-[11px] leading-none text-mist">Aún sin calificación en IMDb</span>
+            imdbHref ? (
+              // We have no score, but IMDb has the page: open it there (FIL-61).
+              <a
+                href={imdbHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Ver la calificación de ${name} en IMDb`}
+                className="inline-flex h-7 items-center gap-1 px-1 text-[11px] leading-none text-mist underline decoration-mist/40 underline-offset-2 transition-colors hover:text-paper"
+              >
+                Ver calificación en IMDb
+                <span aria-hidden="true">↗</span>
+              </a>
+            ) : (
+              <span className="text-[11px] leading-none text-mist">Aún sin calificación en IMDb</span>
+            )
           ) : null}
           {awardLabel ? (
             <span className="inline-flex h-7 max-w-full items-center gap-1 truncate rounded-full border border-star/35 bg-star/10 px-2.5 text-xs font-medium text-star">
