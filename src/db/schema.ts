@@ -454,33 +454,6 @@ export const tonightRecos = pgTable(
 );
 
 /**
- * Para ti's shared candidate pool (FIL-I60-2): per antojo and kind, the titles TMDB discover
- * gave back, ranked, refreshed by the daily `para-ti` cron. One pool for everyone; only the
- * ranking is per user, at read time. A cache: safe to delete, rebuilt on the next runs.
- */
-export const paraTiPool = pgTable(
-  "ParaTiPool",
-  {
-    /** `src/lib/para-ti/antojos.ts` id: reir, llorar, miedo, adrenalina, pensar, reciente, corta, joya. */
-    antojo: text("antojo").notNull(),
-    kind: titleKindEnum("kind").notNull(),
-    catalogId: text("catalogId")
-      .notNull()
-      .references(() => catalog.id, { onDelete: "cascade" }),
-    /** Order TMDB gave it in this pool, 0 first. */
-    rank: integer("rank").notNull(),
-    /** TMDB's average and votes from the discover payload: quality before OMDb has seen it. */
-    voteAverage: real("voteAverage"),
-    voteCount: integer("voteCount").notNull().default(0),
-    fetchedAt: timestamp("fetchedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
-  },
-  (table) => [
-    primaryKey({ columns: [table.antojo, table.kind, table.catalogId] }),
-    index("ParaTiPool_antojo_kind_rank_idx").on(table.antojo, table.kind, table.rank),
-  ],
-);
-
-/**
  * Fixed-window counters for login, signup and password change (FIL-I10-2). `key` is
  * `<rule>:<subject>` with the subject hashed; expired rows are swept on write.
  */
@@ -680,29 +653,6 @@ export const apiUsage = pgTable(
 );
 
 /**
- * Tone (FIL-I62): how a title feels, 0–100 per mood, read by Claude (`source` «ai»). Titles
- * with no row are scored at read time by the free rules scorer (`src/lib/tone/rules.ts`), so this
- * table only holds what the AI reader wrote. `inputHash` tells when the title's data changed.
- */
-export const catalogTone = pgTable("CatalogTone", {
-  catalogId: text("catalogId")
-    .primaryKey()
-    .references(() => catalog.id, { onDelete: "cascade" }),
-  laugh: smallint("laugh").notNull(),
-  cry: smallint("cry").notNull(),
-  fear: smallint("fear").notNull(),
-  adrenaline: smallint("adrenaline").notNull(),
-  think: smallint("think").notNull(),
-  /** absurda | ingeniosa | tierna | negra | satira | familiar, or null when it is not a comedy. */
-  laughKind: text("laughKind"),
-  /** «ai» (Claude) or «rules». */
-  source: text("source").notNull(),
-  model: text("model"),
-  inputHash: text("inputHash").notNull(),
-  scoredAt: timestamp("scoredAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
-});
-
-/**
  * «Tu gusto» (FIL-I64-2): what Filmia understands of one person, one row per user, created on the
  * first write. `neverList` holds «Nunca me muestres» entries (see `src/lib/gusto/never-list.ts`),
  * `corrections` every «No es cierto» (never shown or written again), `portrait` the Claude-written
@@ -723,60 +673,6 @@ export const userTaste = pgTable("UserTaste", {
   createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
   updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
 });
-
-/**
- * Para ti's per-person candidates (FIL-I64-4): titles found for one person, per antojo, beyond the
- * shared pools: TMDB recommendations of what they loved (`recs`), unseen work of directors they rate
- * high (`director`), and Claude's proposals checked against TMDB (`claude`). Filled by the nightly
- * `gusto` cron; a cache, safe to delete.
- */
-export const paraTiCandidates = pgTable(
-  "ParaTiCandidate",
-  {
-    userId: text("userId")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    catalogId: text("catalogId")
-      .notNull()
-      .references(() => catalog.id, { onDelete: "cascade" }),
-    antojo: text("antojo").notNull(),
-    /** recs | director | claude */
-    source: text("source").notNull(),
-    /** The portrait vein it came from (FIL-I64-3), when known. */
-    vein: text("vein"),
-    /** The library title or person it came from, for the reason line. */
-    seed: text("seed"),
-    /** First found (never updated): what «new since the deal» counts (FIL-I64-5). */
-    createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
-    /** Last found again by a nightly run: what the prune reads. */
-    fetchedAt: timestamp("fetchedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
-  },
-  (table) => [
-    primaryKey({ columns: [table.userId, table.catalogId, table.antojo] }),
-    index("ParaTiCandidate_userId_antojo_idx").on(table.userId, table.antojo),
-  ],
-);
-
-/**
- * Para ti's deal (FIL-I64-5): per person and antojo, the order Claude chose for their best
- * candidates and one fact-checked reason per card. The mazo deals it first while it is fresh, then
- * the rest by score. A cache, safe to delete.
- */
-export const paraTiDeals = pgTable(
-  "ParaTiDeal",
-  {
-    userId: text("userId")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    antojo: text("antojo").notNull(),
-    /** `[{ catalogId, reason }]` in order. */
-    cards: jsonb("cards").notNull().default([]),
-    /** The portrait it was ordered from. */
-    portraitAt: timestamp("portraitAt", { precision: 3, mode: "date" }),
-    fetchedAt: timestamp("fetchedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
-  },
-  (table) => [primaryKey({ columns: [table.userId, table.antojo] })],
-);
 
 /** Small app-wide settings an admin changes at run time (FIL-I62: the AI reader switch). */
 /**
