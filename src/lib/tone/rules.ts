@@ -2,8 +2,7 @@
  * The free tone reader (FIL-I62-1): how a title feels, 0–100 per mood, from what TMDB already
  * gives every title — its genres in order (the first one leads) and its keywords, which include
  * mood words such as «hilarious», «amused», «cheerful» or «suspenseful». It runs at read time, so
- * it is never stale and costs nothing; Claude's reading (`CatalogTone`, source «ai») replaces it
- * when there is one. A mood is a tone, not a genre: Succession has Comedy among its genres but
+ * it is never stale and costs nothing. A mood is a tone, not a genre: Succession has Comedy among its genres but
  * Drama leads and no keyword says it is funny, so it scores low on laugh.
  */
 
