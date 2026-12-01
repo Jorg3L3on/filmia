@@ -98,7 +98,7 @@ describe("pide · reading Claude's answer", () => {
 });
 
 describe("pide · the front", () => {
-  const t = (rank: number, tier: "mine" | "stream" | "rent" | "buy") => ({ rank, where: { tier } });
+  const t = (rank: number, tier: "mine" | "stream" | "channel" | "rent" | "buy") => ({ rank, where: { tier } });
   it("brings the best pick on their platforms to the front, keeps the rest in Claude's order", () => {
     assert.deepEqual(frontFirst([t(0, "rent"), t(1, "stream"), t(2, "mine"), t(3, "mine")]).map((x) => x.rank), [2, 0, 1, 3]);
   });
@@ -145,7 +145,8 @@ describe("pide · where to see it", () => {
   });
 
   it("an add-on channel is not your subscription", () => {
-    assert.equal(whereToWatch(offers({ flatrate: [offer(1825, "HBO Max Amazon Channel")] }), ["MAX"])?.tier, "stream");
+    assert.deepEqual(whereToWatch(offers({ flatrate: [offer(1825, "HBO Max Amazon Channel")] }), ["MAX"]), { tier: "channel", label: "Canal extra: HBO Max en Prime Video", platform: null });
+    assert.equal(whereToWatch(offers({ flatrate: [offer(2001, "Sony One Apple TV Channel")] }), [])?.label, "Canal extra: Sony One en Apple TV");
   });
 });
 

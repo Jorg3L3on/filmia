@@ -47,7 +47,8 @@ export const pickTmdbMatch = (hits: readonly TmdbHit[], wanted: { title: string;
   return best.hit;
 };
 
-export type WhereTier = "mine" | "stream" | "rent" | "buy";
+/** `channel`: a paid add-on sold through another service («Sony One Amazon Channel»). */
+export type WhereTier = "mine" | "stream" | "channel" | "rent" | "buy";
 
 export type Where = {
   tier: WhereTier;
@@ -68,7 +69,9 @@ export const whereToWatch = (data: WatchProvidersMxData | null, mine: readonly P
     return { tier: "mine", label: `En tu ${providerDisplayName(own)}`, platform };
   }
   const stream = first(data.flatrate);
-  if (stream) return { tier: "stream", label: `En ${providerDisplayName(stream)}`, platform: isAddOnChannel(stream) ? null : matchWatchProviderPlatform(stream) };
+  if (stream && !isAddOnChannel(stream)) return { tier: "stream", label: `En ${providerDisplayName(stream)}`, platform: matchWatchProviderPlatform(stream) };
+  // An add-on channel costs extra on top of the service that sells it: said plainly, never «tuya».
+  if (stream) return { tier: "channel", label: `Canal extra: ${stream.name.replace(/\s+(Amazon|Apple TV)\s+Channel$/i, "")} en ${/apple/i.test(stream.name) ? "Apple TV" : "Prime Video"}`, platform: null };
   // Stores keep TMDB's own name: renting on «Apple TV» is not the Apple TV+ subscription.
   const rent = first(data.rent);
   if (rent) return { tier: "rent", label: `Renta en ${rent.name}`, platform: null };

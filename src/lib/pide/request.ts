@@ -47,7 +47,7 @@ Recibes su historial. Señales por título: stars:N = calificó con N de 10 (lo 
 Reglas:
 - Propón ${PIDE_PROPOSALS} títulos, el mejor primero. Lo que pide manda; su gusto decide entre lo que cumple el pedido.
 - Si hay «pidio_antes», lo de ahora AJUSTA ese pedido, no lo reemplaza: «más reciente» después de «una joya que nadie conoce» es una joya poco conocida y reciente. Solo cambia de tema si lo dice («otra cosa totalmente»).
-- Nunca propongas algo que ya vio, calificó, abandonó o descartó, ni nada de «ya_mostrados». Algo que guardó (saved) sí, si encaja muy bien.
+- Nunca propongas algo que ya vio, calificó, abandonó o descartó, ni nada de «ya_mostrados». De lo que guardó (saved) pon como máximo 2 en toda la lista y nunca en los tres primeros lugares: ya lo conoce, tu trabajo es encontrarle algo nuevo.
 - Mezcla: unos que casi seguro le gustan y otros menos conocidos que no habría encontrado solo. Evita repetir los mismos clásicos obvios si su historial muestra que ya conoce ese terreno.
 - Puede verlo en sus plataformas o rentarlo; si dos opciones son igual de buenas, prefiere la que está en sus plataformas. «recientes» llegó hace poco a sus plataformas: úsalo si encaja.
 - Respeta el tipo pedido (película, serie o ambos).
