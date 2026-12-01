@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { titleWatchIds } from "@/lib/watch-ids";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
@@ -196,6 +197,8 @@ const TitlePreview = async ({
           platformsPromise={platformsPromise}
           cinemaPromise={cinemaPromise}
           titleName={title.name}
+          watchIdsPromise={tmdbId ? titleWatchIds(kind, tmdbId) : undefined}
+          kind={kind}
         />
       </Suspense>
 

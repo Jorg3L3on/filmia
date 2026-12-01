@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from "react";
+import type { WatchIds } from "@/lib/provider-links";
 import { AffinityChipSkeleton } from "@/components/affinity/AffinityChip";
 import { FichaAffinityBlock } from "@/components/affinity/FichaAffinityBlock";
 import { PeopleRail } from "@/components/ficha/PeopleRail";
@@ -361,7 +362,12 @@ export const TitleProvidersBlock = async ({
   platformsPromise,
   cinemaPromise,
   titleName,
+  watchIdsPromise,
+  kind,
 }: {
+  /** FIL-I66: each service's own id for the title, so its chip opens the title itself. */
+  watchIdsPromise?: Promise<WatchIds>;
+  kind?: TitleKind;
   providersPromise: Promise<WatchProvidersResult>;
   platformsPromise: Promise<UserPlatforms>;
   /** FIL-I59: each platform chip searches this title inside its service. */
@@ -369,10 +375,11 @@ export const TitleProvidersBlock = async ({
   /** Cine (FIL-I17-4): the film's MX theatrical release, when it has one. */
   cinemaPromise?: Promise<CinemaRelease>;
 }) => {
-  const [watchProvidersResult, userPlatforms, cinema] = await Promise.all([
+  const [watchProvidersResult, userPlatforms, cinema, watchIds] = await Promise.all([
     providersPromise,
     platformsPromise,
     cinemaPromise ?? null,
+    watchIdsPromise ?? null,
   ]);
   // Once it streams in MX the theaters are old news.
   const showCinema = cinemaChipFor(cinema, watchProvidersResult.data?.flatrate.length ?? 0);
@@ -384,6 +391,7 @@ export const TitleProvidersBlock = async ({
       userPlatforms={userPlatforms}
       tmdbConfigured={isTmdbConfigured()}
       stale={watchProvidersResult.stale}
+      deep={kind ? { ids: watchIds, kind } : undefined}
     />
   );
   if (!showCinema) {
