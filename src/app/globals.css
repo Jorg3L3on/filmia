@@ -9888,3 +9888,97 @@ html[data-que-ver-lite] .hoy-peek svg {
     transition: none;
   }
 }
+
+/* FIL-I66-2 · Para ti asks Claude: where to see each pick, the wait, the refine row. */
+.pide-inicio,
+.pide-resultado {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.pide-asked {
+  font-size: 14px;
+  color: var(--fog);
+  overflow-wrap: anywhere;
+}
+
+.pide-where {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  align-items: center;
+  border-radius: 9999px;
+  padding: 0.125rem 0.5rem;
+  font-size: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.pide-where.is-mine {
+  background: rgb(var(--room-rgb) / 0.2);
+  color: color-mix(in oklab, rgb(var(--room-rgb)) 55%, var(--paper));
+}
+
+.pide-where.is-stream {
+  background: rgb(255 255 255 / 0.1);
+  color: var(--paper);
+}
+
+.pide-where.is-rent {
+  background: rgb(var(--room-rgb-2) / 0.16);
+  color: color-mix(in oklab, rgb(var(--room-rgb-2)) 60%, var(--paper));
+}
+
+@media (min-width: 720px) {
+  .pide-side {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.pide-thinking {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: 15px;
+  color: var(--fog);
+}
+
+.pide-thinking-dot {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 9999px;
+  background: rgb(var(--room-rgb));
+  animation: pide-pulse calc(var(--duration-sheet) * 2.5) ease-in-out infinite;
+}
+
+@keyframes pide-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pide-thinking-dot {
+    animation: none;
+  }
+}
+
+.pide-refine {
+  display: grid;
+  gap: 0.625rem;
+  border-top: 1px solid rgb(255 255 255 / 0.08);
+  padding-top: 1rem;
+}
+
+.pide-refine-title {
+  font-family: var(--font-serif);
+  font-size: 1.375rem;
+  color: var(--paper);
+}

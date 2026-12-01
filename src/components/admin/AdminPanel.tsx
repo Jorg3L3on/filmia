@@ -9,6 +9,8 @@ import {
 import { AiLimitsForm } from "@/components/admin/AiLimitsForm";
 import { AiSwitch } from "@/components/admin/AiSwitch";
 import { LabCard } from "@/components/admin/LabCard";
+import { PideAudienceSwitch } from "@/components/admin/PideAudienceSwitch";
+import type { PideAudience } from "@/lib/pide/store";
 import type { LabReport } from "@/lib/lab/report";
 import type { AdnStatus } from "@/lib/adn/store";
 import { DEFAULT_AI_LIMITS, jobLimit, type AiLimits } from "@/lib/ai/limits";
@@ -46,6 +48,7 @@ export function AdminPanel({
   limits,
   lab,
   adn,
+  pide,
 }: {
   usage: ApiUsageDay[] | null;
   users: AdminUsers;
@@ -59,6 +62,8 @@ export function AdminPanel({
   lab?: LabReport | null;
   /** ADN readings (FIL-I65-2). */
   adn?: AdnStatus | null;
+  /** Who sees the Para ti that asks Claude (FIL-I66-2). */
+  pide?: PideAudience | null;
 }) {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-7 pb-10">
@@ -76,7 +81,7 @@ export function AdminPanel({
       </header>
 
       <ApiUsageSection usage={usage} />
-      <AiSection status={ai} now={now} gusto={gusto ?? null} limits={limits ?? DEFAULT_AI_LIMITS} adn={adn ?? null} />
+      <AiSection status={ai} now={now} gusto={gusto ?? null} limits={limits ?? DEFAULT_AI_LIMITS} adn={adn ?? null} pide={pide ?? null} />
       <section aria-labelledby="admin-lab" className="flex flex-col gap-3">
         <h2 id="admin-lab" className={sectionTitle}>
           Laboratorio · Para ti
@@ -95,12 +100,14 @@ function AiSection({
   gusto,
   limits,
   adn,
+  pide,
 }: {
   status: AiStatus | null | undefined;
   now: Date;
   gusto: PortraitStatus | null;
   limits: AiLimits;
   adn: AdnStatus | null;
+  pide: PideAudience | null;
 }) {
   if (!status) return null;
   const { master, hasKey } = status;
@@ -123,6 +130,7 @@ function AiSection({
           <AiSwitch enabled={master.enabled && !master.pausedReason} />
         </div>
         <p className="text-sm text-fog">{state.note}</p>
+        {pide ? <PideAudienceSwitch audience={pide} /> : null}
         {adn ? <AdnRow adn={adn} now={now} on={on} perRun={jobLimit(limits, "adn").perRun} /> : null}
         {gusto ? (
           <div className="flex flex-col gap-1 border-t border-line pt-3">
