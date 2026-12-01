@@ -35,7 +35,10 @@ export const platformHref = (title: ShelfTitle) => {
  * FIL-I65-5 · Decidir's actions on a title. Each takes it out of the session at once (it leaves the
  * candidates in the browser), says so in a toast with «Deshacer», and puts it back on a failure.
  */
-export const useDecision = (sesion: Sesion) => {
+/** What the actions need from the page: take a title out, put it back, log what happened. */
+export type DecisionHost = Pick<Sesion, "restore" | "remove" | "log" | "positionOf">;
+
+export const useDecision = (sesion: DecisionHost) => {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [, startTransition] = useTransition();

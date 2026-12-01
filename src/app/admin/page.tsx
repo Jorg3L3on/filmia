@@ -5,6 +5,7 @@ import { portraitStatus } from "@/lib/gusto/jobs-store";
 import { aiStatus, readAiLimits } from "@/lib/ai/store";
 import { readLabReport } from "@/lib/lab/run";
 import { adnStatus } from "@/lib/adn/store";
+import { readPideAudience } from "@/lib/pide/store";
 
 export const dynamic = "force-dynamic";
 /** The «Laboratorio» run (FIL-I65-1) stops taking accounts at 45 s. */
@@ -20,7 +21,7 @@ export const generateMetadata = async () => {
 export default async function AdminPage() {
   await requireAdmin();
   const now = new Date();
-  const [usage, users, ai, gusto, limits, lab, adn] = await Promise.all([
+  const [usage, users, ai, gusto, limits, lab, adn, pide] = await Promise.all([
     loadApiUsage(now),
     loadAdminUsers(),
     aiStatus().catch(() => null),
@@ -28,6 +29,7 @@ export default async function AdminPage() {
     readAiLimits().catch(() => null),
     readLabReport().catch(() => null),
     adnStatus().catch(() => null),
+    readPideAudience().catch(() => null),
   ]);
-  return <AdminPanel usage={usage} users={users} now={now} ai={ai} gusto={gusto} limits={limits} lab={lab} adn={adn} />;
+  return <AdminPanel usage={usage} users={users} now={now} ai={ai} gusto={gusto} limits={limits} lab={lab} adn={adn} pide={pide} />;
 }

@@ -1,0 +1,144 @@
+import type { Platform, TitleKind } from "@/db/enums";
+import { pickTmdbMatch, whereToWatch, type TmdbHit, type Where } from "@/lib/pide/match";
+import {
+  buildPideParams,
+  parsePideAnswer,
+  proposalKey,
+  proposalOf,
+  type PideContext,
+  type PideKind,
+  type PideLibrary,
+  type PideParams,
+  type PideProposal,
+} from "@/lib/pide/request";
+import type { WatchProvidersMxData } from "@/lib/watch-providers";
+
+/**
+ * FIL-I66-1 · one Para ti request end to end, with every outside call injected so it is tested
+ * without the network. Claude writes its picks one by one; each is looked up on TMDB and checked
+ * for Mexico as soon as it is complete, and handed to the page with its place in Claude's order
+ * (the page shows them while Claude is still writing). Watched or dismissed titles are dropped.
+ * When fewer than three survive, Claude is asked once more, told which ones Mexico does not offer.
+ */
+
+export const PIDE_MIN = 3;
+
+export type PideTitle = {
+  /** `M603` / `S1396`, the key the rest of Para ti uses. */
+  key: string;
+  tmdbId: number;
+  kind: TitleKind;
+  name: string;
+  year: number | null;
+  posterPath: string | null;
+  why: string;
+  where: Where;
+  /** Already in their Quiero ver. */
+  saved: boolean;
+  /** Place in Claude's order across the request (the page sorts by it). */
+  rank: number;
+};
+
+/** One line of the NDJSON stream /api/para-ti/pide sends. */
+export type PideLine = { type: "title"; title: PideTitle } | { type: "done"; source: "claude" | "tmdb" } | { type: "error"; error: string };
+
+export type PideDeps = {
+  /** Sends the request; calls `onItem` with each pick as soon as Claude has written it. Returns the whole answer. */
+  ask: (params: PideParams, onItem: (item: unknown) => void) => Promise<string | null>;
+  search: (query: string, kind: TitleKind) => Promise<TmdbHit[]>;
+  providers: (tmdbId: number, kind: TitleKind) => Promise<WatchProvidersMxData | null>;
+  /** Keys (`M603`) the person watched, rated or dismissed: never proposed again. */
+  excluded: ReadonlySet<string>;
+  /** Keys in their Quiero ver. */
+  saved: ReadonlySet<string>;
+  platforms: readonly Platform[];
+};
+
+export type PideStats = { proposed: number; notFound: number; notInMexico: number; excluded: number; calls: number };
+
+export type PideOutcome = { titles: PideTitle[]; stats: PideStats };
+
+export const titleKeyOf = (kind: TitleKind, tmdbId: number) => `${kind === "SERIES" ? "S" : "M"}${tmdbId}`;
+
+type Checked = { kind: "ok"; title: PideTitle } | { kind: "notFound" | "notInMexico" | "excluded"; label: string };
+
+const findHit = async (proposal: PideProposal, deps: PideDeps) => {
+  const wanted = { title: proposal.title, originalTitle: proposal.originalTitle, year: proposal.year };
+  const queries = [...new Set([proposal.originalTitle, proposal.title].filter(Boolean))];
+  for (const query of queries) {
+    const hit = pickTmdbMatch(await deps.search(query, proposal.kind).catch(() => []), wanted);
+    if (hit) return hit;
+  }
+  return null;
+};
+
+const check = async (proposal: PideProposal, rank: number, deps: PideDeps): Promise<Checked> => {
+  const label = `${proposal.originalTitle} (${proposal.year})`;
+  const hit = await findHit(proposal, deps);
+  if (!hit) return { kind: "notFound", label };
+  const key = titleKeyOf(hit.kind, hit.tmdbId);
+  if (deps.excluded.has(key)) return { kind: "excluded", label };
+  const where = whereToWatch(await deps.providers(hit.tmdbId, hit.kind).catch(() => null), deps.platforms);
+  if (!where) return { kind: "notInMexico", label };
+  return {
+    kind: "ok",
+    title: { key, tmdbId: hit.tmdbId, kind: hit.kind, name: hit.name, year: hit.year, posterPath: hit.posterPath, why: proposal.why, where, saved: deps.saved.has(key), rank },
+  };
+};
+
+const kindFits = (kind: PideKind, title: PideTitle) => kind === "all" || title.kind === kind;
+
+export const runPide = async (
+  library: PideLibrary,
+  context: PideContext,
+  deps: PideDeps,
+  onTitle: (title: PideTitle) => void = () => undefined,
+): Promise<PideOutcome | null> => {
+  const stats: PideStats = { proposed: 0, notFound: 0, notInMexico: 0, excluded: 0, calls: 0 };
+  const titles: PideTitle[] = [];
+  const keys = new Set<string>();
+  let rank = 0;
+  let current = context;
+  for (let round = 0; round < 2; round++) {
+    stats.calls++;
+    const started = new Set<string>();
+    const checks: Array<Promise<void>> = [];
+    const missing: string[] = [];
+    const take = (proposal: PideProposal) => {
+      if (started.has(proposalKey(proposal))) return;
+      started.add(proposalKey(proposal));
+      stats.proposed++;
+      const place = rank++;
+      checks.push(
+        check(proposal, place, deps).then((item) => {
+          if (item.kind !== "ok") {
+            stats[item.kind]++;
+            if (item.kind !== "excluded") missing.push(item.label);
+            return;
+          }
+          if (keys.has(item.title.key) || !kindFits(context.kind, item.title)) return;
+          keys.add(item.title.key);
+          titles.push(item.title);
+          onTitle(item.title);
+        }),
+      );
+    };
+    const text = await deps.ask(buildPideParams(library, current), (item) => {
+      const proposal = proposalOf(item);
+      if (proposal) take(proposal);
+    });
+    // Whatever the stream did not hand over (a non-streaming client, a late item) comes from the whole answer.
+    const proposals = parsePideAnswer(text);
+    proposals?.forEach(take);
+    await Promise.all(checks);
+    if (!proposals && started.size === 0) return round === 0 ? null : { titles, stats };
+    if (titles.length >= PIDE_MIN) break;
+    current = {
+      ...current,
+      shown: [...current.shown, ...titles.map((title) => `${title.name} (${title.year ?? "?"})`)],
+      unavailable: [...current.unavailable, ...missing],
+    };
+  }
+  titles.sort((a, b) => a.rank - b.rank);
+  return { titles, stats };
+};
