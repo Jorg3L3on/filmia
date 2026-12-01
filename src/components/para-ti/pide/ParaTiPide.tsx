@@ -42,7 +42,7 @@ const THINKING = ["Leyendo lo que te gusta…", "Pensando en qué te falta ver�
 
 const FAILED = "No pude pensar en algo ahora. Intenta otra vez en un momento.";
 
-const TIER_CLASS: Record<WhereTier, string> = { mine: "is-mine", stream: "is-stream", rent: "is-rent", buy: "is-rent" };
+const TIER_CLASS: Record<WhereTier, string> = { mine: "is-mine", stream: "is-stream", channel: "is-rent", rent: "is-rent", buy: "is-rent" };
 
 type Asked = { text: string; titles: PideTitle[]; source: "claude" | "tmdb" };
 type View = { name: "inicio" } | { name: "resultado" } | { name: "decidir"; key: string };
