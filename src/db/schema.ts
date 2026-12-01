@@ -727,6 +727,21 @@ export const userLectura = pgTable(
  * bets shown, answers, skips, undos, reactions, a typed request (that one was made, never its
  * words), the choice and the platform opened. No free text column exists on purpose.
  */
+/**
+ * FIL-I66 · «Para ti hoy»: the picks Claude made for a person today, so Para ti opens on them
+ * instead of an empty page. One row per person, replaced each day (Mexico City date). `titles`
+ * is the list the page shows, with where to see each one as it was checked that day.
+ */
+export const paraTiHoy = pgTable("ParaTiHoy", {
+  userId: text("userId")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  /** YYYY-MM-DD in America/Mexico_City. */
+  day: text("day").notNull(),
+  titles: jsonb("titles").notNull().default([]),
+  createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+});
+
 export const sessionEvents = pgTable(
   "SessionEvent",
   {

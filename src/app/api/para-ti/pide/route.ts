@@ -3,6 +3,7 @@ import { anthropic, classifyAnthropicError, pauseAi, readAiGate } from "@/lib/ai
 import { recordApiCall } from "@/lib/api-usage";
 import { runPide, type PideDeps, type PideLine } from "@/lib/pide/engine";
 import { completePicks, PIDE_HISTORY_MAX, PIDE_SHOWN_MAX, PIDE_TEXT_MAX, type PideKind } from "@/lib/pide/request";
+import { saveHoy } from "@/lib/pide/hoy";
 import { ensurePideCatalog, livePideDeps, loadPideLibrary, loadPideSets, loadRecentArrivals, runPideFallback, usesPide } from "@/lib/pide/store";
 import { RATE_LIMITS, RATE_LIMIT_MESSAGE, checkRateLimit } from "@/lib/rate-limit";
 import { postgresRateLimitStore } from "@/lib/rate-limit-store";
@@ -63,6 +64,8 @@ export const POST = async (request: Request) => {
   const text = typeof body.text === "string" ? body.text.slice(0, PIDE_TEXT_MAX) : "";
   const kind: PideKind = KINDS.has(body.kind as PideKind) ? (body.kind as PideKind) : "all";
   const userId = user.id;
+  /** «Para ti hoy»: the opening picks, stored for the rest of the day. */
+  const hoy = body.hoy === true;
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
@@ -77,6 +80,7 @@ export const POST = async (request: Request) => {
         if (gate.state !== "on") {
           const titles = await runPideFallback(userId, deps, kind);
           await ensurePideCatalog(titles, seenProviders);
+          if (hoy && titles.length > 0) await saveHoy(userId, titles).catch(() => undefined);
           titles.forEach((title) => send({ type: "title", title }));
           send({ type: "done", source: "tmdb" });
           return;
@@ -98,8 +102,9 @@ export const POST = async (request: Request) => {
           send({ type: "error", error: FAILED });
           return;
         }
+        if (hoy && outcome.titles.length > 0) await saveHoy(userId, outcome.titles).catch(() => undefined);
         // Counts only: never the words or the titles.
-        console.info("[pide]", JSON.stringify({ ...outcome.stats, kept: outcome.titles.length, firstMs: firstAt, ms: Date.now() - started, claudeMs: timing.claudeMs }));
+        console.info("[pide]", JSON.stringify({ hoy, ...outcome.stats, kept: outcome.titles.length, firstMs: firstAt, ms: Date.now() - started, claudeMs: timing.claudeMs }));
         send({ type: "done", source: "claude" });
       } catch (error) {
         const stop = classifyAnthropicError(error);
