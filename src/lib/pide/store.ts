@@ -32,8 +32,10 @@ export const readPideAudience = async (): Promise<PideAudience> =>
 
 export const writePideAudience = (audience: PideAudience) => writeAppSetting(PIDE_AUDIENCE_SETTING, audience);
 
-/** The new Para ti: admins first (Jorge tries it), everyone once he flips it. */
-export const usesPide = async (user: { email?: string | null } | null) => isAdmin(user) || (await readPideAudience()) === "everyone";
+/** The new Para ti: admins first (Jorge tries it), everyone once he flips it. Pure. */
+export const pideVisible = (user: { email?: string | null } | null, audience: PideAudience, admins?: string) => isAdmin(user, admins) || audience === "everyone";
+
+export const usesPide = async (user: { email?: string | null } | null) => pideVisible(user, await readPideAudience());
 
 const RECENT_DAYS = 60;
 const RECENT_MAX = 40;

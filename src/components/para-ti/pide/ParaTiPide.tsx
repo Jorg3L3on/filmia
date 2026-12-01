@@ -354,7 +354,7 @@ const Resultado = ({
           {error}
         </p>
       ) : null}
-      {!pending && front ? (
+      {!pending && front && asked?.source === "claude" ? (
         <section className="pide-refine" aria-labelledby="pide-refine">
           <h2 id="pide-refine" className="pide-refine-title">
             ¿Algo distinto?
