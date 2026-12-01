@@ -4,7 +4,9 @@ import { Button } from "@/components/Button";
 import type { Platform } from "@/db";
 import { cn } from "@/lib/cn";
 import { isUserStreamingProvider, providerDisplayName } from "@/lib/streaming-platforms";
-import { providerHasOwnLink, providerWatchHref } from "@/lib/provider-links";
+import { platformTitleUrl, providerHasOwnLink, providerWatchHref, type WatchIds } from "@/lib/provider-links";
+import type { TitleKind } from "@/db/enums";
+import { isAddOnChannel, matchWatchProviderPlatform as matchPlatform } from "@/lib/streaming-platforms";
 import { focusRing } from "@/lib/ui";
 import type { WatchProviderOffer, WatchProvidersMxData } from "@/lib/watch-providers";
 
@@ -73,6 +75,8 @@ type ProviderSectionProps = {
   link?: string | null;
   titleName?: string | null;
   userPlatforms: Platform[];
+  /** FIL-I66: each service's own id for the title, so the chip opens the title itself. */
+  deep?: { ids: WatchIds | null; kind: TitleKind };
 };
 
 /** TMDB lists «Prime Video» and «Prime Video with Ads» apart; one chip per name we show (FIL-I59). */
@@ -104,6 +108,7 @@ const ProviderSection = ({
   link,
   titleName,
   userPlatforms,
+  deep,
 }: ProviderSectionProps) => {
   if (providers.length === 0) {
     return null;
@@ -127,9 +132,11 @@ const ProviderSection = ({
           );
           const name = providerDisplayName(provider);
           // FIL-I59: the chip opens the service (its app on a phone) searching this title.
-          const href = providerWatchHref(provider, titleName, link ?? null);
+          const href = providerWatchHref(provider, titleName, link ?? null, deep);
+          const platform = isAddOnChannel(provider) ? null : matchPlatform(provider);
+          const opensTitle = Boolean(deep && platform && platformTitleUrl(platform, deep.ids, deep.kind));
           const ownLink = Boolean(titleName?.trim()) && providerHasOwnLink(provider);
-          const where = ownLink ? `Buscar ${titleName!.trim()} en ${name}` : name;
+          const where = opensTitle ? `Ver ${titleName?.trim() ?? ""} en ${name}` : ownLink ? `Buscar ${titleName!.trim()} en ${name}` : name;
           const ariaLabel = isMine
             ? `${where}, ${label.toLowerCase()} (tu plataforma)`
             : `${where}, ${label.toLowerCase()}`;
@@ -197,6 +204,8 @@ type WatchProvidersMxProps = {
   userPlatforms?: Platform[];
   tmdbConfigured?: boolean;
   stale?: boolean;
+  /** FIL-I66: each service's own id for the title (chips open the title itself). */
+  deep?: { ids: WatchIds | null; kind: TitleKind };
 };
 
 export const WatchProvidersMx = ({
@@ -205,6 +214,7 @@ export const WatchProvidersMx = ({
   userPlatforms = [],
   tmdbConfigured = true,
   stale = false,
+  deep,
 }: WatchProvidersMxProps) => {
   const hasFlatrate = Boolean(data && data.flatrate.length > 0);
   const hasRentOrBuy = Boolean(
@@ -300,6 +310,7 @@ export const WatchProvidersMx = ({
             link={data.link}
             titleName={titleName}
             userPlatforms={userPlatforms}
+            deep={deep}
           />
           <ProviderSection
             label="Rentar"
@@ -307,6 +318,7 @@ export const WatchProvidersMx = ({
             link={data.link}
             titleName={titleName}
             userPlatforms={userPlatforms}
+            deep={deep}
           />
           <ProviderSection
             label="Comprar"
@@ -314,6 +326,7 @@ export const WatchProvidersMx = ({
             link={data.link}
             titleName={titleName}
             userPlatforms={userPlatforms}
+            deep={deep}
           />
         </div>
       ) : null}

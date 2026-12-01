@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { titleWatchIds } from "@/lib/watch-ids";
 import { notFound, redirect } from "next/navigation";
 import { findCatalogById } from "@/lib/catalog";
 import { resolveMissingScore } from "@/lib/catalog-preview";
@@ -220,6 +221,8 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
           platformsPromise={platformsPromise}
           cinemaPromise={cinemaPromise}
           titleName={title.name}
+          watchIdsPromise={title.tmdbId ? titleWatchIds(title.kind, title.tmdbId) : undefined}
+          kind={title.kind}
         />
       </Suspense>
 
