@@ -1,0 +1,239 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { runPide, type PideDeps } from "@/lib/pide/engine";
+import { frontFirst, pickTmdbMatch, whereToWatch, type TmdbHit } from "@/lib/pide/match";
+import { buildPideParams, completePicks, parsePideAnswer, type PideContext, type PideLibrary } from "@/lib/pide/request";
+import type { WatchProvidersMxData } from "@/lib/watch-providers";
+
+const library: PideLibrary = {
+  input: {
+    titles: [{ name: "Zodiaco", originalName: "Zodiac", year: 2007, kind: "pelicula", genres: ["Crimen (80)"], director: "David Fincher", signal: "stars:10" }],
+    lists: [],
+    reviews: [],
+    platforms: ["Netflix"],
+    never: [],
+  },
+  veins: [{ name: "Obsesión y procedimiento", description: "Investigaciones largas y meticulosas." }],
+};
+
+const context = (change: Partial<PideContext> = {}): PideContext => ({
+  text: "suspenso que me tenga al borde del asiento",
+  kind: "all",
+  history: [],
+  shown: [],
+  unavailable: [],
+  recent: [],
+  ...change,
+});
+
+const offer = (providerId: number, name: string) => ({ providerId, name, logoPath: null, logoUrl: null });
+const offers = (change: Partial<WatchProvidersMxData> = {}): WatchProvidersMxData => ({ link: null, flatrate: [], rent: [], buy: [], ...change });
+
+const hit = (tmdbId: number, name: string, year: number, change: Partial<TmdbHit> = {}): TmdbHit => ({
+  tmdbId,
+  kind: "MOVIE",
+  name,
+  originalName: name,
+  year,
+  posterPath: `/p${tmdbId}.jpg`,
+  popularity: 10,
+  ...change,
+});
+
+const answer = (picks: Array<[string, number, string?]>) =>
+  JSON.stringify({ picks: picks.map(([title, year, kind = "pelicula"]) => ({ title, original_title: title, year, kind, why: `Por ${title}` })) });
+
+describe("pide · the request", () => {
+  it("sends titles, signals and the request, never a person", () => {
+    const params = buildPideParams(library, context());
+    const sent = JSON.stringify(params);
+    assert.match(sent, /Zodiac/);
+    assert.match(sent, /stars:10/);
+    assert.match(sent, /borde del asiento/);
+    assert.doesNotMatch(sent, /@|userId|email|"id"/);
+    assert.equal(params.system[1]!.cache_control?.type, "ephemeral");
+  });
+
+  it("an empty request asks for a surprise", () => {
+    assert.match(JSON.stringify(buildPideParams(library, context({ text: "  " }))), /sorpréndeme/);
+  });
+});
+
+describe("pide · reading Claude's answer", () => {
+  it("drops broken items and repeats, keeps the order", () => {
+    const parsed = parsePideAnswer(
+      JSON.stringify({
+        picks: [
+          { title: "Prisoners", original_title: "Prisoners", year: 2013, kind: "pelicula", why: "Tensa" },
+          { title: "", original_title: "x", year: 2013, kind: "pelicula", why: "" },
+          { title: "Sin año", original_title: "Sin año", year: "2013", kind: "pelicula", why: "" },
+          { title: "Mal tipo", original_title: "Mal tipo", year: 2013, kind: "corto", why: "" },
+          { title: "Prisoners", original_title: "Prisoners", year: 2013, kind: "pelicula", why: "Otra vez" },
+          { title: "True Detective", original_title: "True Detective", year: 2014, kind: "serie", why: "Larga" },
+        ],
+      }),
+    );
+    assert.deepEqual(
+      parsed?.map((item) => [item.title, item.kind]),
+      [
+        ["Prisoners", "MOVIE"],
+        ["True Detective", "SERIES"],
+      ],
+    );
+  });
+
+  it("reads the picks already complete while Claude is still writing", () => {
+    const partial = '{"picks":[{"title":"A {raro}","original_title":"A","year":2001,"kind":"pelicula","why":"x \\" y"},{"title":"B","original_title":"B","ye';
+    assert.deepEqual(
+      completePicks(partial).map((item) => (item as { title: string }).title),
+      ["A {raro}"],
+    );
+    assert.deepEqual(completePicks('{"pic'), []);
+  });
+
+  it("not JSON is null", () => {
+    assert.equal(parsePideAnswer("lo siento"), null);
+    assert.equal(parsePideAnswer(null), null);
+  });
+});
+
+describe("pide · the front", () => {
+  const t = (rank: number, tier: "mine" | "stream" | "rent" | "buy") => ({ rank, where: { tier } });
+  it("brings the best pick on their platforms to the front, keeps the rest in Claude's order", () => {
+    assert.deepEqual(frontFirst([t(0, "rent"), t(1, "stream"), t(2, "mine"), t(3, "mine")]).map((x) => x.rank), [2, 0, 1, 3]);
+  });
+  it("leaves Claude's order when nothing near the top is on their platforms", () => {
+    assert.deepEqual(frontFirst([t(0, "rent"), t(1, "rent"), t(2, "rent"), t(3, "rent"), t(4, "rent"), t(5, "rent"), t(6, "mine")]).map((x) => x.rank), [0, 1, 2, 3, 4, 5, 6]);
+  });
+});
+
+describe("pide · finding the title Claude meant", () => {
+  it("needs the year, prefers the name, then popularity", () => {
+    const hits = [hit(1, "Prisoners", 1998, { popularity: 90 }), hit(2, "Prisoners", 2013), hit(3, "Prisoners Island", 2013, { popularity: 99 })];
+    assert.equal(pickTmdbMatch(hits, { title: "La sospecha", originalTitle: "Prisoners", year: 2013 })?.tmdbId, 2);
+  });
+
+  it("accepts a year off by one (release dates differ by country)", () => {
+    assert.equal(pickTmdbMatch([hit(5, "Incendies", 2010)], { title: "Incendies", originalTitle: "Incendies", year: 2011 })?.tmdbId, 5);
+  });
+
+  it("never takes a hit from another year", () => {
+    assert.equal(pickTmdbMatch([hit(1, "Prisoners", 1998)], { title: "Prisoners", originalTitle: "Prisoners", year: 2013 }), null);
+  });
+
+  it("matches across accents and case", () => {
+    assert.equal(pickTmdbMatch([hit(7, "Amélie", 2001)], { title: "amelie", originalTitle: "Le Fabuleux Destin d'Amélie Poulain", year: 2001 })?.tmdbId, 7);
+  });
+
+  it("two other names of that year is a guess: none", () => {
+    assert.equal(pickTmdbMatch([hit(1, "A", 2013), hit(2, "B", 2013)], { title: "C", originalTitle: "C", year: 2013 }), null);
+  });
+});
+
+describe("pide · where to see it", () => {
+  it("your platform first, then another service, then rent, then buy", () => {
+    const all = offers({ flatrate: [offer(337, "Disney Plus"), offer(8, "Netflix")], rent: [offer(2, "Apple TV")], buy: [offer(3, "Google Play Movies")] });
+    assert.deepEqual(whereToWatch(all, ["NETFLIX"]), { tier: "mine", label: "En tu Netflix", platform: "NETFLIX" });
+    assert.equal(whereToWatch(all, [])?.tier, "stream");
+    assert.deepEqual(whereToWatch(offers({ rent: [offer(2, "Apple TV")] }), ["NETFLIX"]), { tier: "rent", label: "Renta en Apple TV", platform: null });
+    assert.equal(whereToWatch(offers({ buy: [offer(3, "Google Play Movies")] }), [])?.label, "Compra en Google Play Movies");
+  });
+
+  it("nothing in Mexico is null", () => {
+    assert.equal(whereToWatch(offers(), ["NETFLIX"]), null);
+    assert.equal(whereToWatch(null, ["NETFLIX"]), null);
+  });
+
+  it("an add-on channel is not your subscription", () => {
+    assert.equal(whereToWatch(offers({ flatrate: [offer(1825, "HBO Max Amazon Channel")] }), ["MAX"])?.tier, "stream");
+  });
+});
+
+const fakeDeps = (answers: string[], change: Partial<PideDeps> = {}) => {
+  const asked: string[] = [];
+  const catalog = new Map<string, TmdbHit>([
+    ["Prisoners", hit(146233, "La sospecha", 2013, { originalName: "Prisoners" })],
+    ["Zodiac", hit(1949, "Zodiaco", 2007, { originalName: "Zodiac" })],
+    ["Sicario", hit(273481, "Sicario", 2015)],
+    ["Incendies", hit(46738, "Incendios", 2010, { originalName: "Incendies" })],
+    ["Memories of Murder", hit(11423, "Memorias de un asesino", 2003, { originalName: "Memories of Murder" })],
+    ["Nowhere", hit(999, "Nowhere", 2015)],
+  ]);
+  const where: Record<number, WatchProvidersMxData> = {
+    146233: offers({ flatrate: [offer(8, "Netflix")] }),
+    1949: offers({ flatrate: [offer(8, "Netflix")] }),
+    273481: offers({ rent: [offer(2, "Apple TV")] }),
+    46738: offers({ flatrate: [offer(11, "MUBI")] }),
+    11423: offers({ buy: [offer(3, "Google Play Movies")] }),
+    999: offers(),
+  };
+  const deps: PideDeps = {
+    ask: async (params, onItem) => {
+      asked.push(params.messages[0]!.content);
+      const text = answers.shift() ?? null;
+      // Streams like Claude: every complete pick of the answer, in order.
+      if (text) completePicks(text).forEach(onItem);
+      return text;
+    },
+    search: async (query) => (catalog.has(query) ? [catalog.get(query)!] : []),
+    providers: async (tmdbId) => where[tmdbId] ?? null,
+    excluded: new Set(["M1949"]),
+    saved: new Set(["M273481"]),
+    platforms: ["NETFLIX"],
+    ...change,
+  };
+  return { deps, asked };
+};
+
+describe("pide · a whole request", () => {
+  it("keeps Claude's order, drops watched and unavailable, marks rentals and saves", async () => {
+    const { deps, asked } = fakeDeps([answer([["Prisoners", 2013], ["Zodiac", 2007], ["Nowhere", 2015], ["Sicario", 2015], ["Incendies", 2010], ["Inventada", 2020]])]);
+    const outcome = await runPide(library, context(), deps);
+    assert.deepEqual(
+      outcome?.titles.map((title) => [title.key, title.where.tier, title.saved]),
+      [
+        ["M146233", "mine", false],
+        ["M273481", "rent", true],
+        ["M46738", "stream", false],
+      ],
+    );
+    assert.equal(outcome?.titles[0]!.name, "La sospecha");
+    assert.equal(outcome?.titles[0]!.why, "Por Prisoners");
+    assert.deepEqual(outcome?.stats, { proposed: 6, notFound: 1, notInMexico: 1, excluded: 1, calls: 1 });
+    assert.equal(asked.length, 1);
+  });
+
+  it("hands each title over as soon as it is checked, with its place in Claude's order", async () => {
+    const { deps } = fakeDeps([answer([["Prisoners", 2013], ["Sicario", 2015], ["Incendies", 2010]])]);
+    const seen: Array<[string, number]> = [];
+    await runPide(library, context(), deps, (title) => seen.push([title.key, title.rank]));
+    assert.deepEqual(
+      seen.sort((a, b) => a[1] - b[1]),
+      [
+        ["M146233", 0],
+        ["M273481", 1],
+        ["M46738", 2],
+      ],
+    );
+  });
+
+  it("asks once more when fewer than three survive, telling Claude what Mexico lacks", async () => {
+    const { deps, asked } = fakeDeps([answer([["Prisoners", 2013], ["Nowhere", 2015]]), answer([["Prisoners", 2013], ["Sicario", 2015], ["Memories of Murder", 2003]])]);
+    const outcome = await runPide(library, context(), deps);
+    assert.equal(asked.length, 2);
+    assert.match(asked[1]!, /Nowhere \(2015\)/);
+    assert.match(asked[1]!, /La sospecha \(2013\)/);
+    assert.deepEqual(outcome?.titles.map((title) => title.key), ["M146233", "M273481", "M11423"]);
+  });
+
+  it("a broken first answer is null, so the page can say so", async () => {
+    const { deps } = fakeDeps(["no es json"]);
+    assert.equal(await runPide(library, context(), deps), null);
+  });
+
+  it("respects the kind asked for", async () => {
+    const { deps } = fakeDeps([answer([["Prisoners", 2013], ["Incendies", 2010]]), answer([])]);
+    const outcome = await runPide(library, context({ kind: "SERIES" }), deps);
+    assert.deepEqual(outcome?.titles, []);
+  });
+});

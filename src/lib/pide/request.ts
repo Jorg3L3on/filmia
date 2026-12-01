@@ -1,0 +1,202 @@
+import type { PortraitInput } from "@/lib/gusto/portrait-request";
+
+/**
+ * FIL-I66-1 · what Claude is asked when someone uses Para ti, pure. Claude proposes from
+ * everything it knows: the person's words, their library (the same history «Tu gusto» reads) and
+ * the titles that reached their platforms lately, which it cannot know. Filmia only checks where
+ * each one can be seen afterwards. Never a name, email, user id or date travels.
+ */
+
+/** Jorge's call to change; Opus 5.5 is the default model for judgment work. */
+export const PIDE_MODEL = "claude-opus-5-5";
+export const PIDE_EFFORT = "low" as const;
+export const PIDE_MAX_TOKENS = 16000;
+/** How many Claude proposes per call: room for the ones Mexico does not offer. */
+export const PIDE_PROPOSALS = 16;
+export const PIDE_TEXT_MAX = 300;
+/** Refining keeps the last few requests and everything already shown. */
+export const PIDE_HISTORY_MAX = 6;
+export const PIDE_SHOWN_MAX = 120;
+
+export type PideKind = "all" | "MOVIE" | "SERIES";
+
+export type PideLibrary = {
+  input: PortraitInput;
+  /** The stored «Tu gusto» veins, when Claude wrote them: a short read of the person. */
+  veins: Array<{ name: string; description: string }>;
+};
+
+export type PideContext = {
+  /** What the person typed now; empty means «sorpréndeme». */
+  text: string;
+  kind: PideKind;
+  /** Earlier requests of this visit, oldest first (a refine reads them as a conversation). */
+  history: string[];
+  /** Titles already shown this visit, as «Name (year)». Claude must not repeat them. */
+  shown: string[];
+  /** Titles Claude proposed that Mexico does not offer (a retry is told so). */
+  unavailable: string[];
+  /** Streamed lately on the person's platforms: Claude cannot know these. */
+  recent: Array<{ name: string; year: number | null; kind: "pelicula" | "serie"; platform: string }>;
+};
+
+const SYSTEM = `Eres quien recomienda en Filmia, una app mexicana para decidir qué ver. Una persona te dice qué se le antoja (o nada: entonces sorpréndela con algo que le vaya a gustar) y tú propones títulos con todo lo que sabes de cine y series, de cualquier país y época. Recomiendas como un amigo cinéfilo que conoce bien su gusto, no como un algoritmo de lo más popular.
+
+Recibes su historial. Señales por título: stars:N = calificó con N de 10 (lo más fuerte); game:loved/liked/meh = respondió en un juego (más débil); watched = la vio sin calificar; saved = la guardó para ver; dropped = abandonó la serie; dismissed = pidió no verla. «never» es lo que no quiere ver. «vetas» es una lectura previa de su gusto.
+
+Reglas:
+- Propón ${PIDE_PROPOSALS} títulos, el mejor primero. Lo que pide manda; su gusto decide entre lo que cumple el pedido.
+- Si hay «pidio_antes», lo de ahora AJUSTA ese pedido, no lo reemplaza: «más reciente» después de «una joya que nadie conoce» es una joya poco conocida y reciente. Solo cambia de tema si lo dice («otra cosa totalmente»).
+- Nunca propongas algo que ya vio, calificó, abandonó o descartó, ni nada de «ya_mostrados». Algo que guardó (saved) sí, si encaja muy bien.
+- Mezcla: unos que casi seguro le gustan y otros menos conocidos que no habría encontrado solo. Evita repetir los mismos clásicos obvios si su historial muestra que ya conoce ese terreno.
+- Puede verlo en sus plataformas o rentarlo; si dos opciones son igual de buenas, prefiere la que está en sus plataformas. «recientes» llegó hace poco a sus plataformas: úsalo si encaja.
+- Respeta el tipo pedido (película, serie o ambos).
+- why: una línea en español de México, en segunda persona, máximo 120 caracteres, concreta y sin spoilers; si puedes, ancla en algo de su historial («Si te atrapó Zodiac…»). Nada genérico como «una gran película».
+- title: el nombre con que se conoce en México; original_title: el título original exacto; year: año de estreno (primera temporada en series).
+- Solo títulos reales que existen. Si no estás seguro de que existe, no lo pongas.
+Responde solo con el JSON.`;
+
+const STRING = { type: "string" } as const;
+
+export const PIDE_SCHEMA = {
+  type: "object",
+  properties: {
+    picks: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          title: STRING,
+          original_title: STRING,
+          year: { type: "integer" },
+          kind: { type: "string", enum: ["pelicula", "serie"] },
+          why: STRING,
+        },
+        required: ["title", "original_title", "year", "kind", "why"],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ["picks"],
+  additionalProperties: false,
+} as const;
+
+const KIND_WORDS: Record<PideKind, string> = { all: "películas o series", MOVIE: "solo películas", SERIES: "solo series" };
+
+/** The library block: stable across one visit, so it sits in the cached system prefix. */
+export const libraryBlock = (library: PideLibrary) =>
+  JSON.stringify({
+    historial: library.input.titles,
+    listas: library.input.lists,
+    reseñas: library.input.reviews,
+    plataformas: library.input.platforms,
+    never: library.input.never,
+    vetas: library.veins,
+  });
+
+/** The turn: what they ask now, with the visit so far. */
+export const requestBlock = (context: PideContext) =>
+  JSON.stringify({
+    pide_ahora: context.text.trim().slice(0, PIDE_TEXT_MAX) || "Nada en especial: sorpréndeme con algo que me vaya a gustar.",
+    tipo: KIND_WORDS[context.kind],
+    pidio_antes: context.history.slice(-PIDE_HISTORY_MAX),
+    ya_mostrados: context.shown.slice(-PIDE_SHOWN_MAX),
+    no_disponibles_en_mexico: context.unavailable,
+    recientes: context.recent,
+  });
+
+export const buildPideParams = (library: PideLibrary, context: PideContext) => ({
+  model: PIDE_MODEL,
+  max_tokens: PIDE_MAX_TOKENS,
+  output_config: { effort: PIDE_EFFORT, format: { type: "json_schema" as const, schema: { ...PIDE_SCHEMA } } },
+  system: [
+    { type: "text" as const, text: SYSTEM },
+    { type: "text" as const, text: `Historial de la persona:\n${libraryBlock(library)}`, cache_control: { type: "ephemeral" as const } },
+  ],
+  messages: [{ role: "user" as const, content: requestBlock(context) }],
+});
+
+export type PideParams = ReturnType<typeof buildPideParams>;
+
+export type PideProposal = {
+  title: string;
+  originalTitle: string;
+  year: number;
+  kind: "MOVIE" | "SERIES";
+  why: string;
+};
+
+const clean = (value: unknown, max: number) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "");
+
+/** One item of Claude's answer as a proposal, or null when it is broken (never repaired). */
+export const proposalOf = (item: unknown): PideProposal | null => {
+  const record = (item ?? {}) as Record<string, unknown>;
+  const title = clean(record.title, 200);
+  const originalTitle = clean(record.original_title, 200) || title;
+  const year = record.year;
+  const why = clean(record.why, 160);
+  if (!title || typeof year !== "number" || !Number.isInteger(year) || year < 1888 || year > 2100) return null;
+  if (record.kind !== "pelicula" && record.kind !== "serie") return null;
+  return { title, originalTitle, year, kind: record.kind === "serie" ? "SERIES" : "MOVIE", why };
+};
+
+export const proposalKey = (proposal: PideProposal) => `${proposal.kind}:${proposal.originalTitle.toLowerCase()}:${proposal.year}`;
+
+/** Claude's answer as proposals; broken items and repeats are dropped. Null when unusable. */
+export const parsePideAnswer = (text: string | null): PideProposal[] | null => {
+  if (!text) return null;
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const picks = (data as { picks?: unknown })?.picks;
+  if (!Array.isArray(picks)) return null;
+  const seen = new Set<string>();
+  return picks.flatMap((item): PideProposal[] => {
+    const proposal = proposalOf(item);
+    if (!proposal || seen.has(proposalKey(proposal))) return [];
+    seen.add(proposalKey(proposal));
+    return [proposal];
+  });
+};
+
+/**
+ * The picks already complete in a partial answer, while Claude is still writing: every `{…}`
+ * closed inside the `picks` array, read with JSON.parse. Braces inside strings are skipped.
+ */
+export const completePicks = (partial: string): unknown[] => {
+  const start = partial.indexOf("[", partial.indexOf('"picks"'));
+  if (start < 0 || partial.indexOf('"picks"') < 0) return [];
+  const out: unknown[] = [];
+  let depth = 0;
+  let from = -1;
+  let inString = false;
+  let escaped = false;
+  for (let at = start + 1; at < partial.length; at++) {
+    const char = partial[at]!;
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') inString = true;
+    else if (char === "{") {
+      if (depth === 0) from = at;
+      depth++;
+    } else if (char === "}") {
+      depth--;
+      if (depth === 0 && from >= 0) {
+        try {
+          out.push(JSON.parse(partial.slice(from, at + 1)));
+        } catch {
+          // A broken item is skipped; the final parse decides.
+        }
+        from = -1;
+      }
+    } else if (char === "]" && depth === 0) break;
+  }
+  return out;
+};

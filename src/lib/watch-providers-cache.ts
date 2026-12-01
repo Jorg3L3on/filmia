@@ -25,7 +25,7 @@ export type WatchProvidersResult = {
   stale: boolean;
 };
 
-const persistWatchProviders = async (
+export const persistWatchProviders = async (
   catalogId: string,
   data: WatchProvidersMxData,
 ) => {
