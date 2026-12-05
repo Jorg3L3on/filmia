@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Button } from "@/components/Button";
+import { OriginalTitle } from "@/components/OriginalTitle";
 import { PlatformLogo } from "@/components/PlatformLogo";
 import { ListDeckFooter } from "@/components/coverflow/ListDeckFooter";
 import { TonightFooter } from "@/components/tonight/TonightFooter";
@@ -54,6 +55,7 @@ export const DeckFooter = ({
             {activeTitle.name}
           </Link>
         </h2>
+        <OriginalTitle name={activeTitle.name} originalName={activeTitle.originalName} className="px-6 text-xs text-mist" />
         <p className="text-xs text-fog">
           {[
             activeTitle.year ? String(activeTitle.year) : null,
@@ -101,6 +103,7 @@ export const DeckFooter = ({
               {activeTitle.name}
             </Link>
           </h2>
+          <OriginalTitle name={activeTitle.name} originalName={activeTitle.originalName} className="text-[13px] text-paper/70" />
           <p className="deck-footer-meta text-base font-medium tracking-normal text-paper sm:text-base">
             {metaParts.map((part, index) => (
               <span key={`${part}-${index}`}>
@@ -127,6 +130,7 @@ export const DeckFooter = ({
             {activeTitle.name}
           </Link>
         </h2>
+        <OriginalTitle name={activeTitle.name} originalName={activeTitle.originalName} className="text-[13px] text-fog" />
         {activePlatform ? (
           <div className="flex items-center justify-center gap-1.5">
             <PlatformLogo

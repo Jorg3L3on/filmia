@@ -21,7 +21,7 @@ export type CoverflowSource = Pick<
   | "watchProvidersMx"
   | "tmdbGenres"
 > &
-  Partial<Pick<Title, "seriesSeason">>;
+  Partial<Pick<Title, "seriesSeason" | "originalName">>;
 
 /** Shared title → coverflow card mapper (deck, historial, Esta noche). */
 export const toCoverflowTitle = (
@@ -32,6 +32,7 @@ export const toCoverflowTitle = (
   return {
     id: title.id,
     name: title.name,
+    originalName: title.originalName ?? null,
     kind: title.kind,
     year: title.year,
     rating: title.rating,

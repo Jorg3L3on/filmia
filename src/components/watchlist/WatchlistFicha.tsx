@@ -11,6 +11,7 @@ import {
   type MouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import { OriginalTitle } from "@/components/OriginalTitle";
 import { PosterImage } from "@/components/PosterImage";
 import { SharedPoster } from "@/components/SharedPoster";
 import { WatchlistFichaChips } from "@/components/watchlist/WatchlistFichaChips";
@@ -20,6 +21,7 @@ import { WatchlistSwipeLayer } from "@/components/watchlist/WatchlistSwipeLayer"
 import type { FichaView } from "@/components/watchlist/types";
 import { useSwipeActions } from "@/components/watchlist/useSwipeActions";
 import { ACCENT_RGB } from "@/lib/aura";
+import { titleAccessibleName } from "@/lib/title-names";
 import { cn } from "@/lib/cn";
 import { composeHandlers } from "@/lib/compose-handlers";
 import { useLongPress } from "@/lib/motion";
@@ -198,7 +200,7 @@ const WatchlistFichaImpl = ({
             type="button"
             onClick={() => (desktop ? onSelect(ficha) : onToggle(ficha))}
             aria-expanded={desktop ? undefined : expanded}
-            aria-label={`${ficha.name}${desktop ? "" : expanded ? ": cerrar" : ": ver más"}`}
+            aria-label={`${titleAccessibleName(ficha.name, ficha.originalName)}${desktop ? "" : expanded ? ": cerrar" : ": ver más"}`}
             className={cn("press-scale absolute inset-0 z-10 rounded-2xl", focusRing)}
           />
           <div className="ficha-poster relative shrink-0" data-ficha-poster={ficha.id}>
@@ -231,6 +233,7 @@ const WatchlistFichaImpl = ({
               <span className="sr-only">{rank}. </span>
               {ficha.name}
             </span>
+            <OriginalTitle name={ficha.name} originalName={ficha.originalName} className="text-xs text-mist" />
             <span className="block truncate text-xs text-mist">
               {ranked ? ficha.meta : `${sortedRankLabel(rank)} · ${ficha.meta}`}
             </span>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useTonight } from "@/components/tonight/TonightContext";
 import { TonightNightLine } from "@/components/tonight/TonightNightLine";
 import { nightLineFor } from "@/lib/tonight/night-line";
+import { OriginalTitle } from "@/components/OriginalTitle";
 import { PlatformLogo } from "@/components/PlatformLogo";
 import type { CoverflowTitle } from "@/components/coverflow/types";
 import { cn } from "@/lib/cn";
@@ -106,6 +107,11 @@ export const TonightFooter = ({ title, className }: TonightFooterProps) => {
             </Link>
           )}
         </h2>
+        <OriginalTitle
+          name={title.name}
+          originalName={title.originalName}
+          className="tonight-original -mt-0.5 text-[13px] text-paper/70"
+        />
         <p className="tonight-meta text-[13px] font-medium text-paper/85 sm:text-sm">
           {metaParts.map((part, index) => (
             <span key={`${part}-${index}`}>
