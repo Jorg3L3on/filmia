@@ -8,6 +8,7 @@ import { PlatformLogo } from "@/components/PlatformLogo";
 import { PosterImage } from "@/components/PosterImage";
 import { SharedPoster } from "@/components/SharedPoster";
 import { LaurelIcon } from "@/components/watchlist/icons";
+import { OriginalTitle } from "@/components/OriginalTitle";
 import { cn } from "@/lib/cn";
 import { releaseDateLabel } from "@/lib/person-view";
 import { formatRuntime, formatStarScore, PLATFORM_SERVICE_LABEL, TITLE_KIND_LABEL } from "@/lib/labels";
@@ -76,7 +77,6 @@ export type SearchRowWiring = {
   onPinTonight?: (result: TmdbCatalogResult) => void;
 };
 
-const sameTitle = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** Poster key for the morph: the local title, else the film (the ficha preview uses the same). */
 export const searchPosterKey = (result: Pick<TmdbCatalogResult, "kind" | "tmdbId">, titleId?: string | null) =>
@@ -246,8 +246,6 @@ export const SearchResultRowBody = ({
   );
   const editorial = variant === "editorial";
   const seenOn = editorial && status === "watched" ? (facts?.watched?.on ?? null) : null;
-  const original =
-    result.originalName && !sameTitle(result.originalName, result.name) ? result.originalName : null;
   const meta = [
     result.year ? String(result.year) : null,
     formatRuntime(facts?.runtimeMinutes ?? null),
@@ -283,11 +281,11 @@ export const SearchResultRowBody = ({
         >
           {result.name}
         </span>
+        <OriginalTitle name={result.name} originalName={result.originalName} className="text-xs text-mist" />
         <span className="block truncate text-[13px] text-fog">
           {meta.join(" · ")}
           {detail ? <> · {detail}</> : null}
         </span>
-        {original ? <span className="block truncate text-xs italic text-mist">{original}</span> : null}
         <SearchFactsLine facts={facts} />
         {loggedOn !== undefined ? (
           <LibraryPill status="watched" label={`Registrada · ${diaryDayLabel(loggedOn)}`} />

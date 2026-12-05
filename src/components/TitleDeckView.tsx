@@ -73,6 +73,7 @@ export const TitleDeckView = ({
                   titleId={title.id}
                   href={`/titulos/${title.id}`}
                   name={title.name}
+                  originalName={title.originalName}
                   posterPath={title.posterPath}
                   year={title.year}
                   rating={title.rating}

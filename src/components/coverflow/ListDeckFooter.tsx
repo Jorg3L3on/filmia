@@ -2,6 +2,7 @@
 
 import { HitArea } from "@/components/HitArea";
 import Link from "next/link";
+import { OriginalTitle } from "@/components/OriginalTitle";
 import { PlatformLogo } from "@/components/PlatformLogo";
 import type { CoverflowTitle } from "@/components/coverflow/types";
 import { cn } from "@/lib/cn";
@@ -49,6 +50,7 @@ export const ListDeckFooter = ({ title, className, onOpenMenu }: ListDeckFooterP
             {title.name}
           </Link>
         </h2>
+        <OriginalTitle name={title.name} originalName={title.originalName} className="text-[13px] text-paper/70" />
         <p className="tonight-meta text-[13px] font-medium text-paper/85 sm:text-sm">
           {metaParts.map((part, index) => (
             <span key={`${part}-${index}`}>
