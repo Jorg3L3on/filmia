@@ -7,7 +7,7 @@ export default function RepartoLoading() {
         <span className="h-11 flex-1 rounded-xl bg-chrome/70" />
       </div>
       <span className="h-6 rounded-lg bg-chrome/30" />
-      <span className="h-[1.375rem] w-11/12 rounded bg-chrome/20" />
+      <span className="h-[2.8125rem] w-11/12 rounded bg-chrome/20" />
       <div className="grid grid-cols-3 gap-x-2 gap-y-4 pt-1">
         {[0, 1, 2, 3, 4, 5].map((index) => (
           <span key={index} className="flex flex-col items-center gap-1.5">
