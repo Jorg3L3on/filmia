@@ -38,10 +38,64 @@ export const LineaItem = ({ item }: { item: LineaView["line"][number] }) => (
   </li>
 );
 
+/** A gap not chosen: a dashed button with its range («entre 1972 y 1994»). */
+const GapButton = ({ label, index, onPick }: { label: string; index: number; onPick: (gap: number) => void }) => (
+  <li>
+    <button
+      type="button"
+      aria-pressed={false}
+      onClick={() => onPick(index)}
+      className={cn("my-0.5 flex min-h-11 w-full items-center justify-center rounded-[0.875rem] border-[1.5px] border-dashed border-line px-3 text-[13px] text-fog", focusRing)}
+      data-linea-hueco={index}
+    >
+      {label}
+    </button>
+  </li>
+);
+
+/** The chosen gap: the card goes in on trial, with «Poner aquí» right there. */
+const ChosenGap = ({
+  card,
+  label,
+  index,
+  pending,
+  onPlace,
+}: {
+  card: NonNullable<LineaView["card"]>;
+  label: string;
+  index: number;
+  pending: boolean;
+  onPlace: () => void;
+}) => (
+  <li
+    className="my-0.5 flex min-h-[5.125rem] items-center gap-2.5 rounded-[0.875rem] border-[1.5px] border-accent bg-accent/10 py-2 pl-2.5 pr-2"
+    data-linea-hueco={index}
+    data-linea-elegido="true"
+  >
+    <span className="block h-[3.75rem] w-10 shrink-0 overflow-hidden rounded-[7px] ring-2 ring-accent">
+      <PosterImage name={card.name} posterPath={card.posterPath} sizes="40px" tmdbSize="w185" ratio="fill" />
+    </span>
+    <span className="flex min-w-0 flex-1 flex-col gap-px">
+      <b className="truncate text-[15px] font-semibold text-paper">{card.name}</b>
+      <span className="text-xs text-fog">{label}</span>
+    </span>
+    <button
+      type="button"
+      disabled={pending}
+      onClick={onPlace}
+      className={buttonClass({ variant: "primary", size: "md", className: "min-h-[2.875rem] shrink-0 px-4" })}
+      data-linea="colocar"
+    >
+      Poner aquí
+    </button>
+  </li>
+);
+
 /**
- * Línea de tiempo's play screen (board J-2-linea): the card to place on top, the line below with a
- * gap between every two films. Tap (or Enter on) a gap to choose it, then «Colocar aquí» confirms:
- * no dragging needed. The server says the year only after the card is placed.
+ * Línea de tiempo's play screen (board J-2-linea): the line with a gap between every two films and
+ * the card to place anchored at the bottom, within the thumb's reach. Tapping a gap puts the card
+ * in it on trial with «Poner aquí» in the gap itself; tapping another gap moves it, free. The server
+ * says the year only after the card is placed; a miss still costs a life.
  */
 export const LineaGame = ({ initialView }: { initialView: LineaView }) => {
   const router = useRouter();
@@ -69,10 +123,18 @@ export const LineaGame = ({ initialView }: { initialView: LineaView }) => {
       .finally(() => setPending(false));
   };
 
+  const card = view.card;
+  const gapAt = (index: number) =>
+    card && gap === index ? (
+      <ChosenGap key={`hueco-${index}`} card={card} label={gapLabel(view.line, index)} index={index} pending={pending} onPlace={place} />
+    ) : card ? (
+      <GapButton key={`hueco-${index}`} label={gapLabel(view.line, index)} index={index} onPick={setGap} />
+    ) : null;
+
   return (
-    <div className="flex flex-1 flex-col gap-4" data-linea="juego">
+    <div className="flex flex-1 flex-col gap-3" data-linea="juego">
       <MayorTopBar
-        eyebrow={view.finished ? `La diaria · n.º ${view.number}` : `n.º ${view.number} · carta ${view.cardNumber} de ${view.total}`}
+        eyebrow={view.finished ? `n.º ${view.number}` : `n.º ${view.number} · carta ${view.cardNumber} de ${view.total}`}
         title="Línea de tiempo"
         backHref={JUEGOS_PATH}
         chip={<Hearts lives={view.lives} max={view.maxLives} />}
@@ -84,79 +146,35 @@ export const LineaGame = ({ initialView }: { initialView: LineaView }) => {
         </p>
       ) : null}
 
-      {view.card ? (
-        <div className="flex items-center gap-3.5 rounded-[1.4rem] border border-accent/40 bg-[#171c21] p-3" data-linea="carta">
-          <span className="block h-[5.25rem] w-14 shrink-0 overflow-hidden rounded-lg">
-            <PosterImage name={view.card.name} posterPath={view.card.posterPath} sizes="56px" tmdbSize="w185" ratio="fill" priority />
-          </span>
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">¿Dónde va?</span>
-            <b className="line-clamp-2 text-[1.05rem] font-semibold leading-tight text-paper">{view.card.name}</b>
-            <span className="text-sm text-fog">Toca el hueco de su año.</span>
-          </div>
-        </div>
-      ) : null}
-
       <ol className="relative ml-1 pl-[2.125rem] before:absolute before:bottom-1.5 before:left-3.5 before:top-1.5 before:w-0.5 before:bg-line" aria-label="La línea" data-linea="linea">
         {view.line.map((item, index) => (
-          <Fragment key={`${item.year}`}>
-            {view.card ? (
-              <li>
-                <button
-                  type="button"
-                  aria-pressed={gap === index}
-                  onClick={() => setGap(index)}
-                  className={cn(
-                    "my-0.5 flex min-h-11 w-full items-center rounded-[0.625rem] border-[1.5px] border-dashed px-3 text-left text-[13px]",
-                    gap === index ? "border-accent bg-accent/10 font-semibold text-accent" : "border-line text-fog",
-                    focusRing,
-                  )}
-                  data-linea-hueco={index}
-                >
-                  {gapLabel(view.line, index)}
-                  {gap === index ? " · aquí" : ""}
-                </button>
-              </li>
-            ) : null}
+          <Fragment key={`${item.year}-${item.name}`}>
+            {gapAt(index)}
             <LineaItem item={item} />
           </Fragment>
         ))}
-        {view.card ? (
-          <li>
-            <button
-              type="button"
-              aria-pressed={gap === view.line.length}
-              onClick={() => setGap(view.line.length)}
-              className={cn(
-                "my-0.5 flex min-h-11 w-full items-center rounded-[0.625rem] border-[1.5px] border-dashed px-3 text-left text-[13px]",
-                gap === view.line.length ? "border-accent bg-accent/10 font-semibold text-accent" : "border-line text-fog",
-                focusRing,
-              )}
-              data-linea-hueco={view.line.length}
-            >
-              {gapLabel(view.line, view.line.length)}
-              {gap === view.line.length ? " · aquí" : ""}
-            </button>
-          </li>
-        ) : null}
+        {gapAt(view.line.length)}
       </ol>
 
       <div className="flex-1" />
-      <div className="sticky bottom-0 -mx-4 bg-gradient-to-t from-canvas via-canvas to-transparent px-4 pb-2 pt-4">
-        {view.finished ? (
+      <div className="sticky bottom-0 -mx-4 bg-gradient-to-t from-canvas via-canvas to-transparent px-4 pb-2 pt-4" data-linea="abajo">
+        {view.finished || !card ? (
           <button type="button" onClick={() => router.refresh()} className={buttonClass({ variant: "primary", size: "lg", className: "w-full" })}>
             Ver resultado
           </button>
         ) : (
-          <button
-            type="button"
-            disabled={gap == null || pending}
-            onClick={place}
-            className={buttonClass({ variant: "primary", size: "lg", className: "w-full" })}
-            data-linea="colocar"
-          >
-            {gap == null ? "Elige un hueco" : "Colocar aquí"}
-          </button>
+          <div className="flex items-center gap-3 rounded-[1.375rem] border border-accent/40 bg-[#171c21] p-3" data-linea="carta">
+            <span className="block h-[5.25rem] w-14 shrink-0 overflow-hidden rounded-lg">
+              <PosterImage name={card.name} posterPath={card.posterPath} sizes="56px" tmdbSize="w185" ratio="fill" priority />
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">La que sigue</span>
+              <b className="line-clamp-2 font-serif text-[1.1rem] font-semibold leading-tight text-paper">{card.name}</b>
+              <span className="text-sm leading-snug text-fog">
+                {gap == null ? "Toca el hueco de su año." : "Toca otro hueco para moverla."} Un fallo cuesta una vida.
+              </span>
+            </div>
+          </div>
         )}
       </div>
     </div>
