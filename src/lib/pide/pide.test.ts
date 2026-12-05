@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { runPide, type PideDeps } from "@/lib/pide/engine";
 import { frontFirst, pickTmdbMatch, whereToWatch, type TmdbHit } from "@/lib/pide/match";
-import { buildPideParams, completePicks, parsePideAnswer, type PideContext, type PideLibrary } from "@/lib/pide/request";
+import { buildPideParams, cleanWhy, completePicks, parsePideAnswer, proposalOf, type PideContext, type PideLibrary } from "@/lib/pide/request";
 import type { WatchProvidersMxData } from "@/lib/watch-providers";
 
 const library: PideLibrary = {
@@ -54,6 +54,12 @@ describe("pide · the request", () => {
     assert.equal(params.system[1]!.cache_control?.type, "ephemeral");
   });
 
+  it("FIL-68 · asks for a final list with no self-corrections", () => {
+    const system = buildPideParams(library, context()).system[0]!.text;
+    assert.match(system, /nunca te corrijas/);
+    assert.match(system, /sin corchetes/);
+  });
+
   it("an empty request asks for a surprise", () => {
     assert.match(JSON.stringify(buildPideParams(library, context({ text: "  " }))), /sorpréndeme/);
   });
@@ -89,6 +95,38 @@ describe("pide · reading Claude's answer", () => {
       ["A {raro}"],
     );
     assert.deepEqual(completePicks('{"pic'), []);
+  });
+
+  it("FIL-68 · a title whose reason takes it back is never shown, streaming or final", () => {
+    const pick = (title: string, why: string) => ({ title, original_title: title, year: 2013, kind: "pelicula", why });
+    const rejected = [
+      "Ojo: esta no; la cambio mentalmente por tensión real abajo.",
+      "Esta no, mejor la de abajo.",
+      "Corrijo: no es suspenso.",
+      "Descártala, ya la vio.",
+      "Me equivoqué con esta, la quito.",
+    ];
+    for (const why of rejected) assert.equal(proposalOf(pick("Mi nombre es Sam", why)), null, why);
+    const kept = [
+      "Si te atrapó Zodiac, esta no te va a soltar.",
+      "Esta no la vas a poder pausar.",
+      "Si Parasite lo cambió todo para ti, aquí hay otra sacudida.",
+      "Una nota de suspenso que crece cada minuto.",
+    ];
+    for (const why of kept) assert.equal(proposalOf(pick("La sospecha", why))?.why, why, why);
+    const parsed = parsePideAnswer(JSON.stringify({ picks: [pick("A", "Tensa de principio a fin."), pick("B", rejected[0]!), pick("C", "Más tensión real.")] }));
+    assert.deepEqual(parsed?.map((item) => item.title), ["A", "C"]);
+  });
+
+  it("FIL-67 · a reason reaches the screen without format leftovers", () => {
+    assert.equal(cleanWhy("Si Vidas Pasadas te dejó callado, esta noche de plática en Viena es su antecedente perfecto. Ya en Max.]"), "Si Vidas Pasadas te dejó callado, esta noche de plática en Viena es su antecedente perfecto. Ya en Max.");
+    assert.equal(cleanWhy('["Tensa hasta el final."}'), "Tensa hasta el final.");
+    assert.equal(cleanWhy("Ya en Max.)"), "Ya en Max.");
+    assert.equal(cleanWhy("Ya en Max.»"), "Ya en Max.");
+    assert.equal(cleanWhy("Del director de «Zodiac»"), "Del director de «Zodiac»");
+    assert.equal(cleanWhy("Fincher (otra vez)"), "Fincher (otra vez)");
+    assert.equal(cleanWhy(42), "");
+    assert.equal(proposalOf({ title: "Antes del amanecer", original_title: "Before Sunrise", year: 1995, kind: "pelicula", why: "Ya en Max.]" })?.why, "Ya en Max.");
   });
 
   it("not JSON is null", () => {
