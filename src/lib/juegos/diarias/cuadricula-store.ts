@@ -46,7 +46,7 @@ const LEAD_ORDER = 3;
 
 const SELF = /^(self|himself|herself|themselves|themself)\b/i;
 
-export type GridCandidate = { id: number; name: string; role: "cast" | "director" };
+export type GridCandidate = { id: number; name: string; role: "cast" | "director"; profilePath?: string | null };
 export type CuadriculaSources = {
   candidates: () => Promise<GridCandidate[]>;
   /** TMDB credits of a person (`combined_credits`) and their name on `/person` (Latin script, unlike some stored credits). */
@@ -65,7 +65,8 @@ export const loadGridCandidates = async (): Promise<GridCandidate[]> => {
       const role = person.role === "director" ? "director" : person.role === "cast" && (person.order ?? 99) <= LEAD_ORDER ? "cast" : null;
       if (!role) continue;
       const key = `${role}|${person.id}`;
-      const entry = counts.get(key) ?? { candidate: { id: person.id, name: person.name, role }, count: 0 };
+      const entry = counts.get(key) ?? { candidate: { id: person.id, name: person.name, role, profilePath: person.profilePath ?? null }, count: 0 };
+      if (!entry.candidate.profilePath && person.profilePath) entry.candidate.profilePath = person.profilePath;
       entry.count += 1;
       counts.set(key, entry);
     }
@@ -139,7 +140,7 @@ export const makeGrid = async (seed: string, sources: CuadriculaSources = defaul
     if (!fetchedPerson) continue;
     const films = await filmographyOf(candidate, fetchedPerson.credits);
     if (films.filter((film) => film.k).length < 3) continue;
-    people.push({ id: candidate.id, name: fetchedPerson.name ?? candidate.name, role: candidate.role, films });
+    people.push({ id: candidate.id, name: fetchedPerson.name ?? candidate.name, role: candidate.role, profilePath: candidate.profilePath ?? null, films });
     if (people.length >= 3) {
       const round = buildGrid({ people, seed });
       if (round) return { round, fetched };
@@ -165,7 +166,7 @@ export type CuadriculaView = {
   day: string;
   number: number;
   step: number;
-  rows: Array<{ name: string; role: "cast" | "director" }>;
+  rows: Array<{ id: number; name: string; role: "cast" | "director"; profilePath: string | null }>;
   cols: Array<{ label: string; short: string }>;
   cells: GridCellView[];
   /** Wrong tries, newest last («Titanic en DiCaprio · De los 2000»). */
@@ -205,7 +206,7 @@ const viewOf = async (partida: PartidaRow): Promise<CuadriculaView> => {
     day: partida.day ?? "",
     number: diariaNumber(CUADRICULA_ID, partida.day ?? ""),
     step: (partida.answers as unknown[]).length,
-    rows: round.rows.map((person) => ({ name: person.name, role: person.role })),
+    rows: round.rows.map((person) => ({ id: person.id, name: person.name, role: person.role, profilePath: person.profilePath ?? null })),
     cols: round.cols.map((id) => ({ label: conditionOf(id)?.label ?? id, short: conditionOf(id)?.short ?? "" })),
     cells: Array.from({ length: CUADRICULA_CELLS }, (_, index) => {
       const answer = state.filled.get(index);

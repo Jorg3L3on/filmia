@@ -33,7 +33,8 @@ export type GridFilm = {
   p: string | null;
 };
 
-export type GridPerson = { id: number; name: string; role: "cast" | "director"; films: GridFilm[] };
+/** `profilePath` is TMDB's photo; grids saved before FIL-I57-4 have none, so it is optional. */
+export type GridPerson = { id: number; name: string; role: "cast" | "director"; profilePath?: string | null; films: GridFilm[] };
 
 type ConditionKind = "year" | "genre" | "runtime" | "rating";
 export type GridCondition = {
