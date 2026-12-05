@@ -46,6 +46,13 @@ describe("Reparto misterioso: who can play (FIL-I54-3)", () => {
     assert.equal(round.cast.at(-1)!.name, "Persona 0-7", "the lead last");
   });
 
+  it("each person keeps TMDB's photo path, or null without one (FIL-I57-3)", () => {
+    const stored = people(6, 0).map((person) => (person.name === "Persona 0-5" ? { ...person, profilePath: "/cara.jpg" } : person));
+    const top = topCast(stored);
+    assert.equal(top.find((person) => person.name === "Persona 0-5")!.profilePath, "/cara.jpg");
+    assert.equal(top.find((person) => person.name === "Persona 0-4")!.profilePath, null);
+  });
+
   it("the same seed gives the same film, whatever the pool's order", () => {
     const pool = Array.from({ length: 20 }, (_, index) => film(index, 7));
     assert.deepEqual(buildRepartoRound({ pool, seed: "x" }), buildRepartoRound({ pool: [...pool].reverse(), seed: "x" }));
