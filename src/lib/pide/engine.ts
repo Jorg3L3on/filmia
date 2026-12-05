@@ -60,6 +60,13 @@ export type PideOutcome = { titles: PideTitle[]; stats: PideStats };
 
 export const titleKeyOf = (kind: TitleKind, tmdbId: number) => `${kind === "SERIES" ? "S" : "M"}${tmdbId}`;
 
+/** The other way: `M603` / `S1396` back to kind and TMDB id, or null for anything else. */
+export const parseTitleKey = (key: unknown): { kind: TitleKind; tmdbId: number } | null => {
+  if (typeof key !== "string") return null;
+  const match = /^([MS])(\d{1,10})$/.exec(key);
+  return match ? { kind: match[1] === "S" ? "SERIES" : "MOVIE", tmdbId: Number(match[2]) } : null;
+};
+
 type Checked = { kind: "ok"; title: PideTitle } | { kind: "notFound" | "notInMexico" | "excluded"; label: string };
 
 const findHit = async (proposal: PideProposal, deps: PideDeps) => {

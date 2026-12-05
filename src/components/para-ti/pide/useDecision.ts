@@ -2,17 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { dismissFromSesion, seenFromSesion, undoDismissFromSesion, undoSaveFromSesion, undoSeenFromSesion } from "@/app/actions/sesion";
+import { dismissFromParaTi, seenFromParaTi, undoDismissFromParaTi, undoSaveFromParaTi, undoSeenFromParaTi } from "@/app/actions/para-ti";
 import { addTitleFromTmdb } from "@/app/actions/titles";
 import { pinTonightFromSearch } from "@/app/actions/tonight";
 import { pulseNav } from "@/lib/fly-to-nav";
-import { PLATFORM_SEARCH_URL } from "@/lib/provider-links";
-import type { ShelfTitle } from "@/lib/sesion/titles";
+import type { ShelfTitle } from "@/lib/shelf-title";
 import { showToast } from "@/lib/toast";
 import { showActionError, TOAST_COPY, toastPoster } from "@/lib/toast-alerts";
 import { PARA_TI_SLUG } from "@/lib/tonight/select";
 import { TONIGHT_LENS_PARAM } from "@/lib/tonight/serve";
-import type { Sesion } from "@/components/para-ti/sesion/useSesion";
 
 const TONIGHT_PIN_HREF = `/?${TONIGHT_LENS_PARAM}=${PARA_TI_SLUG}`;
 
@@ -25,38 +23,32 @@ const tmdbInput = (title: ShelfTitle) => ({
   posterPath: title.posterPath,
 });
 
-/** Where «Abrir en …» goes: the service's own search for the title (opens its app on a phone). */
-export const platformHref = (title: ShelfTitle) => {
-  const build = title.platform ? PLATFORM_SEARCH_URL[title.platform] : null;
-  return build ? build(encodeURIComponent(title.name)) : null;
-};
+/** What the actions need from the page: take a title out and put it back. */
+export type DecisionHost = { remove: (key: string) => void; restore: (key: string) => void };
 
 /**
- * FIL-I65-5 · Decidir's actions on a title. Each takes it out of the session at once (it leaves the
- * candidates in the browser), says so in a toast with «Deshacer», and puts it back on a failure.
+ * Decidir's actions on a title (FIL-I65-5, kept for FIL-I66). Each takes it off the page at once,
+ * says so in a toast with «Deshacer», and puts it back on a failure.
  */
-/** What the actions need from the page: take a title out, put it back, log what happened. */
-export type DecisionHost = Pick<Sesion, "restore" | "remove" | "log" | "positionOf">;
 
-export const useDecision = (sesion: DecisionHost) => {
+export const useDecision = (host: DecisionHost) => {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
   const fail = (title: ShelfTitle, heading: string, error: unknown) => {
-    sesion.restore(title.catalogId);
+    host.restore(title.catalogId);
     showActionError({ title: heading, description: typeof error === "string" ? error : TOAST_COPY.connectionLostDetail, poster: toastPoster(title.posterPath) });
   };
   const undoFailed = (title: ShelfTitle) => {
-    sesion.remove(title.catalogId);
+    host.remove(title.catalogId);
     showActionError({ title: TOAST_COPY.couldNotUndo, description: TOAST_COPY.retryHint, poster: toastPoster(title.posterPath) });
   };
 
   const run = (title: ShelfTitle, work: () => Promise<void>, after?: () => void) => {
     if (busy) return;
     setBusy(title.catalogId);
-    sesion.log({ kind: "chosen", key: title.catalogId, position: sesion.positionOf(title.catalogId) });
-    sesion.remove(title.catalogId);
+    host.remove(title.catalogId);
     after?.();
     startTransition(async () => {
       try {
@@ -82,9 +74,9 @@ export const useDecision = (sesion: DecisionHost) => {
             action: {
               label: "Deshacer",
               onClick: async () => {
-                sesion.restore(title.catalogId);
+                host.restore(title.catalogId);
                 try {
-                  const undone = await undoSaveFromSesion(outcome.titleId, outcome.created);
+                  const undone = await undoSaveFromParaTi(outcome.titleId, outcome.created);
                   if (!undone.ok) undoFailed(title);
                 } catch {
                   undoFailed(title);
@@ -125,7 +117,7 @@ export const useDecision = (sesion: DecisionHost) => {
       title,
       async () => {
         try {
-          const outcome = await seenFromSesion(title.catalogId);
+          const outcome = await seenFromParaTi(title.catalogId);
           if (!outcome.ok) return fail(title, TOAST_COPY.couldNotSave, outcome.error);
           showToast({
             title: "Listo: la marcamos como vista",
@@ -134,9 +126,9 @@ export const useDecision = (sesion: DecisionHost) => {
             action: {
               label: "Deshacer",
               onClick: async () => {
-                sesion.restore(title.catalogId);
+                host.restore(title.catalogId);
                 try {
-                  const undone = await undoSeenFromSesion(outcome.titleId, outcome.created);
+                  const undone = await undoSeenFromParaTi(outcome.titleId, outcome.created);
                   if (!undone.ok) undoFailed(title);
                 } catch {
                   undoFailed(title);
@@ -156,7 +148,7 @@ export const useDecision = (sesion: DecisionHost) => {
       title,
       async () => {
         try {
-          const outcome = await dismissFromSesion(title.catalogId);
+          const outcome = await dismissFromParaTi(title.catalogId);
           if (!outcome.ok) return fail(title, TOAST_COPY.couldNotSave, outcome.error);
           showToast({
             title: TOAST_COPY.neverSuggest,
@@ -165,9 +157,9 @@ export const useDecision = (sesion: DecisionHost) => {
             action: {
               label: "Deshacer",
               onClick: async () => {
-                sesion.restore(title.catalogId);
+                host.restore(title.catalogId);
                 try {
-                  const undone = await undoDismissFromSesion(title.catalogId);
+                  const undone = await undoDismissFromParaTi(title.catalogId);
                   if (!undone.ok) undoFailed(title);
                 } catch {
                   undoFailed(title);
@@ -182,7 +174,5 @@ export const useDecision = (sesion: DecisionHost) => {
       after,
     );
 
-  const opened = (title: ShelfTitle) => sesion.log({ kind: "opened_platform", key: title.catalogId, position: sesion.positionOf(title.catalogId) });
-
-  return { busy, save, tonight, seen, dismiss, opened };
+  return { busy, save, tonight, seen, dismiss };
 };

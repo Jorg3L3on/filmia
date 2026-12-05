@@ -4,7 +4,7 @@ import { recordApiCall } from "@/lib/api-usage";
 import { runPide, type PideDeps, type PideLine } from "@/lib/pide/engine";
 import { completePicks, PIDE_HISTORY_MAX, PIDE_SHOWN_MAX, PIDE_TEXT_MAX, type PideKind } from "@/lib/pide/request";
 import { saveHoy } from "@/lib/pide/hoy";
-import { ensurePideCatalog, livePideDeps, loadPideLibrary, loadPideSets, loadRecentArrivals, runPideFallback, usesPide } from "@/lib/pide/store";
+import { ensurePideCatalog, livePideDeps, loadPideLibrary, loadPideSets, loadRecentArrivals, runPideFallback } from "@/lib/pide/store";
 import { RATE_LIMITS, RATE_LIMIT_MESSAGE, checkRateLimit } from "@/lib/rate-limit";
 import { postgresRateLimitStore } from "@/lib/rate-limit-store";
 import { getLiveSessionUser } from "@/lib/session";
@@ -56,7 +56,6 @@ const streamClaude =
 export const POST = async (request: Request) => {
   const user = await getLiveSessionUser();
   if (!user?.id) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  if (!(await usesPide(user))) return NextResponse.json({ error: "not_enabled" }, { status: 404 });
   const limit = await checkRateLimit(postgresRateLimitStore, [{ rule: RATE_LIMITS.pideAccount, subject: user.id }]);
   if (!limit.ok) return NextResponse.json({ error: RATE_LIMIT_MESSAGE }, { status: 429 });
 

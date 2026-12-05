@@ -1,8 +1,6 @@
 import { and, desc, eq, gte, isNotNull } from "drizzle-orm";
 import { catalog, db, pickEvents, titles, users } from "@/db";
 import type { Platform, TitleKind } from "@/db/enums";
-import { isAdmin } from "@/lib/admin";
-import { readAppSettings, writeAppSetting } from "@/lib/ai/store";
 import { findOrCreateCatalog } from "@/lib/catalog";
 import { scheduleCatalogEnrichment } from "@/lib/catalog-enrich";
 import { loadPortraitSource } from "@/lib/gusto/jobs-store";
@@ -21,21 +19,8 @@ import { parseStoredWatchProviders, type WatchProvidersMxData } from "@/lib/watc
 /**
  * FIL-I66-1 · Para ti's request over Postgres and TMDB: the person's library and sets, the titles
  * that reached their platforms lately, live search and availability, and the catalog rows the
- * rest of Filmia needs (Guardar, Ya la vi, the ficha). Who sees the new Para ti is a setting.
+ * rest of Filmia needs (Guardar, Ya la vi, the ficha).
  */
-
-export const PIDE_AUDIENCE_SETTING = "paraTi.pide";
-export type PideAudience = "admins" | "everyone";
-
-export const readPideAudience = async (): Promise<PideAudience> =>
-  (await readAppSettings([PIDE_AUDIENCE_SETTING])).get(PIDE_AUDIENCE_SETTING) === "everyone" ? "everyone" : "admins";
-
-export const writePideAudience = (audience: PideAudience) => writeAppSetting(PIDE_AUDIENCE_SETTING, audience);
-
-/** The new Para ti: admins first (Jorge tries it), everyone once he flips it. Pure. */
-export const pideVisible = (user: { email?: string | null } | null, audience: PideAudience, admins?: string) => isAdmin(user, admins) || audience === "everyone";
-
-export const usesPide = async (user: { email?: string | null } | null) => pideVisible(user, await readPideAudience());
 
 const RECENT_DAYS = 60;
 const RECENT_MAX = 40;
