@@ -51,6 +51,8 @@ export type CoverflowGenre = {
 export type CoverflowTitle = {
   id: string;
   name: string;
+  /** TMDB's original title; the footer shows it under `name` when it differs (FIL-I48-3). */
+  originalName?: string | null;
   kind: TitleKind;
   year: number | null;
   rating: number | null;

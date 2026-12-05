@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePosterAmbientColor } from "@/components/coverflow/usePosterAmbientColor";
+import { OriginalTitle } from "@/components/OriginalTitle";
 import { PosterImage } from "@/components/PosterImage";
 import { SharedPoster } from "@/components/SharedPoster";
 import { MarqueeBulbs } from "@/components/atmosphere/MarqueeBulbs";
@@ -10,6 +11,7 @@ import { DotsIcon, EyeIcon } from "@/components/watchlist/icons";
 import { WatchlistFichaChips } from "@/components/watchlist/WatchlistFichaChips";
 import { WatchlistHookLine } from "@/components/watchlist/WatchlistHookLine";
 import type { FichaView } from "@/components/watchlist/types";
+import { titleAccessibleName } from "@/lib/title-names";
 import { cn } from "@/lib/cn";
 import { isRemoteImage, tmdbBackdropUrl, tmdbPosterUrl } from "@/lib/tmdb-images";
 import { focusRing, pillActionClass } from "@/lib/ui";
@@ -70,7 +72,7 @@ export const WatchlistHeroCompact = ({ ficha, stamped, eyebrow, ranked, onMarkSe
       <div className="ficha-sheet flex gap-4 px-4 pb-4 pt-4 sm:px-6 sm:pb-5 sm:pt-5">
         <Link
           href={`/titulos/${ficha.id}`}
-          aria-label={ficha.name}
+          aria-label={titleAccessibleName(ficha.name, ficha.originalName)}
           className={cn("press-scale group relative block w-[min(30vw,132px)] shrink-0 self-start", focusRing)}
           data-ficha-poster={ficha.id}
         >
@@ -98,6 +100,7 @@ export const WatchlistHeroCompact = ({ ficha, stamped, eyebrow, ranked, onMarkSe
               {ficha.name}
             </Link>
           </h2>
+          <OriginalTitle name={ficha.name} originalName={ficha.originalName} className="mt-1 text-[13px] text-fog" />
           <p className="mt-1.5 text-sm text-fog">
             {ficha.meta}
             {ficha.genres.length > 0 ? ` · ${ficha.genres.slice(0, 2).join(" · ")}` : ""}

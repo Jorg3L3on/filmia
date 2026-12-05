@@ -1,6 +1,7 @@
 import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
 import { CriticsPill } from "@/components/CriticsPill";
+import { OriginalTitle } from "@/components/OriginalTitle";
 import { PosterImage } from "@/components/PosterImage";
 import { SharedPoster } from "@/components/SharedPoster";
 import { LaurelIcon } from "@/components/watchlist/icons";
@@ -131,11 +132,13 @@ export const TitleHero = ({
         >
           {name}
         </h1>
-        {originalName && originalName !== name ? (
-          <p className="ficha-enter text-[13px] text-fog" style={{ "--i": 3 } as CSSProperties}>
-            {originalName}
-          </p>
-        ) : null}
+        <OriginalTitle
+          name={name}
+          originalName={originalName}
+          labeled
+          className="ficha-enter text-[13px] text-fog"
+          style={{ "--i": 3 } as CSSProperties}
+        />
         <div
           className="ficha-enter ficha-chips-cascade flex flex-wrap items-center justify-center gap-2 pt-1.5 sm:justify-start"
           style={{ "--i": 3 } as CSSProperties}

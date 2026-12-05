@@ -3,12 +3,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePosterAmbientColor } from "@/components/coverflow/usePosterAmbientColor";
+import { OriginalTitle } from "@/components/OriginalTitle";
 import { PosterImage } from "@/components/PosterImage";
 import { SharedPoster } from "@/components/SharedPoster";
 import { WatchlistFichaChips } from "@/components/watchlist/WatchlistFichaChips";
 import { WatchlistFichaDetail } from "@/components/watchlist/WatchlistFichaDetail";
 import { WatchlistHookLine } from "@/components/watchlist/WatchlistHookLine";
 import type { FichaView } from "@/components/watchlist/types";
+import { titleAccessibleName } from "@/lib/title-names";
 import { cn } from "@/lib/cn";
 import { isRemoteImage, tmdbBackdropUrl, tmdbPosterUrl } from "@/lib/tmdb-images";
 import { focusRing } from "@/lib/ui";
@@ -59,7 +61,7 @@ export const WatchlistStage = ({ ficha, onMarkSeen, onTonight, onMenu }: Watchli
         <div className="flex items-end gap-4">
           <Link
             href={`/titulos/${ficha.id}`}
-            aria-label={ficha.name}
+            aria-label={titleAccessibleName(ficha.name, ficha.originalName)}
             className={cn("press-scale block w-[104px] shrink-0", focusRing)}
           >
             <SharedPoster titleId={ficha.id} share={false}>
@@ -78,6 +80,7 @@ export const WatchlistStage = ({ ficha, onMarkSeen, onTonight, onMenu }: Watchli
                 {ficha.name}
               </Link>
             </h2>
+            <OriginalTitle name={ficha.name} originalName={ficha.originalName} className="mt-1 text-[13px] text-fog" />
             <p className="mt-1.5 text-[13px] text-fog">
               {ficha.meta}
               {ficha.genres.length > 0 ? ` · ${ficha.genres.join(" · ")}` : ""}
