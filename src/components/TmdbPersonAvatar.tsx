@@ -5,7 +5,7 @@ import { useState, type CSSProperties } from "react";
 import { cn } from "@/lib/cn";
 import { avatarView } from "@/lib/tmdb-person-avatar";
 
-export type TmdbPersonAvatarSize = 24 | 28 | 40 | 48 | 64 | 80;
+export type TmdbPersonAvatarSize = 24 | 28 | 40 | 48 | 64 | 76 | 80;
 
 /**
  * A TMDB person's round portrait (FIL-31), shared by the director on Cine

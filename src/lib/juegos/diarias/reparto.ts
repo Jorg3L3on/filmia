@@ -16,7 +16,8 @@ export const REPARTO_TRIES = 6;
 export const repartoPoints = (tryNumber: number) => REPARTO_TRIES + 1 - tryNumber;
 
 export type RepartoCandidate = { id: string; tmdbId: number; imdbVotes: number | null; tmdbPeople: unknown };
-export type RepartoPerson = { id: number; name: string; character: string | null };
+/** `profilePath` is TMDB's photo; rounds saved before FIL-I57-3 have none, so it is optional. */
+export type RepartoPerson = { id: number; name: string; character: string | null; profilePath?: string | null };
 /** `cast` in reveal order: the 6th billed first, the lead last. */
 export type RepartoRound = { catalogId: string; tmdbId: number; cast: RepartoPerson[] };
 
@@ -30,7 +31,7 @@ export const topCast = (tmdbPeople: unknown): RepartoPerson[] => {
     .flatMap(({ person }) => {
       if (seen.has(person.id)) return [];
       seen.add(person.id);
-      return [{ id: person.id, name: person.name, character: person.character ?? null }];
+      return [{ id: person.id, name: person.name, character: person.character ?? null, profilePath: person.profilePath ?? null }];
     })
     .slice(0, REPARTO_CAST);
 };
