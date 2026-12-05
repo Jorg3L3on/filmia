@@ -174,12 +174,17 @@ export const toggleTitleInList = async (listId: string, titleId: string) => {
       orderBy: [desc(listItems.position)],
     });
 
-    await db.insert(listItems).values({
-      listId,
-      catalogId,
-      addedByUserId: userId,
-      position: (last?.position ?? -1) + 1,
-    });
+    // FIL-38 · a second tap racing the first finds the row already there: the title ends on the
+    // list either way, never a 500.
+    await db
+      .insert(listItems)
+      .values({
+        listId,
+        catalogId,
+        addedByUserId: userId,
+        position: (last?.position ?? -1) + 1,
+      })
+      .onConflictDoNothing();
   }
 
   revalidateLists(listId, titleId, list.slug);

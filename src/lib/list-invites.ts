@@ -78,8 +78,9 @@ export const getListInvites = async (listId: string) => {
 };
 
 /** Off (revoke a personal link, pause a group one) or back on (group links only). */
-export const setInviteDisabled = async (listId: string, inviteId: string, disabled: boolean) => {
-  await db
+/** True when a link matched (FIL-39: an unknown or already personal-revoked link is not «listo»). */
+export const setInviteDisabled = async (listId: string, inviteId: string, disabled: boolean): Promise<boolean> => {
+  const changed = await db
     .update(listInvites)
     .set({ disabledAt: disabled ? new Date() : null })
     .where(
@@ -89,7 +90,9 @@ export const setInviteDisabled = async (listId: string, inviteId: string, disabl
         // A personal link stays revoked: the owner makes a new one instead.
         disabled ? undefined : eq(listInvites.kind, "GROUP"),
       ),
-    );
+    )
+    .returning({ id: listInvites.id });
+  return changed.length > 0;
 };
 
 const findInviteByToken = async (token: string): Promise<ListInviteRow | null> => {
@@ -448,18 +451,23 @@ export const countPendingRequestsForOwner = async (ownerId: string) => {
   return row?.total ?? 0;
 };
 
-export const setMemberRole = async (listId: string, memberId: string, role: ListRole) => {
-  await db
+/** True when the person is on the list (FIL-39). */
+export const setMemberRole = async (listId: string, memberId: string, role: ListRole): Promise<boolean> => {
+  const changed = await db
     .update(listMembers)
     .set({ role })
-    .where(and(eq(listMembers.listId, listId), eq(listMembers.userId, memberId)));
+    .where(and(eq(listMembers.listId, listId), eq(listMembers.userId, memberId)))
+    .returning({ userId: listMembers.userId });
+  return changed.length > 0;
 };
 
 /** Taking someone out (or leaving): their films stay, still signed with their name. */
-export const removeMember = async (listId: string, memberId: string) => {
-  await db
+export const removeMember = async (listId: string, memberId: string): Promise<boolean> => {
+  const removed = await db
     .delete(listMembers)
-    .where(and(eq(listMembers.listId, listId), eq(listMembers.userId, memberId)));
+    .where(and(eq(listMembers.listId, listId), eq(listMembers.userId, memberId)))
+    .returning({ userId: listMembers.userId });
+  return removed.length > 0;
 };
 
 // ── «Compartidas conmigo» ────────────────────────────────────────────────

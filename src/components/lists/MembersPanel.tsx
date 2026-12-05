@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 import { personFirstName } from "@/lib/person-avatar";
 import { relativeTimeEs } from "@/lib/relative-time";
 import { reportLeaveFailure, reportMemberChangeFailure } from "@/lib/alert-retry";
+import { isGone } from "@/lib/action-gone";
 import { showToast } from "@/lib/toast";
 import { TOAST_COPY } from "@/lib/toast-alerts";
 import { focusRing } from "@/lib/ui";
@@ -87,7 +88,15 @@ export const MembersPanel = ({
   const run = (action: () => Promise<unknown>, done: string, after?: () => void) =>
     startTransition(async () => {
       try {
-        await action();
+        const result = await action();
+        // FIL-39 · the row was already gone: say so, refresh, and skip the «listo» toast.
+        if (isGone(result)) {
+          showToast({ title: result.error, variant: "info" });
+          setSelected(null);
+          setConfirm(null);
+          router.refresh();
+          return;
+        }
         showToast({ title: done });
         after?.();
         router.refresh();

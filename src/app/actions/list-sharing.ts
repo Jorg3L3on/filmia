@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { publicErrorMessage } from "@/lib/public-error";
+import { gone, GONE_COPY, type GoneResult } from "@/lib/action-gone";
 import { revalidatePath } from "next/cache";
 import type { ListInviteKind, ListRole } from "@/db";
 import { requireListAccess } from "@/lib/list-access";
@@ -63,10 +64,11 @@ export const createInvite = async (
   }
 };
 
-export const toggleInvite = async (listId: string, inviteId: string, disabled: boolean) => {
+export const toggleInvite = async (listId: string, inviteId: string, disabled: boolean): Promise<GoneResult | undefined> => {
   await requireListAccess(listId, "manage");
-  await setInviteDisabled(listId, inviteId, disabled);
+  const changed = await setInviteDisabled(listId, inviteId, disabled);
   revalidateSharing(listId);
+  return changed ? undefined : gone(GONE_COPY.invite);
 };
 
 export const decideRequests = async (
@@ -80,19 +82,21 @@ export const decideRequests = async (
   return decided;
 };
 
-export const changeMemberRole = async (listId: string, memberId: string, role: ListRole) => {
+export const changeMemberRole = async (listId: string, memberId: string, role: ListRole): Promise<GoneResult | undefined> => {
   const { list } = await requireListAccess(listId, "manage");
   if (!shareableRoles(list).includes(role)) {
     throw new Error("Ese rol no está disponible en esta lista.");
   }
-  await setMemberRole(listId, memberId, role);
+  const changed = await setMemberRole(listId, memberId, role);
   revalidateSharing(listId);
+  return changed ? undefined : gone(GONE_COPY.member);
 };
 
-export const removeListMember = async (listId: string, memberId: string) => {
+export const removeListMember = async (listId: string, memberId: string): Promise<GoneResult | undefined> => {
   await requireListAccess(listId, "manage");
-  await removeMember(listId, memberId);
+  const removed = await removeMember(listId, memberId);
   revalidateSharing(listId);
+  return removed ? undefined : gone(GONE_COPY.member);
 };
 
 /** «Salir de la lista». The owner cannot leave their own list. */

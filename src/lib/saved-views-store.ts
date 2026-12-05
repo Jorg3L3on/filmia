@@ -1,5 +1,5 @@
 import { createId } from "@paralleldrive/cuid2";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { db, savedViews } from "@/db";
 import {
   cleanViewName,
@@ -49,14 +49,33 @@ export const createSavedView = async (
   }
   if (sameName(existing, name)) return { ok: false, error: "Ya tienes una vista con ese nombre." };
 
+  // FIL-38 · two saves racing with the same name: the checks above both pass, so the write repeats
+  // them under a per-person lock, in one transaction (neon-http has no interactive ones). The
+  // second save waits, then sees the first view and inserts nothing.
   const id = createId();
-  const insert = db.insert(savedViews).values({ id, userId, name, query, pinned: Boolean(input.pin), createdAt: now, updatedAt: now });
-  if (input.pin) {
-    await db.batch([db.update(savedViews).set({ pinned: false }).where(and(eq(savedViews.userId, userId), eq(savedViews.pinned, true))), insert]);
-  } else {
-    await insert;
+  const stamp = now.toISOString();
+  const pinned = Boolean(input.pin);
+  const free = sql`NOT EXISTS (SELECT 1 FROM "SavedView" WHERE "userId" = ${userId} AND lower("name") = lower(${name}))
+    AND (SELECT count(*) FROM "SavedView" WHERE "userId" = ${userId}) < ${MAX_SAVED_VIEWS}`;
+  await db.batch([
+    db.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`SavedView:${userId}`}, 0))`),
+    // Pinning unpins the others first (one pinned view per person, enforced by the database).
+    db
+      .update(savedViews)
+      .set({ pinned: false })
+      .where(and(eq(savedViews.userId, userId), eq(savedViews.pinned, true), pinned ? free : sql`false`)),
+    db.execute(sql`
+      INSERT INTO "SavedView" ("id", "userId", "name", "query", "pinned", "createdAt", "updatedAt")
+      SELECT ${id}, ${userId}, ${name}, ${query}, ${pinned}, ${stamp}::timestamp, ${stamp}::timestamp
+      WHERE ${free}`),
+  ]);
+
+  const views = await loadSavedViews(userId);
+  if (!views.some((view) => view.id === id)) {
+    if (sameName(views, name)) return { ok: false, error: "Ya tienes una vista con ese nombre." };
+    return { ok: false, error: `Puedes guardar hasta ${MAX_SAVED_VIEWS} vistas. Borra una para seguir.` };
   }
-  return ok(userId, id);
+  return { ok: true, views, id };
 };
 
 /** «Actualizar vista»: the view now stores what the person is looking at. */

@@ -17,6 +17,7 @@ import {
   revalidateWatchlistSurfaces,
 } from "@/lib/revalidate-surfaces";
 import { db, listItems, titles } from "@/db";
+import { gone, GONE_COPY, type GoneResult } from "@/lib/action-gone";
 import { catalogIdOfOwnTitle, catalogIdOfTitle } from "@/lib/list-items";
 import {
   addToWatchlistFor,
@@ -173,7 +174,7 @@ export const restoreTitleWatched = async (titleId: string, isoDate: string, unda
   return restoreWatchedFor(userId, titleId, isoDate, undated === true);
 };
 
-export const updateWatchlistNote = async (titleId: string, formData: FormData) => {
+export const updateWatchlistNote = async (titleId: string, formData: FormData): Promise<GoneResult | undefined> => {
   const userId = await requireUserId();
   const watchlist = await ensureWatchlist(userId);
   const queueNote = String(formData.get("queueNote") ?? "").trim() || null;
@@ -181,10 +182,13 @@ export const updateWatchlistNote = async (titleId: string, formData: FormData) =
     throw new Error(QUEUE_NOTE_TOO_LONG);
   }
 
-  await db
+  const changed = await db
     .update(listItems)
     .set({ queueNote })
-    .where(and(eq(listItems.listId, watchlist.id), eq(listItems.catalogId, catalogIdOfTitle(titleId))));
+    .where(and(eq(listItems.listId, watchlist.id), eq(listItems.catalogId, catalogIdOfTitle(titleId))))
+    .returning({ catalogId: listItems.catalogId });
+  // FIL-39 · the title left Quiero ver meanwhile (another tab, marked watched): say so.
+  if (changed.length === 0) return gone(GONE_COPY.watchlistItem);
 
   revalidateWatchlist();
   scheduleTonightRecompute(userId);
