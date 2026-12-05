@@ -9,24 +9,55 @@ import { PosterImage } from "@/components/PosterImage";
 import { cn } from "@/lib/cn";
 import { JUEGOS_PATH } from "@/lib/juegos/core";
 import type { TitleGuess } from "@/lib/juegos/diarias/core";
-import { DETALLE_LEVELS, DETALLE_POSTERS } from "@/lib/juegos/diarias/detalle";
+import { DETALLE_LEVELS, DETALLE_POSTERS, detallePoints } from "@/lib/juegos/diarias/detalle";
 import type { DetallePosterView, DetalleView } from "@/lib/juegos/diarias/detalle-store";
 import { showActionError } from "@/lib/toast-alerts";
 import { buttonClass } from "@/lib/ui";
 
 const XIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" className="size-4 shrink-0">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" aria-hidden="true" className="size-3 shrink-0">
     <path d="M6 6l12 12M18 6L6 18" />
   </svg>
 );
 
-/** The six crop steps: used (a miss), the one on screen, still closed. */
+/**
+ * The six-step scale (FIL-I57-1): each step's points (6 to 1), the spent ones dim red, the one in
+ * play in gold, and above it what a hit is worth now.
+ */
 const Steps = ({ level }: { level: number }) => (
-  <div className="flex justify-center gap-1.5" aria-label={`Recorte ${level} de ${DETALLE_LEVELS}`} data-detalle="pasos">
-    {Array.from({ length: DETALLE_LEVELS }, (_, index) => (
-      <span key={index} className={cn("h-1.5 w-[2.125rem] rounded-full", index + 1 < level ? "bg-danger" : index + 1 === level ? "bg-paper" : "bg-chrome")} />
-    ))}
+  <div className="flex flex-col gap-1.5" data-detalle="pasos">
+    <div className="flex items-center justify-between text-xs">
+      <span className="text-fog">Si aciertas ahora</span>
+      <span className="font-semibold text-star">
+        {detallePoints(level)} {detallePoints(level) === 1 ? "punto" : "puntos"}
+      </span>
+    </div>
+    <div className="grid grid-cols-6 gap-[5px]" role="img" aria-label={`Paso ${level} de ${DETALLE_LEVELS}: vale ${detallePoints(level)}`}>
+      {Array.from({ length: DETALLE_LEVELS }, (_, index) => {
+        const step = index + 1;
+        const state = step < level ? "dn" : step === level ? "on" : "off";
+        return (
+          <span
+            key={step}
+            className={cn("flex flex-col items-center gap-[5px] text-[11px] tabular-nums", state === "on" ? "font-semibold text-star" : "text-faint")}
+            data-paso={state}
+          >
+            <span className={cn("h-1.5 w-full rounded-full", state === "on" ? "bg-star" : state === "dn" ? "bg-danger/35" : "bg-chrome")} />
+            {detallePoints(step)}
+          </span>
+        );
+      })}
+    </div>
   </div>
+);
+
+/** Four frame corners over the crop. */
+const Corners = () => (
+  <>
+    {(["left-3.5 top-3.5 border-l-[3px] border-t-[3px] rounded-tl-lg", "right-3.5 top-3.5 border-r-[3px] border-t-[3px] rounded-tr-lg", "bottom-3.5 left-3.5 border-b-[3px] border-l-[3px] rounded-bl-lg", "bottom-3.5 right-3.5 border-b-[3px] border-r-[3px] rounded-br-lg"] as const).map((place) => (
+      <span key={place} aria-hidden="true" className={cn("pointer-events-none absolute size-[1.625rem] border-paper/85", place)} />
+    ))}
+  </>
 );
 
 /** A poster that just ended: what it was and what it gave. */
@@ -46,10 +77,11 @@ const Reveal = ({ poster }: { poster: DetallePosterView }) => (
 );
 
 /**
- * Detalle's play screen (board D-2-detalle): the crop the server cut for the current poster and
- * level, the six steps, the wrong guesses and the title search. Every guess goes to the server;
- * the poster arrives only after it is solved or failed. When the third poster ends, «Ver
- * resultado» refreshes the page into the day table.
+ * Detalle's play screen (board J-1-detalle): the crop the server cut for the current poster and
+ * level, as wide as the screen with frame corners; the six-step scale; the wrong guesses as chips;
+ * the title search. While the search has focus (keyboard up) the crop shrinks so the field and the
+ * first suggestion stay in view. The poster arrives only after it is solved or failed. When the
+ * third poster ends, «Ver resultado» refreshes the page into the day table.
  */
 export const DetalleGame = ({ initialView }: { initialView: DetalleView }) => {
   const router = useRouter();
@@ -80,10 +112,12 @@ export const DetalleGame = ({ initialView }: { initialView: DetalleView }) => {
   };
 
   const eyebrow = `n.º ${view.number} · póster ${Math.min((view.current ?? DETALLE_POSTERS - 1) + 1, DETALLE_POSTERS)} de ${DETALLE_POSTERS}`;
+  /** «No sé» taps on the current poster: misses without a name. */
+  const unknowns = current ? Math.max(0, current.level - 1 - current.misses.length) : 0;
 
   return (
-    <div className="flex flex-1 flex-col gap-5" data-detalle="juego">
-      <MayorTopBar eyebrow={eyebrow} title="Detalle" backHref={JUEGOS_PATH} chip={<LensChip>{view.score} pts</LensChip>} />
+    <div className="group/detalle flex flex-1 flex-col gap-3" data-detalle="juego">
+      <MayorTopBar eyebrow={eyebrow} title="Detalle" backHref={JUEGOS_PATH} chip={<LensChip>Llevas {view.score}</LensChip>} />
 
       {ended ? (
         <>
@@ -101,33 +135,48 @@ export const DetalleGame = ({ initialView }: { initialView: DetalleView }) => {
         </>
       ) : current ? (
         <>
-          <div className="mx-auto size-[15.625rem] max-w-full overflow-hidden rounded-[1.4rem] bg-chrome shadow-[0_30px_60px_-24px_rgba(0,0,0,.9),0_0_0_1px_rgba(255,255,255,.08)]">
+          <div
+            className="relative aspect-square w-full overflow-hidden rounded-[1.625rem] border border-white/[0.09] bg-[#07090b] transition-[aspect-ratio,height] duration-200 group-has-[input[type=search]:focus]/detalle:aspect-auto group-has-[input[type=search]:focus]/detalle:h-40 motion-reduce:transition-none"
+            data-detalle="marco"
+          >
             {/* eslint-disable-next-line @next/next/no-img-element -- a server-cut crop, private and never optimized. */}
             <img
               key={`${current.index}-${current.level}`}
               src={`/extras/detalle/recorte/${view.partidaId}?p=${current.index}&n=${current.level}`}
               alt={`Recorte ${current.level} de ${DETALLE_LEVELS} de un póster`}
-              width={250}
-              height={250}
-              className="size-full object-cover"
+              width={500}
+              height={500}
+              className="absolute inset-0 size-full object-cover"
               data-detalle="recorte"
             />
+            <Corners />
+            <span className="absolute bottom-3.5 left-1/2 -translate-x-1/2 rounded-full border border-line bg-canvas/80 px-2.5 py-1 text-xs font-semibold text-paper">
+              Recorte {current.level} de {DETALLE_LEVELS}
+            </span>
           </div>
           <Steps level={current.level} />
-          <p className="-mt-2 text-center text-sm text-fog">
-            {current.level === 1 ? "Cada fallo abre más el recorte. Menos recortes, más puntos." : `Recorte ${current.level} de ${DETALLE_LEVELS}: vale ${DETALLE_LEVELS + 1 - current.level}.`}
-          </p>
-          {current.misses.length > 0 ? (
-            <ul className="flex flex-col gap-1.5" aria-label="Lo que no era" data-detalle="fallos">
-              {current.misses.map((name, index) => (
-                <li key={`${name}-${index}`} className="flex min-h-10 items-center gap-2 rounded-xl border border-danger/30 bg-danger/[0.06] px-3 text-sm text-mist">
-                  <span className="text-danger">
-                    <XIcon />
-                  </span>
-                  <span className="truncate">{name}</span>
-                </li>
-              ))}
-            </ul>
+          {current.misses.length > 0 || unknowns > 0 ? (
+            <div className="flex flex-wrap items-center gap-2" data-detalle="fallos">
+              {current.misses.length > 0 ? (
+                <ul className="contents" aria-label="Lo que no era">
+                  {current.misses.map((name, index) => (
+                    <li
+                      key={`${name}-${index}`}
+                      className="inline-flex h-[1.875rem] max-w-full items-center gap-1.5 rounded-full border border-danger/40 bg-danger/10 px-2.5 text-[13px] text-danger"
+                    >
+                      <XIcon />
+                      <s className="truncate decoration-[1.5px]">{name}</s>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {unknowns > 0 ? (
+                <span className="text-xs text-fog">
+                  {current.misses.length > 0 ? "y " : ""}
+                  {unknowns === 1 ? "un «no sé»" : `${unknowns} «no sé»`}
+                </span>
+              ) : null}
+            </div>
           ) : null}
           <DiariaTitleSearch placeholder="¿Qué película es?" disabled={pending} onPick={send} />
           <div className="flex-1" />
@@ -135,10 +184,16 @@ export const DetalleGame = ({ initialView }: { initialView: DetalleView }) => {
             type="button"
             disabled={pending}
             onClick={() => send(null)}
-            className={buttonClass({ variant: "secondary", size: "lg", className: "w-full" })}
+            className={buttonClass({ variant: "secondary", size: "lg", className: "w-full gap-1.5" })}
             data-detalle="no-se"
           >
-            {current.level >= DETALLE_LEVELS ? "No sé, ver cuál era" : "No sé, ábrelo más"}
+            {current.level >= DETALLE_LEVELS ? (
+              "No sé, ver cuál era"
+            ) : (
+              <>
+                No sé, ábrelo más<span className="font-normal text-fog">· valdrá {detallePoints(current.level + 1)}</span>
+              </>
+            )}
           </button>
         </>
       ) : (
