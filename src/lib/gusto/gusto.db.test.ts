@@ -9,14 +9,12 @@ import { closeLocalPg } from "@/db/local-pg";
 import { forgetUserAffinity } from "@/lib/affinity-store";
 import { loadUserTaste } from "@/lib/gusto/store";
 import { loadGustoView } from "@/lib/gusto/view";
-import { forgetFeatureSpace } from "@/lib/lectura/store";
-import { loadSessionCandidates } from "@/lib/sesion/candidates";
 import { describeWithDb } from "@/lib/test-support/local-db";
 import { runAsUser } from "@/lib/test-support/run-as-user";
 import { seeder } from "@/lib/test-support/seed";
 import { loadRecoEntries } from "@/lib/tonight-store";
 
-describeWithDb("«Nunca me muestres» across Para ti and Hoy (FIL-I64-2)", () => {
+describeWithDb("«Nunca me muestres» in Hoy (FIL-I64-2)", () => {
   const seed = seeder("t-gusto");
   let ana = "";
   let beto = "";
@@ -34,11 +32,10 @@ describeWithDb("«Nunca me muestres» across Para ti and Hoy (FIL-I64-2)", () =>
       films[name] = await seed.film({ name, genres: ["Comedia"], platforms: ["NETFLIX"] });
       await db.update(catalog).set({ originalLanguage: "en" }).where(eq(catalog.id, films[name]!.catalogId));
     }
-    // Hoy's recommended pool for Ana: every film.
+    // Hoy's recommended pool for Ana and Beto: every film.
     await db.insert(tonightRecos).values(
-      Object.values(films).map(({ catalogId }, rank) => ({ userId: ana, catalogId, rank, score: 1, sourceKind: "discover" })),
+      [ana, beto].flatMap((userId) => Object.values(films).map(({ catalogId }, rank) => ({ userId, catalogId, rank, score: 1, sourceKind: "discover" }))),
     );
-    forgetFeatureSpace();
   });
 
   after(async () => {
@@ -46,10 +43,13 @@ describeWithDb("«Nunca me muestres» across Para ti and Hoy (FIL-I64-2)", () =>
     await closeLocalPg();
   });
 
-  /** The catalog ids a Para ti session would offer (FIL-I65: candidates from the whole catalog). */
-  const offered = async (userId: string) => new Set((await loadSessionCandidates(userId)).candidates.map((item) => item.id));
+  /** The catalog ids on Hoy's recommended cards. Para ti (FIL-I66) hands the list to Claude instead. */
+  const offered = async (userId: string) => {
+    forgetUserAffinity(userId);
+    return new Set((await loadRecoEntries(userId, ["NETFLIX"], [], new Date())).map((entry) => entry.card.id));
+  };
 
-  it("a confirmed entry hides its titles from Para ti's session and Hoy's recommended cards", async () => {
+  it("a confirmed entry hides its titles from Hoy's recommended cards", async () => {
     for (const [type, value] of [
       ["kind", "SERIES"],
       ["animation-family", "1"],
@@ -57,16 +57,11 @@ describeWithDb("«Nunca me muestres» across Para ti and Hoy (FIL-I64-2)", () =>
     ] as const) {
       assert.deepEqual(await runAsUser(ana, () => answerNever(type, value, "confirm")), { ok: true });
     }
-    forgetUserAffinity(ana);
     const shown = await offered(ana);
-    for (const name of hidden) assert.equal(shown.has(films[name]!.catalogId), false, `Para ti: ${name}`);
-    assert.ok(shown.has(films["libre-1"]!.catalogId), "Para ti keeps the rest");
-    const recos = await loadRecoEntries(ana, ["NETFLIX"], [], new Date());
-    const recoIds = new Set(recos.map((entry) => entry.card.id));
-    for (const name of hidden) assert.equal(recoIds.has(films[name]!.catalogId), false, `Hoy: ${name}`);
-    assert.ok(recoIds.has(films["libre-1"]!.catalogId), "Hoy keeps the rest");
+    for (const name of hidden) assert.equal(shown.has(films[name]!.catalogId), false, `Hoy: ${name}`);
+    assert.ok(shown.has(films["libre-1"]!.catalogId), "Hoy keeps the rest");
 
-    // Beto's Para ti is his own.
+    // Beto's list is his own.
     const betos = await offered(beto);
     assert.ok(betos.has(films.serie!.catalogId) && betos.has(films.coreana!.catalogId));
   });

@@ -4,14 +4,14 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { PosterImage } from "@/components/PosterImage";
 import { ParaTiShelf } from "@/components/para-ti/ParaTiShelf";
-import { useDecision, type DecisionHost } from "@/components/para-ti/sesion/useDecision";
+import { useDecision, type DecisionHost } from "@/components/para-ti/pide/useDecision";
 import { cn } from "@/lib/cn";
 import { PLATFORM_SERVICE_LABEL } from "@/lib/labels";
 import type { PideLine, PideTitle } from "@/lib/pide/engine";
 import { frontFirst, type WhereTier } from "@/lib/pide/match";
 import type { PideKind } from "@/lib/pide/request";
 import { platformOpenHref, type WatchIds } from "@/lib/provider-links";
-import type { ShelfTitle } from "@/lib/sesion/titles";
+import type { ShelfTitle } from "@/lib/shelf-title";
 import { previewFichaHref } from "@/lib/title-preview";
 import { focusRing } from "@/lib/ui";
 
@@ -191,10 +191,8 @@ export const ParaTiPide = ({ noPlatforms, aiOn, hoy: initialHoy }: { noPlatforms
           next.delete(key);
           return next;
         }),
-      log: () => undefined,
-      positionOf: (key: string) => Math.max(titles.findIndex((title) => title.key === key), hoyTitles.findIndex((title) => title.key === key)) + 1,
     }),
-    [titles, hoyTitles],
+    [],
   );
   const decision = useDecision(host);
 

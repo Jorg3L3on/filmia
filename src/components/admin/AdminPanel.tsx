@@ -8,12 +8,7 @@ import {
 } from "@/lib/admin-stats";
 import { AiLimitsForm } from "@/components/admin/AiLimitsForm";
 import { AiSwitch } from "@/components/admin/AiSwitch";
-import { LabCard } from "@/components/admin/LabCard";
-import { PideAudienceSwitch } from "@/components/admin/PideAudienceSwitch";
-import type { PideAudience } from "@/lib/pide/store";
-import type { LabReport } from "@/lib/lab/report";
-import type { AdnStatus } from "@/lib/adn/store";
-import { DEFAULT_AI_LIMITS, jobLimit, type AiLimits } from "@/lib/ai/limits";
+import { DEFAULT_AI_LIMITS, type AiLimits } from "@/lib/ai/limits";
 import { cn } from "@/lib/cn";
 import { relativeTimeEs } from "@/lib/relative-time";
 import type { AiStatus } from "@/lib/ai/store";
@@ -46,9 +41,6 @@ export function AdminPanel({
   ai,
   gusto,
   limits,
-  lab,
-  adn,
-  pide,
 }: {
   usage: ApiUsageDay[] | null;
   users: AdminUsers;
@@ -58,12 +50,6 @@ export function AdminPanel({
   gusto?: PortraitStatus | null;
   /** Per-job limits (FIL-56). */
   limits?: AiLimits | null;
-  /** The last «Laboratorio» run (FIL-I65-1), counts only. */
-  lab?: LabReport | null;
-  /** ADN readings (FIL-I65-2). */
-  adn?: AdnStatus | null;
-  /** Who sees the Para ti that asks Claude (FIL-I66-2). */
-  pide?: PideAudience | null;
 }) {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-7 pb-10">
@@ -81,33 +67,23 @@ export function AdminPanel({
       </header>
 
       <ApiUsageSection usage={usage} />
-      <AiSection status={ai} now={now} gusto={gusto ?? null} limits={limits ?? DEFAULT_AI_LIMITS} adn={adn ?? null} pide={pide ?? null} />
-      <section aria-labelledby="admin-lab" className="flex flex-col gap-3">
-        <h2 id="admin-lab" className={sectionTitle}>
-          Laboratorio · Para ti
-        </h2>
-        <LabCard report={lab ?? null} now={now} />
-      </section>
+      <AiSection status={ai} now={now} gusto={gusto ?? null} limits={limits ?? DEFAULT_AI_LIMITS} />
       <UsersSection users={users} now={now} />
     </div>
   );
 }
 
-/** FIL-55 · the one switch for every use of the Claude API, and under it each use (ADN, «Tu gusto» portraits). */
+/** FIL-55 · the one switch for every use of the Claude API, and under it each use («Tu gusto» portraits). */
 function AiSection({
   status,
   now,
   gusto,
   limits,
-  adn,
-  pide,
 }: {
   status: AiStatus | null | undefined;
   now: Date;
   gusto: PortraitStatus | null;
   limits: AiLimits;
-  adn: AdnStatus | null;
-  pide: PideAudience | null;
 }) {
   if (!status) return null;
   const { master, hasKey } = status;
@@ -118,7 +94,6 @@ function AiSection({
       : !hasKey
         ? { label: "Sin llave", note: "Falta ANTHROPIC_API_KEY en el entorno: no se envía nada.", tone: "text-star" }
         : { label: "Encendida", note: "Los usos de abajo pueden llamar a Claude.", tone: "text-success" };
-  const on = state.label === "Encendida";
   return (
     <section aria-labelledby="admin-ai" className="flex flex-col gap-3">
       <h2 id="admin-ai" className={sectionTitle}>
@@ -130,8 +105,6 @@ function AiSection({
           <AiSwitch enabled={master.enabled && !master.pausedReason} />
         </div>
         <p className="text-sm text-fog">{state.note}</p>
-        {pide ? <PideAudienceSwitch audience={pide} /> : null}
-        {adn ? <AdnRow adn={adn} now={now} on={on} perRun={jobLimit(limits, "adn").perRun} /> : null}
         {gusto ? (
           <div className="flex flex-col gap-1 border-t border-line pt-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -155,34 +128,6 @@ function AiSection({
         </div>
       </div>
     </section>
-  );
-}
-
-/** FIL-I65-2 · ADN: how many catalog titles carry Claude's trait reading, and how well a second model agrees. */
-function AdnRow({ adn, now, on, perRun }: { adn: AdnStatus; now: Date; on: boolean; perRun: number }) {
-  const total = adn.read + adn.pending;
-  return (
-    <div className="flex flex-col gap-1 border-t border-line pt-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="font-semibold">ADN · rasgos de cada título</span>
-        <span className="text-sm text-fog tabular-nums">
-          {numberFormat.format(adn.read)} de {numberFormat.format(total)} leídos · faltan {numberFormat.format(adn.pending)}
-        </span>
-      </div>
-      <p className="text-sm text-fog">
-        {!on
-          ? "En espera: sin IA no se lee ningún título nuevo."
-          : adn.pending === 0
-            ? `Todo leído. Cada noche ${adn.model} lee lo que llegue o cambie.`
-            : `Esta noche envía ${numberFormat.format(Math.min(perRun, adn.pending))} títulos a ${adn.model} por lotes.`}
-        {adn.waiting ? " Lote en camino." : adn.lastSentAt ? ` Último envío ${relativeTimeEs(new Date(adn.lastSentAt), now)}.` : ""}
-      </p>
-      <p className="text-sm text-fog tabular-nums">
-        {adn.agreement
-          ? `Acuerdo con una segunda lectura (${adn.agreement.model}, ${numberFormat.format(adn.agreement.titles)} títulos): correlación ${adn.agreement.meanR?.toFixed(2) ?? "—"} · diferencia media ${adn.agreement.mad} puntos.`
-          : "Acuerdo: se mide una vez, con 200 títulos ya leídos."}
-      </p>
-    </div>
   );
 }
 

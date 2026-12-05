@@ -20,7 +20,7 @@ const isAuthorizedCron = (request: Request) => {
 };
 
 /**
- * Vercel Cron, after «para-ti» (FIL-I64): «Tu gusto»'s night. Claude's portraits go through the
+ * Vercel Cron, the last of the day (FIL-I64): «Tu gusto»'s night. Claude's portraits go through the
  * master AI switch; the prune always runs. The old Para ti's candidate fill, proposals and deals
  * left with it (FIL-I65-6).
  */
