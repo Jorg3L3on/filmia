@@ -151,3 +151,152 @@ export const runCatalogTitleBackfill = async ({
 
   return { updated, unchanged, failed, batches: batches.length };
 };
+
+/**
+ * Where the daily production pass (FIL-70) stands, kept in AppSetting. `cursor` is the id
+ * of the last row of the last finished batch: the next run starts after it, in id order.
+ * Counts add up across runs.
+ */
+export type TitleBackfillState = {
+  cursor: string | null;
+  done: boolean;
+  updated: number;
+  unchanged: number;
+  failed: number;
+  startedAt: string | null;
+  finishedAt: string | null;
+};
+
+export const INITIAL_TITLE_BACKFILL_STATE: TitleBackfillState = {
+  cursor: null,
+  done: false,
+  updated: 0,
+  unchanged: 0,
+  failed: 0,
+  startedAt: null,
+  finishedAt: null,
+};
+
+const count = (value: unknown) => (typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : 0);
+
+/** Anything unreadable in the stored value starts over from the beginning, never "done". */
+export const parseTitleBackfillState = (value: unknown): TitleBackfillState => {
+  if (value == null || typeof value !== "object") {
+    return { ...INITIAL_TITLE_BACKFILL_STATE };
+  }
+  const raw = value as Record<string, unknown>;
+  const text = (key: string) => (typeof raw[key] === "string" && raw[key] !== "" ? (raw[key] as string) : null);
+  return {
+    cursor: text("cursor"),
+    done: raw.done === true,
+    updated: count(raw.updated),
+    unchanged: count(raw.unchanged),
+    failed: count(raw.failed),
+    startedAt: text("startedAt"),
+    finishedAt: text("finishedAt"),
+  };
+};
+
+export type TitleBackfillPassResult =
+  | { status: "done_already"; state: TitleBackfillState }
+  | {
+      status: "done" | "paused" | "rate_limited";
+      updated: number;
+      unchanged: number;
+      failed: number;
+      left: number;
+      state: TitleBackfillState;
+    };
+
+/**
+ * One cron run of the production backfill (FIL-70). Walks the rows after the saved cursor,
+ * one batch at a time through `runCatalogTitleBackfill`, and saves the cursor after every
+ * finished batch. It starts no new batch once `budgetMs` has gone by, so the next run picks
+ * up where this one stopped. A 429 that runs out of retries ends the run with the cursor at
+ * the last finished batch: that batch is redone tomorrow, nothing is skipped. Once nothing
+ * is left after the cursor the state is marked done and later runs do no TMDB calls.
+ */
+export const runTitleBackfillPass = async ({
+  state: initial,
+  loadAfter,
+  countAfter,
+  saveState,
+  resolve,
+  write,
+  sleep,
+  now,
+  budgetMs,
+  batchSize = TITLE_BACKFILL_BATCH_SIZE,
+  pauseMs,
+  log = () => {},
+}: {
+  state: TitleBackfillState;
+  /** Up to `limit` rows with id > cursor (all rows when null), in id order. */
+  loadAfter: (cursor: string | null, limit: number) => Promise<CatalogTitleRow[]>;
+  countAfter: (cursor: string | null) => Promise<number>;
+  saveState: (state: TitleBackfillState) => Promise<void>;
+  resolve: (row: CatalogTitleRow) => Promise<CatalogEnrichmentPatch>;
+  write: (row: CatalogTitleRow, patch: CatalogEnrichmentPatch) => Promise<void>;
+  sleep: (ms: number) => Promise<void>;
+  now: () => number;
+  budgetMs: number;
+  batchSize?: number;
+  pauseMs: number;
+  log?: (line: string) => void;
+}): Promise<TitleBackfillPassResult> => {
+  if (initial.done) {
+    return { status: "done_already", state: initial };
+  }
+
+  const startedMs = now();
+  let state: TitleBackfillState = {
+    ...initial,
+    startedAt: initial.startedAt ?? new Date(startedMs).toISOString(),
+  };
+  const run = { updated: 0, unchanged: 0, failed: 0 };
+  let rateLimited = false;
+
+  pass: while (now() - startedMs < budgetMs) {
+    const rows = await loadAfter(state.cursor, batchSize);
+    if (rows.length === 0) {
+      break;
+    }
+    let stats: TitleBackfillStats;
+    try {
+      stats = await runCatalogTitleBackfill({ rows, batchSize, dryRun: false, pauseMs, resolve, write, sleep, log });
+    } catch (error) {
+      if (rateLimitOf(error) !== undefined) {
+        rateLimited = true;
+        break pass;
+      }
+      throw error;
+    }
+    run.updated += stats.updated;
+    run.unchanged += stats.unchanged;
+    run.failed += stats.failed;
+    state = {
+      ...state,
+      cursor: rows[rows.length - 1].id,
+      updated: state.updated + stats.updated,
+      unchanged: state.unchanged + stats.unchanged,
+      failed: state.failed + stats.failed,
+    };
+    await saveState(state);
+    if (rows.length < batchSize) {
+      break;
+    }
+  }
+
+  const left = await countAfter(state.cursor);
+  if (left === 0 && !rateLimited) {
+    state = { ...state, done: true, finishedAt: new Date(now()).toISOString() };
+  }
+  await saveState(state);
+
+  return {
+    status: rateLimited ? "rate_limited" : state.done ? "done" : "paused",
+    ...run,
+    left,
+    state,
+  };
+};
