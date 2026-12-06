@@ -695,6 +695,7 @@ const recoEntryOf = (
       {
         id: film.id,
         name: film.name,
+        originalName: film.originalName,
         kind: film.kind,
         year: film.year,
         rating: null,

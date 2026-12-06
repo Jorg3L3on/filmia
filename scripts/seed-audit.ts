@@ -15,7 +15,7 @@ import { config as loadEnv } from "dotenv";
  * - Pareja: 15 titles, editor of Normal's shared list, which is their «Qué vemos juntos» room.
  * - Nueva: no titles and Bienvenida pending, for the sign-up / Elige 3 walk.
  * - Niña and Cinéfila (FIL-I65-1, `scripts/fixtures/lab-accounts.ts`): about 60 films each, half
- *   watched with stars and half saved, so El laboratorio runs locally (`npm run lab`).
+ *   watched with stars and half saved, for trying Para ti locally.
  *
  * LOCAL ONLY: refuses any non-local host (and says so for neon.tech) before it imports the
  * database module. Idempotent: everything is looked up before it is written, so a second run

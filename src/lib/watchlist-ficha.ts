@@ -31,6 +31,8 @@ export type WatchlistFicha = {
   id: string;
   rank: number;
   name: string;
+  /** TMDB's original title, shown under `name` when it differs (FIL-I48-3). */
+  originalName: string | null;
   kind: TitleKind;
   year: number | null;
   runtimeMinutes: number | null;
@@ -150,6 +152,7 @@ export const buildWatchlistFichas = (
       id: title.id,
       rank: index + 1,
       name: title.name,
+      originalName: title.originalName ?? null,
       kind: title.kind,
       year: title.year,
       runtimeMinutes: title.runtimeMinutes,

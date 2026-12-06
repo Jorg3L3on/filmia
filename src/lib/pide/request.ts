@@ -51,7 +51,8 @@ Reglas:
 - Mezcla: unos que casi seguro le gustan y otros menos conocidos que no habría encontrado solo. Evita repetir los mismos clásicos obvios si su historial muestra que ya conoce ese terreno.
 - Puede verlo en sus plataformas o rentarlo; si dos opciones son igual de buenas, prefiere la que está en sus plataformas. «recientes» llegó hace poco a sus plataformas: úsalo si encaja.
 - Respeta el tipo pedido (película, serie o ambos).
-- why: una línea en español de México, en segunda persona, máximo 120 caracteres, concreta y sin spoilers; si puedes, ancla en algo de su historial («Si te atrapó Zodiac…»). Nada genérico como «una gran película».
+- why: una línea en español de México, en segunda persona, máximo 120 caracteres, concreta y sin spoilers; si puedes, ancla en algo de su historial («Si te atrapó Zodiac…»). Nada genérico como «una gran película». Es solo el texto que verá la persona: sin corchetes, llaves ni comillas de formato.
+- La persona ve cada título en cuanto lo escribes, así que la lista es final desde el primero: nunca te corrijas dentro de ella. Si dudas de un título, no lo escribas; cada why recomienda su propio título, nunca lo descarta ni habla de otro lugar de la lista.
 - title: el nombre con que se conoce en México; original_title: el título original exacto; year: año de estreno (primera temporada en series).
 - Solo títulos reales que existen. Si no estás seguro de que existe, no lo pongas.
 Responde solo con el JSON.`;
@@ -128,13 +129,48 @@ export type PideProposal = {
 
 const clean = (value: unknown, max: number) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "");
 
+const count = (text: string, char: string) => text.split(char).length - 1;
+
+/**
+ * FIL-67 · a reason as the person reads it: format leftovers at either end («…Ya en Max.]», a
+ * stray quote or brace) are trimmed, and so is a closing «)» or «»» nothing opened.
+ */
+export const cleanWhy = (value: unknown): string => {
+  let why = clean(value, 200);
+  for (let before = ""; before !== why; ) {
+    before = why;
+    why = why.replace(/^[\s[\]{}"'`,;]+/, "").replace(/[\s[\]{}"'`,;]+$/, "");
+    if (why.endsWith(")") && count(why, ")") > count(why, "(")) why = why.slice(0, -1);
+    if (why.endsWith("»") && count(why, "»") > count(why, "«")) why = why.slice(0, -1);
+  }
+  return why.slice(0, 160).trim();
+};
+
+/**
+ * FIL-68 · a reason in which Claude takes its own title back («Ojo: esta no; la cambio…»). Claude
+ * streams each title as soon as it writes it, so a change of mind halfway leaves the rejected one
+ * in the answer with the correction as its «why». Such a title is never shown. Accents are kept on
+ * purpose: «la cambio» is Claude correcting itself, «lo cambió todo» is a reason.
+ */
+export const isSelfCorrection = (why: string) => {
+  const text = why.toLowerCase();
+  return (
+    /^(ojo|nota|espera|aguas)\s*[:;,.!—–-]/.test(text) ||
+    /^(corrijo|corrección|perdón|descartad[ao]|me equivoqué)/.test(text) ||
+    /(^|[^\p{L}])(esta|esa) no\s*[;:,.!—–-]/u.test(text) ||
+    /(^|[^\p{L}])(la|lo) (cambio|quito|descarto|reemplazo|sustituyo|retiro|tacho)([^\p{L}]|$)/u.test(text) ||
+    /(^|[^\p{L}])(cámbia|quíta|descárta|reemplá[cz]a|ignóra|tácha)l[ao]([^\p{L}]|$)/u.test(text)
+  );
+};
+
 /** One item of Claude's answer as a proposal, or null when it is broken (never repaired). */
 export const proposalOf = (item: unknown): PideProposal | null => {
   const record = (item ?? {}) as Record<string, unknown>;
   const title = clean(record.title, 200);
   const originalTitle = clean(record.original_title, 200) || title;
   const year = record.year;
-  const why = clean(record.why, 160);
+  const why = cleanWhy(record.why);
+  if (isSelfCorrection(why)) return null;
   if (!title || typeof year !== "number" || !Number.isInteger(year) || year < 1888 || year > 2100) return null;
   if (record.kind !== "pelicula" && record.kind !== "serie") return null;
   return { title, originalTitle, year, kind: record.kind === "serie" ? "SERIES" : "MOVIE", why };

@@ -7,6 +7,7 @@ import { db, pushSubscriptions } from "@/db";
 import { parsePushSubscription } from "@/lib/push-subscription";
 import { isPushConfigured } from "@/lib/push/web-push";
 import { requireUserId } from "@/lib/session";
+import { GONE_COPY } from "@/lib/action-gone";
 
 export type PushActionResult = { ok: true } | { error: string };
 
@@ -47,9 +48,11 @@ export const deletePushSubscription = async (endpoint: unknown): Promise<PushAct
     return { error: "Falta el endpoint." };
   }
 
-  await db
+  const removed = await db
     .delete(pushSubscriptions)
-    .where(and(eq(pushSubscriptions.userId, userId), eq(pushSubscriptions.endpoint, endpoint)));
+    .where(and(eq(pushSubscriptions.userId, userId), eq(pushSubscriptions.endpoint, endpoint)))
+    .returning({ id: pushSubscriptions.id });
 
-  return { ok: true };
+  // FIL-39 · nothing of this person's matched. Perfil still turns the browser's alerts off.
+  return removed.length > 0 ? { ok: true } : { error: GONE_COPY.pushSubscription };
 };

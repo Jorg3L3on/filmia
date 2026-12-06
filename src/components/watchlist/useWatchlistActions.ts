@@ -12,6 +12,7 @@ import type { FichaView } from "@/components/watchlist/types";
 import { flyPosterToProfile, pulseNav } from "@/lib/fly-to-nav";
 import { tmdbPosterUrl } from "@/lib/tmdb-images";
 import { reportPickFailure, startWatchedUndo } from "@/lib/alert-retry";
+import { isGone } from "@/lib/action-gone";
 import { showToast } from "@/lib/toast";
 import { retryAfterRevert, showActionError, TOAST_COPY, toastPoster } from "@/lib/toast-alerts";
 import { NOT_TONIGHT_DAYS } from "@/lib/tonight/score";
@@ -163,7 +164,11 @@ export const useWatchlistActions = ({
       description: ficha.name,
       poster,
     });
-    void updateWatchlistNote(ficha.id, formData).catch(() => {
+    void updateWatchlistNote(ficha.id, formData).then((result) => {
+      if (!isGone(result)) return;
+      setNote(ficha.id, ficha.queueNote);
+      showToast({ title: result.error, description: ficha.name, poster, variant: "info" });
+    }, () => {
       setNote(ficha.id, ficha.queueNote);
       showActionError({
         title: TOAST_COPY.couldNotSave,

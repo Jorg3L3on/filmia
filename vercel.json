@@ -10,38 +10,41 @@
     }
   },
   "ignoreCommand": "if [ \"$VERCEL_ENV\" = \"production\" ]; then exit 1; else exit 0; fi",
-  "crons": [
-    {
+  "schedules": {
+    "watch-providers": {
+      "schedule": "0 9 * * *",
       "path": "/api/cron/watch-providers",
-      "schedule": "0 9 * * *"
+      "requestMethod": "GET"
     },
-    {
+    "service-charts": {
+      "schedule": "15 9 * * *",
       "path": "/api/cron/service-charts",
-      "schedule": "15 9 * * *"
+      "requestMethod": "GET"
     },
-    {
+    "tonight-picks": {
+      "schedule": "30 9 * * *",
       "path": "/api/cron/tonight-picks",
-      "schedule": "30 9 * * *"
+      "requestMethod": "GET"
     },
-    {
+    "tonight-recos": {
+      "schedule": "45 9 * * *",
       "path": "/api/cron/tonight-recos",
-      "schedule": "45 9 * * *"
+      "requestMethod": "GET"
     },
-    {
+    "cine": {
+      "schedule": "0 10 * * *",
       "path": "/api/cron/cine",
-      "schedule": "0 10 * * *"
+      "requestMethod": "GET"
     },
-    {
+    "juegos": {
+      "schedule": "0 15 * * *",
       "path": "/api/cron/juegos",
-      "schedule": "0 15 * * *"
+      "requestMethod": "GET"
     },
-    {
-      "path": "/api/cron/para-ti",
-      "schedule": "30 15 * * *"
-    },
-    {
+    "gusto": {
+      "schedule": "0 16 * * *",
       "path": "/api/cron/gusto",
-      "schedule": "0 16 * * *"
+      "requestMethod": "GET"
     }
-  ]
+  }
 }
