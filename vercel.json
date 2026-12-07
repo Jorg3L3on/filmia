@@ -36,6 +36,11 @@
       "path": "/api/cron/cine",
       "requestMethod": "GET"
     },
+    "catalog-titles": {
+      "schedule": "30 10 * * *",
+      "path": "/api/cron/catalog-titles",
+      "requestMethod": "GET"
+    },
     "juegos": {
       "schedule": "0 15 * * *",
       "path": "/api/cron/juegos",
