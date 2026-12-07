@@ -26,6 +26,13 @@ describe("share tokens", () => {
     assert.equal(verifyShareToken("resena", `${token}.extra`, SECRET), null);
   });
 
+  it("titulo (FIL-I67-1): bound to its kind and id", () => {
+    const token = signShareToken("titulo", ID, SECRET);
+    assert.equal(verifyShareToken("titulo", token, SECRET), ID);
+    assert.equal(verifyShareToken("resena", token, SECRET), null);
+    assert.equal(verifyShareToken("titulo", `${ID}.${"a".repeat(22)}`, SECRET), null);
+  });
+
   it("compat (FIL-I19-4): one id per list and pair, bound to its kind", () => {
     const LIST = "clx9w2k3h0000qz8r4v6y7t1l";
     const ANA = "clx9w2k3h0000qz8r4v6y7taa";
