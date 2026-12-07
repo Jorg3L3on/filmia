@@ -9,7 +9,7 @@ import { resolveAuthSecret } from "@/lib/auth/constants";
  * AUTH_SECRET retires every link.
  */
 
-export type ShareKind = "resena" | "lista" | "compat";
+export type ShareKind = "resena" | "lista" | "compat" | "titulo";
 
 const SIG_LENGTH = 22;
 const PART = "[a-z0-9]{8,40}";
@@ -17,6 +17,8 @@ const PART = "[a-z0-9]{8,40}";
 const ID_PATTERNS: Record<ShareKind, RegExp> = {
   resena: new RegExp(`^${PART}$`, "i"),
   lista: new RegExp(`^${PART}$`, "i"),
+  /** A catalog row (FIL-I67-1): only public data, no per-user id. */
+  titulo: new RegExp(`^${PART}$`, "i"),
   compat: new RegExp(`^${PART}-${PART}-${PART}$`, "i"),
 };
 

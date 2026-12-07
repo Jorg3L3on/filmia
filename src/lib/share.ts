@@ -21,6 +21,18 @@ export type SharedReview = {
   review: string | null;
 };
 
+export type SharedTitle = {
+  name: string;
+  originalName: string | null;
+  year: number | null;
+  kind: "MOVIE" | "SERIES";
+  posterPath: string | null;
+  backdropPath: string | null;
+  overview: string | null;
+  /** Where «Abrir en Filmia» lands: the ficha for this TMDB id. */
+  tmdbId: number;
+};
+
 export type SharedListTitle = {
   name: string;
   year: number | null;
@@ -63,6 +75,29 @@ export const getSharedReview = cache(async (token: string): Promise<SharedReview
     return null;
   }
   return { ...row, review: row.review?.trim() || null };
+});
+
+/** A catalog row's public data (FIL-I67-1): nothing personal, no user table is read. */
+export const getSharedTitle = cache(async (token: string): Promise<SharedTitle | null> => {
+  const id = verifyShareToken("titulo", token);
+  if (!id) {
+    return null;
+  }
+  const [row] = await db
+    .select({
+      name: catalog.name,
+      originalName: catalog.originalName,
+      year: catalog.year,
+      kind: catalog.kind,
+      posterPath: catalog.posterPath,
+      backdropPath: catalog.backdropPath,
+      overview: catalog.overview,
+      tmdbId: catalog.tmdbId,
+    })
+    .from(catalog)
+    .where(eq(catalog.id, id))
+    .limit(1);
+  return row ? { ...row, overview: row.overview?.trim() || null } : null;
 });
 
 export const getSharedList = cache(async (token: string): Promise<SharedList | null> => {
