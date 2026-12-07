@@ -1191,3 +1191,62 @@ export type McpOAuthAuthorizationCodeRow = typeof mcpOAuthAuthorizationCodes.$in
 export type McpOAuthGrantRow = typeof mcpOAuthGrants.$inferSelect;
 export type McpPersonalTokenRow = typeof mcpPersonalTokens.$inferSelect;
 export type McpToolCallRow = typeof mcpToolCalls.$inferSelect;
+
+/**
+ * FIL-IDEA23 «Ver juntos»: a room for two people. The invite token is one use and expires after
+ * 48 hours; only its sha256 is stored. Guests without an account vote through `guestKey`.
+ */
+export const verJuntosRooms = pgTable(
+  "VerJuntosRoom",
+  {
+    id: text("id").primaryKey(),
+    hostUserId: text("hostUserId").references(() => users.id, { onDelete: "set null" }),
+    guestUserId: text("guestUserId").references(() => users.id, { onDelete: "set null" }),
+    /** Cookie key of a guest who has no account. */
+    guestKey: text("guestKey"),
+    tokenHash: text("tokenHash").notNull(),
+    round: integer("round").notNull().default(1),
+    joinedAt: timestamp("joinedAt", { precision: 3, mode: "date" }),
+    expiresAt: timestamp("expiresAt", { precision: 3, mode: "date" }).notNull(),
+    createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("VerJuntosRoom_tokenHash_key").on(table.tokenHash),
+    index("VerJuntosRoom_hostUserId_idx").on(table.hostUserId),
+    index("VerJuntosRoom_expiresAt_idx").on(table.expiresAt),
+  ],
+);
+
+/** The fixed deck of a room: same cards, same order for both people. */
+export const verJuntosCards = pgTable(
+  "VerJuntosCard",
+  {
+    id: text("id").primaryKey(),
+    roomId: text("roomId")
+      .notNull()
+      .references(() => verJuntosRooms.id, { onDelete: "cascade" }),
+    catalogId: text("catalogId").notNull(),
+    round: integer("round").notNull().default(1),
+    position: integer("position").notNull(),
+    /** «ambos» (in both Quiero ver) or «plataformas» (new on both platforms). */
+    source: text("source").notNull(),
+  },
+  (table) => [
+    uniqueIndex("VerJuntosCard_room_round_position_key").on(table.roomId, table.round, table.position),
+    index("VerJuntosCard_roomId_idx").on(table.roomId),
+  ],
+);
+
+/** One yes/no. `voter` is «host» or «guest»; never shown to the other person. */
+export const verJuntosVotes = pgTable(
+  "VerJuntosVote",
+  {
+    cardId: text("cardId")
+      .notNull()
+      .references(() => verJuntosCards.id, { onDelete: "cascade" }),
+    voter: text("voter").notNull(),
+    yes: boolean("yes").notNull(),
+    createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.cardId, table.voter] })],
+);
