@@ -21,6 +21,7 @@ import {
 } from "@/lib/queries";
 import { FichaVisit } from "@/components/FichaVisit";
 import { DiaryDayChip } from "@/components/ficha/DiaryDayChip";
+import { fichaTrailing } from "@/components/ficha/FichaShare";
 import { FichaTopBar } from "@/components/ficha/FichaTopBar";
 import { requireUserId } from "@/lib/session";
 import { sharePath } from "@/lib/share-token";
@@ -173,7 +174,9 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
       <FichaVisit titleId={title.id} name={title.name} />
       {/* Dirección A «Cartel»: hero, synopsis and actions share one grid (poster left on desktop). */}
       <section className="ficha-head" aria-label={title.name}>
-        <FichaTopBar trailing={diaryLog ? <DiaryDayChip log={diaryLog} /> : undefined} />
+        <FichaTopBar
+          trailing={fichaTrailing(title.catalogId, title.name, title.year, diaryLog ? <DiaryDayChip log={diaryLog} /> : undefined)}
+        />
         <Suspense
           fallback={
             <TitleHeroFallback

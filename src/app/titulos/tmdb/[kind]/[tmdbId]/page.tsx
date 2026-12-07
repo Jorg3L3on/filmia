@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { FichaVisit } from "@/components/FichaVisit";
 import { DiaryDayChip } from "@/components/ficha/DiaryDayChip";
+import { fichaTrailing } from "@/components/ficha/FichaShare";
 import { FichaTopBar } from "@/components/ficha/FichaTopBar";
 import { TitleActionsSkeleton, TitleProvidersSkeleton } from "@/components/PageSkeletons";
 import { TitleFichaActions } from "@/components/TitleFichaActions";
@@ -160,7 +161,9 @@ const TitlePreview = async ({
     <article className="space-y-8">
       <FichaVisit titleId={null} name={title.name} />
       <section className="ficha-head" aria-label={title.name}>
-        <FichaTopBar trailing={diaryLog ? <DiaryDayChip log={diaryLog} /> : undefined} />
+        <FichaTopBar
+          trailing={fichaTrailing(row.id, title.name, title.year, diaryLog ? <DiaryDayChip log={diaryLog} /> : undefined)}
+        />
         <Suspense fallback={<TitleHero {...heroProps(title, null, { posterKey, imdbPending: pending, affinity, trailer, cinema })} />}>
           <PreviewHero
             title={title}
