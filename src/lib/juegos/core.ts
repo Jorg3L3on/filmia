@@ -56,10 +56,10 @@ export const JUEGOS: readonly Juego[] = [
     name: "Quinielas de premios",
     line: "Óscar, Globos de Oro, Emmy y BAFTA: predice quién gana y sigue tus aciertos en vivo.",
     // On top while any ceremony is in season (nominations → a week after the night). launchedOn
-    // stays null until the first real ceremony opens (FIL-I51-10): setting it sends the launch push.
+    // sends the launch push once per person: Globos 2027 opened on 2026-12-08 (FIL-73).
     status: "seasonal",
     href: QUINIELAS_PATH,
-    launchedOn: null,
+    launchedOn: "2026-12-08",
     seasons: QUINIELA_SEASON_DATES.map((dates) => ({ from: dates.nominationsOn, to: addDays(dates.ceremonyOn, 7) })),
   },
   {
