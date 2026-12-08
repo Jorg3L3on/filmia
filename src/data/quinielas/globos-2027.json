@@ -1,0 +1,2009 @@
+{
+ "v": 2,
+ "id": "globos-2027",
+ "award": "globos",
+ "year": 2027,
+ "edition": 84,
+ "nominationsOn": "2026-12-08",
+ "ceremonyOn": "2027-01-10",
+ "source": {
+  "manual": true,
+  "builtAt": "2026-12-08",
+  "url": "https://goldenglobes.com/nominations/"
+ },
+ "categories": [
+  {
+   "id": "pelicula-drama",
+   "label": "Mejor película de drama",
+   "short": "Película drama",
+   "kind": "film",
+   "nominees": [
+    {
+     "id": "all-of-a-sudden",
+     "work": {
+      "title": "All of a Sudden",
+      "kind": "movie",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "club-kid",
+     "work": {
+      "title": "Club Kid",
+      "kind": "movie",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "fjord",
+     "work": {
+      "title": "Fjord",
+      "kind": "movie",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "la-bola-negra",
+     "work": {
+      "title": "La Bola Negra",
+      "kind": "movie",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "the-odyssey",
+     "work": {
+      "title": "The Odyssey",
+      "kind": "movie",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "possible-love",
+     "work": {
+      "title": "Possible Love",
+      "kind": "movie",
+      "imdbId": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "pelicula-comedia",
+   "label": "Mejor película musical o de comedia",
+   "short": "Película comedia",
+   "kind": "film",
+   "nominees": [
+    {
+     "id": "the-debut",
+     "work": {
+      "title": "The Debut",
+      "kind": "movie",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "i-play-rocky",
+     "work": {
+      "title": "I Play Rocky",
+      "kind": "movie",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "the-invite",
+     "work": {
+      "title": "The Invite",
+      "kind": "movie",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "obsession",
+     "work": {
+      "title": "Obsession",
+      "kind": "movie",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "project-hail-mary",
+     "work": {
+      "title": "Project Hail Mary",
+      "kind": "movie",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "wild-horse-nine",
+     "work": {
+      "title": "Wild Horse Nine",
+      "kind": "movie",
+      "imdbId": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "direccion",
+   "label": "Mejor dirección",
+   "short": "Dirección",
+   "kind": "person",
+   "nominees": [
+    {
+     "id": "javier-calvo-javier-ambrossi",
+     "work": {
+      "title": "La Bola Negra",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Javier Calvo, Javier Ambrossi",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "jesse-eisenberg",
+     "work": {
+      "title": "The Debut",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Jesse Eisenberg",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "alejandro-g-inarritu",
+     "work": {
+      "title": "Digger",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Alejandro G. Iñárritu",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "martin-mcdonagh",
+     "work": {
+      "title": "Wild Horse Nine",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Martin McDonagh",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "christopher-nolan",
+     "work": {
+      "title": "The Odyssey",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Christopher Nolan",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "olivia-wilde",
+     "work": {
+      "title": "The Invite",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Olivia Wilde",
+      "imdbId": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "actriz-drama",
+   "label": "Mejor actriz en película de drama",
+   "short": "Actriz drama",
+   "kind": "person",
+   "nominees": [
+    {
+     "id": "emily-blunt",
+     "work": {
+      "title": "Disclosure Day",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Emily Blunt",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "jeon-do-yeon",
+     "work": {
+      "title": "Possible Love",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Jeon Do-yeon",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "virginie-efira",
+     "work": {
+      "title": "All of a Sudden",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Virginie Efira",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "sandra-huller",
+     "work": {
+      "title": "Rose",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Sandra Hüller",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "renate-reinsve",
+     "work": {
+      "title": "Fjord",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Renate Reinsve",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "lea-seydoux",
+     "work": {
+      "title": "Gentle Monster",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Léa Seydoux",
+      "imdbId": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "actor-drama",
+   "label": "Mejor actor en película de drama",
+   "short": "Actor drama",
+   "kind": "person",
+   "nominees": [
+    {
+     "id": "matt-damon",
+     "work": {
+      "title": "The Odyssey",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Matt Damon",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "pedro-pascal",
+     "work": {
+      "title": "Behemoth!",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Pedro Pascal",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "robert-pattinson",
+     "work": {
+      "title": "Primetime",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Robert Pattinson",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "andrew-scott",
+     "work": {
+      "title": "Elsinore",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Andrew Scott",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "sebastian-stan",
+     "work": {
+      "title": "Fjord",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Sebastian Stan",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "john-turturro",
+     "work": {
+      "title": "The Only Living Pickpocket in New York",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "John Turturro",
+      "imdbId": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "actriz-comedia",
+   "label": "Mejor actriz en película musical o de comedia",
+   "short": "Actriz comedia",
+   "kind": "person",
+   "nominees": [
+    {
+     "id": "olivia-colman",
+     "work": {
+      "title": "Wicker",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Olivia Colman",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "hannah-einbinder",
+     "work": {
+      "title": "Teenage Sex and Death at Camp Miasma",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Hannah Einbinder",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "julianne-moore",
+     "work": {
+      "title": "The Debut",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Julianne Moore",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "inde-navarrette",
+     "work": {
+      "title": "Obsession",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Inde Navarrette",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "olivia-wilde",
+     "work": {
+      "title": "The Invite",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Olivia Wilde",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "zendaya",
+     "work": {
+      "title": "The Drama",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Zendaya",
+      "imdbId": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "actor-comedia",
+   "label": "Mejor actor en película musical o de comedia",
+   "short": "Actor comedia",
+   "kind": "person",
+   "nominees": [
+    {
+     "id": "yura-borisov",
+     "work": {
+      "title": "Artificial",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Yura Borisov",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "tom-cruise",
+     "work": {
+      "title": "Digger",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Tom Cruise",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "ryan-gosling",
+     "work": {
+      "title": "Project Hail Mary",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Ryan Gosling",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "anthony-ippolito",
+     "work": {
+      "title": "I Play Rocky",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Anthony Ippolito",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "john-malkovich",
+     "work": {
+      "title": "Wild Horse Nine",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "John Malkovich",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "seth-rogen",
+     "work": {
+      "title": "The Invite",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Seth Rogen",
+      "imdbId": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "actriz-reparto",
+   "label": "Mejor actriz de reparto en película",
+   "short": "Actriz de reparto",
+   "kind": "person",
+   "nominees": [
+    {
+     "id": "penelope-cruz",
+     "work": {
+      "title": "The Invite",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Penélope Cruz",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "anne-hathaway",
+     "work": {
+      "title": "The Odyssey",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Anne Hathaway",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "sandra-huller",
+     "work": {
+      "title": "Fatherland",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Sandra Hüller",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "samantha-morton",
+     "work": {
+      "title": "The Odyssey",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Samantha Morton",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "kate-o-flynn",
+     "work": {
+      "title": "Tender Loving Care",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Kate O'Flynn",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "tao-okamoto",
+     "work": {
+      "title": "All of a Sudden",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Tao Okamoto",
+      "imdbId": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "actor-reparto",
+   "label": "Mejor actor de reparto en película",
+   "short": "Actor de reparto",
+   "kind": "person",
+   "nominees": [
+    {
+     "id": "andrew-garfield",
+     "work": {
+      "title": "Artificial",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Andrew Garfield",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "paul-giamatti",
+     "work": {
+      "title": "The Debut",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Paul Giamatti",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "guitarricadelafuente",
+     "work": {
+      "title": "La Bola Negra",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Guitarricadelafuente",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "john-leguizamo",
+     "work": {
+      "title": "The Odyssey",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "John Leguizamo",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "edward-norton",
+     "work": {
+      "title": "The Invite",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Edward Norton",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "sam-rockwell",
+     "work": {
+      "title": "Wild Horse Nine",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Sam Rockwell",
+      "imdbId": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "guion",
+   "label": "Mejor guion",
+   "short": "Guion",
+   "kind": "film",
+   "nominees": [
+    {
+     "id": "la-bola-negra",
+     "work": {
+      "title": "La Bola Negra",
+      "kind": "movie",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "possible-love",
+     "work": {
+      "title": "Possible Love",
+      "kind": "movie",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "the-debut",
+     "work": {
+      "title": "The Debut",
+      "kind": "movie",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "all-of-a-sudden",
+     "work": {
+      "title": "All of a Sudden",
+      "kind": "movie",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "the-invite",
+     "work": {
+      "title": "The Invite",
+      "kind": "movie",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "wild-horse-nine",
+     "work": {
+      "title": "Wild Horse Nine",
+      "kind": "movie",
+      "imdbId": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "animada",
+   "label": "Mejor película animada",
+   "short": "Animada",
+   "kind": "film",
+   "nominees": [
+    {
+     "id": "coyote-vs-acme",
+     "work": {
+      "title": "Coyote vs. Acme",
+      "kind": "movie",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "iron-boy",
+     "work": {
+      "title": "Iron Boy",
+      "kind": "movie",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "ray-gunn",
+     "work": {
+      "title": "Ray Gunn",
+      "kind": "movie",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "tangles",
+     "work": {
+      "title": "Tangles",
+      "kind": "movie",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "toy-story-5",
+     "work": {
+      "title": "Toy Story 5",
+      "kind": "movie",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "wildwood",
+     "work": {
+      "title": "Wildwood",
+      "kind": "movie",
+      "imdbId": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "habla-no-inglesa",
+   "label": "Mejor película de habla no inglesa",
+   "short": "Habla no inglesa",
+   "kind": "film",
+   "nominees": [
+    {
+     "id": "all-of-a-sudden",
+     "work": {
+      "title": "All of a Sudden",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "country": "Francia"
+    },
+    {
+     "id": "fatherland",
+     "work": {
+      "title": "Fatherland",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "country": "Polonia"
+    },
+    {
+     "id": "fjord",
+     "work": {
+      "title": "Fjord",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "country": "Francia, Noruega y Rumania"
+    },
+    {
+     "id": "la-bola-negra",
+     "work": {
+      "title": "La Bola Negra",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "country": "España"
+    },
+    {
+     "id": "minotaur",
+     "work": {
+      "title": "Minotaur",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "country": "Francia"
+    },
+    {
+     "id": "possible-love",
+     "work": {
+      "title": "Possible Love",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "country": "Corea del Sur"
+    }
+   ]
+  },
+  {
+   "id": "taquilla",
+   "label": "Logro cinematográfico y de taquilla",
+   "short": "Taquilla",
+   "kind": "film",
+   "nominees": [
+    {
+     "id": "backrooms",
+     "work": {
+      "title": "Backrooms",
+      "kind": "movie",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "godzilla-minus-zero",
+     "work": {
+      "title": "Godzilla Minus Zero",
+      "kind": "movie",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "michael",
+     "work": {
+      "title": "Michael",
+      "kind": "movie",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "obsession",
+     "work": {
+      "title": "Obsession",
+      "kind": "movie",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "the-odyssey",
+     "work": {
+      "title": "The Odyssey",
+      "kind": "movie",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "spider-man-brand-new-day",
+     "work": {
+      "title": "Spider-Man: Brand New Day",
+      "kind": "movie",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "toy-story-5",
+     "work": {
+      "title": "Toy Story 5",
+      "kind": "movie",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "you-can-see-everything",
+     "work": {
+      "title": "You Can See Everything",
+      "kind": "movie",
+      "imdbId": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "banda-sonora",
+   "label": "Mejor banda sonora",
+   "short": "Banda sonora",
+   "kind": "film",
+   "nominees": [
+    {
+     "id": "artificial",
+     "work": {
+      "title": "Artificial",
+      "kind": "movie",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "behemoth",
+     "work": {
+      "title": "Behemoth!",
+      "kind": "movie",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "the-odyssey",
+     "work": {
+      "title": "The Odyssey",
+      "kind": "movie",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "project-hail-mary",
+     "work": {
+      "title": "Project Hail Mary",
+      "kind": "movie",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "la-bola-negra",
+     "work": {
+      "title": "La Bola Negra",
+      "kind": "movie",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "dune-part-three",
+     "work": {
+      "title": "Dune: Part Three",
+      "kind": "movie",
+      "imdbId": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "cancion",
+   "label": "Mejor canción original",
+   "short": "Canción",
+   "kind": "song",
+   "nominees": [
+    {
+     "id": "i-knew-it-i-knew-you",
+     "work": {
+      "title": "Toy Story 5",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "song": "I Knew It, I Knew You"
+    },
+    {
+     "id": "la-nieve",
+     "work": {
+      "title": "La Bola Negra",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "song": "La Nieve"
+    },
+    {
+     "id": "the-better-part-of-bravery",
+     "work": {
+      "title": "Wildwood",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "song": "The Better Part of Bravery"
+    },
+    {
+     "id": "this-city-may-have-chewed-me-up-but-it-hasn-t-spit-me-out",
+     "work": {
+      "title": "The Debut",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "song": "This City May Have Chewed Me Up (But It Hasn't Spit Me Out)"
+    },
+    {
+     "id": "when-i-m-home",
+     "work": {
+      "title": "The Odyssey",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "song": "When I'm Home"
+    },
+    {
+     "id": "your-god-is-sleeping",
+     "work": {
+      "title": "Behemoth!",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "song": "Your God Is Sleeping"
+    }
+   ]
+  },
+  {
+   "id": "serie-drama",
+   "label": "Mejor serie de drama",
+   "short": "Serie drama",
+   "kind": "series",
+   "tv": true,
+   "nominees": [
+    {
+     "id": "carrie",
+     "work": {
+      "title": "Carrie",
+      "kind": "tv",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "the-diplomat",
+     "work": {
+      "title": "The Diplomat",
+      "kind": "tv",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "furious",
+     "work": {
+      "title": "Furious",
+      "kind": "tv",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "a-knight-of-the-seven-kingdoms",
+     "work": {
+      "title": "A Knight of the Seven Kingdoms",
+      "kind": "tv",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "the-pitt",
+     "work": {
+      "title": "The Pitt",
+      "kind": "tv",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "slow-horses",
+     "work": {
+      "title": "Slow Horses",
+      "kind": "tv",
+      "imdbId": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "serie-comedia",
+   "label": "Mejor serie musical o de comedia",
+   "short": "Serie comedia",
+   "kind": "series",
+   "tv": true,
+   "nominees": [
+    {
+     "id": "the-bear",
+     "work": {
+      "title": "The Bear",
+      "kind": "tv",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "hacks",
+     "work": {
+      "title": "Hacks",
+      "kind": "tv",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "margo-s-got-money-troubles",
+     "work": {
+      "title": "Margo's Got Money Troubles",
+      "kind": "tv",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "only-murders-in-the-building",
+     "work": {
+      "title": "Only Murders in the Building",
+      "kind": "tv",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "spider-noir",
+     "work": {
+      "title": "Spider-Noir",
+      "kind": "tv",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "widow-s-bay",
+     "work": {
+      "title": "Widow's Bay",
+      "kind": "tv",
+      "imdbId": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "serie-limitada",
+   "label": "Mejor serie limitada, antológica o película para televisión",
+   "short": "Serie limitada",
+   "kind": "series",
+   "tv": true,
+   "nominees": [
+    {
+     "id": "bait",
+     "work": {
+      "title": "Bait",
+      "kind": "tv",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "beef",
+     "work": {
+      "title": "Beef",
+      "kind": "tv",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "dtf-st-louis",
+     "work": {
+      "title": "DTF St. Louis",
+      "kind": "tv",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "east-of-eden",
+     "work": {
+      "title": "East of Eden",
+      "kind": "tv",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "half-man",
+     "work": {
+      "title": "Half Man",
+      "kind": "tv",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "love-story-john-f-kennedy-jr-carolyn-bessette",
+     "work": {
+      "title": "Love Story: John F. Kennedy Jr. & Carolyn Bessette",
+      "kind": "tv",
+      "imdbId": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "actriz-serie-drama",
+   "label": "Mejor actriz en serie de drama",
+   "short": "Actriz serie drama",
+   "kind": "person",
+   "tv": true,
+   "nominees": [
+    {
+     "id": "carrie-coon",
+     "work": {
+      "title": "The Gilded Age",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Carrie Coon",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "chase-infiniti",
+     "work": {
+      "title": "The Testaments",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Chase Infiniti",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "michelle-pfeiffer",
+     "work": {
+      "title": "The Madison",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Michelle Pfeiffer",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "emmy-rossum",
+     "work": {
+      "title": "Furious",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Emmy Rossum",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "keri-russell",
+     "work": {
+      "title": "The Diplomat",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Keri Russell",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "zendaya",
+     "work": {
+      "title": "Euphoria",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Zendaya",
+      "imdbId": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "actor-serie-drama",
+   "label": "Mejor actor en serie de drama",
+   "short": "Actor serie drama",
+   "kind": "person",
+   "tv": true,
+   "nominees": [
+    {
+     "id": "sterling-k-brown",
+     "work": {
+      "title": "Paradise",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Sterling K. Brown",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "colin-farrell",
+     "work": {
+      "title": "Sugar",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Colin Farrell",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "tom-hardy",
+     "work": {
+      "title": "Mobland",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Tom Hardy",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "gary-oldman",
+     "work": {
+      "title": "Slow Horses",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Gary Oldman",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "rufus-sewell",
+     "work": {
+      "title": "The Diplomat",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Rufus Sewell",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "noah-wyle",
+     "work": {
+      "title": "The Pitt",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Noah Wyle",
+      "imdbId": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "actriz-serie-comedia",
+   "label": "Mejor actriz en serie musical o de comedia",
+   "short": "Actriz serie comedia",
+   "kind": "person",
+   "tv": true,
+   "nominees": [
+    {
+     "id": "ayo-edebiri",
+     "work": {
+      "title": "The Bear",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Ayo Edebiri",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "elle-fanning",
+     "work": {
+      "title": "Margo's Got Money Troubles",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Elle Fanning",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "tina-fey",
+     "work": {
+      "title": "The Four Seasons",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Tina Fey",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "lisa-kudrow",
+     "work": {
+      "title": "The Comeback",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Lisa Kudrow",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "jean-smart",
+     "work": {
+      "title": "Hacks",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Jean Smart",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "hannah-waddingham",
+     "work": {
+      "title": "Ted Lasso",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Hannah Waddingham",
+      "imdbId": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "actor-serie-comedia",
+   "label": "Mejor actor en serie musical o de comedia",
+   "short": "Actor serie comedia",
+   "kind": "person",
+   "tv": true,
+   "nominees": [
+    {
+     "id": "jeremy-allen-white",
+     "work": {
+      "title": "The Bear",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Jeremy Allen White",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "nicolas-cage",
+     "work": {
+      "title": "Spider-Noir",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Nicolas Cage",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "steve-carell",
+     "work": {
+      "title": "Rooster",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Steve Carell",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "ethan-hawke",
+     "work": {
+      "title": "The Lowdown",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Ethan Hawke",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "matthew-rhys",
+     "work": {
+      "title": "Widow's Bay",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Matthew Rhys",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "jason-sudeikis",
+     "work": {
+      "title": "Ted Lasso",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Jason Sudeikis",
+      "imdbId": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "actriz-limitada",
+   "label": "Mejor actriz en serie limitada, antológica o película para televisión",
+   "short": "Actriz limitada",
+   "kind": "person",
+   "tv": true,
+   "nominees": [
+    {
+     "id": "amy-adams",
+     "work": {
+      "title": "Cape Fear",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Amy Adams",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "julia-garner",
+     "work": {
+      "title": "The Altruists",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Julia Garner",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "carey-mulligan",
+     "work": {
+      "title": "Beef",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Carey Mulligan",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "sarah-pidgeon",
+     "work": {
+      "title": "Love Story: John F. Kennedy Jr. & Carolyn Bessette",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Sarah Pidgeon",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "florence-pugh",
+     "work": {
+      "title": "East of Eden",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Florence Pugh",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "anya-taylor-joy",
+     "work": {
+      "title": "Lucky",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Anya Taylor-Joy",
+      "imdbId": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "actor-limitada",
+   "label": "Mejor actor en serie limitada, antológica o película para televisión",
+   "short": "Actor limitada",
+   "kind": "person",
+   "tv": true,
+   "nominees": [
+    {
+     "id": "christopher-abbott",
+     "work": {
+      "title": "East of Eden",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Christopher Abbott",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "riz-ahmed",
+     "work": {
+      "title": "Bait",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Riz Ahmed",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "javier-bardem",
+     "work": {
+      "title": "Cape Fear",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Javier Bardem",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "jason-bateman",
+     "work": {
+      "title": "DTF St. Louis",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Jason Bateman",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "jamie-bell",
+     "work": {
+      "title": "Half Man",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Jamie Bell",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "oscar-isaac",
+     "work": {
+      "title": "Beef",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Oscar Isaac",
+      "imdbId": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "actriz-reparto-tv",
+   "label": "Mejor actriz de reparto en televisión",
+   "short": "Actriz reparto TV",
+   "kind": "person",
+   "tv": true,
+   "nominees": [
+    {
+     "id": "linda-cardellini",
+     "work": {
+      "title": "DTF St. Louis",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Linda Cardellini",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "hannah-einbinder",
+     "work": {
+      "title": "Hacks",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Hannah Einbinder",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "allison-janney",
+     "work": {
+      "title": "The Diplomat",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Allison Janney",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "kate-o-flynn",
+     "work": {
+      "title": "Widow's Bay",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Kate O'Flynn",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "michelle-pfeiffer",
+     "work": {
+      "title": "Margo's Got Money Troubles",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Michelle Pfeiffer",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "cailee-spaeny",
+     "work": {
+      "title": "Beef",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Cailee Spaeny",
+      "imdbId": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "actor-reparto-tv",
+   "label": "Mejor actor de reparto en televisión",
+   "short": "Actor reparto TV",
+   "kind": "person",
+   "tv": true,
+   "nominees": [
+    {
+     "id": "harrison-ford",
+     "work": {
+      "title": "Shrinking",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Harrison Ford",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "david-harbour",
+     "work": {
+      "title": "DTF St. Louis",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "David Harbour",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "hoon-lee",
+     "work": {
+      "title": "East of Eden",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Hoon Lee",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "jack-lowden",
+     "work": {
+      "title": "Slow Horses",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Jack Lowden",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "charles-melton",
+     "work": {
+      "title": "Beef",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Charles Melton",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "ben-whishaw",
+     "work": {
+      "title": "Black Doves",
+      "kind": "movie",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Ben Whishaw",
+      "imdbId": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "standup",
+   "label": "Mejor stand-up en televisión",
+   "short": "Stand-up",
+   "kind": "standup",
+   "tv": true,
+   "nominees": [
+    {
+     "id": "jamie-foxx",
+     "work": {
+      "title": "Jamie Foxx: Take Care of Yourself",
+      "kind": "none",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Jamie Foxx",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "nikki-glaser",
+     "work": {
+      "title": "Nikki Glaser: Good Girl",
+      "kind": "none",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Nikki Glaser",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "marcello-hernandez",
+     "work": {
+      "title": "Marcello Hernández: American Boy",
+      "kind": "none",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Marcello Hernández",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "trevor-noah",
+     "work": {
+      "title": "Trevor Noah: Joy in the Trenches",
+      "kind": "none",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Trevor Noah",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "wanda-sykes",
+     "work": {
+      "title": "Wanda Sykes: Legacy",
+      "kind": "none",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Wanda Sykes",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "ramy-youssef",
+     "work": {
+      "title": "Ramy Youssef: In Love",
+      "kind": "none",
+      "imdbId": null
+     },
+     "person": {
+      "name": "Ramy Youssef",
+      "imdbId": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "podcast",
+   "label": "Mejor podcast",
+   "short": "Podcast",
+   "kind": "podcast",
+   "tv": true,
+   "nominees": [
+    {
+     "id": "conan-o-brien-needs-a-friend",
+     "work": {
+      "title": "Conan O'Brien Needs a Friend",
+      "kind": "none",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "good-hang-with-amy-poehler",
+     "work": {
+      "title": "Good Hang with Amy Poehler",
+      "kind": "none",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "las-culturistas-with-matt-rogers-and-bowen-yang",
+     "work": {
+      "title": "Las Culturistas with Matt Rogers and Bowen Yang",
+      "kind": "none",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "the-mel-robbins-podcast",
+     "work": {
+      "title": "The Mel Robbins Podcast",
+      "kind": "none",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "smartless",
+     "work": {
+      "title": "SmartLess",
+      "kind": "none",
+      "imdbId": null
+     }
+    },
+    {
+     "id": "this-american-life",
+     "work": {
+      "title": "This American Life",
+      "kind": "none",
+      "imdbId": null
+     }
+    }
+   ]
+  }
+ ]
+}
