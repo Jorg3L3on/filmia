@@ -19,6 +19,8 @@ export type BallotCategory = {
   label: string;
   short: string;
   kind: QuinielaCategoryKind;
+  /** Television side of the Globos; false for everything else. */
+  tv: boolean;
   nominees: BallotNominee[];
 };
 
@@ -28,6 +30,7 @@ export const toBallotCategories = (file: QuinielaCeremonyFile): BallotCategory[]
     label: category.label,
     short: category.short,
     kind: category.kind,
+    tv: category.tv === true,
     nominees: category.nominees.map((nominee) => ({
       id: nominee.id,
       name: nomineeName(nominee),
@@ -52,6 +55,31 @@ export const startCategoryIndex = (
 
 export const votedCount = (categories: readonly { id: string }[], votes: Readonly<Record<string, string>>) =>
   categories.filter((category) => Object.hasOwn(votes, category.id)).length;
+
+export type BallotSection = "cine" | "tv";
+
+/** The Globos split Cine / Televisión; every other ballot has one section (`split` false). */
+export const ballotSections = (categories: readonly BallotCategory[], votes: Readonly<Record<string, string>>) => {
+  const make = (tv: boolean) => {
+    const own = categories.filter((category) => category.tv === tv);
+    return { total: own.length, voted: votedCount(own, votes) };
+  };
+  return { split: categories.some((category) => category.tv), cine: make(false), tv: make(true) };
+};
+
+/** Categories without a vote, in ballot order. */
+export const missingCategories = <T extends { id: string }>(categories: readonly T[], votes: Readonly<Record<string, string>>) =>
+  categories.filter((category) => !Object.hasOwn(votes, category.id));
+
+/** Where the selector lands: the first category of the section without a vote, else its first. */
+export const sectionStartIndex = (
+  categories: readonly BallotCategory[],
+  votes: Readonly<Record<string, string>>,
+  section: BallotSection,
+) => {
+  const own = categories.map((category, index) => ({ category, index })).filter(({ category }) => category.tv === (section === "tv"));
+  return (own.find(({ category }) => !Object.hasOwn(votes, category.id)) ?? own[0])?.index ?? 0;
+};
 
 /** The ballot as rows: category, its pick (or null). */
 export const ballotRows = (categories: readonly BallotCategory[], votes: Readonly<Record<string, string>>) =>

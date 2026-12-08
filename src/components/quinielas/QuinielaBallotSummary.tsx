@@ -4,7 +4,7 @@ import { PosterImage } from "@/components/PosterImage";
 import { ShareButton } from "@/components/share/ShareButton";
 import { cn } from "@/lib/cn";
 import type { CeremonyInfo } from "@/lib/quinielas/hub-core";
-import { ballotRows, votedCount, type BallotCategory } from "@/lib/quinielas/view";
+import { ballotRows, ballotSections, missingCategories, votedCount, type BallotCategory } from "@/lib/quinielas/view";
 import { buttonClass, focusRing } from "@/lib/ui";
 
 type QuinielaBallotSummaryProps = {
@@ -24,6 +24,8 @@ export const QuinielaBallotSummary = ({ ceremony, categories, votes, open, close
   const base = `/extras/quinielas/${ceremony.id}`;
   const rows = ballotRows(categories, votes);
   const voted = votedCount(categories, votes);
+  const sections = ballotSections(categories, votes);
+  const missing = missingCategories(categories, votes);
   return (
     <div className="flex flex-1 flex-col" data-quiniela-summary>
       <div className="flex items-center gap-3">
@@ -42,8 +44,24 @@ export const QuinielaBallotSummary = ({ ceremony, categories, votes, open, close
           : "La boleta ya cerró: empezó la ceremonia."}
       </p>
 
+      {open && missing.length > 0 ? (
+        <div className="mt-3 rounded-2xl border border-star/50 bg-[#262011] p-3 text-sm text-paper" data-quiniela-missing>
+          Te {missing.length === 1 ? "falta 1 categoría" : `faltan ${missing.length} categorías`} sin voto.{" "}
+          <Link href={`${base}?c=${missing[0]!.id}`} className={cn("font-semibold text-star underline underline-offset-2", focusRing)}>
+            Votar las que faltan
+          </Link>
+        </div>
+      ) : null}
+      {sections.split ? (
+        <p className="mt-3 text-[13px] text-fog" data-quiniela-sections>
+          Cine <b className="text-paper">{sections.cine.voted}</b> de {sections.cine.total} · Televisión{" "}
+          <b className="text-paper">{sections.tv.voted}</b> de {sections.tv.total}
+        </p>
+      ) : null}
+
       <ol className="mt-4 flex flex-col border-b border-line" aria-label="Tu voto en cada categoría">
-        {rows.map(({ category, pick }) => {
+        {rows.map(({ category, pick }, i) => {
+          const heading = sections.split && (i === 0 || rows[i - 1]!.category.tv !== category.tv);
           const body = (
             <>
               <span className="relative block aspect-[2/3] w-[26px] shrink-0 overflow-hidden rounded-[5px] bg-well">
@@ -63,6 +81,11 @@ export const QuinielaBallotSummary = ({ ceremony, categories, votes, open, close
           );
           return (
             <li key={category.id} className="border-t border-line" data-row={category.id}>
+              {heading ? (
+                <p className="pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-star">
+                  {category.tv ? "Televisión" : "Cine"}
+                </p>
+              ) : null}
               {open ? (
                 <Link
                   href={`${base}?c=${category.id}`}

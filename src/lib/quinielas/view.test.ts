@@ -5,6 +5,9 @@ import { skeletonCeremony, type QuinielaCeremonyFile } from "@/lib/quinielas/cer
 import { ceremonyInfo, hubEntries } from "@/lib/quinielas/hub-core";
 import {
   ballotRows,
+  ballotSections,
+  missingCategories,
+  sectionStartIndex,
   formatClose,
   nightSummary,
   startCategoryIndex,
@@ -137,5 +140,29 @@ describe("quinielas/hub (FIL-I51-8)", () => {
         ["Quiniela de los Emmy 2027", "La noche de los Emmy"],
       ],
     );
+  });
+});
+
+describe("quinielas/view: Globos Cine / Televisión (FIL-I69-3)", () => {
+  const globos = toBallotCategories(getCeremony("globos-2027")!);
+
+  it("the Globos split in 15 cine and 13 televisión; the Óscar does not split", () => {
+    const sections = ballotSections(globos, {});
+    assert.deepEqual([sections.split, sections.cine.total, sections.tv.total], [true, 15, 13]);
+    assert.equal(ballotSections(categories, {}).split, false);
+  });
+
+  it("counts the votes of each section", () => {
+    const tvId = globos.find((category) => category.tv)!.id;
+    const cineId = globos.find((category) => !category.tv)!.id;
+    const sections = ballotSections(globos, { [tvId]: "x", [cineId]: "y" });
+    assert.deepEqual([sections.cine.voted, sections.tv.voted], [1, 1]);
+  });
+
+  it("lists the categories without a vote and the selector lands on the first open one", () => {
+    const first = globos[0]!.id;
+    assert.equal(missingCategories(globos, { [first]: "x" }).length, 27);
+    assert.equal(sectionStartIndex(globos, { [first]: "x" }, "cine"), 1);
+    assert.equal(sectionStartIndex(globos, {}, "tv"), globos.findIndex((category) => category.tv));
   });
 });
