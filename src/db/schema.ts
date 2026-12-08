@@ -1193,7 +1193,7 @@ export type McpPersonalTokenRow = typeof mcpPersonalTokens.$inferSelect;
 export type McpToolCallRow = typeof mcpToolCalls.$inferSelect;
 
 /**
- * FIL-IDEA23 «Ver juntos»: a room for two people. The invite token is one use and expires after
+ * FIL-I68 «Ver juntos»: a room for two people. The invite token is one use and expires after
  * 48 hours; only its sha256 is stored. Guests without an account vote through `guestKey`.
  */
 export const verJuntosRooms = pgTable(

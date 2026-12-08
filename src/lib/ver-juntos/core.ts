@@ -1,5 +1,6 @@
+/* eslint-disable @typescript-eslint/no-unused-vars -- skeleton: later steps use these parameters */
 /**
- * FIL-IDEA23 «Ver juntos»: names and pure rules of the room for two. Skeleton: the functions
+ * FIL-I68 «Ver juntos»: names and pure rules of the room for two. Skeleton: the functions
  * the later steps fill in are declared here with their final names and throw until then.
  */
 
@@ -34,6 +35,14 @@ export type RoomResult = {
 
 export const roomPath = (token: string) => `${VER_JUNTOS_PATH}/sala/${token}`;
 
+/** The empty screens of the skeleton, in the order a pair walks them. */
+export const SCREENS = [
+  { key: "crear", label: "Crear sala", path: VER_JUNTOS_PATH },
+  { key: "deslizar", label: "Deslizar", path: `${VER_JUNTOS_PATH}/deslizar` },
+  { key: "espera", label: "Espera", path: `${VER_JUNTOS_PATH}/espera` },
+  { key: "resultado", label: "Resultado", path: `${VER_JUNTOS_PATH}/resultado` },
+] as const;
+
 export const expiresAtOf = (from: Date) => new Date(from.getTime() + ROOM_TTL_HOURS * 3_600_000);
 
 export const isExpired = (expiresAt: Date, now: Date) => expiresAt.getTime() <= now.getTime();
@@ -59,12 +68,12 @@ export const startNextRound = (_roomId: string): Promise<void> => notBuilt("star
 
 /** Sample data for the empty screens (no database): ids are derived from the ticket key. */
 export const SAMPLE_CARDS: RoomCard[] = [
-  { id: "fil-idea23-card-1", catalogId: "fil-idea23-cat-1", position: 1, source: "ambos", title: "Película de ejemplo", year: 2021, posterPath: null },
-  { id: "fil-idea23-card-2", catalogId: "fil-idea23-cat-2", position: 2, source: "plataformas", title: "Serie de ejemplo", year: 2023, posterPath: null },
+  { id: "fil-i68-1-card-1", catalogId: "fil-i68-1-cat-1", position: 1, source: "ambos", title: "Película de ejemplo", year: 2021, posterPath: null },
+  { id: "fil-i68-1-card-2", catalogId: "fil-i68-1-cat-2", position: 2, source: "plataformas", title: "Serie de ejemplo", year: 2023, posterPath: null },
 ];
 
 export const SAMPLE_RESULT: RoomResult = {
   compatibility: 72,
-  matches: [{ cardId: "fil-idea23-card-1", title: "Película de ejemplo", platform: "Netflix" }],
+  matches: [{ cardId: "fil-i68-1-card-1", title: "Película de ejemplo", platform: "Netflix" }],
   closest: [],
 };
