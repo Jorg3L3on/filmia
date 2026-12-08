@@ -199,3 +199,48 @@ describe("quinielas/score (FIL-I51-1)", () => {
     assert.deepEqual([score.hits, score.total, score.voted], [1, 1, 1]);
   });
 });
+
+describe("quinielas/globos template (FIL-IDEA33)", () => {
+  const categories = AWARDS.globos.categories;
+  const tv = ["series", "podcast", "standup"];
+
+  it("has the 28 official categories: 15 film and 13 television", () => {
+    assert.equal(categories.length, 28);
+    assert.equal(new Set(categories.map((category) => category.id)).size, 28);
+    assert.equal(categories.filter((category) => category.tv !== true).length, 15);
+    assert.equal(categories.filter((category) => category.tv === true).length, 13);
+    assert.ok(categories.filter((category) => tv.includes(category.kind)).every((category) => category.tv === true));
+  });
+
+  it("accepts podcast and stand-up nominees without TMDB", () => {
+    const file = skeletonCeremony({ award: "globos", year: 2027, nominationsOn: "2026-12-08", ceremonyOn: "2027-01-10", builtAt: "x" });
+    const podcast = file.categories.find((category) => category.kind === "podcast")!;
+    const standup = file.categories.find((category) => category.kind === "standup")!;
+    podcast.nominees = [
+      { id: "a", work: { title: "Podcast A", kind: "none", imdbId: null } },
+      { id: "b", work: { title: "Podcast B", kind: "none", imdbId: null } },
+    ];
+    standup.nominees = [
+      { id: "c", work: { title: "Especial C", kind: "none", imdbId: null }, person: { name: "Ana", imdbId: null } },
+      { id: "d", work: { title: "Especial D", kind: "none", imdbId: null }, person: { name: "Beto", imdbId: null } },
+    ];
+    file.categories = [podcast, standup];
+    assert.deepEqual(validateCeremonyFile(file), []);
+    standup.nominees[0]!.person = undefined;
+    assert.deepEqual(validateCeremonyFile(file), ["categoría " + standup.id + " / c: falta person.name"]);
+  });
+
+  it("a film nominee still cannot be of kind none", () => {
+    const file = skeletonCeremony({ award: "globos", year: 2027, nominationsOn: "2026-12-08", ceremonyOn: "2027-01-10", builtAt: "x" });
+    file.categories = [
+      {
+        ...file.categories[0]!,
+        nominees: [
+          { id: "a", work: { title: "A", kind: "none", imdbId: null } },
+          { id: "b", work: { title: "B", kind: "movie", imdbId: null } },
+        ],
+      },
+    ];
+    assert.match(validateCeremonyFile(file).join("\n"), /a: work.kind debe ser movie o tv/);
+  });
+});

@@ -7,7 +7,11 @@
  * final list of each ceremony is checked against the official one when its nominees are loaded.
  */
 
-export type QuinielaCategoryKind = "film" | "series" | "person" | "song";
+/**
+ * `podcast` and `standup` (Globos 2027) have no TMDB page: a podcast is its title, a stand-up
+ * special is the comedian (`person.name`) and the special's title.
+ */
+export type QuinielaCategoryKind = "film" | "series" | "person" | "song" | "podcast" | "standup";
 
 export type CategoryTemplate = {
   /** Slug, unique within the award: `pelicula`, `actriz-reparto`. */
@@ -17,6 +21,8 @@ export type CategoryTemplate = {
   /** «Actriz de reparto», for lists and the share images. */
   short: string;
   kind: QuinielaCategoryKind;
+  /** Television side of an award that has both (Globos): the ballot splits Cine / Televisión. */
+  tv?: boolean;
 };
 
 export type AwardId = "oscar" | "globos" | "emmy" | "bafta";
@@ -37,6 +43,12 @@ const t = (id: string, label: string, short: string, kind: QuinielaCategoryKind)
   label,
   short,
   kind,
+});
+
+/** A television category (the Globos split Cine / Televisión). */
+const tvc = (id: string, label: string, short: string, kind: QuinielaCategoryKind): CategoryTemplate => ({
+  ...t(id, label, short, kind),
+  tv: true,
 });
 
 /** The Academy's competitive categories in ballot order; `oscar-build` maps DLu's names to them. */
@@ -67,7 +79,7 @@ const OSCAR_CATEGORIES = [
   t("cortometraje", "Mejor cortometraje", "Cortometraje", "film"),
 ] as const;
 
-/** Film and TV, the main ones (~21). */
+/** The 28 categories of the Golden Globes: 15 film, then 13 television (84th, 2027). */
 const GLOBOS_CATEGORIES = [
   t("pelicula-drama", "Mejor película de drama", "Película drama", "film"),
   t("pelicula-comedia", "Mejor película musical o de comedia", "Película comedia", "film"),
@@ -81,15 +93,22 @@ const GLOBOS_CATEGORIES = [
   t("guion", "Mejor guion", "Guion", "film"),
   t("animada", "Mejor película animada", "Animada", "film"),
   t("habla-no-inglesa", "Mejor película de habla no inglesa", "Habla no inglesa", "film"),
-  t("cancion", "Mejor canción original", "Canción", "song"),
+  t("taquilla", "Logro cinematográfico y de taquilla", "Taquilla", "film"),
   t("banda-sonora", "Mejor banda sonora", "Banda sonora", "film"),
-  t("serie-drama", "Mejor serie de drama", "Serie drama", "series"),
-  t("serie-comedia", "Mejor serie musical o de comedia", "Serie comedia", "series"),
-  t("serie-limitada", "Mejor serie limitada o película para televisión", "Serie limitada", "series"),
-  t("actriz-serie-drama", "Mejor actriz en serie de drama", "Actriz serie drama", "person"),
-  t("actor-serie-drama", "Mejor actor en serie de drama", "Actor serie drama", "person"),
-  t("actriz-serie-comedia", "Mejor actriz en serie musical o de comedia", "Actriz serie comedia", "person"),
-  t("actor-serie-comedia", "Mejor actor en serie musical o de comedia", "Actor serie comedia", "person"),
+  t("cancion", "Mejor canción original", "Canción", "song"),
+  tvc("serie-drama", "Mejor serie de drama", "Serie drama", "series"),
+  tvc("serie-comedia", "Mejor serie musical o de comedia", "Serie comedia", "series"),
+  tvc("serie-limitada", "Mejor serie limitada, antológica o película para televisión", "Serie limitada", "series"),
+  tvc("actriz-serie-drama", "Mejor actriz en serie de drama", "Actriz serie drama", "person"),
+  tvc("actor-serie-drama", "Mejor actor en serie de drama", "Actor serie drama", "person"),
+  tvc("actriz-serie-comedia", "Mejor actriz en serie musical o de comedia", "Actriz serie comedia", "person"),
+  tvc("actor-serie-comedia", "Mejor actor en serie musical o de comedia", "Actor serie comedia", "person"),
+  tvc("actriz-limitada", "Mejor actriz en serie limitada, antológica o película para televisión", "Actriz limitada", "person"),
+  tvc("actor-limitada", "Mejor actor en serie limitada, antológica o película para televisión", "Actor limitada", "person"),
+  tvc("actriz-reparto-tv", "Mejor actriz de reparto en televisión", "Actriz reparto TV", "person"),
+  tvc("actor-reparto-tv", "Mejor actor de reparto en televisión", "Actor reparto TV", "person"),
+  tvc("standup", "Mejor stand-up en televisión", "Stand-up", "standup"),
+  tvc("podcast", "Mejor podcast", "Podcast", "podcast"),
 ] as const;
 
 /** Primetime: series, acting and directing (~15). */

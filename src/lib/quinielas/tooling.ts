@@ -56,6 +56,9 @@ export const fillCeremonyFromTmdb = async (
 
   const fillWork = async (nominee: QuinielaNominee, where: string) => {
     const work = nominee.work;
+    if (work.kind === "none") {
+      return;
+    }
     if (work.tmdbId && work.posterPath !== undefined && work.titleEs !== undefined) {
       return;
     }
