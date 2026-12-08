@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { shareOgUrl } from "@/lib/share-card";
 import { notFound } from "next/navigation";
 import { PosterImage } from "@/components/PosterImage";
 import { SharePage } from "@/components/share/SharePage";
@@ -14,17 +15,19 @@ type ShareCompatProps = { params: Promise<{ token: string }> };
 const headline = (names: [string, string], label: string) => `${names[0]} y ${names[1]} son ${label} compatibles`;
 
 export const generateMetadata = async ({ params }: ShareCompatProps): Promise<Metadata> => {
-  const shared = await getSharedCompat((await params).token);
+  const { token } = await params;
+  const base = await shareMetadataBase();
+  const shared = await getSharedCompat(token);
   if (!shared) {
     return { title: "Enlace no disponible", robots: { index: false, follow: false } };
   }
   const title = headline(shared.names, compatLabel(shared.card));
   return {
-    metadataBase: await shareMetadataBase(),
+    metadataBase: base,
     title,
     description: shared.card.phrase,
     robots: { index: false, follow: false },
-    openGraph: { title, description: shared.card.phrase, type: "website", siteName: "Filmia" },
+    openGraph: { url: shareOgUrl(base, `/compartir/compat/${token}`), title, description: shared.card.phrase, type: "website", siteName: "Filmia" },
     twitter: { card: "summary_large_image", title, description: shared.card.phrase },
   };
 };
