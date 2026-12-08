@@ -70,16 +70,19 @@ describe("Juegos cartel (FIL-I50-2)", () => {
     assert.equal(duelos?.launchedOn, null);
   });
 
-  it("the quinielas are on top inside any ceremony's window, without a launch (no push, no dot) (FIL-I51-8)", () => {
+  it("the quinielas launch on 2026-12-08 and are on top in the Globos 2027 window (FIL-73)", () => {
     const quiniela = JUEGOS.find((item) => item.id === "quiniela");
     assert.equal(quiniela?.href, "/extras/quinielas");
     assert.equal(quiniela?.status, "seasonal");
-    assert.equal(quiniela?.launchedOn, null);
-    // The 2024 rehearsal ceremony: nominations 2024-01-23, night 2024-03-10, results a week more.
-    assert.equal(portadaOf(JUEGOS, "2024-02-01").seasonal?.id, "quiniela");
-    assert.equal(portadaOf(JUEGOS, "2024-03-17").seasonal?.id, "quiniela");
-    assert.equal(portadaOf(JUEGOS, "2024-03-18").seasonal, null);
-    assert.equal(latestLaunchOn(JUEGOS, "2026-11-20"), "2026-11-13");
+    assert.equal(quiniela?.launchedOn, "2026-12-08");
+    // Before the launch date the portada keeps them in «Próximamente», even inside a window.
+    assert.equal(portadaOf(JUEGOS, "2026-12-07").seasonal, null);
+    assert.equal(portadaOf(JUEGOS, "2026-12-08").seasonal?.id, "quiniela");
+    assert.equal(portadaOf(JUEGOS, "2027-01-17").seasonal?.id, "quiniela");
+    assert.equal(portadaOf(JUEGOS, "2027-01-18").seasonal, null);
+    // The 2024 rehearsal window is long past and never shows.
+    assert.equal(portadaOf(JUEGOS, "2024-02-01").seasonal, null);
+    assert.equal(latestLaunchOn(JUEGOS, "2026-12-10"), "2026-12-08");
   });
 
   it("a seasonal game with several windows is on top in each of them and not between", () => {

@@ -8,7 +8,10 @@ import { juegosPushPlan, LAUNCH_PUSH_DAYS, launchPushLens, tandaPushLens } from 
 describe("Las diarias: staggered launches (FIL-I54-5)", () => {
   it("from Mayor o menor on, no two games of the cartel launch less than a week apart", () => {
     // La tanda (12 nov) and Mayor o menor (13 nov) predate this rule; the day-by-day test below still keeps them on separate days.
-    const dates = JUEGOS.flatMap((juego) => (juego.launchedOn && juego.launchedOn >= "2026-11-13" ? [juego.launchedOn] : [])).sort();
+    // The quinielas (8 dic) opened with the Globos nominations on Jorge's order (FIL-73), so they are outside this rule too.
+    const dates = JUEGOS.flatMap((juego) =>
+      juego.launchedOn && juego.launchedOn >= "2026-11-13" && juego.id !== "quiniela" ? [juego.launchedOn] : [],
+    ).sort();
     for (let index = 1; index < dates.length; index += 1) {
       assert.ok(dates[index]! >= addDays(dates[index - 1]!, LAUNCH_PUSH_DAYS), `${dates[index - 1]} → ${dates[index]}`);
     }
