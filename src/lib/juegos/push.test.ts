@@ -44,6 +44,19 @@ describe("Avisos de Juegos: who gets what (FIL-I50-5)", () => {
     assert.equal(juegosPushPlan(person({ sent: new Set([tandaPushLens(week)]) }), { week, today, juegos: [tanda] }), null);
   });
 
+  it("Quinielas de premios launches for whoever has the push on and has not got it, 2026-12-08 to 2026-12-14 (FIL-73)", () => {
+    const quiniela = JUEGOS.find((item) => item.id === "quiniela")!;
+    const input = (day: string) => ({ week: "2026-12-07", today: day, juegos: [tanda, quiniela] });
+    const plan = (day: string, overrides = {}) => juegosPushPlan(person({ openedTandaThisWeek: true, ...overrides }), input(day));
+    assert.equal(plan("2026-12-07"), null);
+    assert.deepEqual(plan("2026-12-08"), { kind: "launch", juego: quiniela });
+    assert.deepEqual(plan("2026-12-14"), { kind: "launch", juego: quiniela });
+    assert.equal(plan("2026-12-15"), null);
+    assert.equal(plan("2026-12-09", { sent: new Set([launchPushLens("quiniela")]) }), null);
+    assert.equal(plan("2026-12-09", { juegosPush: false }), null);
+    assert.equal(plan("2026-12-09", { hasSubscription: false }), null);
+  });
+
   it("one push per launch, while the launch is news, before the tanda", () => {
     const muro: Juego = { ...tanda, id: "muro", name: "El muro", href: "/extras/muro", launchedOn: "2026-11-24" };
     assert.deepEqual(juegosPushPlan(person(), { week, today, juegos: [tanda, muro] }), { kind: "launch", juego: muro });
