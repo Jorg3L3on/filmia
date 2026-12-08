@@ -4,7 +4,7 @@ import { PosterImage } from "@/components/PosterImage";
 import { SharePage } from "@/components/share/SharePage";
 import { ShareStars } from "@/components/share/ShareStars";
 import { formatStarScore, TITLE_KIND_LABEL } from "@/lib/labels";
-import { excerpt } from "@/lib/share-card";
+import { excerpt, shareOgUrl } from "@/lib/share-card";
 import { getSharedReview, shareMetadataBase } from "@/lib/share";
 import { tmdbBackdropUrl } from "@/lib/tmdb";
 import { posterFrame } from "@/lib/ui";
@@ -19,7 +19,9 @@ const NOT_FOUND: Metadata = {
 };
 
 export const generateMetadata = async ({ params }: ShareReviewProps): Promise<Metadata> => {
-  const review = await getSharedReview((await params).token);
+  const { token } = await params;
+  const base = await shareMetadataBase();
+  const review = await getSharedReview(token);
   if (!review) {
     return NOT_FOUND;
   }
@@ -29,11 +31,11 @@ export const generateMetadata = async ({ params }: ShareReviewProps): Promise<Me
     excerpt(review.review, 180) ||
     [review.year, TITLE_KIND_LABEL[review.kind]].filter(Boolean).join(" · ") + " en Filmia.";
   return {
-    metadataBase: await shareMetadataBase(),
+    metadataBase: base,
     title,
     description,
     robots: { index: false, follow: false },
-    openGraph: { title, description, type: "article", siteName: "Filmia" },
+    openGraph: { url: shareOgUrl(base, `/compartir/resena/${token}`), title, description, type: "article", siteName: "Filmia" },
     twitter: { card: "summary_large_image", title, description },
   };
 };

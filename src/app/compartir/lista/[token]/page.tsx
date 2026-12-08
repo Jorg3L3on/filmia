@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { shareOgUrl } from "@/lib/share-card";
 import { notFound } from "next/navigation";
 import { PosterImage } from "@/components/PosterImage";
 import { SharePage } from "@/components/share/SharePage";
@@ -12,7 +13,9 @@ type ShareListProps = { params: Promise<{ token: string }> };
 const countLabel = (count: number) => (count === 1 ? "1 título" : `${count} títulos`);
 
 export const generateMetadata = async ({ params }: ShareListProps): Promise<Metadata> => {
-  const list = await getSharedList((await params).token);
+  const { token } = await params;
+  const base = await shareMetadataBase();
+  const list = await getSharedList(token);
   if (!list) {
     return { title: "Enlace no disponible", robots: { index: false, follow: false } };
   }
@@ -20,11 +23,11 @@ export const generateMetadata = async ({ params }: ShareListProps): Promise<Meta
   const description =
     list.description ?? (names ? `${countLabel(list.total)}: ${names}…` : "Una lista en Filmia.");
   return {
-    metadataBase: await shareMetadataBase(),
+    metadataBase: base,
     title: list.name,
     description,
     robots: { index: false, follow: false },
-    openGraph: { title: list.name, description, type: "website", siteName: "Filmia" },
+    openGraph: { url: shareOgUrl(base, `/compartir/lista/${token}`), title: list.name, description, type: "website", siteName: "Filmia" },
     twitter: { card: "summary_large_image", title: list.name, description },
   };
 };

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { excerpt, reviewShareText, starFills } from "./share-card";
+import { excerpt, reviewShareText, shareOgUrl, starFills } from "./share-card";
 
 describe("starFills", () => {
   it("maps 0–10 to five half-star slots", () => {
@@ -23,5 +23,17 @@ describe("reviewShareText", () => {
   it("name, stars and the review", () => {
     assert.equal(reviewShareText("Athena", 8, " Tensión  urbana. "), "Athena · ★ 4.0 — «Tensión urbana.»");
     assert.equal(reviewShareText("Athena", null, null), "Athena");
+  });
+});
+
+describe("shareOgUrl", () => {
+  it("is absolute https on the host the link was opened on", () => {
+    assert.equal(
+      shareOgUrl(new URL("https://filmia.app"), "/compartir/titulo/abc.def"),
+      "https://filmia.app/compartir/titulo/abc.def",
+    );
+  });
+  it("stays the path when the host is unknown", () => {
+    assert.equal(shareOgUrl(undefined, "/compartir/lista/x"), "/compartir/lista/x");
   });
 });
