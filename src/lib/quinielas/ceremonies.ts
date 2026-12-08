@@ -6,10 +6,11 @@
  */
 import { mxToday } from "@/lib/cine-core";
 import oscar2024 from "@/data/quinielas/oscar-2024.json";
+import globos2027 from "@/data/quinielas/globos-2027.json";
 import emmyFixture from "../../../scripts/fixtures/quinielas/emmy-2099.json";
 import { ceremonyWindow, type QuinielaCeremonyFile } from "@/lib/quinielas/ceremony-core";
 
-const FILES = [oscar2024 as QuinielaCeremonyFile];
+const FILES = [oscar2024 as QuinielaCeremonyFile, globos2027 as QuinielaCeremonyFile];
 
 const CEREMONIES: Record<string, QuinielaCeremonyFile> = {};
 for (const file of FILES) {

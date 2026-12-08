@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { shareOgUrl } from "@/lib/share-card";
 import Link from "next/link";
 import { collectionCountLabel } from "@/lib/labels";
 import { redirect } from "next/navigation";
@@ -25,7 +26,9 @@ const roleLine = (role: "EDITOR" | "VIEWER") =>
 
 /** WhatsApp's preview (canvas 1·4): the list, whose it is and how many films. */
 export const generateMetadata = async ({ params }: JoinPageProps): Promise<Metadata> => {
-  const preview = await getInvitePreview((await params).token);
+  const { token } = await params;
+  const base = await shareMetadataBase();
+  const preview = await getInvitePreview(token);
   if (!preview) {
     return { title: "Enlace no disponible", robots: { index: false, follow: false } };
   }
@@ -34,11 +37,11 @@ export const generateMetadata = async ({ params }: JoinPageProps): Promise<Metad
   const title = `${list.name} · Filmia`;
   const description = `Lista de ${owner} · ${filmsLabel(list.total)}. ${roleLine(preview.invite.role)}.`;
   return {
-    metadataBase: await shareMetadataBase(),
+    metadataBase: base,
     title,
     description,
     robots: { index: false, follow: false },
-    openGraph: { title, description, type: "website", siteName: "Filmia" },
+    openGraph: { url: shareOgUrl(base, `/unirse/${token}`), title, description, type: "website", siteName: "Filmia" },
     twitter: { card: "summary_large_image", title, description },
   };
 };

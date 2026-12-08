@@ -57,3 +57,7 @@ export const monthShareText = ({
   const head = parts.join(" · ");
   return best ? `${head}. La mejor: ${best.name}${stars == null ? "" : ` ★ ${stars.toFixed(1)}`}` : head;
 };
+
+/** Absolute `og:url` of a share page: the base host it was opened on plus its own path (relative when the host is unknown). */
+export const shareOgUrl = (base: URL | undefined, path: string) =>
+  base ? new URL(path, base).toString() : path;

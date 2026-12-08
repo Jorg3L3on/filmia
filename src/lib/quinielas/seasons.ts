@@ -7,4 +7,5 @@ export type QuinielaSeasonDates = { id: string; nominationsOn: string; ceremonyO
 
 export const QUINIELA_SEASON_DATES: readonly QuinielaSeasonDates[] = [
   { id: "oscar-2024", nominationsOn: "2024-01-23", ceremonyOn: "2024-03-10" },
+  { id: "globos-2027", nominationsOn: "2026-12-08", ceremonyOn: "2027-01-10" },
 ];

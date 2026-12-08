@@ -17,7 +17,7 @@ const withTmdb = async (file: QuinielaCeremonyFile): Promise<QuinielaCeremonyFil
   const missing = new Map<string, "movie" | "tv">();
   for (const category of file.categories) {
     for (const nominee of category.nominees) {
-      if (nominee.work.imdbId && (nominee.work.posterPath === undefined || nominee.work.titleEs === undefined)) {
+      if (nominee.work.kind !== "none" && nominee.work.imdbId && (nominee.work.posterPath === undefined || nominee.work.titleEs === undefined)) {
         missing.set(nominee.work.imdbId, nominee.work.kind);
       }
     }

@@ -22,7 +22,8 @@ import {
 export type QuinielaWork = {
   /** As the awards list it (usually English). */
   title: string;
-  kind: "movie" | "tv";
+  /** `none`: a podcast or a stand-up special, which have no TMDB page. */
+  kind: "movie" | "tv" | "none";
   imdbId: string | null;
   tmdbId?: number | null;
   /** Mexican title from TMDB (es-MX). */
@@ -231,7 +232,7 @@ export const skeletonCeremony = (input: {
 // ── Validation ───────────────────────────────────────────────────────────
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const KINDS: readonly QuinielaCategoryKind[] = ["film", "series", "person", "song"];
+const KINDS: readonly QuinielaCategoryKind[] = ["film", "series", "person", "song", "podcast", "standup"];
 
 /**
  * Everything wrong with a ceremony file, in plain words; empty when it is good to play. `allowEmpty`
@@ -279,9 +280,12 @@ export const validateCeremonyFile = (file: unknown, { allowEmpty = false } = {})
       if (nomineeIds.has(nominee.id)) errors.push(`${at}: repetida`);
       nomineeIds.add(nominee.id);
       if (!nominee.work?.title) errors.push(`${at}: falta work.title`);
-      if (nominee.work?.kind !== "movie" && nominee.work?.kind !== "tv") errors.push(`${at}: work.kind debe ser movie o tv`);
+      const noTmdb = category.kind === "podcast" || category.kind === "standup";
+      if (noTmdb ? nominee.work?.kind !== "none" : nominee.work?.kind !== "movie" && nominee.work?.kind !== "tv") {
+        errors.push(`${at}: work.kind debe ser ${noTmdb ? "none" : "movie o tv"}`);
+      }
       if (category.kind === "series" && nominee.work?.kind !== "tv") errors.push(`${at}: una serie debe ser tv`);
-      if (category.kind === "person" && !nominee.person?.name) errors.push(`${at}: falta person.name`);
+      if ((category.kind === "person" || category.kind === "standup") && !nominee.person?.name) errors.push(`${at}: falta person.name`);
       if (category.kind === "song" && !nominee.song) errors.push(`${at}: falta song`);
     }
   }

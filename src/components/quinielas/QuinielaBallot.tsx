@@ -8,7 +8,15 @@ import { BackDisc } from "@/components/PageHeader";
 import { PosterImage } from "@/components/PosterImage";
 import { cn } from "@/lib/cn";
 import type { CeremonyInfo } from "@/lib/quinielas/hub-core";
-import { startCategoryIndex, votedCount, type BallotCategory } from "@/lib/quinielas/view";
+import {
+  ballotSections,
+  missingCategories,
+  sectionStartIndex,
+  startCategoryIndex,
+  votedCount,
+  type BallotCategory,
+  type BallotSection,
+} from "@/lib/quinielas/view";
 import { showActionError } from "@/lib/toast-alerts";
 import { buttonClass, focusRing } from "@/lib/ui";
 
@@ -37,10 +45,14 @@ export const QuinielaBallot = ({ ceremony, categories, initialVotes, askedCatego
   const headingRef = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
   const pending = useRef(new Map<string, number>());
+  const [warn, setWarn] = useState(false);
 
   const category = categories[index]!;
   const total = categories.length;
   const voted = votedCount(categories, votes);
+  const sections = ballotSections(categories, votes);
+  const section: BallotSection = category.tv ? "tv" : "cine";
+  const missing = missingCategories(categories, votes);
   const next = categories[index + 1];
   const previous = categories[index - 1];
 
@@ -76,6 +88,7 @@ export const QuinielaBallot = ({ ceremony, categories, initialVotes, askedCatego
 
   const go = (to: number) => {
     moved.current = true;
+    setWarn(false);
     setIndex(to);
   };
 
@@ -145,6 +158,34 @@ export const QuinielaBallot = ({ ceremony, categories, initialVotes, askedCatego
         ¿Quién se la lleva? Toca una; puedes cambiarla hasta que empiece la ceremonia ({closesLabel}).
       </p>
 
+      {sections.split ? (
+        <div role="group" aria-label="Cine o Televisión" className="mt-3 grid grid-cols-2 gap-1 rounded-full border border-chrome bg-well p-1" data-quiniela-sections>
+          {(["cine", "tv"] as const).map((key) => {
+            const data = sections[key];
+            const on = section === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={on}
+                data-section={key}
+                onClick={() => go(sectionStartIndex(categories, votes, key))}
+                className={cn(
+                  "flex min-h-10 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors",
+                  on ? "bg-star text-ink" : "text-fog hover:text-paper",
+                  focusRing,
+                )}
+              >
+                {key === "cine" ? "Cine" : "Televisión"}
+                <span className={cn("text-xs font-medium", on ? "text-ink/70" : "text-faint")}>
+                  {data.voted}/{data.total}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+
       <div
         role="group"
         aria-labelledby="quiniela-categoria"
@@ -213,6 +254,26 @@ export const QuinielaBallot = ({ ceremony, categories, initialVotes, askedCatego
             <b className="text-paper">{voted}</b> de {total}
           </span>
         </div>
+        {warn && missing.length > 0 ? (
+          <div role="alert" className="mt-3 rounded-2xl border border-star/50 bg-[#262011] p-3 text-sm text-paper" data-quiniela-warning>
+            <p>
+              Te {missing.length === 1 ? "falta 1 categoría" : `faltan ${missing.length} categorías`} sin voto
+              {sections.split ? ` (Cine ${sections.cine.total - sections.cine.voted}, Televisión ${sections.tv.total - sections.tv.voted})` : ""}.
+            </p>
+            <div className="mt-2 flex gap-2">
+              <button
+                type="button"
+                onClick={() => go(categories.indexOf(missing[0]!))}
+                className={buttonClass({ size: "sm", className: "flex-1 bg-star hover:bg-star/90" })}
+              >
+                Votar las que faltan
+              </button>
+              <Link href={`${base}/boleta`} onClick={afterSaved} className={buttonClass({ variant: "ghost", size: "sm", className: "flex-1 border border-chrome" })}>
+                Ver mi boleta así
+              </Link>
+            </div>
+          </div>
+        ) : null}
         <div className="mt-3 flex gap-2.5">
           <button
             type="button"
@@ -229,6 +290,14 @@ export const QuinielaBallot = ({ ceremony, categories, initialVotes, askedCatego
               className={buttonClass({ size: "lg", className: "min-w-0 flex-1 bg-star hover:bg-star/90" })}
             >
               <span className="truncate">Siguiente: {next.short.toLowerCase()}</span>
+            </button>
+          ) : missing.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => setWarn(true)}
+              className={buttonClass({ size: "lg", className: "flex-1 bg-star hover:bg-star/90" })}
+            >
+              Ver tu boleta
             </button>
           ) : (
             <Link href={`${base}/boleta`} onClick={afterSaved} className={buttonClass({ size: "lg", className: "flex-1 bg-star hover:bg-star/90" })}>

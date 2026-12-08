@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { PosterImage } from "@/components/PosterImage";
 import { SharePage } from "@/components/share/SharePage";
 import { TITLE_KIND_LABEL } from "@/lib/labels";
-import { excerpt } from "@/lib/share-card";
+import { excerpt, shareOgUrl } from "@/lib/share-card";
 import { getSharedTitle, shareMetadataBase } from "@/lib/share";
 import { previewFichaHref } from "@/lib/title-preview";
 import { tmdbBackdropUrl } from "@/lib/tmdb";
@@ -20,7 +20,9 @@ const NOT_FOUND: Metadata = {
 };
 
 export const generateMetadata = async ({ params }: ShareTitleProps): Promise<Metadata> => {
-  const title = await getSharedTitle((await params).token);
+  const { token } = await params;
+  const base = await shareMetadataBase();
+  const title = await getSharedTitle(token);
   if (!title) {
     return NOT_FOUND;
   }
@@ -28,11 +30,11 @@ export const generateMetadata = async ({ params }: ShareTitleProps): Promise<Met
   const heading = title.year ? `${title.name} (${title.year})` : title.name;
   const description = excerpt(title.overview, 180) || `${meta ? `${meta} ` : ""}en Filmia.`;
   return {
-    metadataBase: await shareMetadataBase(),
+    metadataBase: base,
     title: heading,
     description,
     robots: { index: false, follow: false },
-    openGraph: { title: heading, description, type: "website", siteName: "Filmia" },
+    openGraph: { url: shareOgUrl(base, `/compartir/titulo/${token}`), title: heading, description, type: "website", siteName: "Filmia" },
     twitter: { card: "summary_large_image", title: heading, description },
   };
 };
