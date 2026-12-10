@@ -18,6 +18,7 @@ import {
 } from "@/lib/rendering";
 import {
   parseTmdbDetails,
+  parseTmdbRevenue,
   parseTmdbYear,
   tmdbDetailsAppendToResponse,
   type TmdbDetails,
@@ -724,7 +725,8 @@ const fetchTmdbDetails = async (
 // v2: series runtime falls back to the last / next episode aired (FIL-I24-7).
 // v3: people carry the composer (FIL-I26-4).
 // v4: Mexican-facing name, original title, and extra search strings (FIL-I48-1).
-const loadCachedTmdbDetails = unstable_cache(fetchTmdbDetails, ["tmdb-details", "v4"], {
+// v5: movie box office (FIL-I70-1).
+const loadCachedTmdbDetails = unstable_cache(fetchTmdbDetails, ["tmdb-details", "v5"], {
   revalidate: METADATA_REVALIDATE_SECONDS,
   tags: [TMDB_CACHE_TAG],
 });
@@ -998,6 +1000,20 @@ type TmdbMovieReleasePayload = {
       release_dates: { type: number; release_date: string; note?: string; iso_639_1?: string; certification?: string }[];
     }[];
   };
+};
+
+/** A movie's worldwide box office in USD (FIL-I70-1): null when TMDB does not know or the id is unknown. */
+export const getTmdbMovieRevenue = async (tmdbId: number): Promise<number | null> => {
+  const path = `/movie/${tmdbId}`;
+  try {
+    const data = (await fetchTmdbJson(path, tmdbSearch(path, {}), { store: false })) as { revenue?: number | null };
+    return parseTmdbRevenue(data.revenue);
+  } catch (error) {
+    if (error instanceof TmdbRequestError && error.status === 404) {
+      return null;
+    }
+    throw error;
+  }
 };
 
 /** The movie's title in `language` (en-US for a readable name, FIL-I23-6); null when TMDB has none. */

@@ -12,6 +12,7 @@ const full: TitleMetadata = {
   posterPath: "/poster.jpg",
   backdropPath: "/back.jpg",
   runtimeMinutes: 97,
+  revenueUsd: 4_360_000,
   imdbId: "tt0050083",
   imdbRating: 9,
   imdbVotes: 900000,
@@ -31,6 +32,7 @@ describe("catalog-enrich-core/catalogEnrichmentPatch", () => {
     assert.equal(patch.imdbRating, 9);
     assert.equal(patch.awards, "Nominated for 3 Oscars.");
     assert.equal(patch.posterAmbient, "10 20 30");
+    assert.equal(patch.revenueUsd, 4_360_000);
     assert.deepEqual(patch.tmdbGenres, [{ id: 18, name: "Drama" }]);
     assert.equal(patch.name, "12 Hombres en Pugna");
     assert.equal(patch.originalName, "12 Angry Men");

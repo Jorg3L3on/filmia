@@ -2,6 +2,7 @@ import { addDays, mxToday } from "@/lib/cine-core";
 import { DIARIA_IDS, DIARIAS } from "@/lib/juegos/diarias/core";
 import { BINGO_ID, BINGO_PATH } from "@/lib/juegos/bingo/core";
 import { ESTRENOS_ID, ESTRENOS_PATH } from "@/lib/juegos/estrenos/core";
+import { GRUPO_ID, GRUPO_PATH } from "@/lib/juegos/grupo/core";
 import { MAYOR_ID, MAYOR_PATH } from "@/lib/juegos/mayor/core";
 import { QUINIELA_SEASON_DATES } from "@/lib/quinielas/seasons";
 
@@ -89,6 +90,16 @@ export const JUEGOS: readonly Juego[] = [
     href: MAYOR_PATH,
     // FIL-I52-6: setting it sends the launch push once per person (within LAUNCH_PUSH_DAYS).
     launchedOn: "2026-11-13",
+    seasons: null,
+  },
+  {
+    id: GRUPO_ID,
+    name: "Mayor o menor en grupo",
+    line: "En la tele, por turnos, con tu familia o amigos.",
+    status: "available",
+    href: GRUPO_PATH,
+    // FIL-I70: null = playable without a launch push or Hoy's «nuevo» dot. Set the deploy day to send them.
+    launchedOn: null,
     seasons: null,
   },
   // FIL-I54: Detalle, Línea de tiempo, Reparto misterioso and La cuadrícula, one launch a week

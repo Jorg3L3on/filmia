@@ -80,6 +80,11 @@ export const GameGlyph = ({ id, posters = [], large = false }: { id: string; pos
           </text>
         ) : id === "mayor" ? (
           <path d="M7 10l5-5 5 5M7 14l5 5 5-5" />
+        ) : id === "grupo" ? (
+          <>
+            <rect x="3" y="4" width="18" height="12" rx="2" />
+            <path d="M8 20h8M12 16v4M9.5 11.5 12 9l2.5 2.5" />
+          </>
         ) : id === "duelos" ? (
           <>
             <rect x="3.5" y="5" width="7" height="14" rx="1.5" />
