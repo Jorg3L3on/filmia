@@ -102,8 +102,7 @@ export const joinRoom = (_token: string): Promise<{ ok: true; roomId: string } |
 /** Step 3 lives in `deck-store.ts` (`buildDeck`): it reads the database, so it stays out of this client-safe module. */
 /** Step 4 (votes.ts): `castVote` saves one vote, `undoLastVote` removes the voter's latest one. */
 /** Step 5 lives in `match.ts` (rules) and `match-store.ts` (`loadRoomResult`): never exposes a single vote of the other person. */
-/** Step 6: another round of 20 new cards. */
-export const startNextRound = (_roomId: string): Promise<void> => notBuilt("startNextRound");
+/** Step 6 lives in `round-store.ts` (`startNextRound`): another round of 20 new cards. */
 
 /** Sample data for the empty screens (no database): ids are derived from the ticket key. */
 export const SAMPLE_CARDS: RoomCard[] = [

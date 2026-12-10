@@ -6,6 +6,7 @@ import { catalogBarChipClass } from "@/components/catalog-filters/filter-ui";
 import { JuegosIcon } from "@/components/juegos/JuegosIcon";
 import { cn } from "@/lib/cn";
 import { JUEGOS_PATH } from "@/lib/juegos/core";
+import { VER_JUNTOS_PATH } from "@/lib/ver-juntos/core";
 import { MOODS } from "@/lib/tonight/budget";
 import { focusRing } from "@/lib/ui";
 
@@ -45,6 +46,17 @@ const JuegosButton = ({ fresh }: { fresh: boolean }) => (
   </Link>
 );
 
+/** Ver juntos' door (FIL-I68-6): a link to create the room; it touches neither the deck nor its engine. */
+const VerJuntosLink = () => (
+  <Link
+    href={VER_JUNTOS_PATH}
+    className={cn("rail-chip inline-flex shrink-0 items-center rounded-full border border-line px-3 text-sm font-medium text-paper", focusRing)}
+    data-ver-juntos-entry="hoy"
+  >
+    Ver juntos
+  </Link>
+);
+
 /** «Ánimo» over the deck (FIL-I31-2): one tap narrows Hoy. */
 export const TonightFilters = ({ moodId, onMood, juegos = null, trailing = null, className }: TonightFiltersProps) => (
   <div className={cn("flex flex-col gap-1", className)}>
@@ -79,6 +91,7 @@ export const TonightFilters = ({ moodId, onMood, juegos = null, trailing = null,
             {mood.label}
           </button>
         ))}
+        <VerJuntosLink />
       </div>
       {trailing ? <div className="flex shrink-0 sm:hidden">{trailing}</div> : null}
     </div>
