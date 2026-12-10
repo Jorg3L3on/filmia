@@ -56,8 +56,7 @@ export const createRoom = (_hostUserId: string): Promise<{ roomId: string; token
 /** Step 2: the guest opens the link; a used or expired one answers with a reason. */
 export const joinRoom = (_token: string): Promise<{ ok: true; roomId: string } | { ok: false; reason: "usado" | "caducado" | "no-existe" }> =>
   notBuilt("joinRoom");
-/** Step 3: the same 24 cards, same order for both: both Quiero ver first, then new on both platforms. */
-export const buildDeck = (_roomId: string, _round: number): Promise<RoomCard[]> => notBuilt("buildDeck");
+/** Step 3 lives in `deck-store.ts` (`buildDeck`): it reads the database, so it stays out of this client-safe module. */
 /** Step 4: save one vote; `undoLastVote` removes the voter's latest one. */
 export const castVote = (_cardId: string, _voter: Voter, _yes: boolean): Promise<void> => notBuilt("castVote");
 export const undoLastVote = (_roomId: string, _voter: Voter): Promise<void> => notBuilt("undoLastVote");
