@@ -21,6 +21,11 @@ const EXPECTED_PUBLIC_PATHS = [
   "/conector",
   // FIL-I53-4: a Mayor o menor reto by link, for people without an account (token + per-IP cap).
   "/reto",
+  // FIL-I68-2: the one-use link of a Ver juntos room and the screens a guest without an account walks next.
+  "/unirse-sala",
+  "/ver-juntos/deslizar",
+  "/ver-juntos/espera",
+  "/ver-juntos/resultado",
 ];
 
 const request = (path: string) => new Request(`https://filmia.test${path}`, { headers: { host: "filmia.test" } });
