@@ -30,6 +30,8 @@ const SIGNUP_PATH = "/registro";
 // /conector is the connector's public guide (its OAuth service_documentation).
 // /reto is a Mayor o menor challenge by link for people without an account (FIL-I53-4): the page
 // checks its token itself, and opening it is rate-limited per IP right here.
+// /unirse-sala is the one-use link of a Ver juntos room (FIL-I68-2): the page checks the token itself. The three screens a guest
+// without an account walks next are open for the same reason; each checks its room member itself.
 // /oauth/consent is NOT here: it needs the Filmia session like any page.
 export const PUBLIC_PATHS = [
   LOGIN_PATH,
@@ -44,6 +46,10 @@ export const PUBLIC_PATHS = [
   "/.well-known",
   "/conector",
   "/reto",
+  "/unirse-sala",
+  "/ver-juntos/deslizar",
+  "/ver-juntos/espera",
+  "/ver-juntos/resultado",
 ];
 
 export const isPublicPath = (pathname: string) => {
