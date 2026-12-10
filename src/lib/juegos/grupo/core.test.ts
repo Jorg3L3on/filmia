@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  bestAnswerer,
   buildChain,
   cleanName,
+  distinctOriginal,
   currentCategory,
   currentPair,
   estimateMinutes,
@@ -15,16 +17,22 @@ import {
   GRUPO_CATEGORY_IDS,
   GRUPO_STEPS_PER_CATEGORY,
   grupoReducer,
+  lastYearWithCeremony,
+  nextWorth,
   oscarsWon,
   parseStoredPartida,
   podium,
   splitNames,
   startPartida,
+  teamMembers,
+  teamPodium,
   type GrupoAction,
   type GrupoCandidate,
   type GrupoDecks,
   type GrupoFilm,
+  type GrupoMode,
   type GrupoState,
+  type GrupoTeamId,
 } from "@/lib/juegos/grupo/core";
 
 /** 200 fictitious films with spread-out numbers and some deliberate ties. */
@@ -48,8 +56,13 @@ const chain = (prefix: string, count: number) =>
 
 const decks = (count = 41): GrupoDecks => Object.fromEntries(GRUPO_CATEGORY_IDS.map((category) => [category, chain(category, count)]));
 
-const start = (names = ["Ana", "Beto", "Caro"], length: "corta" | "normal" | "libre" = "corta", count = 41) =>
-  startPartida({ id: "p1", setup: { names, categories: [...GRUPO_CATEGORY_IDS], length, fame: "todos" }, decks: decks(count) });
+const start = (
+  names = ["Ana", "Beto", "Caro"],
+  length: "corta" | "normal" | "libre" = "corta",
+  count = 41,
+  mode: GrupoMode = "clasico",
+  teams?: GrupoTeamId[],
+) => startPartida({ id: "p1", setup: { names, categories: [...GRUPO_CATEGORY_IDS], length, fame: "todos", mode, teams }, decks: decks(count) });
 
 const run = (state: GrupoState, ...actions: GrupoAction[]) => actions.reduce(grupoReducer, state);
 
@@ -59,8 +72,11 @@ const truth = (state: GrupoState) => {
   return right.value > left.value ? "higher" : "lower";
 };
 const wrong = (state: GrupoState) => (truth(state) === "higher" ? "lower" : "higher");
-const hit = (state: GrupoState) => run(state, { type: "answer", guess: truth(state) }, { type: "next" });
-const miss = (state: GrupoState) => run(state, { type: "answer", guess: wrong(state) }, { type: "next" });
+/** Past «Le toca a…» to the next question. */
+const onward = (state: GrupoState) => (state.phase === "turn" ? run(state, { type: "start-turn" }) : state);
+const hit = (state: GrupoState) => onward(run(state, { type: "answer", guess: truth(state) }, { type: "next" }));
+const miss = (state: GrupoState) => onward(run(state, { type: "answer", guess: wrong(state) }, { type: "next" }));
+const answer = (state: GrupoState, ok: boolean) => run(state, { type: "answer", guess: ok ? truth(state) : wrong(state) });
 
 describe("grupo/formats", () => {
   it("writes box office, runtime and Oscars the way the screens show them", () => {
@@ -154,6 +170,7 @@ describe("grupo/reducer", () => {
     assert.equal(state.last?.streak, 2);
     assert.equal(state.last?.turnPoints, 6);
     state = run(state, { type: "next" });
+    assert.equal(state.phase, "turn", "«Le toca a…» before the next person plays");
     assert.equal(state.players[0]!.points, 6, "a miss never subtracts");
     assert.equal(state.players[0]!.streak, 0);
     assert.equal(state.players[0]!.best, 2);
@@ -268,12 +285,8 @@ describe("grupo/reducer", () => {
 
 describe("grupo/podium and the night", () => {
   it("orders by points, then longest streak, then list order", () => {
-    const players = [
-      { id: "a", name: "Ana", points: 30, streak: 0, best: 2 },
-      { id: "b", name: "Beto", points: 42, streak: 0, best: 3 },
-      { id: "c", name: "Caro", points: 30, streak: 0, best: 4 },
-      { id: "d", name: "Dani", points: 30, streak: 0, best: 2 },
-    ];
+    const player = (id: string, name: string, points: number, best: number) => ({ id, name, points, streak: 0, best, hits: 0, team: null });
+    const players = [player("a", "Ana", 30, 2), player("b", "Beto", 42, 3), player("c", "Caro", 30, 4), player("d", "Dani", 30, 2)];
     assert.deepEqual(podium(players).map((player) => [player.name, player.rank]), [["Beto", 1], ["Caro", 2], ["Ana", 3], ["Dani", 4]]);
   });
 
@@ -289,8 +302,9 @@ describe("grupo/podium and the night", () => {
 describe("grupo/parseStoredPartida", () => {
   it("restores a saved partida in any phase and plays on", () => {
     let state = run(start(), { type: "begin" });
-    for (const phase of ["ask", "reveal", "intro", "end"] as const) {
-      if (phase === "reveal") state = run(state, { type: "answer", guess: "higher" });
+    for (const phase of ["ask", "reveal", "turn", "intro", "end"] as const) {
+      if (phase === "reveal") state = run(state, { type: "answer", guess: wrong(state) });
+      if (phase === "turn") state = run(state, { type: "next" });
       if (phase === "intro") state = run(state, { type: "skip-category" });
       if (phase === "end") state = run(state, { type: "finish" });
       const restored = parseStoredPartida(JSON.stringify(state));
@@ -306,6 +320,220 @@ describe("grupo/parseStoredPartida", () => {
     assert.equal(parseStoredPartida(null), null);
     assert.equal(parseStoredPartida("{"), null);
     assert.equal(parseStoredPartida(JSON.stringify({ v: 2 })), null);
+    assert.equal(parseStoredPartida(JSON.stringify({ ...start(), v: 1 })), null, "a FIL-I70 partida is dropped");
+    assert.equal(parseStoredPartida(JSON.stringify({ ...start(), mode: "dudo" })), null);
     assert.equal(parseStoredPartida(JSON.stringify({ ...start(), turn: 9 })), null);
+  });
+});
+
+describe("grupo/El bote", () => {
+  const bote = () => run(start(["Ana", "Beto"], "corta", 41, "bote"), { type: "begin" });
+
+  it("each hit of a turn is worth one more, and nothing counts until «Me planto»", () => {
+    let state = bote();
+    assert.equal(nextWorth(state), 1);
+    state = hit(state);
+    assert.equal(state.turnPoints, 1);
+    assert.equal(nextWorth(state), 2);
+    state = hit(state);
+    state = answer(state, true);
+    assert.equal(state.last?.worth, 3);
+    assert.equal(state.turnPoints, 6);
+    assert.equal(state.players[0]!.points, 0, "the pot is not points yet");
+    state = run(state, { type: "bank" });
+    assert.equal(state.phase, "turn");
+    assert.equal(state.players[0]!.points, 6);
+    assert.equal(state.turn, 1);
+    assert.equal(state.turnPoints, 0);
+    assert.deepEqual(state.bestPot, { playerId: state.players[0]!.id, team: null, points: 6 });
+  });
+
+  it("«Sigo» keeps the same person on the next film", () => {
+    let state = answer(bote(), true);
+    const [, hidden] = currentPair(state)!;
+    state = run(state, { type: "next" });
+    assert.equal(state.phase, "ask");
+    assert.equal(state.turn, 0);
+    assert.equal(currentPair(state)![0].id, hidden.id);
+  });
+
+  it("a miss loses the pot and passes the turn", () => {
+    let state = hit(hit(bote()));
+    state = answer(state, false);
+    assert.equal(state.last?.turnPoints, 3, "the pot that was at stake");
+    state = run(state, { type: "next" });
+    assert.equal(state.players[0]!.points, 0);
+    assert.equal(state.turnPoints, 0);
+    assert.equal(state.turn, 1);
+  });
+
+  it("«Me planto» only after a hit", () => {
+    const state = answer(bote(), false);
+    assert.equal(run(state, { type: "bank" }), state);
+    const classic = answer(run(start(), { type: "begin" }), true);
+    assert.equal(run(classic, { type: "bank" }), classic, "«Clásico» has no pot");
+  });
+
+  it("a pot still on the table counts when the partida ends", () => {
+    const state = run(hit(hit(bote())), { type: "finish" });
+    assert.equal(state.phase, "end");
+    assert.equal(state.players[0]!.points, 3);
+  });
+
+  it("undo puts the pot and the streak back", () => {
+    const before = hit(bote());
+    const after = run(before, { type: "answer", guess: wrong(before) }, { type: "undo" });
+    assert.equal(after.turnPoints, before.turnPoints);
+    assert.deepEqual(after.players, before.players);
+    assert.equal(after.phase, "ask");
+  });
+});
+
+describe("grupo/Equipos", () => {
+  const names = ["Ana", "Beto", "Caro", "Dani", "Emi", "Fer"];
+  const equipos = () => run(start(names, "corta", 41, "equipos"), { type: "begin" });
+  const captain = (state: GrupoState) => state.players[state.turn]!.name;
+  const points = (state: GrupoState) => Object.fromEntries(state.teams.map((team) => [team.id, team.points]));
+
+  it("deals two mixed teams and the first name captains", () => {
+    const state = equipos();
+    assert.deepEqual(teamMembers(state, "naranja").map((player) => player.name), ["Ana", "Caro", "Emi"]);
+    assert.deepEqual(teamMembers(state, "azul").map((player) => player.name), ["Beto", "Dani", "Fer"]);
+    assert.equal(captain(state), "Ana");
+  });
+
+  it("keeps the teams it is given, and deals again when one is empty", () => {
+    const given = start(["Ana", "Beto", "Caro"], "corta", 41, "equipos", ["azul", "azul", "naranja"]);
+    assert.deepEqual(given.players.map((player) => player.team), ["azul", "azul", "naranja"]);
+    const lopsided = start(["Ana", "Beto"], "corta", 41, "equipos", ["azul", "azul"]);
+    assert.deepEqual(lopsided.players.map((player) => player.team), ["naranja", "azul"]);
+    assert.throws(() => start(["Ana"], "corta", 41, "equipos"));
+  });
+
+  it("captains rotate inside each team, turn after turn", () => {
+    let state = equipos();
+    const order: string[] = [];
+    for (let turn = 0; turn < 6; turn += 1) {
+      order.push(captain(state));
+      state = onward(run(answer(state, true), { type: "bank" }));
+    }
+    assert.deepEqual(order, ["Ana", "Beto", "Caro", "Dani", "Emi", "Fer"]);
+  });
+
+  it("banks into the team, never into the person", () => {
+    let state = answer(hit(equipos()), true);
+    state = run(state, { type: "bank" });
+    assert.deepEqual(points(state), { naranja: 3, azul: 0 });
+    assert.ok(state.players.every((player) => player.points === 0));
+  });
+
+  it("a miss with a pot opens a steal for the other team, on the next film", () => {
+    let state = hit(hit(equipos()));
+    state = answer(state, false);
+    const [, missed] = currentPair(state)!;
+    state = run(state, { type: "next" });
+    assert.equal(state.phase, "turn");
+    assert.equal(state.steal, 3);
+    assert.equal(captain(state), "Beto");
+    state = run(state, { type: "start-turn" });
+    assert.equal(currentPair(state)![0].id, missed.id, "a new film against the revealed one");
+    assert.equal(nextWorth(state), 3);
+  });
+
+  it("a won steal takes the whole pot, then the same team plays with its next captain", () => {
+    let state = onward(run(answer(hit(hit(equipos())), false), { type: "next" }));
+    state = answer(state, true);
+    assert.equal(state.last?.steal, true);
+    assert.deepEqual(points(state), { naranja: 0, azul: 3 });
+    assert.equal(state.bestSteal?.points, 3);
+    state = run(state, { type: "next" });
+    assert.equal(state.steal, 0);
+    assert.equal(state.phase, "turn");
+    assert.equal(captain(state), "Dani");
+    assert.equal(state.turnPoints, 0);
+  });
+
+  it("a lost steal loses the pot; no steal when nothing was at stake", () => {
+    let state = onward(run(answer(hit(equipos()), false), { type: "next" }));
+    state = run(answer(state, false), { type: "next" });
+    assert.deepEqual(points(state), { naranja: 0, azul: 0 });
+    assert.equal(state.steal, 0);
+    const bare = run(answer(equipos(), false), { type: "next" });
+    assert.equal(bare.steal, 0, "a first-answer miss has nothing to steal");
+    assert.equal(captain(bare), "Beto");
+  });
+
+  it("«Me planto» is not offered on a steal", () => {
+    const state = answer(onward(run(answer(hit(equipos()), false), { type: "next" })), true);
+    assert.equal(run(state, { type: "bank" }), state);
+  });
+
+  it("undo puts a steal and its captain back", () => {
+    const stealing = onward(run(answer(hit(hit(equipos())), false), { type: "next" }));
+    const undone = run(stealing, { type: "answer", guess: truth(stealing) }, { type: "undo" });
+    assert.equal(undone.steal, 3);
+    assert.deepEqual(undone.teams, stealing.teams);
+    assert.equal(captain(undone), "Beto");
+  });
+
+  it("the gear: points go to the team, a team keeps its last person, newcomers join the smaller team", () => {
+    let state = run(start(["Ana", "Beto", "Caro"], "corta", 41, "equipos"), { type: "begin" });
+    const [ana, beto] = state.players;
+    state = run(state, { type: "adjust", playerId: beto!.id, delta: 3 });
+    assert.deepEqual(points(state), { naranja: 0, azul: 3 });
+    assert.equal(run(state, { type: "remove-player", playerId: beto!.id }), state, "Beto is all of Azul");
+    state = run(state, { type: "add-player", name: "Dani" });
+    assert.equal(state.players.at(-1)!.team, "azul");
+    state = run(state, { type: "remove-player", playerId: ana!.id });
+    assert.equal(captain(state), "Caro", "Naranja's next person takes over");
+  });
+
+  it("the team podium orders by points and lists the people", () => {
+    const state = run(answer(equipos(), true), { type: "bank" });
+    const [first, second] = teamPodium(state);
+    assert.equal(first!.name, "Naranja");
+    assert.equal(first!.points, 1);
+    assert.deepEqual(second!.members.map((player) => player.name), ["Beto", "Dani", "Fer"]);
+    assert.equal(bestAnswerer(state.players)?.name, "Ana");
+  });
+
+  it("a whole partida in teams ends on its own", () => {
+    let state = equipos();
+    for (let guard = 0; guard < 200 && state.phase !== "end"; guard += 1) {
+      if (state.phase === "intro") state = run(state, { type: "begin" });
+      else if (state.phase === "turn") state = run(state, { type: "start-turn" });
+      else {
+        const ok = guard % 3 !== 0;
+        state = run(state, { type: "answer", guess: ok ? truth(state) : wrong(state) });
+        state = run(state, ok && guard % 2 === 0 && !state.last!.steal ? { type: "bank" } : { type: "next" });
+      }
+    }
+    assert.equal(state.phase, "end");
+    assert.ok(state.teams.some((team) => team.points > 0));
+    assert.equal(new Set(state.shown).size, state.shown.length);
+  });
+});
+
+describe("grupo/fair questions", () => {
+  it("Óscares only once the ceremony is past", () => {
+    assert.equal(lastYearWithCeremony(new Date("2026-12-09T12:00:00Z")), 2025);
+    assert.equal(lastYearWithCeremony(new Date("2027-02-10T12:00:00Z")), 2025);
+    assert.equal(lastYearWithCeremony(new Date("2027-04-02T12:00:00Z")), 2026);
+    const recent: GrupoCandidate[] = pool.map((each, index) => ({ ...each, year: index % 2 === 0 ? 2026 : 2020 }));
+    const out = buildChain({ pool: recent, category: "oscares", seed: "s", length: 40, minVotes: 0, asOf: new Date("2026-12-09T12:00:00Z") });
+    const years = new Map(recent.map((each) => [each.id, each.year]));
+    assert.ok(out.length > 0 && out.every((each) => years.get(each.id) === 2020));
+    const runtime = buildChain({ pool: recent, category: "duracion", seed: "s", length: 40, minVotes: 0, asOf: new Date("2026-12-09T12:00:00Z") });
+    assert.ok(runtime.some((each) => years.get(each.id) === 2026), "other categories keep this year's films");
+  });
+
+  it("shows the original title only when it reads differently", () => {
+    assert.equal(distinctOriginal("El padrino", "The Godfather"), "The Godfather");
+    assert.equal(distinctOriginal("Coco", "Coco"), null);
+    assert.equal(distinctOriginal("Amélie", "Amelie"), null);
+    assert.equal(distinctOriginal("Parásitos", " 기생충 "), "기생충");
+    assert.equal(distinctOriginal("Titanic", null), null);
+    const named = buildChain({ pool: pool.map((each) => ({ ...each, originalName: each.name.toUpperCase() })), category: "imdb", seed: "s", length: 5, minVotes: 0 });
+    assert.ok(named.every((each) => each.originalName === null));
   });
 });
