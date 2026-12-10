@@ -58,6 +58,7 @@ describe("parseTmdbDetails", () => {
       overview: "",
       runtime: 148,
       revenue: 839_030_630,
+      budget: 145_000_000,
       genres: [{ id: 878, name: "Ciencia ficción" }],
       keywords: { keywords: [{ id: 1, name: "sueño" }, { id: 0, name: "inválida" }] },
       credits: {
@@ -71,6 +72,7 @@ describe("parseTmdbDetails", () => {
     assert.equal(details.year, 2010);
     assert.equal(details.runtimeMinutes, 148);
     assert.equal(details.revenueUsd, 839_030_630);
+    assert.equal(details.budgetUsd, 145_000_000);
     assert.equal(details.overview, null);
     assert.deepEqual(details.genres, [{ id: 878, name: "Ciencia ficción" }]);
     assert.deepEqual(details.keywords, [{ id: 1, name: "sueño" }]);

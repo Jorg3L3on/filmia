@@ -47,6 +47,7 @@ const pool: GrupoCandidate[] = Array.from({ length: 200 }, (_, index) => ({
   imdbVotes: 30_000 + index * 2_000,
   runtimeMinutes: 80 + ((index * 11) % 90),
   revenueUsd: index % 9 === 0 ? 0 : (index % 50) * 20_000_000 + 2_000_000,
+  budgetUsd: index % 11 === 0 ? 0 : (index % 40) * 7_000_000 + 3_000_000,
   awards: index % 5 === 0 ? `Won ${(index % 7) + 1} Oscars. 3 wins & 4 nominations total` : index % 3 === 0 ? "Nominated for 2 Oscars." : "N/A",
 }));
 
@@ -101,6 +102,20 @@ describe("grupo/formats", () => {
     assert.equal(oscarsWon(null), null);
   });
 
+  it("presupuesto: unknown or tiny budgets never play, and the question reads naturally (FIL-I72-2)", () => {
+    const { presupuesto } = GRUPO_CATEGORIES;
+    const withBudget = (budgetUsd: number | null) => ({ ...pool[1]!, budgetUsd });
+    assert.equal(presupuesto.valueOf(withBudget(null)), null);
+    assert.equal(presupuesto.valueOf(withBudget(0)), null);
+    assert.equal(presupuesto.valueOf(withBudget(120_000)), null);
+    assert.equal(presupuesto.valueOf(withBudget(160_000_000)), 160_000_000);
+    assert.equal(presupuesto.question("Matrix", "Inception"), "¿Inception costó más o menos que Matrix?");
+    assert.equal(presupuesto.difference(63_000_000, 160_000_000), "$97 M más");
+    assert.ok(presupuesto.isTooClose(100_000_000, 105_000_000));
+    assert.ok(!presupuesto.isTooClose(100_000_000, 150_000_000));
+    assert.ok(presupuesto.isTooFar(10_000_000, 80_000_000));
+  });
+
   it("phrases the revealed difference", () => {
     assert.equal(GRUPO_CATEGORIES.taquilla.difference(976_000_000, 1_446_000_000), "$470 M más");
     assert.equal(GRUPO_CATEGORIES.duracion.difference(151, 139), "12 min menos");
@@ -128,8 +143,8 @@ describe("grupo/setup", () => {
   });
 
   it("estimates about a minute per answer, none for «Libre»", () => {
-    assert.equal(estimateMinutes({ categories: [...GRUPO_CATEGORY_IDS], length: "corta" }), 40);
-    assert.equal(estimateMinutes({ categories: [...GRUPO_CATEGORY_IDS], length: "normal" }), 80);
+    assert.equal(estimateMinutes({ categories: [...GRUPO_CATEGORY_IDS], length: "corta" }), GRUPO_CATEGORY_IDS.length * 10);
+    assert.equal(estimateMinutes({ categories: [...GRUPO_CATEGORY_IDS], length: "normal" }), GRUPO_CATEGORY_IDS.length * 20);
     assert.equal(estimateMinutes({ categories: ["imdb"], length: "corta" }), 10);
     assert.equal(estimateMinutes({ categories: [...GRUPO_CATEGORY_IDS], length: "libre" }), null);
   });
@@ -202,8 +217,8 @@ describe("grupo/reducer", () => {
     let state = run(start(["Ana", "Beto"], "corta"), { type: "begin" });
     for (let answer = 0; answer < GRUPO_STEPS_PER_CATEGORY; answer += 1) state = miss(state);
     assert.equal(state.phase, "intro");
-    assert.equal(currentCategory(state), "duracion");
-    for (let stint = 0; stint < 3; stint += 1) {
+    assert.equal(currentCategory(state), "presupuesto");
+    for (let stint = 0; stint < GRUPO_CATEGORY_IDS.length - 1; stint += 1) {
       state = run(state, { type: "begin" });
       for (let answer = 0; answer < GRUPO_STEPS_PER_CATEGORY; answer += 1) state = hit(state);
     }
@@ -218,17 +233,17 @@ describe("grupo/reducer", () => {
       for (let answer = 0; answer < GRUPO_STEPS_PER_CATEGORY; answer += 1) state = hit(state);
       stints += 1;
     }
-    assert.equal(stints, 8);
-    assert.equal(state.players[0]!.points, 8 * GRUPO_STEPS_PER_CATEGORY * 3);
+    assert.equal(stints, GRUPO_CATEGORY_IDS.length * 2);
+    assert.equal(state.players[0]!.points, GRUPO_CATEGORY_IDS.length * 2 * GRUPO_STEPS_PER_CATEGORY * 3);
   });
 
   it("ends when the decks run out", () => {
     let state = run(start(["Ana"], "libre", 4), { type: "begin" });
-    for (let guard = 0; guard < 40 && state.phase !== "end"; guard += 1) {
+    for (let guard = 0; guard < 60 && state.phase !== "end"; guard += 1) {
       state = state.phase === "intro" ? run(state, { type: "begin" }) : hit(state);
     }
     assert.equal(state.phase, "end");
-    assert.equal(state.players[0]!.points, 4 * 3 * 3);
+    assert.equal(state.players[0]!.points, GRUPO_CATEGORY_IDS.length * 3 * 3);
   });
 
   it("undoes exactly the last answer, only before the next film", () => {
@@ -277,7 +292,7 @@ describe("grupo/reducer", () => {
     state = hit(state);
     state = run(state, { type: "skip-category" });
     assert.equal(state.phase, "intro");
-    assert.equal(currentCategory(state), "duracion");
+    assert.equal(currentCategory(state), "presupuesto");
     assert.equal(state.turn, 0);
     assert.equal(state.players[0]!.streak, 1);
   });

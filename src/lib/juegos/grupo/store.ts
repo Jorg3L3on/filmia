@@ -27,6 +27,7 @@ const COLUMNS = {
   imdbVotes: catalog.imdbVotes,
   runtimeMinutes: catalog.runtimeMinutes,
   revenueUsd: catalog.revenueUsd,
+  budgetUsd: catalog.budgetUsd,
   awards: catalog.awards,
 };
 
