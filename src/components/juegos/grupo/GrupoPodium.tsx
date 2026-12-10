@@ -71,7 +71,7 @@ const SaveFilm = ({ id, name }: { id: string; name: string }) => {
         })
       }
       className={cn(
-        "absolute bottom-1.5 right-1.5 grid size-9 place-items-center rounded-full border text-paper shadow-[0_6px_14px_-6px_#000] transition-colors",
+        "absolute bottom-1 right-1 grid size-11 place-items-center rounded-full border text-paper shadow-[0_6px_14px_-6px_#000] transition-colors",
         saved ? "border-success/60 bg-success text-[#05150c]" : "border-white/25 bg-[#0e1114]/85",
         focusRing,
       )}

@@ -9906,10 +9906,12 @@ html[data-que-ver-lite] .hoy-peek svg {
 }
 
 .grupo-who-name {
+  display: -webkit-box;
   max-width: calc(var(--u) * 44);
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  text-wrap: balance;
   font-family: var(--font-serif);
   font-size: max(20px, calc(var(--u) * 4.6));
   font-weight: 600;
@@ -10677,6 +10679,7 @@ html[data-que-ver-lite] .hoy-peek svg {
   }
 
   .grupo-film-name {
+    -webkit-line-clamp: 3;
     font-size: min(17px, calc(100cqi / (var(--grupo-word, 8) * 0.6)));
   }
 
@@ -10694,8 +10697,8 @@ html[data-que-ver-lite] .hoy-peek svg {
   }
 
   .grupo-orb {
-    width: 68px;
-    height: 68px;
+    width: 78px;
+    height: 78px;
     margin-top: 0;
     gap: 2px;
     box-shadow: none;
@@ -10706,8 +10709,8 @@ html[data-que-ver-lite] .hoy-peek svg {
   }
 
   .grupo-orb span {
-    font-size: 8px;
-    letter-spacing: 0.1em;
+    font-size: 10px;
+    letter-spacing: 0.06em;
   }
 
   .grupo-orb-badge {
@@ -10908,6 +10911,24 @@ html[data-que-ver-lite] .hoy-peek svg {
     width: 100%;
     min-height: 56px;
     font-size: 16px;
+  }
+}
+
+/* A phone on its side: little height, so a wider middle column and no team avatars. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .grupo-stage {
+    grid-template-columns: minmax(0, 1fr) calc(var(--u) * 72) minmax(0, 1fr);
+    gap: calc(var(--u) * 2);
+  }
+
+  .grupo-crew {
+    display: none;
+  }
+
+  .grupo-orb {
+    width: calc(var(--u) * 18);
+    height: calc(var(--u) * 18);
+    margin-top: calc(var(--u) * 1.6);
   }
 }
 
