@@ -2,9 +2,11 @@
 
 import { eq } from "drizzle-orm";
 import { cookies } from "next/headers";
+import { after } from "next/server";
 import { db, verJuntosRooms } from "@/db";
 import { getLiveSessionUser } from "@/lib/session";
 import { GUEST_COOKIE, voterOf, type Voter } from "@/lib/ver-juntos/core";
+import { notifyAfterYes } from "@/lib/ver-juntos/notify";
 import { castVote, undoLastVote } from "@/lib/ver-juntos/votes";
 
 /** Who is voting in this room: the account or the guest cookie; never anyone else. */
@@ -23,6 +25,8 @@ export const voteCard = async (roomId: string, cardId: string, yes: boolean): Pr
   const card = await db.query.verJuntosCards.findFirst({ where: (c, { eq: is }) => is(c.id, cardId) });
   if (!card || card.roomId !== roomId) return { ok: false };
   await castVote(cardId, voter, yes);
+  // The second yes on a card tells the other person that something matched (no title).
+  if (yes) after(() => notifyAfterYes(roomId, cardId, voter));
   return { ok: true };
 };
 
