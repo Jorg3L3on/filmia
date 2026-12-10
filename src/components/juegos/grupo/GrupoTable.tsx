@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties, type Dispatch } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type Dispatch, type ReactNode } from "react";
 import { PosterImage } from "@/components/PosterImage";
 import { Avatar, Icon, RoundButton, Switch } from "@/components/juegos/grupo/GrupoParts";
 import { cn } from "@/lib/cn";
@@ -13,13 +13,17 @@ import {
   GRUPO_CATEGORIES,
   GRUPO_LENGTHS,
   GRUPO_MAX_PLAYERS,
-  GRUPO_POINTS_PER_HIT,
   GRUPO_STEPS_PER_CATEGORY,
+  GRUPO_TEAM_NAMES,
   nextHidden,
+  nextWorth,
+  playsForPot,
+  teamMembers,
   type GrupoAction,
   type GrupoFilm,
   type GrupoGuess,
   type GrupoState,
+  type GrupoTeamId,
 } from "@/lib/juegos/grupo/core";
 import { playGrupoSound } from "@/lib/juegos/grupo/sound";
 import { usePrefersReducedMotion } from "@/lib/motion";
@@ -27,10 +31,12 @@ import { tmdbPosterUrl } from "@/lib/tmdb-images";
 import { focusRing } from "@/lib/ui";
 
 /**
- * The shared screen (FIL-I70-4, boards Main, T-2 … T-5 and V-1): the duel, the category card and
- * the gear. Landscape (a TV) puts the two films side by side; portrait (a phone held up) stacks
- * them. Sizes follow the screen (`--u`, see `.grupo-screen`). The hidden number is only in the
- * deck: nothing on screen, gear included, shows it before the answer.
+ * The shared screen (FIL-I70-4; redesigned in FIL-I71-3, boards N-1 … N-4, V-2 and E-2 … E-4): two
+ * big posters face each other with their number on a tag, and the middle column says whose turn
+ * it is, what is at stake and what to press. Between turns, «Le toca a…» fills the screen.
+ * Landscape (a TV) puts the posters on the sides; portrait (a phone held up) puts them side by
+ * side on top. Sizes follow the screen (`--u`, see `.grupo-screen`). The hidden number is only in
+ * the deck: nothing on screen, gear included, shows it before the answer.
  */
 
 const COUNT_MS = 1100;
@@ -66,16 +72,26 @@ const useCountUp = (target: number, runKey: string | null, onTick: () => void) =
   return { value: target * easeOut(t), done: t >= 1 };
 };
 
-const ambientOf = (film: GrupoFilm | undefined, fallback: string) => (film?.posterAmbient ? `rgb(${film.posterAmbient} / .34)` : fallback);
+/** The longest word of a title: the name's size makes it fit, so it never breaks mid-word. */
+const longestWord = (name: string) => Math.max(1, ...name.split(/\s+/).map((word) => word.length));
 
-const FilmCard = ({
+const ambientOf = (film: GrupoFilm | undefined, fallback: string) => (film?.posterAmbient ? `rgb(${film.posterAmbient} / .3)` : fallback);
+
+export const TEAM_TEXT: Record<GrupoTeamId, string> = {
+  naranja: "text-[#ff9466]",
+  azul: "text-[#8fb4ff]",
+};
+const otherTeamOf = (team: GrupoTeamId): GrupoTeamId => (team === "naranja" ? "azul" : "naranja");
+
+/** One side of the duel: the poster, the number on its tag, the title and the original title. */
+const FilmSide = ({
   film,
   side,
   caption,
   shown,
   tone,
   delta,
-  priority,
+  live,
 }: {
   film: GrupoFilm;
   side: "left" | "right";
@@ -84,72 +100,107 @@ const FilmCard = ({
   shown: string | null;
   tone: "shown" | "hidden" | "counting" | "ok" | "no";
   delta: string | null;
-  priority?: boolean;
+  /** The film being asked about. */
+  live?: boolean;
 }) => (
-  <article
-    className={cn(
-      "grupo-card",
-      side === "right" && "grupo-card--right",
-      tone === "ok" && "border-success/70",
-      tone === "no" && "border-danger/70",
-    )}
-    data-grupo-card={side}
-    data-tone={tone}
-  >
-    <div className="grupo-poster">
-      <PosterImage name={film.name} posterPath={film.posterPath} priority={priority} tmdbSize="w500" sizes="(orientation: landscape) 34vh, 40vw" ratio="fill" />
+  <article className={cn("grupo-side", side === "right" && "grupo-side--right")} data-grupo-card={side} data-tone={tone}>
+    <div className={cn("grupo-art", live && "grupo-art--live")}>
+      <PosterImage name={film.name} posterPath={film.posterPath} priority tmdbSize="w500" sizes="(orientation: landscape) 30vh, 45vw" ratio="fill" />
     </div>
-    <div className="grupo-card-text">
-      <div className="flex min-w-0 flex-col gap-[0.4em]">
-        <h2 className="grupo-film-name">{film.name}</h2>
-        {film.year ? <span className="grupo-film-year">{film.year}</span> : null}
-      </div>
-      <div className="flex-1" />
-      <div className="flex min-w-0 flex-col gap-[0.35em]">
-        <span className="grupo-caption">{caption}</span>
-        <span
-          className={cn(
-            "grupo-value",
-            tone === "shown" && "text-star",
-            tone === "hidden" && "text-[#59626c]",
-            tone === "counting" && "text-paper",
-            tone === "ok" && "text-success",
-            tone === "no" && "text-danger",
-          )}
-          data-grupo="valor"
-        >
-          {shown ?? "?"}
-        </span>
-        <span
-          className={cn("grupo-delta", delta ? (tone === "ok" ? "bg-success-well text-success" : "bg-danger-well text-danger") : "invisible")}
-          aria-hidden={delta ? undefined : true}
-        >
-          {delta ?? "·"}
-        </span>
-      </div>
+    <div className={cn("grupo-tag", `grupo-tag--${tone}`)}>
+      <span className="grupo-caption">{caption}</span>
+      <span className="grupo-value" data-grupo="valor">
+        {shown ?? "?"}
+      </span>
+      {delta ? <span className="grupo-delta">{delta}</span> : null}
+    </div>
+    <div className="grupo-film" style={{ "--grupo-word": longestWord(film.name) } as CSSProperties}>
+      <h2 className="grupo-film-name">{film.name}</h2>
+      <p className="grupo-film-meta">{[film.originalName, film.year].filter(Boolean).join(" · ")}</p>
     </div>
   </article>
 );
 
-const Scoreboard = ({ state, plusFor }: { state: GrupoState; plusFor: string | null }) => {
+const Crown = () => (
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="grupo-crown">
+    <path d="M3 18h18l-1.6-9.5-4.4 3.8L12 5.5l-3 6.8-4.4-3.8z" />
+  </svg>
+);
+
+/** Who is ahead (several on a tie), only once someone scored. */
+const leadersOf = (values: number[]) => {
+  const top = Math.max(0, ...values);
+  return top > 0 ? values.map((value) => value === top) : values.map(() => false);
+};
+
+const Scoreboard = ({ state, plus }: { state: GrupoState; plus: { id: string; points: number } | null }) => {
   const strip = useRef<HTMLOListElement>(null);
   const turnId = state.players[state.turn]?.id;
   useEffect(() => {
     const node = strip.current?.querySelector<HTMLElement>("[data-turn='true']");
-    node?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+    node?.scrollIntoView({
+      block: "nearest",
+      inline: "center",
+      behavior: "smooth",
+    });
   }, [turnId]);
+
+  if (state.mode === "equipos") {
+    const playing = state.players[state.turn]?.team;
+    const leads = leadersOf(state.teams.map((team) => team.points));
+    return (
+      <ol ref={strip} className="grupo-score grupo-score--teams" aria-label="Marcador por equipos">
+        {state.teams.map((team, index) => {
+          const on = team.id === playing;
+          return (
+            <li
+              key={team.id}
+              className={cn("grupo-team", `grupo-team--${team.id}`, on && "grupo-team--on")}
+              data-turn={on ? "true" : undefined}
+              aria-current={on ? "true" : undefined}
+            >
+              {leads[index] ? <Crown /> : null}
+              <span className="grupo-team-dot" aria-hidden="true" />
+              <span className="grupo-team-text">
+                <span className="grupo-team-name">{GRUPO_TEAM_NAMES[team.id]}</span>
+                <span className="grupo-team-members">
+                  {teamMembers(state, team.id)
+                    .map((player) => player.name)
+                    .join(", ")}
+                </span>
+              </span>
+              <b className="grupo-team-pts">{team.points}</b>
+              {plus?.id === team.id ? (
+                <span className="grupo-plus juego-plus-one" aria-hidden="true">
+                  +{plus.points}
+                </span>
+              ) : null}
+            </li>
+          );
+        })}
+      </ol>
+    );
+  }
+
+  const leads = leadersOf(state.players.map((player) => player.points));
   return (
     <ol ref={strip} className="grupo-score" aria-label="Marcador">
       {state.players.map((player, index) => {
         const on = player.id === turnId;
         return (
-          <li key={player.id} className={cn("grupo-pill", on && "grupo-pill--on")} data-turn={on ? "true" : undefined} aria-current={on ? "true" : undefined}>
+          <li
+            key={player.id}
+            className={cn("grupo-pill", on && "grupo-pill--on", leads[index] && "grupo-pill--lead")}
+            data-turn={on ? "true" : undefined}
+            aria-current={on ? "true" : undefined}
+          >
+            {leads[index] ? <Crown /> : null}
             <Avatar index={index} name={player.name} className="grupo-pill-av" />
             <span className="grupo-pill-name">{player.name}</span>
             <b className="grupo-pill-pts">{player.points}</b>
-            {plusFor === player.id ? (
+            {plus?.id === player.id ? (
               <span className="grupo-plus juego-plus-one" aria-hidden="true">
-                +{GRUPO_POINTS_PER_HIT}
+                +{plus.points}
               </span>
             ) : null}
           </li>
@@ -166,6 +217,7 @@ const CategoryCard = ({ state, onBegin, preload }: { state: GrupoState; onBegin:
   const player = state.players[state.turn];
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => button.current?.focus(), [state.categoryIndex, state.round]);
+  const who = player?.team ? `${GRUPO_TEAM_NAMES[player.team]} (${player.name})` : player?.name;
   return (
     <div className="grupo-intro" data-grupo="categoria">
       <div className="grupo-fan" aria-hidden="true">
@@ -189,20 +241,148 @@ const CategoryCard = ({ state, onBegin, preload }: { state: GrupoState; onBegin:
         ))}
       </ul>
       <button ref={button} type="button" onClick={onBegin} className={cn("grupo-next grupo-intro-go", focusRing)} data-grupo="empezar-categoria">
-        {player ? `Empieza ${player.name}` : "Empezar"}
+        {state.steal > 0 && player?.team ? `Robo de ${GRUPO_TEAM_NAMES[player.team]}: ${player.name}` : who ? `Empieza ${who}` : "Empezar"}
       </button>
     </div>
   );
 };
 
-const turnLine = (state: GrupoState) => {
-  const last = state.last;
-  const player = state.players.find((each) => each.id === last?.playerId);
-  if (!last || !player) return "";
-  if (last.ok) return state.players.length === 1 ? "¡Acertaste! Sigues." : `¡Acertaste, ${player.name}! Sigues tú.`;
-  if (state.players.length === 1) return "No era. Sigue la partida.";
-  if (last.turnPoints === 0) return `No era, ${player.name}.`;
-  return `${player.name} cierra con racha de ${last.streak} y +${last.turnPoints} en su turno.`;
+/** «los 6», or «el punto» for one. */
+const thePoints = (points: number) => (points === 1 ? "el punto" : `los ${points}`);
+
+const ordinal = (rank: number) => `${rank}.º`;
+
+/** «Vas 3.º · a 16 de Gaby», or the teams' score. */
+const standingLine = (state: GrupoState) => {
+  const player = state.players[state.turn];
+  if (!player) return "";
+  if (state.mode === "equipos") return state.teams.map((team) => `${GRUPO_TEAM_NAMES[team.id]} ${team.points}`).join(" · ");
+  if (state.players.length === 1) return `Llevas ${player.points}`;
+  const sorted = [...state.players].sort((a, b) => b.points - a.points);
+  const leader = sorted[0]!;
+  const rank = sorted.findIndex((each) => each.points === player.points) + 1;
+  if (leader.points === 0) return "Nadie ha sumado todavía";
+  if (rank === 1) return player.id === leader.id || player.points === leader.points ? `Vas primero, con ${player.points}` : "";
+  return `Vas ${ordinal(rank)} · a ${leader.points - player.points} de ${leader.name}`;
+};
+
+/** What happened in the turn that just ended. */
+const recapLine = (state: GrupoState) => {
+  const recap = state.recap;
+  const who = state.players.find((player) => player.id === recap?.playerId);
+  if (!recap || !who) return null;
+  const team = who.team ? GRUPO_TEAM_NAMES[who.team] : null;
+  switch (recap.kind) {
+    case "banked":
+      return `${team ?? who.name} se plantó con ${recap.points}`;
+    case "lost":
+      return `${team ?? who.name} perdió un bote de ${recap.points}`;
+    case "stolen":
+      return `${team} se robó ${recap.points}`;
+    case "failed":
+      return `El robo de ${team} no salió`;
+    default:
+      return recap.points > 0 ? `${who.name} cerró su turno con +${recap.points}` : null;
+  }
+};
+
+/** «Le toca a…» between turns, and «¡Robo!» before a steal (boards N-4 and E-3). */
+const Handoff = ({ state, onStart }: { state: GrupoState; onStart: () => void }) => {
+  const player = state.players[state.turn];
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => button.current?.focus(), [state.turn, state.steal]);
+  if (!player) return null;
+  const team = player.team;
+  const stealing = state.steal > 0;
+  const recap = recapLine(state);
+  return (
+    <div className={cn("grupo-handoff", stealing && "grupo-handoff--steal")} data-grupo="turno">
+      {stealing ? (
+        <span className="grupo-steal-badge" aria-hidden="true">
+          ¡Robo!
+        </span>
+      ) : (
+        <p className="grupo-intro-eyebrow">Pasa el control</p>
+      )}
+      <Avatar index={state.turn} name={player.name} className="grupo-handoff-av" />
+      <h2 className="grupo-handoff-title">
+        {stealing && team ? (
+          <>
+            Robo de <span className={TEAM_TEXT[team]}>{GRUPO_TEAM_NAMES[team]}</span>
+          </>
+        ) : team ? (
+          <>
+            Le toca a <span className={TEAM_TEXT[team]}>{GRUPO_TEAM_NAMES[team]}</span>
+          </>
+        ) : (
+          `Le toca a ${player.name}`
+        )}
+      </h2>
+      <p className="grupo-handoff-sub">{team ? `${stealing ? "Capitán del robo" : "Capitán"}: ${player.name}` : standingLine(state)}</p>
+      {stealing ? (
+        <p className="grupo-handoff-chip">
+          {state.steal} {state.steal === 1 ? "punto" : "puntos"} en juego · una sola respuesta
+        </p>
+      ) : team ? (
+        <p className="grupo-handoff-chip grupo-handoff-chip--plain">{standingLine(state)}</p>
+      ) : null}
+      <button ref={button} type="button" onClick={onStart} className={cn("grupo-next grupo-handoff-go", focusRing)} data-grupo="empezar-turno">
+        {stealing ? "Va el robo" : team ? "Empezar" : "Empezar mi turno"}
+      </button>
+      {recap && !stealing ? <p className="grupo-handoff-recap">{recap}</p> : null}
+    </div>
+  );
+};
+
+/** The round in the middle: the pot (or the streak in «Clásico»). */
+const Orb = ({
+  value,
+  label,
+  tone,
+  badge,
+  popKey,
+}: {
+  value: number;
+  label: string;
+  tone: "pot" | "lost" | "steal" | "streak" | "won";
+  badge?: string | null;
+  popKey?: string;
+}) => (
+  <div className={cn("grupo-orb", `grupo-orb--${tone}`)} role="img" aria-label={`${value} ${label}`} data-grupo="bote">
+    <b key={popKey} className={popKey ? "juego-medallion-pop" : undefined}>
+      {value}
+    </b>
+    <span>{label}</span>
+    {badge ? <i className="grupo-orb-badge">{badge}</i> : null}
+  </div>
+);
+
+const Who = ({ state, label, name, tone }: { state: GrupoState; label: ReactNode; name: ReactNode; tone?: "ok" | "no" | "steal" }) => {
+  const player = state.players[state.turn];
+  return (
+    <div className="grupo-who">
+      {player ? <Avatar index={state.turn} name={player.name} className="grupo-who-av" /> : null}
+      <div className="grupo-who-text">
+        <span className={cn("grupo-who-label", tone === "ok" && "text-success", tone === "no" && "text-danger", tone === "steal" && "text-star")}>{label}</span>
+        <span className="grupo-who-name">{name}</span>
+      </div>
+    </div>
+  );
+};
+
+const Crew = ({ state }: { state: GrupoState }) => {
+  const captain = state.players[state.turn];
+  if (!captain?.team) return null;
+  return (
+    <ul className="grupo-crew" aria-label={`Equipo ${GRUPO_TEAM_NAMES[captain.team]}`}>
+      {teamMembers(state, captain.team).map((member) => (
+        <li key={member.id} className={cn(member.id !== captain.id && "opacity-60")} title={member.name}>
+          <Avatar index={state.players.indexOf(member)} name={member.name} className="grupo-crew-av" />
+          <span className="sr-only">{member.name}</span>
+        </li>
+      ))}
+    </ul>
+  );
 };
 
 const nextLabel = (state: GrupoState) => {
@@ -211,7 +391,12 @@ const nextLabel = (state: GrupoState) => {
   const lastStint = state.categoryIndex === state.categories.length - 1 && rounds != null && state.round >= rounds;
   if (endsStint && lastStint) return "Ver el podio";
   if (endsStint) return "Siguiente categoría";
-  if (state.last?.ok || state.players.length === 1) return "Siguiente película";
+  const last = state.last;
+  const team = state.players[state.turn]?.team ?? null;
+  if (last?.steal && team) return `Le toca a ${GRUPO_TEAM_NAMES[team]}`;
+  if (last?.ok || state.players.length === 1) return "Siguiente película";
+  if (team && state.turnPoints > 0) return `¡Robo de ${GRUPO_TEAM_NAMES[otherTeamOf(team)]}!`;
+  if (team) return `Le toca a ${GRUPO_TEAM_NAMES[otherTeamOf(team)]}`;
   return `Le toca a ${state.players[(state.turn + 1) % state.players.length]?.name ?? ""}`;
 };
 
@@ -275,12 +460,22 @@ export const GearSheet = ({ state, dispatch, onClose }: { state: GrupoState; dis
           <h3 id="grupo-gear-players" className="px-1 text-xs font-semibold uppercase tracking-[0.14em] text-fog">
             Jugadores
           </h3>
-          <p className="px-1 text-xs leading-snug text-fog">Toca un nombre para darle el turno o corrige sus puntos.</p>
+          <p className="px-1 text-xs leading-snug text-fog">
+            {state.mode === "equipos"
+              ? "Toca un nombre para darle el turno. Los puntos son del equipo."
+              : "Toca un nombre para darle el turno o corrige sus puntos."}
+          </p>
           <ul className="flex flex-col gap-1.5">
             {state.players.map((player, index) => {
               const on = index === state.turn;
+              const points = player.team ? (state.teams.find((team) => team.id === player.team)?.points ?? 0) : player.points;
+              const owner = player.team ? `al equipo ${GRUPO_TEAM_NAMES[player.team]}` : `a ${player.name}`;
               return (
-                <li key={player.id} className={cn("flex min-h-14 items-center gap-2 rounded-2xl border bg-surface py-1.5 pl-2 pr-1.5", on ? "border-accent/60" : "border-line")} data-grupo="ajuste-jugador">
+                <li
+                  key={player.id}
+                  className={cn("flex min-h-14 items-center gap-2 rounded-2xl border bg-surface py-1.5 pl-2 pr-1.5", on ? "border-accent/60" : "border-line")}
+                  data-grupo="ajuste-jugador"
+                >
                   <button
                     type="button"
                     disabled={on || state.phase === "reveal" || !playing}
@@ -291,20 +486,54 @@ export const GearSheet = ({ state, dispatch, onClose }: { state: GrupoState; dis
                     <Avatar index={index} name={player.name} className="size-9 text-[15px]" />
                     <span className="flex min-w-0 flex-col">
                       <span className="truncate text-[15px] font-semibold text-paper">{player.name}</span>
-                      {on ? <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">Su turno</span> : null}
+                      {on ? (
+                        <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">Su turno</span>
+                      ) : player.team ? (
+                        <span className={cn("text-[11px] font-semibold uppercase tracking-[0.12em]", TEAM_TEXT[player.team])}>
+                          {GRUPO_TEAM_NAMES[player.team]}
+                        </span>
+                      ) : null}
                     </span>
                   </button>
-                  <button type="button" aria-label={`Quitarle ${GRUPO_ADJUST} puntos a ${player.name}`} onClick={() => act({ type: "adjust", playerId: player.id, delta: -GRUPO_ADJUST }, false)} className={cn("grid size-11 place-items-center rounded-full border border-line text-paper", focusRing)}>
+                  <button
+                    type="button"
+                    aria-label={`Quitarle ${GRUPO_ADJUST} puntos ${owner}`}
+                    onClick={() =>
+                      act(
+                        {
+                          type: "adjust",
+                          playerId: player.id,
+                          delta: -GRUPO_ADJUST,
+                        },
+                        false,
+                      )
+                    }
+                    className={cn("grid size-11 place-items-center rounded-full border border-line text-paper", focusRing)}
+                  >
                     <Icon name="minus" className="size-4" />
                   </button>
-                  <b className="w-9 text-center font-serif text-lg tabular-nums text-paper">{player.points}</b>
-                  <button type="button" aria-label={`Darle ${GRUPO_ADJUST} puntos a ${player.name}`} onClick={() => act({ type: "adjust", playerId: player.id, delta: GRUPO_ADJUST }, false)} className={cn("grid size-11 place-items-center rounded-full border border-line text-paper", focusRing)}>
+                  <b className="w-9 text-center font-serif text-lg tabular-nums text-paper">{points}</b>
+                  <button
+                    type="button"
+                    aria-label={`Darle ${GRUPO_ADJUST} puntos ${owner}`}
+                    onClick={() =>
+                      act(
+                        {
+                          type: "adjust",
+                          playerId: player.id,
+                          delta: GRUPO_ADJUST,
+                        },
+                        false,
+                      )
+                    }
+                    className={cn("grid size-11 place-items-center rounded-full border border-line text-paper", focusRing)}
+                  >
                     <Icon name="plus" className="size-4" />
                   </button>
                   <button
                     type="button"
                     aria-label={`Quitar a ${player.name} de la partida`}
-                    disabled={state.players.length <= 1 || state.phase === "reveal"}
+                    disabled={state.players.length <= 1 || state.phase === "reveal" || (player.team != null && teamMembers(state, player.team).length <= 1)}
                     onClick={() => act({ type: "remove-player", playerId: player.id }, false)}
                     className={cn("grid size-11 place-items-center rounded-full text-fog hover:text-danger disabled:opacity-30", focusRing)}
                   >
@@ -335,7 +564,14 @@ export const GearSheet = ({ state, dispatch, onClose }: { state: GrupoState; dis
                 autoComplete="off"
                 className="min-h-12 min-w-0 flex-1 rounded-2xl border border-line bg-[#0b0e11] px-3.5 text-base text-paper placeholder:text-fog focus:border-accent/60 focus:outline-none"
               />
-              <button type="submit" disabled={!draft.trim()} className={cn("flex min-h-12 shrink-0 items-center gap-1.5 rounded-2xl border border-line bg-surface px-3.5 text-sm font-semibold text-paper disabled:opacity-50", focusRing)}>
+              <button
+                type="submit"
+                disabled={!draft.trim()}
+                className={cn(
+                  "flex min-h-12 shrink-0 items-center gap-1.5 rounded-2xl border border-line bg-surface px-3.5 text-sm font-semibold text-paper disabled:opacity-50",
+                  focusRing,
+                )}
+              >
                 <Icon name="plus" className="size-4" />
                 Agregar
               </button>
@@ -372,16 +608,26 @@ export const GearSheet = ({ state, dispatch, onClose }: { state: GrupoState; dis
         {confirming ? (
           <div role="alertdialog" aria-labelledby="grupo-confirm" className="flex flex-col gap-3 rounded-2xl border border-line bg-[#12161a] p-4">
             <p id="grupo-confirm" className="text-[15px] leading-snug text-paper">
-              {confirming === "restart" ? "¿Reiniciar? Los puntos vuelven a cero; el grupo se queda y no se repiten películas." : "¿Terminar ahora y ver el podio?"}
+              {confirming === "restart"
+                ? "¿Reiniciar? Los puntos vuelven a cero; el grupo se queda y no se repiten películas."
+                : "¿Terminar ahora y ver el podio?"}
             </p>
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => setConfirming(null)} className={cn("min-h-12 rounded-2xl border border-line bg-surface text-sm font-semibold text-paper", focusRing)}>
+              <button
+                type="button"
+                onClick={() => setConfirming(null)}
+                className={cn("min-h-12 rounded-2xl border border-line bg-surface text-sm font-semibold text-paper", focusRing)}
+              >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={() => act({ type: confirming === "restart" ? "restart" : "finish" })}
-                className={cn("min-h-12 rounded-2xl text-sm font-semibold", confirming === "restart" ? "bg-danger-well text-danger" : "bg-accent text-[#2a1206]", focusRing)}
+                className={cn(
+                  "min-h-12 rounded-2xl text-sm font-semibold",
+                  confirming === "restart" ? "bg-danger-well text-danger" : "bg-accent text-[#2a1206]",
+                  focusRing,
+                )}
               >
                 {confirming === "restart" ? "Reiniciar" : "Terminar"}
               </button>
@@ -390,17 +636,34 @@ export const GearSheet = ({ state, dispatch, onClose }: { state: GrupoState; dis
         ) : (
           <div className="flex flex-col gap-2">
             {playing ? (
-              <button type="button" onClick={() => setConfirming("finish")} className={cn("flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-accent text-[15px] font-semibold text-[#2a1206]", focusRing)}>
+              <button
+                type="button"
+                onClick={() => setConfirming("finish")}
+                className={cn("flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-accent text-[15px] font-semibold text-[#2a1206]", focusRing)}
+              >
                 <Icon name="flag" className="size-[18px]" />
                 Terminar y ver el podio
               </button>
             ) : null}
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => setConfirming("restart")} className={cn("flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-line bg-surface text-sm font-semibold text-paper", focusRing)}>
+              <button
+                type="button"
+                onClick={() => setConfirming("restart")}
+                className={cn(
+                  "flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-line bg-surface text-sm font-semibold text-paper",
+                  focusRing,
+                )}
+              >
                 <Icon name="restart" className="size-4" />
                 Reiniciar
               </button>
-              <Link href={JUEGOS_PATH} className={cn("flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-line bg-surface text-sm font-semibold text-paper", focusRing)}>
+              <Link
+                href={JUEGOS_PATH}
+                className={cn(
+                  "flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-line bg-surface text-sm font-semibold text-paper",
+                  focusRing,
+                )}
+              >
                 Salir
               </Link>
             </div>
@@ -424,33 +687,37 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
   const pair = currentPair(state);
   const category = GRUPO_CATEGORIES[currentCategory(state)];
   const player = state.players[state.turn];
+  const team = player?.team ?? null;
+  const potMode = playsForPot(state.mode);
   const revealing = state.phase === "reveal" && pair != null;
   const answerKey = revealing ? `${state.id}:${pair[1].id}:${state.last?.guess}` : null;
   const counting = revealing && !reduced && liveAnswer === answerKey;
 
-  const sound = (name: Parameters<typeof playGrupoSound>[0]) => {
-    if (state.sound) playGrupoSound(name);
-  };
-
-  const count = useCountUp(pair?.[1].value ?? 0, counting ? answerKey : null, () => sound("tick"));
+  const count = useCountUp(pair?.[1].value ?? 0, counting ? answerKey : null, () => {
+    if (state.sound) playGrupoSound("tick");
+  });
   const settled = revealing && count.done;
+  const last = state.last;
 
-  // The hit / miss sound once the number lands.
+  // The hit / miss sound once the number lands; hits climb a semitone each in a pot.
   const announced = useRef<string | null>(null);
   useEffect(() => {
     if (!settled || !answerKey || announced.current === answerKey || liveAnswer !== answerKey) return;
     announced.current = answerKey;
-    if (state.sound) playGrupoSound(state.last?.ok ? "hit" : "miss");
-  }, [settled, answerKey, liveAnswer, state.sound, state.last?.ok]);
+    if (!state.sound) return;
+    if (last?.steal && last.ok) playGrupoSound("steal");
+    else playGrupoSound(last?.ok ? "hit" : "miss", last?.streak ?? 1);
+  }, [settled, answerKey, liveAnswer, state.sound, last]);
 
-  // The category card's sound.
-  const introKey = state.phase === "intro" ? `${state.round}:${state.categoryIndex}` : null;
-  const introSounded = useRef<string | null>(null);
+  // The category card's and the steal's sounds.
+  const cueKey =
+    state.phase === "intro" ? `c:${state.round}:${state.categoryIndex}` : state.phase === "turn" && state.steal > 0 ? `s:${state.step}:${state.turn}` : null;
+  const cued = useRef<string | null>(null);
   useEffect(() => {
-    if (!introKey || introSounded.current === introKey) return;
-    if (introSounded.current !== null && state.sound) playGrupoSound("category");
-    introSounded.current = introKey;
-  }, [introKey, state.sound]);
+    if (!cueKey || cued.current === cueKey) return;
+    if (cued.current !== null && state.sound) playGrupoSound(cueKey.startsWith("s") ? "steal" : "category");
+    cued.current = cueKey;
+  }, [cueKey, state.sound]);
 
   const answer = (guess: GrupoGuess) => {
     if (state.phase !== "ask" || !pair) return;
@@ -458,11 +725,18 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
     dispatch({ type: "answer", guess });
   };
 
+  const canBank = settled && potMode && last?.ok === true && !last.steal;
+
   const next = () => {
     if (state.phase === "reveal" && settled) dispatch({ type: "next" });
   };
+  const bank = () => {
+    if (!canBank) return;
+    if (state.sound) playGrupoSound("bank");
+    dispatch({ type: "bank" });
+  };
 
-  // A laptop host can play from the keyboard: ← ↓ lower, → ↑ higher, Enter / space next.
+  // A laptop host can play from the keyboard: ← ↓ lower, → ↑ higher, Enter / space next («Sigo»).
   useEffect(() => {
     if (gear) return;
     const onKey = (event: KeyboardEvent) => {
@@ -487,116 +761,267 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
     image.src = src;
   }, [upcoming?.posterPath]);
 
-  const ok = state.last?.ok;
+  const ok = last?.ok;
   const rightTone = state.phase === "ask" ? "hidden" : !settled ? "counting" : ok ? "ok" : "no";
   const rightShown = state.phase === "ask" || !pair ? null : category.format(counting && !count.done ? Math.round(count.value * 10) / 10 : pair[1].value);
-  const plusFor = settled && ok ? (state.last?.playerId ?? null) : null;
-  const streak = player?.streak ?? 0;
-  const medal = settled ? (ok ? "up" : "down") : "normal";
-  const medalValue = settled && !ok ? (state.last?.streak ?? 0) : streak;
+
+  // «+N» on the scoreboard: a «Clásico» hit, a steal, or a pot just banked.
+  const plus = (() => {
+    if (settled && ok && last && (!potMode || last.steal)) {
+      const scorer = state.players.find((each) => each.id === last.playerId);
+      return scorer ? { id: scorer.team ?? scorer.id, points: last.worth } : null;
+    }
+    if (state.phase === "turn" && state.recap?.kind === "banked") {
+      const scorer = state.players.find((each) => each.id === state.recap?.playerId);
+      return scorer ? { id: scorer.team ?? scorer.id, points: state.recap.points } : null;
+    }
+    return null;
+  })();
+
   const style = {
-    "--l": ambientOf(pair?.[0], "rgb(255 122 69 / .24)"),
-    "--r": ambientOf(pair?.[1], "rgb(143 180 255 / .2)"),
+    "--l": ambientOf(pair?.[0], "rgb(255 122 69 / .22)"),
+    "--r": ambientOf(pair?.[1], "rgb(143 180 255 / .18)"),
   } as CSSProperties;
 
   const rounds = GRUPO_LENGTHS[state.length];
-  const eyebrow = `${category.label} · película ${Math.min(state.step + 1, GRUPO_STEPS_PER_CATEGORY)} de ${GRUPO_STEPS_PER_CATEGORY}${rounds === 1 ? "" : ` · vuelta ${state.round}`}`;
+  const eyebrow =
+    state.phase === "intro"
+      ? `Vuelta ${state.round}`
+      : `${category.label} · ${Math.min(state.step + 1, GRUPO_STEPS_PER_CATEGORY)} de ${GRUPO_STEPS_PER_CATEGORY}${rounds === 1 ? "" : ` · vuelta ${state.round}`}`;
+
+  const teamName = team ? GRUPO_TEAM_NAMES[team] : null;
+  const guessWord = last ? (last.guess === "higher" ? category.higher : category.lower).toLowerCase() : "";
+  const worth = nextWorth(state);
+
+  /** The middle column, top to bottom: who, the pot, a line on the stakes, the question, the keys. */
+  const center = (() => {
+    if (!pair || !player) return null;
+    const keys = (
+      <div className="grupo-keys">
+        <button type="button" onClick={() => answer("lower")} className={cn("grupo-key", focusRing)} data-grupo-key="lower">
+          <Icon name="down" className="size-[1.1em]" />
+          {category.lower}
+        </button>
+        <button type="button" onClick={() => answer("higher")} className={cn("grupo-key grupo-key--hi", focusRing)} data-grupo-key="higher">
+          <Icon name="up" className="size-[1.1em]" />
+          {category.higher}
+        </button>
+      </div>
+    );
+
+    if (state.phase === "ask") {
+      const stealing = state.steal > 0;
+      const label = stealing ? "Capitán del robo" : team ? "Capitán, toca" : "Le toca a";
+      return {
+        who: (
+          <Who
+            state={state}
+            label={stealing ? <>¡Robo de {teamName}!</> : team ? <span className={TEAM_TEXT[team]}>Equipo {teamName}</span> : label}
+            name={player.name}
+            tone={stealing ? "steal" : undefined}
+          />
+        ),
+        crew: team ? <Crew state={state} /> : null,
+        orb: stealing ? (
+          <Orb value={state.steal} label="en juego" tone="steal" />
+        ) : potMode ? (
+          <Orb value={state.turnPoints} label="en el bote" tone="pot" />
+        ) : (
+          <Orb value={player.streak} label="racha" tone="streak" />
+        ),
+        line: stealing ? (
+          <>
+            Una sola respuesta: si aciertan, {thePoints(state.steal)} {state.steal === 1 ? "es" : "son"} de {teamName}.
+          </>
+        ) : potMode ? (
+          <>
+            Este acierto vale <b>+{worth}</b>
+            {state.turnPoints > 0 ? (team ? ` · si fallan, ${GRUPO_TEAM_NAMES[otherTeamOf(team)]} puede robarlo` : " · fallar pierde el bote") : ""}
+          </>
+        ) : (
+          <>
+            Cada acierto vale <b>+{worth}</b> y sigues
+          </>
+        ),
+        question: category.ask,
+        actions: keys,
+      };
+    }
+
+    // The reveal.
+    if (!settled || !last) {
+      return {
+        who: <Who state={state} label={`Dijo «${guessWord}»`} name="…" />,
+        crew: null,
+        orb: last?.steal ? (
+          <Orb value={state.steal} label="en juego" tone="steal" />
+        ) : potMode ? (
+          <Orb value={state.undo?.turnPoints ?? state.turnPoints} label="en el bote" tone="pot" />
+        ) : (
+          <Orb value={state.undo?.players[state.turn]?.streak ?? 0} label="racha" tone="streak" />
+        ),
+        line: <>Veamos…</>,
+        question: null,
+        actions: (
+          <button type="button" disabled className={cn("grupo-next", focusRing)}>
+            Revelando…
+          </button>
+        ),
+      };
+    }
+
+    const nextButton = (
+      <button type="button" onClick={next} className={cn("grupo-next", focusRing)} data-grupo="siguiente">
+        {nextLabel(state)}
+      </button>
+    );
+
+    if (last.steal) {
+      return {
+        who: (
+          <Who
+            state={state}
+            label={last.ok ? "Robo logrado" : `Dijo «${guessWord}»`}
+            name={last.ok ? `¡${teamName} se roba ${last.worth}!` : "Robo fallido"}
+            tone={last.ok ? "ok" : "no"}
+          />
+        ),
+        crew: null,
+        orb: (
+          <Orb
+            value={last.ok ? last.worth : 0}
+            label={last.ok ? `para ${teamName}` : "nadie se lo lleva"}
+            tone={last.ok ? "won" : "lost"}
+            popKey={last.ok ? `${answerKey}` : undefined}
+          />
+        ),
+        line: <>Ahora {teamName} juega su turno, con bote vacío.</>,
+        question: null,
+        actions: nextButton,
+      };
+    }
+
+    if (ok && potMode) {
+      const following = (player.streak ?? 0) + 1;
+      return {
+        who: <Who state={state} label="Acertaste" name={`¡Bien, ${player.name}!`} tone="ok" />,
+        crew: null,
+        orb: <Orb value={state.turnPoints} label="en el bote" tone="pot" badge={`+${last.worth}`} popKey={`${answerKey}`} />,
+        line: (
+          <>
+            El siguiente vale <b>+{following}</b> ·{" "}
+            {team ? `si fallan, ${GRUPO_TEAM_NAMES[otherTeamOf(team)]} puede robar ${thePoints(state.turnPoints)}` : `si fallas, pierdes ${thePoints(state.turnPoints)}`}
+          </>
+        ),
+        question: team ? "¿Se plantan o siguen?" : "¿Te plantas o sigues?",
+        actions: (
+          <div className="grupo-keys">
+            <button type="button" onClick={bank} className={cn("grupo-key grupo-key--gold", focusRing)} data-grupo="plantarse">
+              <span className="grupo-key-two">
+                Me planto
+                <small>
+                  {teamName ?? player.name} suma {state.turnPoints}
+                </small>
+              </span>
+            </button>
+            <button type="button" onClick={next} className={cn("grupo-key grupo-key--hi", focusRing)} data-grupo="seguir">
+              <span className="grupo-key-two">
+                Sigo
+                <small>por {following} más</small>
+              </span>
+            </button>
+          </div>
+        ),
+      };
+    }
+
+    if (ok) {
+      return {
+        who: <Who state={state} label="Acertaste" name={`¡Bien, ${player.name}!`} tone="ok" />,
+        crew: null,
+        orb: <Orb value={player.streak} label="racha" tone="streak" badge={`+${last.worth}`} popKey={`${answerKey}`} />,
+        line: <>{state.players.length === 1 ? "Sigue la partida." : "Sigues tú."}</>,
+        question: null,
+        actions: nextButton,
+      };
+    }
+
+    const pot = last.turnPoints;
+    const lostPot = potMode && pot > 0;
+    return {
+      who: <Who state={state} label={`Dijo «${guessWord}»`} name={lostPot ? "Se cae el bote" : `No era, ${player.name}`} tone="no" />,
+      crew: null,
+      orb: lostPot ? (
+        <Orb value={pot} label={team ? "en juego" : "se pierden"} tone="lost" />
+      ) : potMode ? (
+        <Orb value={0} label="en el bote" tone="pot" />
+      ) : (
+        <Orb value={last.streak} label="racha" tone="streak" />
+      ),
+      line:
+        team && pot > 0 ? (
+          <>
+            {GRUPO_TEAM_NAMES[otherTeamOf(team)]} puede robarse {thePoints(pot)}.
+          </>
+        ) : lostPot ? (
+          <>{player.name} pierde lo del bote; sus puntos guardados siguen.</>
+        ) : !potMode && last.streak > 0 ? (
+          <>Cierra con racha de {last.streak}.</>
+        ) : (
+          <>Pasa el turno.</>
+        ),
+      question: null,
+      actions: nextButton,
+    };
+  })();
 
   return (
-    <div className="grupo-table" style={style} data-grupo="mesa" data-phase={state.phase}>
+    <div className={cn("grupo-table", `grupo-table--${state.mode}`)} style={style} data-grupo="mesa" data-phase={state.phase} data-mode={state.mode}>
       <div className="grupo-amb" aria-hidden="true" />
       <header className="grupo-top">
-        <div className="min-w-0 flex-1">
-          <p className="grupo-eyebrow">{state.phase === "intro" ? `Vuelta ${state.round}` : eyebrow}</p>
+        <div className="grupo-brand">
+          <p className="grupo-eyebrow">{eyebrow}</p>
           <h1 className="grupo-title">Mayor o menor</h1>
         </div>
+        <Scoreboard state={state} plus={plus} />
         <RoundButton label="Ajustes de la partida" onClick={() => setGear(true)} className="grupo-gear-button">
           <Icon name="gear" className="size-[1.35em]" />
         </RoundButton>
       </header>
 
-      <Scoreboard state={state} plusFor={plusFor} />
-
       {state.phase === "intro" ? (
         <CategoryCard
           state={state}
           onBegin={() => dispatch({ type: "begin" })}
-          preload={(state.decks[currentCategory(state)] ?? []).slice(state.cursor[currentCategory(state)] ?? 0, (state.cursor[currentCategory(state)] ?? 0) + 3)}
+          preload={(state.decks[currentCategory(state)] ?? []).slice(
+            state.cursor[currentCategory(state)] ?? 0,
+            (state.cursor[currentCategory(state)] ?? 0) + 3,
+          )}
         />
-      ) : pair ? (
-        <>
-          <div className="grupo-arena">
-            <FilmCard film={pair[0]} side="left" caption={category.caption} shown={category.format(pair[0].value)} tone="shown" delta={null} priority />
-            <div className={cn("grupo-medal", medal === "up" && "border-star", medal === "down" && "border-danger")} data-state={medal} aria-live="polite" aria-label={`Racha: ${medalValue}`}>
-              <b key={medal === "up" ? `up-${medalValue}` : medalValue} className={cn(medal === "down" ? "text-danger" : "text-star", medal === "up" && "juego-medallion-pop")}>
-                {medalValue}
-              </b>
-              <span>racha</span>
-            </div>
-            <FilmCard
-              film={pair[1]}
-              side="right"
-              caption={category.caption}
-              shown={rightShown}
-              tone={rightTone}
-              delta={settled ? category.difference(pair[0].value, pair[1].value) : null}
-              priority
-            />
-          </div>
-
-          <footer className="grupo-ask">
-            {state.phase === "ask" ? (
-              <>
-                <div className="grupo-who">
-                  {player ? <Avatar index={state.turn} name={player.name} className="grupo-who-av" /> : null}
-                  <p className="grupo-q">
-                    {player ? `${player.name}, ` : ""}
-                    {(() => {
-                      const text = category.question(pair[0].name, pair[1].name);
-                      const at = text.indexOf(pair[1].name);
-                      return at < 0 ? (
-                        text
-                      ) : (
-                        <>
-                          {text.slice(0, at)}
-                          <em>{pair[1].name}</em>
-                          {text.slice(at + pair[1].name.length)}
-                        </>
-                      );
-                    })()}
-                    {streak > 0 ? <span className="grupo-q-sub grupo-portrait-only">Lleva racha de {streak}</span> : null}
-                  </p>
-                </div>
-                <div className="grupo-keys">
-                  <button type="button" onClick={() => answer("lower")} className={cn("grupo-key", focusRing)} data-grupo-key="lower">
-                    <Icon name="down" className="size-[1.1em]" />
-                    {category.lower}
-                  </button>
-                  <button type="button" onClick={() => answer("higher")} className={cn("grupo-key grupo-key--hi", focusRing)} data-grupo-key="higher">
-                    <Icon name="up" className="size-[1.1em]" />
-                    {category.higher}
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="grupo-who" aria-live="polite">
-                  {settled ? (
-                    <p className={cn("grupo-q", ok ? "text-success" : "text-paper")}>
-                      {turnLine(state)}
-                      <span className="grupo-q-sub">Dijo {state.last?.guess === "higher" ? category.higher.toLowerCase() : category.lower.toLowerCase()}.</span>
-                    </p>
-                  ) : (
-                    <p className="grupo-q text-fog">…</p>
-                  )}
-                </div>
-                <button type="button" disabled={!settled} onClick={next} className={cn("grupo-next", focusRing)} data-grupo="siguiente">
-                  {nextLabel(state)}
-                </button>
-              </>
-            )}
-          </footer>
-        </>
+      ) : state.phase === "turn" ? (
+        <Handoff state={state} onStart={() => dispatch({ type: "start-turn" })} />
+      ) : pair && center ? (
+        <main className="grupo-stage" style={{ "--grupo-chars": category.widest.length } as CSSProperties}>
+          <FilmSide film={pair[0]} side="left" caption={category.caption} shown={category.format(pair[0].value)} tone="shown" delta={null} />
+          <section className="grupo-center" aria-live="polite">
+            {center.who}
+            {center.crew}
+            {center.orb}
+            <p className="grupo-line">{center.line}</p>
+            <div className="grupo-center-gap" />
+            {center.question ? <p className="grupo-q">{center.question}</p> : null}
+            {center.actions}
+          </section>
+          <FilmSide
+            film={pair[1]}
+            side="right"
+            caption={category.caption}
+            shown={rightShown}
+            tone={rightTone}
+            delta={settled ? category.difference(pair[0].value, pair[1].value) : null}
+            live={state.phase === "ask"}
+          />
+        </main>
       ) : null}
 
       {gear ? <GearSheet state={state} dispatch={dispatch} onClose={() => setGear(false)} /> : null}

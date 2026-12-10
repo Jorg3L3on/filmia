@@ -5,17 +5,55 @@ import { saveGrupoFilm } from "@/app/extras/mayor-o-menor/grupo/actions";
 import { PosterImage } from "@/components/PosterImage";
 import { Avatar, Icon, RoundButton } from "@/components/juegos/grupo/GrupoParts";
 import { cn } from "@/lib/cn";
-import { filmsOfTheNight, podium, type GrupoState } from "@/lib/juegos/grupo/core";
+import { bestAnswerer, filmsOfTheNight, GRUPO_TEAM_NAMES, podium, teamPodium, type GrupoState } from "@/lib/juegos/grupo/core";
 import { playGrupoSound } from "@/lib/juegos/grupo/sound";
 import { showActionError } from "@/lib/toast-alerts";
 import { focusRing } from "@/lib/ui";
 
 /**
- * The end of the night (FIL-I70-5, board T-6): podium 2.º–1.º–3.º, the rest of the table, the films
- * that came up (each one to Quiero ver) and another partida with the same group.
+ * The end of the night (FIL-I70-5, board T-6; per mode in FIL-I71-4, board E-5): podium 2.º–1.º–3.º
+ * (in «Equipos», the two teams with their people), the moments of the night, the rest of the
+ * table, the films that came up (each one to Quiero ver) and another partida with the same group.
  */
 
-const PLACE_HEIGHT = { 1: "grupo-step--1", 2: "grupo-step--2", 3: "grupo-step--3" } as const;
+/** «Bote más grande», «Mejor robo», «Más aciertos»: only the ones that happened. */
+const momentsOf = (state: GrupoState) => {
+  const nameOf = (id: string) => state.players.find((player) => player.id === id)?.name ?? "";
+  const moments: { label: string; who: string; value: string }[] = [];
+  if (state.bestPot)
+    moments.push({
+      label: "Bote más grande",
+      who: state.bestPot.team ? `${GRUPO_TEAM_NAMES[state.bestPot.team]} · ${nameOf(state.bestPot.playerId)}` : nameOf(state.bestPot.playerId),
+      value: `${state.bestPot.points}`,
+    });
+  if (state.bestSteal)
+    moments.push({
+      label: "Mejor robo",
+      who: state.bestSteal.team ? `${GRUPO_TEAM_NAMES[state.bestSteal.team]} · ${nameOf(state.bestSteal.playerId)}` : nameOf(state.bestSteal.playerId),
+      value: `${state.bestSteal.points}`,
+    });
+  const sharp = state.players.length > 1 ? bestAnswerer(state.players) : null;
+  if (sharp)
+    moments.push({
+      label: "Más aciertos",
+      who: sharp.name,
+      value: `${sharp.hits}`,
+    });
+  const streak = state.players.reduce((top, player) => (player.best > (top?.best ?? 0) ? player : top), null as (typeof state.players)[number] | null);
+  if (streak && streak.best >= 3 && state.mode === "clasico")
+    moments.push({
+      label: "Racha más larga",
+      who: streak.name,
+      value: `${streak.best}`,
+    });
+  return moments;
+};
+
+const PLACE_HEIGHT = {
+  1: "grupo-step--1",
+  2: "grupo-step--2",
+  3: "grupo-step--3",
+} as const;
 
 const SaveFilm = ({ id, name }: { id: string; name: string }) => {
   const [saved, setSaved] = useState(false);
@@ -33,7 +71,7 @@ const SaveFilm = ({ id, name }: { id: string; name: string }) => {
         })
       }
       className={cn(
-        "absolute bottom-1.5 right-1.5 grid size-9 place-items-center rounded-full border text-paper shadow-[0_6px_14px_-6px_#000] transition-colors",
+        "absolute bottom-1 right-1 grid size-11 place-items-center rounded-full border text-paper shadow-[0_6px_14px_-6px_#000] transition-colors",
         saved ? "border-success/60 bg-success text-[#05150c]" : "border-white/25 bg-[#0e1114]/85",
         focusRing,
       )}
@@ -56,14 +94,26 @@ export const GrupoPodium = ({
   onNewGroup: () => void;
   starting: boolean;
 }) => {
+  const teams = state.mode === "equipos" ? teamPodium(state) : null;
   const ranked = podium(state.players);
+  const moments = momentsOf(state);
   const indexOf = (id: string) => state.players.findIndex((player) => player.id === id);
   const night = filmsOfTheNight(state);
   const winner = ranked[0];
   const second = ranked[1];
-  const scored = winner != null && winner.points > 0;
+  const teamTie = teams != null && teams[0]!.points === teams[1]!.points;
+  const scored = teams ? teams[0]!.points > 0 : winner != null && winner.points > 0;
+  const headline = teams
+    ? teamTie
+      ? scored
+        ? `Empate a ${teams[0]!.points}`
+        : "Nadie sumó esta vez"
+      : `Gana el equipo ${teams[0]!.name}`
+    : scored && winner
+      ? `${winner.name} gana la noche`
+      : "Nadie sumó esta vez";
   const tieLine =
-    scored && second && second.points === winner.points
+    !teams && scored && winner && second && second.points === winner.points
       ? winner.best > second.best
         ? `Empate a ${winner.points}: gana la racha más larga, de ${winner.best}.`
         : `Empate a ${winner.points} y en racha: gana quien va antes en la lista.`
@@ -81,7 +131,7 @@ export const GrupoPodium = ({
       <header className="grupo-top">
         <div className="min-w-0 flex-1">
           <p className="grupo-eyebrow">Fin de la partida</p>
-          <h1 className="grupo-title">{scored ? `${winner.name} gana la noche` : "Nadie sumó esta vez"}</h1>
+          <h1 className="grupo-title">{headline}</h1>
           {tieLine ? <p className="text-sm text-fog">{tieLine}</p> : null}
         </div>
         <RoundButton label="Ajustes de la partida" onClick={onGear} className="grupo-gear-button">
@@ -91,20 +141,63 @@ export const GrupoPodium = ({
 
       <div className="grupo-podium-body">
         <div className="grupo-podium-main">
-          <ol className="grupo-steps" aria-label="Podio">
-            {order.map((player) => (
-              <li key={player.id} className={cn("grupo-step", PLACE_HEIGHT[player.rank as 1 | 2 | 3])} data-rank={player.rank}>
-                <Avatar index={indexOf(player.id)} name={player.name} className="grupo-step-av" />
-                <span className="grupo-step-name">{player.name}</span>
-                <b className="grupo-step-pts">{player.points}</b>
-                <span className="grupo-step-block" aria-hidden="true">
-                  {player.rank}
-                </span>
-                <span className="sr-only">Lugar {player.rank}</span>
-              </li>
-            ))}
-          </ol>
-          {ranked.length > 3 ? (
+          {teams ? (
+            <ol className="grupo-steps grupo-steps--teams" aria-label="Podio por equipos">
+              {[teams[1]!, teams[0]!].map((team) => {
+                const rank = teamTie ? 1 : team.rank;
+                return (
+                  <li
+                    key={team.id}
+                    className={cn("grupo-step", `grupo-step--team-${team.id}`, PLACE_HEIGHT[rank as 1 | 2])}
+                    data-rank={rank}
+                    data-grupo-team={team.id}
+                  >
+                    <ul className="grupo-step-crew" aria-label={`Equipo ${team.name}`}>
+                      {team.members.map((member) => (
+                        <li key={member.id} title={member.name}>
+                          <Avatar index={indexOf(member.id)} name={member.name} className="grupo-step-crew-av" />
+                        </li>
+                      ))}
+                    </ul>
+                    <span className="grupo-step-name">{team.name}</span>
+                    <b className="grupo-step-pts">{team.points}</b>
+                    <span className="grupo-step-block" aria-hidden="true">
+                      {rank}
+                    </span>
+                    <span className="sr-only">
+                      Lugar {rank}: {team.members.map((member) => member.name).join(", ")}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          ) : (
+            <ol className="grupo-steps" aria-label="Podio">
+              {order.map((player) => (
+                <li key={player.id} className={cn("grupo-step", PLACE_HEIGHT[player.rank as 1 | 2 | 3])} data-rank={player.rank}>
+                  <Avatar index={indexOf(player.id)} name={player.name} className="grupo-step-av" />
+                  <span className="grupo-step-name">{player.name}</span>
+                  <b className="grupo-step-pts">{player.points}</b>
+                  <span className="grupo-step-block" aria-hidden="true">
+                    {player.rank}
+                  </span>
+                  <span className="sr-only">Lugar {player.rank}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+          {moments.length > 0 ? (
+            <ul className="grupo-moments" aria-label="Momentos de la noche">
+              {moments.map((moment) => (
+                <li key={moment.label} className="grupo-moment">
+                  <span className="grupo-moment-label">{moment.label}</span>
+                  <b className="grupo-moment-value">{moment.value}</b>
+                  <span className="grupo-moment-who">{moment.who}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {!teams && ranked.length > 3 ? (
             <ol className="grupo-rest" start={4} aria-label="El resto">
               {ranked.slice(3).map((player) => (
                 <li key={player.id} className="flex min-h-11 min-w-0 items-center gap-2.5 border-t border-line py-1.5">
@@ -126,7 +219,11 @@ export const GrupoPodium = ({
           {night.length > 0 ? (
             <ul className="grupo-night-grid">
               {night.map((film) => (
-                <li key={film.id} className="relative overflow-hidden rounded-xl border border-white/10" title={film.year ? `${film.name} (${film.year})` : film.name}>
+                <li
+                  key={film.id}
+                  className="relative overflow-hidden rounded-xl border border-white/10"
+                  title={film.year ? `${film.name} (${film.year})` : film.name}
+                >
                   <div className="aspect-[2/3]">
                     <PosterImage name={film.name} posterPath={film.posterPath} tmdbSize="w185" ratio="fill" sizes="96px" />
                   </div>

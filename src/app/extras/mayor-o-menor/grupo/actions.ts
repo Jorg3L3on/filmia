@@ -7,10 +7,13 @@ import { catalog, db } from "@/db";
 import { upsertTitleFromTmdbForUser } from "@/lib/add-title-from-tmdb";
 import {
   GRUPO_CATEGORY_IDS,
+  canStartMode,
   GRUPO_MAX_PLAYERS,
   isGrupoCategory,
+  isGrupoMode,
   isGrupoFame,
   isGrupoLength,
+  settleTeams,
   splitNames,
   startPartida,
   type GrupoState,
@@ -26,6 +29,8 @@ export const startGrupoPartida = async (input: {
   categories: unknown;
   length: unknown;
   fame: unknown;
+  mode?: unknown;
+  teams?: unknown;
 }): Promise<GrupoStartOutcome> => {
   await requireUserId();
   const names = Array.isArray(input.names)
@@ -37,9 +42,22 @@ export const startGrupoPartida = async (input: {
   if (names.length === 0) return { ok: false, error: "Agrega al menos un nombre." };
   if (categories.length === 0 || !categories.every(isGrupoCategory)) return { ok: false, error: "Elige al menos una categoría." };
   if (!isGrupoLength(input.length) || !isGrupoFame(input.fame)) return { ok: false, error: "Revisa la partida." };
+  const mode = input.mode === undefined ? "clasico" : input.mode;
+  if (!isGrupoMode(mode)) return { ok: false, error: "Revisa la partida." };
+  if (!canStartMode(mode, names.length)) return { ok: false, error: "Para jugar por equipos hacen falta al menos dos personas." };
+  // Teams arrive in the order of the names as typed; names dropped as duplicates drop theirs too.
+  const typed = Array.isArray(input.names) ? input.names : [];
+  const typedTeams = Array.isArray(input.teams) ? input.teams : [];
+  const teams =
+    mode === "equipos"
+      ? settleTeams(
+          names.length,
+          names.map((name) => typedTeams[typed.findIndex((each) => typeof each === "string" && splitNames(each)[0] === name)]),
+        )
+      : undefined;
   const id = createId();
   try {
-    const setup = { names, categories, length: input.length, fame: input.fame };
+    const setup = { names, categories, length: input.length, fame: input.fame, mode, teams };
     const decks = await buildGrupoDecks(setup, id);
     return { ok: true, state: startPartida({ id, setup, decks }) };
   } catch {
