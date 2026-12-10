@@ -28,6 +28,10 @@ const nextConfig: NextConfig = {
   // force-dynamic pages still share safe metadata. Mutations still
   // revalidatePath. Route audit: src/lib/rendering.ts (JOR-215).
   experimental: {
+    // FIL-74: keep Next.js security-advisory checks on (the default, made explicit
+    // by `next upgrade --agent=security`); `next build` stops when the installed
+    // version has a published advisory.
+    agentUpgrade: "security",
     staleTimes: {
       dynamic: 30,
     },
