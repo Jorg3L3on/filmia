@@ -889,6 +889,10 @@ export const podium = (players: readonly GrupoPlayer[]) => {
   }));
 };
 
+/** The line under «Empate a N» when the first place is shared: the streak only when there was one (FIL-78). */
+export const sharedFirstLine = (best: number) =>
+  best > 0 ? `Mismos puntos y misma racha, de ${best}: comparten el primer lugar.` : "Mismos puntos: comparten el primer lugar.";
+
 /** «Equipos»: the teams by points (Naranja first on a tie), with their people. */
 export const teamPodium = (state: Pick<GrupoCore, "players" | "teams">) =>
   [...state.teams]
