@@ -1,6 +1,7 @@
 import { relations } from "drizzle-orm";
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   date,
   index,
@@ -120,6 +121,8 @@ export const catalog = pgTable(
     posterPath: text("posterPath"),
     backdropPath: text("backdropPath"),
     runtimeMinutes: integer("runtimeMinutes"),
+    /** Movies: worldwide box office in USD from TMDB `revenue` (FIL-I70-1); null when unknown. */
+    revenueUsd: bigint("revenueUsd", { mode: "number" }),
     imdbId: text("imdbId"),
     imdbRating: real("imdbRating"),
     imdbVotes: integer("imdbVotes"),

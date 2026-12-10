@@ -325,10 +325,17 @@
       "breakpoints": true
     },
     {
+      "idx": 46,
+      "version": "7",
+      "when": 1796860519820,
+      "tag": "0047_taquilla",
+      "breakpoints": true
+    },
+    {
       "idx": 47,
       "version": "7",
-      "when": 1796624862089,
-      "tag": "0047_ver_juntos",
+      "when": 1796874718408,
+      "tag": "0048_ver_juntos",
       "breakpoints": true
     }
   ]

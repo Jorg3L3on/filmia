@@ -16,6 +16,8 @@ export type TitleMetadata = {
   posterPath: string | null;
   backdropPath?: string | null;
   runtimeMinutes?: number | null;
+  /** Movies: worldwide box office in USD (FIL-I70-1). */
+  revenueUsd?: number | null;
   imdbId: string | null;
   imdbRating: number | null;
   imdbVotes?: number | null;
@@ -59,6 +61,7 @@ export const resolveTitleMetadata = async (
     posterPath: details.posterPath,
     backdropPath: details.backdropPath,
     runtimeMinutes: details.runtimeMinutes,
+    revenueUsd: details.revenueUsd ?? null,
     imdbId,
     imdbRating: score.rating,
     imdbVotes: score.votes,
