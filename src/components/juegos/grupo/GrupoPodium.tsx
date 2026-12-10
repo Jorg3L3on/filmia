@@ -103,6 +103,8 @@ export const GrupoPodium = ({
   const second = ranked[1];
   const teamTie = teams != null && teams[0]!.points === teams[1]!.points;
   const scored = teams ? teams[0]!.points > 0 : winner != null && winner.points > 0;
+  // Equal points and equal streak share the first place (FIL-76): no winner by list order.
+  const soloTie = !teams && winner != null && second != null && second.rank === winner.rank;
   const headline = teams
     ? teamTie
       ? scored
@@ -110,13 +112,15 @@ export const GrupoPodium = ({
         : "Nadie sumó esta vez"
       : `Gana el equipo ${teams[0]!.name}`
     : scored && winner
-      ? `${winner.name} gana la noche`
+      ? soloTie
+        ? `Empate a ${winner.points}`
+        : `${winner.name} gana la noche`
       : "Nadie sumó esta vez";
   const tieLine =
     !teams && scored && winner && second && second.points === winner.points
-      ? winner.best > second.best
-        ? `Empate a ${winner.points}: gana la racha más larga, de ${winner.best}.`
-        : `Empate a ${winner.points} y en racha: gana quien va antes en la lista.`
+      ? soloTie
+        ? `Mismos puntos y misma racha, de ${winner.best}: comparten el primer lugar.`
+        : `Empate a ${winner.points}: gana la racha más larga, de ${winner.best}.`
       : null;
   const order = [ranked[1], ranked[0], ranked[2]].filter((each) => each != null);
   const sounded = useRef(false);

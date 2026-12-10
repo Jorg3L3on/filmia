@@ -88,6 +88,12 @@ export const formatBoxOffice = (usd: number) => {
   return millions >= 10 ? `$${groupThousands(millions)} M` : `$${(Math.round(millions * 10) / 10).toFixed(1)} M`;
 };
 
+/** The dollars `formatBoxOffice` shows: whole millions from $10 M, tenths below. */
+const shownBoxOffice = (usd: number) => {
+  const millions = usd / MILLION;
+  return (millions >= 10 ? Math.round(millions) : Math.round(millions * 10) / 10) * MILLION;
+};
+
 /** «2 h 31 min», «45 min», «2 h». */
 export const formatRuntime = (minutes: number) => {
   const hours = Math.floor(minutes / 60);
@@ -131,7 +137,8 @@ export const GRUPO_CATEGORIES: Record<GrupoCategoryId, GrupoCategory> = {
     // 6 % apart at least; more than 6× apart is too easy.
     isTooClose: (a, b) => Math.abs(a - b) / Math.max(a, b) < 0.06,
     isTooFar: (a, b) => Math.max(a, b) / Math.min(a, b) > 6,
-    difference: (shown, hidden) => `${formatBoxOffice(Math.abs(hidden - shown))} ${sign(shown, hidden)}`,
+    // From the numbers on screen, so «$286 M» and «$427 M» read «$141 M más», not the raw gap (FIL-76).
+    difference: (shown, hidden) => `${formatBoxOffice(Math.abs(shownBoxOffice(hidden) - shownBoxOffice(shown)))} ${sign(shown, hidden)}`,
   },
   duracion: {
     id: "duracion",
@@ -867,12 +874,20 @@ export const grupoReducer = (state: GrupoState, action: GrupoAction): GrupoState
   }
 };
 
-/** Final order: points, then the longest streak, then whoever is earlier in the list. */
-export const podium = (players: readonly GrupoPlayer[]) =>
-  players
+/**
+ * Final order: points, then the longest streak; list order only sorts within a tie. Players equal on
+ * both share their place (1, 2, 2, 4), so nobody loses a place for where they were typed (FIL-76).
+ */
+export const podium = (players: readonly GrupoPlayer[]) => {
+  const sorted = players
     .map((player, index) => ({ player, index }))
     .sort((a, b) => b.player.points - a.player.points || b.player.best - a.player.best || a.index - b.index)
-    .map(({ player }, rank) => ({ ...player, rank: rank + 1 }));
+    .map(({ player }) => player);
+  return sorted.map((player) => ({
+    ...player,
+    rank: 1 + sorted.findIndex((other) => other.points === player.points && other.best === player.best),
+  }));
+};
 
 /** «Equipos»: the teams by points (Naranja first on a tie), with their people. */
 export const teamPodium = (state: Pick<GrupoCore, "players" | "teams">) =>
