@@ -346,6 +346,7 @@ describe("grupo/El bote", () => {
     assert.equal(state.turn, 1);
     assert.equal(state.turnPoints, 0);
     assert.deepEqual(state.bestPot, { playerId: state.players[0]!.id, team: null, points: 6 });
+    assert.deepEqual(state.recap, { playerId: state.players[0]!.id, kind: "banked", points: 6 });
   });
 
   it("«Sigo» keeps the same person on the next film", () => {
@@ -447,6 +448,7 @@ describe("grupo/Equipos", () => {
     assert.deepEqual(points(state), { naranja: 0, azul: 3 });
     assert.equal(state.bestSteal?.points, 3);
     state = run(state, { type: "next" });
+    assert.equal(state.recap?.kind, "stolen");
     assert.equal(state.steal, 0);
     assert.equal(state.phase, "turn");
     assert.equal(captain(state), "Dani");

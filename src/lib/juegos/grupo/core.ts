@@ -62,6 +62,8 @@ export type GrupoCategory = {
   caption: string;
   valueOf: (film: GrupoCandidate) => number | null;
   format: (value: number) => string;
+  /** The widest value this category can show: sizes both cards alike, so the hidden one gives nothing away. */
+  widest: string;
   /** «¿Barbie ganó más o menos que Oppenheimer?» */
   question: (left: string, right: string) => string;
   /** The answer button meaning «the hidden one is lower», then «higher». */
@@ -122,6 +124,7 @@ export const GRUPO_CATEGORIES: Record<GrupoCategoryId, GrupoCategory> = {
     caption: "Taquilla mundial",
     valueOf: (film) => (film.revenueUsd != null && film.revenueUsd >= GRUPO_MIN_BOX_OFFICE ? film.revenueUsd : null),
     format: formatBoxOffice,
+    widest: "$2,999 M",
     question: (left, right) => `¿${right} ganó más o menos que ${left}?`,
     lower: "Menos",
     higher: "Más",
@@ -137,6 +140,7 @@ export const GRUPO_CATEGORIES: Record<GrupoCategoryId, GrupoCategory> = {
     caption: "Duración",
     valueOf: (film) => (film.runtimeMinutes != null && film.runtimeMinutes >= 40 ? film.runtimeMinutes : null),
     format: formatRuntime,
+    widest: "3 h 59 min",
     question: (left, right) => `¿${right} dura más o menos que ${left}?`,
     lower: "Menos",
     higher: "Más",
@@ -152,6 +156,7 @@ export const GRUPO_CATEGORIES: Record<GrupoCategoryId, GrupoCategory> = {
     valueOf: (film) => oscarsWon(film.awards),
     isFair: (film, asOf) => film.year != null && film.year <= lastYearWithCeremony(asOf),
     format: formatOscars,
+    widest: "11 Óscares",
     question: (left, right) => `¿${right} ganó más o menos Óscares que ${left}?`,
     lower: "Menos",
     higher: "Más",
@@ -169,6 +174,7 @@ export const GRUPO_CATEGORIES: Record<GrupoCategoryId, GrupoCategory> = {
     caption: "Nota de IMDb",
     valueOf: (film) => (film.imdbRating == null ? null : Math.round(film.imdbRating * 10) / 10),
     format: (value) => value.toFixed(1),
+    widest: "9.9",
     question: (left, right) => `¿${right} tiene mejor o peor nota que ${left}?`,
     lower: "Peor",
     higher: "Mejor",
@@ -404,6 +410,14 @@ export type GrupoLast = {
   steal: boolean;
 };
 
+/** How the last turn ended, for the «Le toca a…» screen. */
+export type GrupoRecap = {
+  playerId: string;
+  /** banked: «Me planto» · lost: a miss with a pot (or a «Clásico» turn's points) · stolen / failed: a steal. */
+  kind: "banked" | "lost" | "missed" | "stolen" | "failed";
+  points: number;
+};
+
 /** Moments for the podium. */
 export type GrupoMoment = { playerId: string; team: GrupoTeamId | null; points: number };
 
@@ -428,6 +442,7 @@ export type GrupoCore = {
   /** «Equipos»: the next answer is a steal of this many points (0: no steal pending). */
   steal: number;
   teams: GrupoTeam[];
+  recap: GrupoRecap | null;
   /** The biggest pot anyone banked, and the biggest steal. */
   bestPot: GrupoMoment | null;
   bestSteal: GrupoMoment | null;
@@ -461,6 +476,7 @@ const coreOf = (state: GrupoState): GrupoCore => ({
   turnPoints: state.turnPoints,
   steal: state.steal,
   teams: state.teams.map((team) => ({ ...team })),
+  recap: state.recap ? { ...state.recap } : null,
   bestPot: state.bestPot ? { ...state.bestPot } : null,
   bestSteal: state.bestSteal ? { ...state.bestSteal } : null,
   shown: [...state.shown],
@@ -586,6 +602,7 @@ export const startPartida = (input: {
     turnPoints: 0,
     steal: 0,
     teams: mode === "equipos" ? GRUPO_TEAM_IDS.map((id) => ({ id, points: 0, captainId: null })) : [],
+    recap: null,
     bestPot: null,
     bestSteal: null,
     shown: [],
@@ -727,23 +744,25 @@ export const grupoReducer = (state: GrupoState, action: GrupoAction): GrupoState
     }
     case "next": {
       if (state.phase !== "reveal" || !state.last) return state;
-      const { ok, steal } = state.last;
+      const { ok, steal, playerId } = state.last;
       // A steal, won or lost, ends; the stealing team then plays its own turn with a new captain.
       if (steal) {
         const team = teamOf(state);
-        return advance(passTurn(closeTurn({ ...state, steal: 0 }), team ?? undefined), true);
+        const recap: GrupoRecap = { playerId, kind: ok ? "stolen" : "failed", points: state.steal };
+        return advance(passTurn(closeTurn({ ...state, steal: 0, recap }), team ?? undefined), true);
       }
       // A hit: the same person goes on (in a pot mode, «Sigo»).
       if (ok) return advance(state, false);
       // A miss. In «Equipos», a pot at stake can be stolen by the other team.
       const pot = state.turnPoints;
-      const closed = closeTurn(state);
+      const closed = closeTurn({ ...state, recap: { playerId, kind: pot > 0 && playsForPot(state.mode) ? "lost" : "missed", points: pot } });
       if (state.mode === "equipos" && pot > 0) return advance({ ...passTurn(closed), steal: pot }, true);
       return advance(passTurn(closed), true);
     }
     case "bank": {
       if (state.phase !== "reveal" || !state.last?.ok || state.last.steal || !playsForPot(state.mode)) return state;
-      return advance(passTurn(closeTurn(bankPot(state))), true);
+      const recap: GrupoRecap = { playerId: state.last.playerId, kind: "banked", points: state.turnPoints };
+      return advance(passTurn(closeTurn({ ...bankPot(state), recap })), true);
     }
     case "undo": {
       if (state.phase !== "reveal" || !state.undo) return state;
@@ -827,6 +846,7 @@ export const grupoReducer = (state: GrupoState, action: GrupoAction): GrupoState
         last: null,
         turnPoints: 0,
         steal: 0,
+        recap: null,
         bestPot: null,
         bestSteal: null,
       };
