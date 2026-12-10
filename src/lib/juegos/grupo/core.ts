@@ -339,9 +339,29 @@ export const buildChain = (input: {
         (category.isFair?.(film, asOf) ?? true),
     )
     .sort(byId);
-  const remaining = seededShuffle(playable, `${input.category}|${input.seed}`);
+  // A film on view (every one but the chain's last) needs a fair value below and above it in
+  // the playable group; otherwise one answer is always right (0 Óscares can only be beaten up).
+  const values = playable.map((film) => category.valueOf(film)!);
+  const canBeShown = (film: GrupoCandidate) => {
+    const value = category.valueOf(film)!;
+    let lower = false;
+    let higher = false;
+    for (const other of values) {
+      if (other === value || category.isTooClose(other, value)) continue;
+      if (other < value) lower = true;
+      else higher = true;
+    }
+    return lower && higher;
+  };
+  const shuffled = seededShuffle(playable, `${input.category}|${input.seed}`);
+  const showable = shuffled.filter(canBeShown);
+  const hiddenOnly = shuffled.filter((film) => !canBeShown(film));
   const out: GrupoCandidate[] = [];
-  while (out.length < input.length && remaining.length > 0) {
+  while (out.length < input.length) {
+    // Only the last film may be a hidden-only one; the rest come from `showable`.
+    const last = out.length === input.length - 1;
+    const remaining = last ? [...showable, ...hiddenOnly] : showable;
+    if (remaining.length === 0) break;
     const previous = out.at(-1);
     let index = 0;
     if (previous) {
@@ -354,7 +374,10 @@ export const buildChain = (input: {
       if (index < 0) index = remaining.findIndex((film) => !category.isTooClose(prev, category.valueOf(film)!));
       if (index < 0) break;
     }
-    out.push(remaining.splice(index, 1)[0]!);
+    const picked = remaining[index]!;
+    const source = showable.includes(picked) ? showable : hiddenOnly;
+    source.splice(source.indexOf(picked), 1);
+    out.push(picked);
   }
   return out.map((film) => ({
     id: film.id,
