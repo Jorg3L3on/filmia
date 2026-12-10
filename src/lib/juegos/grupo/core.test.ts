@@ -155,6 +155,39 @@ describe("grupo/buildChain", () => {
     assert.ok(a.every((each) => each.value >= 1_000_000), "TMDB's 0 is never a box office");
   });
 
+  for (const category of GRUPO_CATEGORY_IDS) {
+    it(`${category}: a visible film always has a fair value on both sides (FIL-79)`, () => {
+      const def = GRUPO_CATEGORIES[category];
+      const asOf = new Date("2026-12-09T12:00:00Z");
+      const values = pool
+        .filter((each) => (each.imdbVotes ?? 0) >= 0 && def.valueOf(each) != null && (def.isFair?.(each, asOf) ?? true))
+        .map((each) => def.valueOf(each)!);
+      for (const seed of ["a", "b", "c", "d", "e"]) {
+        const out = buildChain({ pool, category, seed, length: filmsPerCategory("normal"), minVotes: 0, asOf });
+        for (const film of out.slice(0, -1)) {
+          assert.ok(
+            values.some((value) => value < film.value && !def.isTooClose(value, film.value)),
+            `${category} ${film.value} has nothing lower`,
+          );
+          assert.ok(
+            values.some((value) => value > film.value && !def.isTooClose(value, film.value)),
+            `${category} ${film.value} has nothing higher`,
+          );
+        }
+      }
+    });
+  }
+
+  it("Óscares: no visible film has none nor the group's maximum (FIL-79)", () => {
+    const asOf = new Date("2026-12-09T12:00:00Z");
+    const eligible = pool.filter((each) => GRUPO_CATEGORIES.oscares.valueOf(each) != null && (GRUPO_CATEGORIES.oscares.isFair?.(each, asOf) ?? true));
+    const max = Math.max(...eligible.map((each) => GRUPO_CATEGORIES.oscares.valueOf(each)!));
+    for (const seed of ["a", "b", "c", "d", "e", "f"]) {
+      const out = buildChain({ pool, category: "oscares", seed, length: 40, minVotes: 0, asOf });
+      for (const film of out.slice(0, -1)) assert.ok(film.value > 0 && film.value < max, `visible ${film.value} (max ${max})`);
+    }
+  });
+
   it("respects the fame floor", () => {
     const out = buildChain({ pool, category: "imdb", seed: "x", length: 300, minVotes: 300_000 });
     const allowed = new Set(pool.filter((each) => (each.imdbVotes ?? 0) >= 300_000).map((each) => each.id));
