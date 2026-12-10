@@ -55,6 +55,8 @@ export type GrupoCategory = {
   caption: string;
   valueOf: (film: GrupoCandidate) => number | null;
   format: (value: number) => string;
+  /** The widest value this category can show: sizes both cards alike, so the hidden one gives nothing away. */
+  widest: string;
   /** «¿Barbie ganó más o menos que Oppenheimer?» */
   question: (left: string, right: string) => string;
   /** The answer button meaning «the hidden one is lower», then «higher». */
@@ -107,6 +109,7 @@ export const GRUPO_CATEGORIES: Record<GrupoCategoryId, GrupoCategory> = {
     caption: "Taquilla mundial",
     valueOf: (film) => (film.revenueUsd != null && film.revenueUsd >= GRUPO_MIN_BOX_OFFICE ? film.revenueUsd : null),
     format: formatBoxOffice,
+    widest: "$2,999 M",
     question: (left, right) => `¿${right} ganó más o menos que ${left}?`,
     lower: "Menos",
     higher: "Más",
@@ -122,6 +125,7 @@ export const GRUPO_CATEGORIES: Record<GrupoCategoryId, GrupoCategory> = {
     caption: "Duración",
     valueOf: (film) => (film.runtimeMinutes != null && film.runtimeMinutes >= 40 ? film.runtimeMinutes : null),
     format: formatRuntime,
+    widest: "3 h 59 min",
     question: (left, right) => `¿${right} dura más o menos que ${left}?`,
     lower: "Menos",
     higher: "Más",
@@ -136,6 +140,7 @@ export const GRUPO_CATEGORIES: Record<GrupoCategoryId, GrupoCategory> = {
     caption: "Óscares ganados",
     valueOf: (film) => oscarsWon(film.awards),
     format: formatOscars,
+    widest: "11 Óscares",
     question: (left, right) => `¿${right} ganó más o menos Óscares que ${left}?`,
     lower: "Menos",
     higher: "Más",
@@ -153,6 +158,7 @@ export const GRUPO_CATEGORIES: Record<GrupoCategoryId, GrupoCategory> = {
     caption: "Nota de IMDb",
     valueOf: (film) => (film.imdbRating == null ? null : Math.round(film.imdbRating * 10) / 10),
     format: (value) => value.toFixed(1),
+    widest: "9.9",
     question: (left, right) => `¿${right} tiene mejor o peor nota que ${left}?`,
     lower: "Peor",
     higher: "Mejor",

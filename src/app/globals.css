@@ -9660,6 +9660,7 @@ html[data-que-ver-lite] .hoy-peek svg {
   flex: 1;
   flex-direction: column;
   min-width: 0;
+  container-type: inline-size;
   /* Clear of the medallion on the seam. */
   padding: calc(var(--u) * 0.6) calc(var(--u) * 2) calc(var(--u) * 0.6) 0;
 }
@@ -9675,10 +9676,11 @@ html[data-que-ver-lite] .hoy-peek svg {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   font-family: var(--font-serif);
-  font-size: calc(var(--u) * 4.2);
+  /* Never split a word: the longest one sets the ceiling (FIL-75). */
+  font-size: min(calc(var(--u) * 4.2), calc(100cqi / (var(--grupo-word, 8) * 0.62)));
   font-weight: 600;
   line-height: 1.1;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 
 .grupo-film-year,
@@ -9699,7 +9701,8 @@ html[data-que-ver-lite] .hoy-peek svg {
 .grupo-value {
   display: block;
   font-family: var(--font-serif);
-  font-size: calc(var(--u) * 10.5);
+  /* The category's widest value always fits its column (FIL-75). */
+  font-size: min(calc(var(--u) * 10.5), calc(100cqi / (var(--grupo-chars, 6) * 0.53)));
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   letter-spacing: -0.03em;
@@ -10222,7 +10225,7 @@ html[data-que-ver-lite] .hoy-peek svg {
   }
 
   .grupo-film-name {
-    font-size: 21px;
+    font-size: min(21px, calc(100cqi / (var(--grupo-word, 8) * 0.62)));
   }
 
   .grupo-film-year,
@@ -10235,7 +10238,7 @@ html[data-que-ver-lite] .hoy-peek svg {
   }
 
   .grupo-value {
-    font-size: clamp(30px, 10vw, 44px);
+    font-size: min(clamp(30px, 10vw, 44px), calc(100cqi / (var(--grupo-chars, 6) * 0.53)));
   }
 
   .grupo-delta {
