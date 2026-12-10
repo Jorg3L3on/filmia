@@ -32,7 +32,7 @@ export const GRUPO_ADJUST = 3;
 // Categories
 // ---------------------------------------------------------------------------
 
-export const GRUPO_CATEGORY_IDS = ["taquilla", "duracion", "oscares", "imdb"] as const;
+export const GRUPO_CATEGORY_IDS = ["taquilla", "duracion", "oscares", "nominaciones", "imdb"] as const;
 export type GrupoCategoryId = (typeof GRUPO_CATEGORY_IDS)[number];
 export const isGrupoCategory = (value: unknown): value is GrupoCategoryId =>
   GRUPO_CATEGORY_IDS.includes(value as GrupoCategoryId);
@@ -51,6 +51,8 @@ export type GrupoCandidate = {
   runtimeMinutes: number | null;
   revenueUsd: number | null;
   awards: string | null;
+  /** Óscar nominations, wins included (FIL-I72-1): filled on the server from the Academy data; 0 when it has none, null without an IMDb id. */
+  nominations?: number | null;
 };
 
 export type GrupoCategory = {
@@ -100,6 +102,9 @@ export const formatRuntime = (minutes: number) => {
   const rest = minutes % 60;
   return hours === 0 ? `${rest} min` : rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 };
+
+export const formatNominations = (count: number) =>
+  count === 0 ? "Ninguna" : count === 1 ? "1 nominación" : `${count} nominaciones`;
 
 export const formatOscars = (count: number) => (count === 0 ? "Ninguno" : count === 1 ? "1 Óscar" : `${count} Óscares`);
 
@@ -172,6 +177,27 @@ export const GRUPO_CATEGORIES: Record<GrupoCategoryId, GrupoCategory> = {
     difference: (shown, hidden) => {
       const gap = Math.abs(hidden - shown);
       return `${gap} ${gap === 1 ? "Óscar" : "Óscares"} ${sign(shown, hidden)}`;
+    },
+  },
+  nominaciones: {
+    id: "nominaciones",
+    label: "Nominaciones",
+    ask: "¿Tuvo más o menos nominaciones al Óscar?",
+    caption: "Nominaciones al Óscar",
+    valueOf: (film) => film.nominations ?? null,
+    isFair: (film, asOf) => film.year != null && film.year <= lastYearWithCeremony(asOf),
+    format: formatNominations,
+    widest: "16 nominaciones",
+    question: (left, right) => `¿${right} tuvo más o menos nominaciones al Óscar que ${left}?`,
+    lower: "Menos",
+    higher: "Más",
+    // 14 vs 13 is a coin flip: from 5 nominations on, a gap under a fifth is too close.
+    isTooClose: (a, b) => Math.abs(a - b) < Math.max(1, Math.round(Math.max(a, b) * 0.2)),
+    // The real spread is 0–16 and most films hold 1–3: more than 8 apart is too easy.
+    isTooFar: (a, b) => Math.abs(a - b) > 8,
+    difference: (shown, hidden) => {
+      const gap = Math.abs(hidden - shown);
+      return `${gap} ${gap === 1 ? "nominación" : "nominaciones"} ${sign(shown, hidden)}`;
     },
   },
   imdb: {

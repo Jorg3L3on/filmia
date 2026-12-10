@@ -1,6 +1,7 @@
 import "server-only";
 import { and, eq, gte, isNotNull } from "drizzle-orm";
 import { catalog, db } from "@/db";
+import { oscarNominationsFor } from "@/lib/oscars-films";
 import {
   buildChain,
   filmsPerCategory,
@@ -25,17 +26,21 @@ const COLUMNS = {
   posterAmbient: catalog.posterAmbient,
   imdbRating: catalog.imdbRating,
   imdbVotes: catalog.imdbVotes,
+  imdbId: catalog.imdbId,
   runtimeMinutes: catalog.runtimeMinutes,
   revenueUsd: catalog.revenueUsd,
   awards: catalog.awards,
 };
 
 /** Every well-known movie with a poster; each category keeps the ones it has a number for. */
-export const loadGrupoPool = (minVotes: number): Promise<GrupoCandidate[]> =>
-  db
+export const loadGrupoPool = async (minVotes: number): Promise<GrupoCandidate[]> => {
+  const rows = await db
     .select(COLUMNS)
     .from(catalog)
     .where(and(eq(catalog.kind, "MOVIE"), isNotNull(catalog.posterPath), gte(catalog.imdbVotes, minVotes)));
+  // The nominations come from the server-only Academy file (FIL-I72-1); the IMDb id stays here.
+  return rows.map(({ imdbId, ...film }) => ({ ...film, nominations: oscarNominationsFor(imdbId) }));
+};
 
 export const buildGrupoDecks = async (
   setup: Pick<GrupoSetup, "categories" | "length" | "fame">,
