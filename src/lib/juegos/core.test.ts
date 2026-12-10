@@ -30,7 +30,7 @@ describe("Juegos cartel (FIL-I50-2)", () => {
     assert.equal(portada.seasonal, null);
     assert.deepEqual(
       portada.playable.map((item) => item.id),
-      ["tanda", "duelos", "mayor"],
+      ["tanda", "duelos", "mayor", "grupo"],
     );
     assert.deepEqual(
       portada.soon.map((item) => item.id),
@@ -59,7 +59,7 @@ describe("Juegos cartel (FIL-I50-2)", () => {
     assert.equal(mayor?.status, "available");
     assert.equal(mayor?.href, "/extras/mayor-o-menor");
     assert.equal(mayor?.launchedOn, "2026-11-13");
-    assert.deepEqual(portadaOf(JUEGOS, "2026-11-12").playable.map((item) => item.id), ["tanda", "duelos"]);
+    assert.deepEqual(portadaOf(JUEGOS, "2026-11-12").playable.map((item) => item.id), ["tanda", "duelos", "grupo"]);
     assert.ok(portadaOf(JUEGOS, "2026-11-12").soon.some((item) => item.id === "mayor"));
   });
 

@@ -1,0 +1,143 @@
+"use client";
+
+import { useCallback, useEffect, useReducer, useState } from "react";
+import { startGrupoPartida } from "@/app/extras/mayor-o-menor/grupo/actions";
+import { GrupoPodium } from "@/components/juegos/grupo/GrupoPodium";
+import { GrupoSetupScreen } from "@/components/juegos/grupo/GrupoSetup";
+import { GearSheet, GrupoTable } from "@/components/juegos/grupo/GrupoTable";
+import {
+  GRUPO_CATEGORY_IDS,
+  GRUPO_GROUP_KEY,
+  GRUPO_STORAGE_KEY,
+  grupoReducer,
+  isGrupoCategory,
+  isGrupoFame,
+  isGrupoLength,
+  isGrupoMode,
+  isGrupoTeam,
+  parseStoredPartida,
+  splitNames,
+  type GrupoAction,
+  type GrupoSetup,
+  type GrupoState,
+} from "@/lib/juegos/grupo/core";
+
+/**
+ * Mayor o menor en grupo (FIL-I70): setup → table → podium on one screen. The partida is saved in
+ * this browser after every change, so a reload or a locked phone picks it up where it was; the
+ * group and its choices are remembered for the next night.
+ */
+
+const DEFAULT_SETUP: GrupoSetup = { names: [], categories: [...GRUPO_CATEGORY_IDS], length: "corta", fame: "todos", mode: "bote" };
+
+const readGroup = (): { setup: GrupoSetup; remembered: boolean } => {
+  try {
+    const raw = JSON.parse(localStorage.getItem(GRUPO_GROUP_KEY) ?? "null") as Partial<GrupoSetup> | null;
+    if (!raw) return { setup: DEFAULT_SETUP, remembered: false };
+    const names = Array.isArray(raw.names) ? splitNames(raw.names.filter((name) => typeof name === "string").join("\n")) : [];
+    const categories = Array.isArray(raw.categories) ? GRUPO_CATEGORY_IDS.filter((id) => raw.categories!.includes(id) && isGrupoCategory(id)) : [];
+    return {
+      setup: {
+        names,
+        categories: categories.length > 0 ? categories : DEFAULT_SETUP.categories,
+        length: isGrupoLength(raw.length) ? raw.length : DEFAULT_SETUP.length,
+        fame: isGrupoFame(raw.fame) ? raw.fame : DEFAULT_SETUP.fame,
+        mode: isGrupoMode(raw.mode) ? raw.mode : DEFAULT_SETUP.mode,
+        teams: Array.isArray(raw.teams) && raw.teams.length === names.length && raw.teams.every(isGrupoTeam) ? raw.teams : undefined,
+      },
+      remembered: names.length > 0,
+    };
+  } catch {
+    return { setup: DEFAULT_SETUP, remembered: false };
+  }
+};
+
+type Holder = { state: GrupoState | null };
+type HolderAction = { type: "load"; state: GrupoState | null } | GrupoAction;
+
+const holderReducer = (holder: Holder, action: HolderAction): Holder => {
+  if (action.type === "load") return { state: action.state };
+  return holder.state ? { state: grupoReducer(holder.state, action) } : holder;
+};
+
+export const GrupoApp = () => {
+  // Rendered only in the browser (see GrupoLoader), so storage can be read on the first render.
+  const [holder, dispatch] = useReducer(holderReducer, null, (): Holder => ({ state: parseStoredPartida(localStorage.getItem(GRUPO_STORAGE_KEY)) }));
+  const [group, setGroup] = useState(readGroup);
+  const [starting, setStarting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [gear, setGear] = useState(false);
+  const state = holder.state;
+
+  useEffect(() => {
+    try {
+      if (state) localStorage.setItem(GRUPO_STORAGE_KEY, JSON.stringify(state));
+      else localStorage.removeItem(GRUPO_STORAGE_KEY);
+    } catch {
+      // A full or blocked storage only loses the reload safety net.
+    }
+  }, [state]);
+
+  const start = useCallback(async (setup: GrupoSetup) => {
+    setStarting(true);
+    setError(null);
+    try {
+      const outcome = await startGrupoPartida(setup);
+      if (!outcome.ok) {
+        setError(outcome.error);
+        return;
+      }
+      try {
+        localStorage.setItem(GRUPO_GROUP_KEY, JSON.stringify(setup));
+      } catch {
+        // Not remembering the group is fine.
+      }
+      setGroup({ setup, remembered: true });
+      setGear(false);
+      dispatch({ type: "load", state: outcome.state });
+    } catch {
+      setError("No pudimos armar la partida. Revisa tu conexión e intenta de nuevo.");
+    } finally {
+      setStarting(false);
+    }
+  }, []);
+
+  const again = () => {
+    if (!state) return;
+    void start({
+      ...group.setup,
+      names: state.players.map((player) => player.name),
+      categories: state.categories,
+      length: state.length,
+      fame: state.fame,
+      mode: state.mode,
+      teams: state.mode === "equipos" ? state.players.map((player) => player.team ?? "naranja") : undefined,
+    });
+  };
+
+  const newGroup = () => {
+    if (state) {
+      setGroup({
+        setup: { ...group.setup, names: state.players.map((player) => player.name), mode: state.mode, teams: state.mode === "equipos" ? state.players.map((player) => player.team ?? "naranja") : undefined },
+        remembered: true,
+      });
+    }
+    setGear(false);
+    dispatch({ type: "load", state: null });
+  };
+
+  return (
+    <div className={state ? "grupo-screen grupo-screen--play" : "grupo-screen grupo-screen--setup"}>
+      {!state ? (
+        <GrupoSetupScreen key={group.setup.names.join("|")} initial={group.setup} remembered={group.remembered} starting={starting} error={error} onStart={(setup) => void start(setup)} />
+      ) : state.phase === "end" ? (
+        <>
+          <GrupoPodium state={state} onGear={() => setGear(true)} onAgain={again} onNewGroup={newGroup} starting={starting} />
+          {gear ? <GearSheet state={state} dispatch={dispatch} onClose={() => setGear(false)} /> : null}
+        </>
+      ) : (
+        <GrupoTable state={state} dispatch={dispatch} />
+      )}
+    </div>
+  );
+};

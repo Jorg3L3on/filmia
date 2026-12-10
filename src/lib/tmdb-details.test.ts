@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import {
   parseTmdbDetails,
+  parseTmdbRevenue,
   parseTmdbRuntimeMinutes,
   tmdbDetailsAppendToResponse,
   type TmdbTvDetailsPayload,
@@ -56,6 +57,7 @@ describe("parseTmdbDetails", () => {
       backdrop_path: "/b.jpg",
       overview: "",
       runtime: 148,
+      revenue: 839_030_630,
       genres: [{ id: 878, name: "Ciencia ficción" }],
       keywords: { keywords: [{ id: 1, name: "sueño" }, { id: 0, name: "inválida" }] },
       credits: {
@@ -68,6 +70,7 @@ describe("parseTmdbDetails", () => {
     assert.equal(details.originalName, "Inception");
     assert.equal(details.year, 2010);
     assert.equal(details.runtimeMinutes, 148);
+    assert.equal(details.revenueUsd, 839_030_630);
     assert.equal(details.overview, null);
     assert.deepEqual(details.genres, [{ id: 878, name: "Ciencia ficción" }]);
     assert.deepEqual(details.keywords, [{ id: 1, name: "sueño" }]);
@@ -191,5 +194,16 @@ describe("parseTmdbRuntimeMinutes", () => {
     assert.equal(parseTmdbRuntimeMinutes({ episode_run_time: [], last_episode_to_air: { runtime: 48 } }), 48);
     assert.equal(parseTmdbRuntimeMinutes({ episode_run_time: [], last_episode_to_air: { runtime: null }, next_episode_to_air: { runtime: 61 } }), 61);
     assert.equal(parseTmdbRuntimeMinutes({ episode_run_time: [], last_episode_to_air: null }), null);
+  });
+});
+
+describe("tmdb-details/parseTmdbRevenue (FIL-I70-1)", () => {
+  it("keeps real box office and drops TMDB's unknowns", () => {
+    assert.equal(parseTmdbRevenue(1_446_938_421), 1_446_938_421);
+    assert.equal(parseTmdbRevenue(0), null);
+    assert.equal(parseTmdbRevenue(12), null);
+    assert.equal(parseTmdbRevenue(-5), null);
+    assert.equal(parseTmdbRevenue(null), null);
+    assert.equal(parseTmdbRevenue(undefined), null);
   });
 });
