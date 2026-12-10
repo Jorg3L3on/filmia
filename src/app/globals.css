@@ -9855,12 +9855,23 @@ html[data-que-ver-lite] .hoy-peek svg {
 }
 
 .grupo-film-meta {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  white-space: pre;
   font-size: max(12px, calc(var(--u) * 1.9));
   color: var(--fog);
   font-variant-numeric: tabular-nums;
+}
+
+.grupo-film-meta-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.grupo-film-meta-year {
+  flex-shrink: 0;
 }
 
 .grupo-center {

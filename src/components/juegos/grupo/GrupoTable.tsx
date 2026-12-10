@@ -116,7 +116,11 @@ const FilmSide = ({
     </div>
     <div className="grupo-film" style={{ "--grupo-word": longestWord(film.name) } as CSSProperties}>
       <h2 className="grupo-film-name">{film.name}</h2>
-      <p className="grupo-film-meta">{[film.originalName, film.year].filter(Boolean).join(" · ")}</p>
+      {/* Only the original title is cut on a narrow card; the year always shows (FIL-76). */}
+      <p className="grupo-film-meta">
+        {film.originalName ? <span className="grupo-film-meta-title">{film.originalName}</span> : null}
+        {film.year ? <span className="grupo-film-meta-year">{film.originalName ? ` · ${film.year}` : film.year}</span> : null}
+      </p>
     </div>
   </article>
 );
@@ -918,7 +922,7 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
           <div className="grupo-keys">
             <button type="button" onClick={bank} className={cn("grupo-key grupo-key--gold", focusRing)} data-grupo="plantarse">
               <span className="grupo-key-two">
-                Me planto
+                {team ? "Nos plantamos" : "Me planto"}
                 <small>
                   {teamName ?? player.name} suma {state.turnPoints}
                 </small>
@@ -926,7 +930,7 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
             </button>
             <button type="button" onClick={next} className={cn("grupo-key grupo-key--hi", focusRing)} data-grupo="seguir">
               <span className="grupo-key-two">
-                Sigo
+                {team ? "Seguimos" : "Sigo"}
                 <small>por {following} más</small>
               </span>
             </button>
