@@ -34,6 +34,8 @@ export const GRUPO_ADJUST = 3;
 
 export const GRUPO_CATEGORY_IDS = ["taquilla", "duracion", "oscares", "imdb"] as const;
 export type GrupoCategoryId = (typeof GRUPO_CATEGORY_IDS)[number];
+/** What a partida starts with: the classic four, so the first night stays short as categories grow. */
+export const GRUPO_DEFAULT_CATEGORY_IDS: readonly GrupoCategoryId[] = GRUPO_CATEGORY_IDS.slice(0, 4);
 export const isGrupoCategory = (value: unknown): value is GrupoCategoryId =>
   GRUPO_CATEGORY_IDS.includes(value as GrupoCategoryId);
 
@@ -278,6 +280,14 @@ export const estimateMinutes = (setup: Pick<GrupoSetup, "categories" | "length">
   const rounds = GRUPO_LENGTHS[setup.length];
   if (rounds == null) return null;
   return Math.round((rounds * setup.categories.length * GRUPO_STEPS_PER_CATEGORY) / 5) * 5;
+};
+
+/** «45 min», «1 h 30 min»: the estimate stays readable with many categories. */
+export const formatMinutes = (minutes: number) => {
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 };
 
 // ---------------------------------------------------------------------------
