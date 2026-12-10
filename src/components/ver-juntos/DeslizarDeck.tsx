@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { undoVote, voteCard } from "@/app/actions/ver-juntos";
 import { PosterImage } from "@/components/PosterImage";
-import { swipeVerdict, type RoomCard } from "@/lib/ver-juntos/core";
+import { swipeVerdict, VER_JUNTOS_PATH, type RoomCard } from "@/lib/ver-juntos/core";
 
 type Props = { roomId: string; cards: RoomCard[]; initialVoted: string[] };
 
@@ -121,7 +122,12 @@ export function DeslizarDeck({ roomId, cards, initialVoted }: Props) {
           </div>
         </div>
       ) : (
-        <p className="rounded-2xl border p-4 text-sm">Ya votaste todas las tarjetas.</p>
+        <div className="flex flex-col gap-3 rounded-2xl border p-4 text-sm">
+          <p>Ya votaste todas las tarjetas.</p>
+          <Link href={`${VER_JUNTOS_PATH}/espera?sala=${roomId}`} className="rounded-full border px-4 py-3 text-center">
+            Ver el resultado
+          </Link>
+        </div>
       )}
       {error ? <p role="alert" className="text-xs">No se pudo guardar. Intenta de nuevo.</p> : null}
       <div className="flex gap-3">

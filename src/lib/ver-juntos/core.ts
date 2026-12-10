@@ -4,6 +4,8 @@
  * the later steps fill in are declared here with their final names and throw until then.
  */
 
+import type { Platform } from "@/db/enums";
+
 export const VER_JUNTOS_PATH = "/ver-juntos";
 export const ROOM_TTL_HOURS = 48;
 export const DECK_SIZE = 24;
@@ -23,7 +25,18 @@ export type RoomCard = {
   posterPath: string | null;
 };
 
-export type RoomMatch = { cardId: string; title: string; platform: string | null };
+export type RoomMatch = {
+  cardId: string;
+  title: string;
+  year: number | null;
+  posterPath: string | null;
+  kind: "MOVIE" | "SERIES";
+  /** TMDB id, to look up the service's own id for the title. */
+  tmdbId: number | null;
+  /** The service both have (`Platform` key) and its name; `null` when none fits both. */
+  platformKey: Platform | null;
+  platform: string | null;
+};
 
 export type RoomResult = {
   /** 0 to 100; `null` while it cannot be computed. */
@@ -88,8 +101,7 @@ export const joinRoom = (_token: string): Promise<{ ok: true; roomId: string } |
   notBuilt("joinRoom");
 /** Step 3 lives in `deck-store.ts` (`buildDeck`): it reads the database, so it stays out of this client-safe module. */
 /** Step 4 (votes.ts): `castVote` saves one vote, `undoLastVote` removes the voter's latest one. */
-/** Step 5: matches and compatibility; never exposes a single vote of the other person. */
-export const roomResult = (_roomId: string): Promise<RoomResult> => notBuilt("roomResult");
+/** Step 5 lives in `match.ts` (rules) and `match-store.ts` (`loadRoomResult`): never exposes a single vote of the other person. */
 /** Step 6: another round of 20 new cards. */
 export const startNextRound = (_roomId: string): Promise<void> => notBuilt("startNextRound");
 
@@ -101,6 +113,8 @@ export const SAMPLE_CARDS: RoomCard[] = [
 
 export const SAMPLE_RESULT: RoomResult = {
   compatibility: 72,
-  matches: [{ cardId: "fil-i68-1-card-1", title: "Película de ejemplo", platform: "Netflix" }],
+  matches: [
+    { cardId: "fil-i68-1-card-1", title: "Película de ejemplo", year: 2021, posterPath: null, kind: "MOVIE", tmdbId: null, platformKey: "NETFLIX", platform: "Netflix" },
+  ],
   closest: [],
 };
