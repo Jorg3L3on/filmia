@@ -33,6 +33,36 @@ export type RoomResult = {
   closest: RoomMatch[];
 };
 
+/** Cookie that carries the key of a guest without an account (set when the link is opened). */
+export const GUEST_COOKIE = "filmia-sala-invitado";
+
+/** Who is this person in the room? An account wins; a guest without one is known by the cookie key. */
+export const voterOf = (
+  room: { hostUserId: string | null; guestUserId: string | null; guestKey: string | null },
+  who: { userId: string | null; guestKey: string | null },
+): Voter | null => {
+  if (who.userId && room.hostUserId === who.userId) return "host";
+  if (who.userId && room.guestUserId === who.userId) return "guest";
+  if (who.guestKey && room.guestKey && room.guestKey === who.guestKey) return "guest";
+  return null;
+};
+
+/** The card to show after a reload: the first one this person has not voted yet (`null` when all are done). */
+export const firstUnvotedIndex = (cardIds: readonly string[], votedIds: ReadonlySet<string>): number | null => {
+  const index = cardIds.findIndex((id) => !votedIds.has(id));
+  return index === -1 ? null : index;
+};
+
+/** A swipe counts as a vote past this share of the card's width (or on a fast flick). */
+export const SWIPE_THRESHOLD = 0.3;
+export const swipeVerdict = (dx: number, width: number, velocityX = 0): boolean | null => {
+  if (width <= 0) return null;
+  if (Math.abs(dx) >= width * SWIPE_THRESHOLD || (Math.abs(velocityX) > 0.6 && Math.abs(dx) > 24)) {
+    return dx > 0;
+  }
+  return null;
+};
+
 export const roomPath = (token: string) => `${VER_JUNTOS_PATH}/sala/${token}`;
 
 /** The empty screens of the skeleton, in the order a pair walks them. */
@@ -57,9 +87,7 @@ export const createRoom = (_hostUserId: string): Promise<{ roomId: string; token
 export const joinRoom = (_token: string): Promise<{ ok: true; roomId: string } | { ok: false; reason: "usado" | "caducado" | "no-existe" }> =>
   notBuilt("joinRoom");
 /** Step 3 lives in `deck-store.ts` (`buildDeck`): it reads the database, so it stays out of this client-safe module. */
-/** Step 4: save one vote; `undoLastVote` removes the voter's latest one. */
-export const castVote = (_cardId: string, _voter: Voter, _yes: boolean): Promise<void> => notBuilt("castVote");
-export const undoLastVote = (_roomId: string, _voter: Voter): Promise<void> => notBuilt("undoLastVote");
+/** Step 4 (votes.ts): `castVote` saves one vote, `undoLastVote` removes the voter's latest one. */
 /** Step 5: matches and compatibility; never exposes a single vote of the other person. */
 export const roomResult = (_roomId: string): Promise<RoomResult> => notBuilt("roomResult");
 /** Step 6: another round of 20 new cards. */

@@ -1,10 +1,39 @@
 "use server";
 
+import { eq } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { db, verJuntosRooms } from "@/db";
 import { getLiveSessionUser, requireUserId } from "@/lib/session";
-import { createRoomInvite, GUEST_COOKIE, joinRoomByToken, newGuestKey } from "@/lib/ver-juntos/invite";
-import { ROOM_TTL_HOURS, VER_JUNTOS_PATH } from "@/lib/ver-juntos/core";
+import { createRoomInvite, joinRoomByToken, newGuestKey } from "@/lib/ver-juntos/invite";
+import { GUEST_COOKIE, ROOM_TTL_HOURS, VER_JUNTOS_PATH, voterOf, type Voter } from "@/lib/ver-juntos/core";
+import { castVote, undoLastVote } from "@/lib/ver-juntos/votes";
+
+/** Who is voting in this room: the account or the guest cookie; never anyone else. */
+export const resolveRoomVoter = async (roomId: string): Promise<Voter | null> => {
+  const room = await db.query.verJuntosRooms.findFirst({ where: eq(verJuntosRooms.id, roomId) });
+  if (!room || room.expiresAt.getTime() <= Date.now()) return null;
+  const user = await getLiveSessionUser();
+  const guestKey = (await cookies()).get(GUEST_COOKIE)?.value ?? null;
+  return voterOf(room, { userId: user?.id ?? null, guestKey });
+};
+
+/** FIL-I68-4 · one yes/no on a card of the room's deck. */
+export const voteCard = async (roomId: string, cardId: string, yes: boolean): Promise<{ ok: boolean }> => {
+  const voter = await resolveRoomVoter(roomId);
+  if (!voter) return { ok: false };
+  const card = await db.query.verJuntosCards.findFirst({ where: (c, { eq: is }) => is(c.id, cardId) });
+  if (!card || card.roomId !== roomId) return { ok: false };
+  await castVote(cardId, voter, yes);
+  return { ok: true };
+};
+
+/** FIL-I68-4 · take back the latest vote; returns the card to show again. */
+export const undoVote = async (roomId: string): Promise<{ cardId: string | null }> => {
+  const voter = await resolveRoomVoter(roomId);
+  if (!voter) return { cardId: null };
+  return { cardId: await undoLastVote(roomId, voter) };
+};
 
 /** FIL-I68-2 · «Crear sala»: the link is returned once; only its hash is stored. */
 export const createRoomAction = async (): Promise<{ path: string; expiresAt: string }> => {
@@ -31,5 +60,5 @@ export const joinRoomAction = async (token: string) => {
       maxAge: ROOM_TTL_HOURS * 3600 * 2,
     });
   }
-  redirect(`${VER_JUNTOS_PATH}/deslizar`);
+  redirect(`${VER_JUNTOS_PATH}/deslizar?sala=${result.roomId}`);
 };

@@ -2,7 +2,9 @@ import { createHash, randomBytes } from "node:crypto";
 import { createId } from "@paralleldrive/cuid2";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { db, verJuntosRooms } from "@/db";
-import { expiresAtOf, isExpired } from "@/lib/ver-juntos/core";
+import { expiresAtOf, GUEST_COOKIE, isExpired } from "@/lib/ver-juntos/core";
+
+export { GUEST_COOKIE };
 
 /**
  * FIL-I68-2 · the one-use link of a room for two. The token is 32 random bytes; the table keeps
@@ -10,7 +12,6 @@ import { expiresAtOf, isExpired } from "@/lib/ver-juntos/core";
  */
 
 export const INVITE_PATH = "/unirse-sala";
-export const GUEST_COOKIE = "filmia-sala-invitado";
 
 const TOKEN_SHAPE = /^[A-Za-z0-9_-]{43}$/;
 
