@@ -2,9 +2,11 @@
 
 import { eq } from "drizzle-orm";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { db, verJuntosRooms } from "@/db";
-import { getLiveSessionUser } from "@/lib/session";
-import { GUEST_COOKIE, voterOf, type Voter } from "@/lib/ver-juntos/core";
+import { getLiveSessionUser, requireUserId } from "@/lib/session";
+import { createRoomInvite, joinRoomByToken, newGuestKey } from "@/lib/ver-juntos/invite";
+import { GUEST_COOKIE, ROOM_TTL_HOURS, VER_JUNTOS_PATH, voterOf, type Voter } from "@/lib/ver-juntos/core";
 import { castVote, undoLastVote } from "@/lib/ver-juntos/votes";
 
 /** Who is voting in this room: the account or the guest cookie; never anyone else. */
@@ -31,4 +33,32 @@ export const undoVote = async (roomId: string): Promise<{ cardId: string | null 
   const voter = await resolveRoomVoter(roomId);
   if (!voter) return { cardId: null };
   return { cardId: await undoLastVote(roomId, voter) };
+};
+
+/** FIL-I68-2 · «Crear sala»: the link is returned once; only its hash is stored. */
+export const createRoomAction = async (): Promise<{ path: string; expiresAt: string }> => {
+  const userId = await requireUserId();
+  const made = await createRoomInvite(userId);
+  return { path: made.path, expiresAt: made.expiresAt.toISOString() };
+};
+
+/** «Empezar»: whoever opened the link, with or without an account, takes the one place. */
+export const joinRoomAction = async (token: string) => {
+  const user = await getLiveSessionUser();
+  const jar = await cookies();
+  const guestKey = user ? null : (jar.get(GUEST_COOKIE)?.value ?? newGuestKey());
+  const result = await joinRoomByToken(token, { userId: user?.id, guestKey });
+  if (!result.ok) {
+    redirect(`/unirse-sala/${token}`);
+  }
+  if (guestKey) {
+    jar.set(GUEST_COOKIE, guestKey, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: ROOM_TTL_HOURS * 3600 * 2,
+    });
+  }
+  redirect(`${VER_JUNTOS_PATH}/deslizar?sala=${result.roomId}`);
 };

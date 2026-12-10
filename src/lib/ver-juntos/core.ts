@@ -33,8 +33,8 @@ export type RoomResult = {
   closest: RoomMatch[];
 };
 
-/** Cookie that carries the key of a guest without an account (set when the link is opened, step 2). */
-export const GUEST_COOKIE = "vj_guest";
+/** Cookie that carries the key of a guest without an account (set when the link is opened). */
+export const GUEST_COOKIE = "filmia-sala-invitado";
 
 /** Who is this person in the room? An account wins; a guest without one is known by the cookie key. */
 export const voterOf = (
