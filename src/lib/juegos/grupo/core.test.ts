@@ -22,6 +22,7 @@ import {
   oscarsWon,
   parseStoredPartida,
   podium,
+  sharedFirstLine,
   splitNames,
   startPartida,
   teamMembers,
@@ -301,6 +302,11 @@ describe("grupo/podium and the night", () => {
   it("orders by points, then longest streak; equal on both share the place (FIL-76)", () => {
     const players = [player("a", "Ana", 30, 2), player("b", "Beto", 42, 3), player("c", "Caro", 30, 4), player("d", "Dani", 30, 2)];
     assert.deepEqual(podium(players).map((player) => [player.name, player.rank]), [["Beto", 1], ["Caro", 2], ["Ana", 3], ["Dani", 3]]);
+  });
+
+  it("the shared-first line names the streak only when there was one (FIL-78)", () => {
+    assert.equal(sharedFirstLine(2), "Mismos puntos y misma racha, de 2: comparten el primer lugar.");
+    assert.equal(sharedFirstLine(0), "Mismos puntos: comparten el primer lugar.");
   });
 
   it("a tie at the top shares the first place; the next place skips (1, 1, 3)", () => {

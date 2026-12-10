@@ -5,7 +5,7 @@ import { saveGrupoFilm } from "@/app/extras/mayor-o-menor/grupo/actions";
 import { PosterImage } from "@/components/PosterImage";
 import { Avatar, Icon, RoundButton } from "@/components/juegos/grupo/GrupoParts";
 import { cn } from "@/lib/cn";
-import { bestAnswerer, filmsOfTheNight, GRUPO_TEAM_NAMES, podium, teamPodium, type GrupoState } from "@/lib/juegos/grupo/core";
+import { bestAnswerer, filmsOfTheNight, GRUPO_TEAM_NAMES, podium, sharedFirstLine, teamPodium, type GrupoState } from "@/lib/juegos/grupo/core";
 import { playGrupoSound } from "@/lib/juegos/grupo/sound";
 import { showActionError } from "@/lib/toast-alerts";
 import { focusRing } from "@/lib/ui";
@@ -119,7 +119,7 @@ export const GrupoPodium = ({
   const tieLine =
     !teams && scored && winner && second && second.points === winner.points
       ? soloTie
-        ? `Mismos puntos y misma racha, de ${winner.best}: comparten el primer lugar.`
+        ? sharedFirstLine(winner.best)
         : `Empate a ${winner.points}: gana la racha más larga, de ${winner.best}.`
       : null;
   const order = [ranked[1], ranked[0], ranked[2]].filter((each) => each != null);
