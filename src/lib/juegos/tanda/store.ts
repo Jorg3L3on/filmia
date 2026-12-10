@@ -20,9 +20,11 @@ import {
   pickTanda,
   TANDA_ANSWERED_KIND,
   TANDA_DEALT_KIND,
+  TANDA_EPOCHS,
   TANDA_MIN_VOTES,
   TANDA_RATING,
   TANDA_SIZE,
+  type Epoch,
   type TandaAnswer,
   type TandaSlot,
 } from "@/lib/juegos/tanda/core";
@@ -55,6 +57,8 @@ export type TandaState = {
   epoch: string;
   /** The current round's ten. */
   cards: TandaCard[];
+  /** TMDB could not be asked: the empty screen says «try later», not «nothing new» (FIL-80). */
+  unavailable?: boolean;
 };
 
 const weekEvents = (userId: string, week: string) =>
@@ -133,10 +137,33 @@ const usable = (year: number) => (film: TmdbDiscoverResult) =>
 export type TandaSources = { discover: typeof discoverTmdb; related: typeof getTmdbRelated };
 const TMDB_SOURCES: TandaSources = { discover: discoverTmdb, related: getTmdbRelated };
 
-/** Deals the week's ten (at most 5 TMDB calls) and stores them; empty without TMDB or candidates. */
+/** Pages of the epoch's most voted asked at first; later pages only when those ran out (FIL-80). */
+const FIRST_PAGES = 2;
+/** The deepest page asked of one epoch: past it, the next epoch fills the gaps. */
+const MAX_PAGE = 12;
+/** Extra pages asked per step while the ten are not there. */
+const PAGES_PER_STEP = 3;
+/** Other epochs tried when the week's runs out, each from its first page. */
+const SPARE_EPOCHS = 2;
+const TMDB_PAGE_SIZE = 20;
+
+/** TMDB could not be asked (not configured, or every call failed): not the same as «nothing left». */
+export class TandaUnavailableError extends Error {
+  constructor() {
+    super("TMDB unavailable for La tanda");
+    this.name = "TandaUnavailableError";
+  }
+}
+
+/**
+ * Deals the week's ten and stores them. It starts with 5 TMDB calls; a person whose library and
+ * past tandas already hold those films gets deeper pages of the epoch, then the next epochs
+ * (FIL-80), so a big library never leaves the week empty. Nothing stored when nothing is left;
+ * `TandaUnavailableError` when TMDB could not be asked at all.
+ */
 const dealTanda = async (userId: string, week: string, now: Date, sources: TandaSources | null, round = 1): Promise<void> => {
   if (!sources && !isTmdbConfigured()) {
-    return;
+    throw new TandaUnavailableError();
   }
   const { discover, related } = sources ?? TMDB_SOURCES;
   const { main, wild } = epochsOfWeek(week, round);
@@ -144,24 +171,60 @@ const dealTanda = async (userId: string, week: string, now: Date, sources: Tanda
   const year = Number(ctx.today.slice(0, 4));
   const ok = usable(year);
   const seeds = ctx.seeds.slice(0, AFIN_SEEDS);
+
+  let calls = 0;
+  let failures = 0;
+  const ask = async <T,>(call: () => Promise<T[]>): Promise<T[] | null> => {
+    calls += 1;
+    try {
+      return await call();
+    } catch {
+      failures += 1;
+      return null;
+    }
+  };
+  const page = (epoch: Epoch, number: number) =>
+    ask(() => discover({ sortBy: "vote_count.desc", yearFrom: epoch.from, yearTo: epoch.to, page: number }));
+
   const [popularPages, wildPage, afinPages] = await Promise.all([
-    Promise.all(
-      [1, 2].map((page) =>
-        discover({ sortBy: "vote_count.desc", yearFrom: main.from, yearTo: main.to, page }).catch(() => []),
-      ),
-    ),
-    discover({ sortBy: "vote_count.desc", yearFrom: wild.from, yearTo: wild.to, page: 2 }).catch(() => []),
-    Promise.all(seeds.map((seed) => related(seed.tmdbId, "MOVIE", "recommendations").catch(() => []))),
+    Promise.all(Array.from({ length: FIRST_PAGES }, (_, index) => page(main, index + 1))),
+    page(wild, 2),
+    Promise.all(seeds.map((seed) => ask(() => related(seed.tmdbId, "MOVIE", "recommendations")))),
   ]);
+  const popular = popularPages.flatMap((films) => films ?? []).filter(ok);
+  const afines = afinPages.flatMap((films) => films ?? []).filter(ok);
+  const comodines = (wildPage ?? []).filter(ok);
   const knownGenres = new Set(ctx.seeds.flatMap((seed) => seed.genreIds));
-  const picks = pickTanda({
-    popular: popularPages.flat().filter(ok),
-    afines: afinPages.flat().filter(ok),
-    comodines: wildPage.filter(ok),
-    exclude,
-    knownGenres,
-  });
+  const spare: TmdbDiscoverResult[] = [];
+  const deal = () => pickTanda({ popular, spare, afines, comodines, exclude, knownGenres });
+
+  /** An epoch is spent once a page comes back short, or its least voted fall under the floor. */
+  const spent = (films: TmdbDiscoverResult[] | null) =>
+    !films || films.length < TMDB_PAGE_SIZE || films.every((film) => film.voteCount < TANDA_MIN_VOTES);
+
+  let picks = deal();
+  // Deeper into the week's epoch, a few pages at a time, until the ten are there.
+  let mainSpent = popularPages.some(spent);
+  for (let next = FIRST_PAGES + 1; picks.length < TANDA_SIZE && !mainSpent && next <= MAX_PAGE; next += PAGES_PER_STEP) {
+    const numbers = Array.from({ length: Math.min(PAGES_PER_STEP, MAX_PAGE - next + 1) }, (_, index) => next + index);
+    const pages = await Promise.all(numbers.map((number) => page(main, number)));
+    popular.push(...pages.flatMap((films) => films ?? []).filter(ok));
+    mainSpent = pages.some(spent);
+    picks = deal();
+  }
+  // Still short: the next epochs of the rotation lend their most voted.
+  const index = TANDA_EPOCHS.indexOf(main);
+  for (let step = 1; picks.length < TANDA_SIZE && step <= SPARE_EPOCHS; step += 1) {
+    const epoch = TANDA_EPOCHS[(index + step) % TANDA_EPOCHS.length]!;
+    const pages = await Promise.all(Array.from({ length: PAGES_PER_STEP }, (_, offset) => page(epoch, offset + 1)));
+    spare.push(...pages.flatMap((films) => films ?? []).filter(ok));
+    picks = deal();
+  }
+
   if (picks.length === 0) {
+    if (failures > 0 && failures === calls) {
+      throw new TandaUnavailableError();
+    }
     return;
   }
   const rows: Array<{ film: CatalogRow; slot: TandaSlot }> = [];

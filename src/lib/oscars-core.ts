@@ -232,3 +232,76 @@ export const oscarsFor = (index: OscarIndex, imdbId: string | null | undefined):
   const nominated = (entry.x ?? []).map(toOscarWin).sort(byNewest);
   return { wins, nominated, nominations: Math.max(entry.n, wins.length + nominated.length) };
 };
+
+// ---------------------------------------------------------------------------
+// Nominations per film (FIL-I72-1)
+// ---------------------------------------------------------------------------
+
+/** Nominations per film (IMDb `tt` id), wins included; films with none are absent. */
+export type OscarFilmIndex = {
+  source: { repo: string; sha: string; ceremonies: [number, number]; builtAt: string };
+  films: Record<string, number>;
+};
+
+/** Competitive classes only: honorary and special awards are not nominations, SciTech is not an Óscar. */
+const FILM_CLASSES = new Set(["Acting", "Directing", "Writing", "Music", "Production", "Title"]);
+
+/**
+ * Tab-separated `oscars.csv` → nominations per film, the way the Academy counts them: one per row
+ * (Oppenheimer 13, Titanic 14). A row naming several films credits each of them.
+ */
+export const parseOscarFilmsTsv = (
+  text: string,
+  source: Omit<OscarFilmIndex["source"], "ceremonies">,
+): OscarFilmIndex => {
+  const lines = text.split(/\r?\n/);
+  const header = (lines.shift() ?? "").split("\t");
+  const col = (name: string) => {
+    const index = header.indexOf(name);
+    if (index < 0) {
+      throw new Error(`oscars.csv: missing column ${name}`);
+    }
+    return index;
+  };
+  const c = { ceremony: col("Ceremony"), oscarClass: col("Class"), filmId: col("FilmId") };
+  const films: Record<string, number> = {};
+  let min = Infinity;
+  let max = -Infinity;
+  for (const line of lines) {
+    if (!line.trim()) {
+      continue;
+    }
+    const cells = line.split("\t");
+    const ceremony = Number(cells[c.ceremony]);
+    if (!Number.isInteger(ceremony) || ceremony <= 0) {
+      continue;
+    }
+    min = Math.min(min, ceremony);
+    max = Math.max(max, ceremony);
+    if (!FILM_CLASSES.has((cells[c.oscarClass] ?? "").trim())) {
+      continue;
+    }
+    const ids = new Set(
+      (cells[c.filmId] ?? "")
+        .split("|")
+        .map((id) => id.trim())
+        .filter((id) => /^tt\d+$/.test(id)),
+    );
+    for (const id of ids) {
+      films[id] = (films[id] ?? 0) + 1;
+    }
+  }
+  return {
+    source: { ...source, ceremonies: [Number.isFinite(min) ? min : 0, Number.isFinite(max) ? max : 0] },
+    films,
+  };
+};
+
+/** Nominations of a film: 0 when the index has none; null when the film has no IMDb id (nothing to look up). */
+export const nominationsFor = (index: OscarFilmIndex, imdbId: string | null | undefined): number | null => {
+  const id = imdbId?.trim();
+  if (!id) {
+    return null;
+  }
+  return Object.hasOwn(index.films, id) ? (index.films[id] ?? 0) : 0;
+};

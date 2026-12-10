@@ -51,6 +51,8 @@ export type TandaCandidate = { tmdbId: number; voteCount: number; genreIds?: rea
  */
 export const pickTanda = <T extends TandaCandidate>(input: {
   popular: readonly T[];
+  /** Other epochs' films: only for the places the epoch's own could not fill (FIL-80). */
+  spare?: readonly T[];
   afines: readonly T[];
   comodines: readonly T[];
   exclude: ReadonlySet<number>;
@@ -77,7 +79,8 @@ export const pickTanda = <T extends TandaCandidate>(input: {
   const afines = take(byVotes(input.afines), TANDA_MIX.afin);
   const comodines = take(comodinPool, TANDA_MIX.comodin);
   const popularNeeded = TANDA_SIZE - afines.length - comodines.length;
-  const popular = take(byVotes(input.popular), popularNeeded);
+  const own = take(byVotes(input.popular), popularNeeded);
+  const popular = [...own, ...take(byVotes(input.spare ?? []), popularNeeded - own.length)];
 
   const queues: Record<TandaSlot, T[]> = { p: [...popular], a: [...afines], c: [...comodines] };
   const out: Array<T & { slot: TandaSlot }> = [];

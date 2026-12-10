@@ -73,6 +73,8 @@ const CategoryIcon = ({ id }: { id: GrupoCategoryId }) => (
       </>
     ) : id === "oscares" ? (
       <path d="M6 9a6 6 0 0 0 12 0V3H6zM6 5H3.5a2.5 2.5 0 0 0 0 5H6M18 5h2.5a2.5 2.5 0 0 1 0 5H18M12 15v4M8 21h8" />
+    ) : id === "nominaciones" ? (
+      <path d="M12 3l2 4.1 4.5.6-3.3 3.2.8 4.5L12 13.2l-4 2.2.8-4.5L5.5 7.7 10 7.1zM8 21l4-3 4 3" />
     ) : (
       <path d="M12 4l2.4 5 5.6.6-4.2 3.8 1.2 5.5L12 16l-5 2.9 1.2-5.5L4 9.6l5.6-.6z" />
     )}

@@ -87,3 +87,14 @@ describe("La tanda's answers", () => {
     assert.equal(corteHeadline(6), "Viste 6 de 10");
   });
 });
+
+describe("La tanda's spare films (FIL-80)", () => {
+  it("other epochs only fill what the week's epoch could not", () => {
+    const popular = films(1, 3);
+    const spare = films(500, 20).map((film) => ({ ...film, voteCount: 99_999 }));
+    const deal = pickTanda({ popular, spare, afines: [], comodines: [], exclude: new Set([2]) });
+    assert.equal(deal.length, TANDA_SIZE);
+    assert.deepEqual(deal.slice(0, 2).map((film) => film.tmdbId), [1, 3], "the epoch's own first");
+    assert.equal(deal.filter((film) => film.tmdbId >= 500).length, 8);
+  });
+});
