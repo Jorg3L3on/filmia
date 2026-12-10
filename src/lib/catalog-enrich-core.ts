@@ -12,6 +12,8 @@ export type CatalogEnrichmentPatch = Partial<{
   posterPath: string;
   backdropPath: string;
   runtimeMinutes: number;
+  /** Worldwide box office in USD (FIL-I70-1). */
+  revenueUsd: number;
   imdbId: string;
   imdbRating: number;
   imdbVotes: number;
@@ -75,6 +77,7 @@ export const catalogEnrichmentPatch = (
     posterPath: text(resolved.posterPath),
     backdropPath: text(resolved.backdropPath),
     runtimeMinutes: positive(resolved.runtimeMinutes),
+    revenueUsd: positive(resolved.revenueUsd),
     imdbId: text(resolved.imdbId),
     imdbRating: positive(resolved.imdbRating),
     imdbVotes: positive(resolved.imdbVotes),

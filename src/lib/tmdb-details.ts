@@ -67,6 +67,8 @@ export type TmdbMovieDetailsPayload = {
   backdrop_path?: string | null;
   overview?: string;
   runtime?: number | null;
+  /** Worldwide box office in USD; TMDB sends 0 when it does not know. */
+  revenue?: number | null;
   genres?: Array<{ id?: number; name?: string }>;
   keywords?: TmdbKeywordsPayload;
   credits?: TmdbCreditsPayload;
@@ -105,12 +107,18 @@ export type TmdbDetails = {
   backdropPath: string | null;
   overview: string | null;
   runtimeMinutes: number | null;
+  /** Movies: worldwide box office in USD (FIL-I70-1); null when unknown or a series. */
+  revenueUsd?: number | null;
   genres: TmdbGenre[];
   keywords: TmdbKeyword[];
   people: TmdbPerson[];
   /** Search strings other than `name`: MX, original, en-US when different. */
   alternateNames: string[];
 };
+
+/** TMDB box office: 0, negatives and junk under 1 000 USD mean «unknown». */
+export const parseTmdbRevenue = (value: number | null | undefined) =>
+  typeof value === "number" && Number.isFinite(value) && value >= 1_000 ? Math.round(value) : null;
 
 export const parseTmdbYear = (value: string | null | undefined) => {
   if (!value) {
@@ -344,6 +352,7 @@ export const parseTmdbDetails = (
       backdropPath: data.backdrop_path ?? null,
       overview,
       runtimeMinutes: parseTmdbRuntimeMinutes(data),
+      revenueUsd: parseTmdbRevenue(data.revenue),
       genres,
       keywords,
       people: parseTmdbPeople(data.credits, undefined),

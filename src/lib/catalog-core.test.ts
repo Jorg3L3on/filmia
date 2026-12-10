@@ -31,6 +31,7 @@ const shared: CatalogRow = {
   posterPath: "/fresh.jpg",
   backdropPath: "/bg.jpg",
   runtimeMinutes: 136,
+  revenueUsd: null,
   imdbId: "tt0133093",
   imdbRating: 8.7,
   imdbVotes: 2000000,

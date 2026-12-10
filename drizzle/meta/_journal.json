@@ -323,6 +323,13 @@
       "when": 1796443793189,
       "tag": "0046_retiro_motor_numeros",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1796860519820,
+      "tag": "0047_taquilla",
+      "breakpoints": true
     }
   ]
 }
