@@ -51,7 +51,7 @@ describeWithDb("Ver juntos · fixed deck of 24 on a local database (FIL-I68-3)",
     seenByGuest = await film("fil-i68-3 vista por Pareja", ["NETFLIX"]);
     seenByHost = await film("fil-i68-3 vista por Normal", ["NETFLIX"]);
     newOnHostOnly = await film("fil-i68-3 solo MAX", ["MAX"]);
-    for (let i = 0; i < 30; i += 1) newOnBoth.push(await film(`fil-i68-3 nueva ${i}`, ["NETFLIX"]));
+    for (let i = 0; i < 50; i += 1) newOnBoth.push(await film(`fil-i68-3 nueva ${i}`, ["NETFLIX"]));
 
     for (const id of sharedQueue) {
       await seed.queue(host, id);
