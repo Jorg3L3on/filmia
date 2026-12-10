@@ -19,6 +19,7 @@ import {
 const COLUMNS = {
   id: catalog.id,
   name: catalog.name,
+  originalName: catalog.originalName,
   year: catalog.year,
   posterPath: catalog.posterPath,
   posterAmbient: catalog.posterAmbient,

@@ -6,23 +6,44 @@ import { Avatar, Icon, RoundButton, Segmented } from "@/components/juegos/grupo/
 import { cn } from "@/lib/cn";
 import { JUEGOS_PATH } from "@/lib/juegos/core";
 import {
+  canStartMode,
+  dealTeams,
   estimateMinutes,
   GRUPO_CATEGORIES,
   GRUPO_CATEGORY_IDS,
   GRUPO_MAX_PLAYERS,
+  GRUPO_TEAM_IDS,
+  GRUPO_TEAM_NAMES,
+  GRUPO_TEAMS_FROM,
   splitNames,
   type GrupoCategoryId,
   type GrupoFame,
   type GrupoLength,
+  type GrupoMode,
   type GrupoSetup as Setup,
+  type GrupoTeamId,
 } from "@/lib/juegos/grupo/core";
 import { hashSeed } from "@/lib/juegos/seed";
 import { buttonClass, fieldClass, focusRing } from "@/lib/ui";
 
 /**
- * Preparing a partida (FIL-I70-3, boards A-1-jugadores and A-2-partida): who plays, then how. The
- * group of the last partida comes back filled in. Phone-first; on a laptop it sits centered.
+ * Preparing a partida (FIL-I70-3, boards A-1-jugadores and A-2-partida; modes FIL-I71-2, board
+ * E-1-equipos): who plays, then how. The group of the last partida, its mode and its teams come
+ * back filled in. Phone-first; on a laptop it sits centered.
  */
+
+const MODE_OPTIONS = [
+  { value: "clasico", label: "Clásico", line: "Cada acierto vale 3. Quien acierta sigue; quien falla pasa el turno." },
+  { value: "bote", label: "El bote", line: "Cada acierto vale uno más que el anterior. Tras acertar: te plantas y guardas, o sigues y arriesgas todo." },
+  { value: "equipos", label: "Equipos con robo", line: "Dos equipos y un capitán que rota. Si un equipo falla, el otro puede robarle el bote." },
+] as const satisfies readonly { value: GrupoMode; label: string; line: string }[];
+
+/** The mode a group of this size starts on when nothing is remembered. */
+export const suggestedMode = (players: number): GrupoMode => (players >= GRUPO_TEAMS_FROM ? "equipos" : "bote");
+
+const TEAM_TEXT: Record<GrupoTeamId, string> = { naranja: "text-[#ff9466]", azul: "text-[#8fb4ff]" };
+const TEAM_BORDER: Record<GrupoTeamId, string> = { naranja: "border-[#ff9466]/45", azul: "border-[#8fb4ff]/45" };
+const TEAM_DOT: Record<GrupoTeamId, string> = { naranja: "bg-[#ff9466]", azul: "bg-[#8fb4ff]" };
 
 const LENGTH_OPTIONS = [
   { value: "corta", label: "Corta" },
@@ -78,6 +99,10 @@ export const GrupoSetupScreen = ({
   const [categories, setCategories] = useState<GrupoCategoryId[]>(initial.categories);
   const [length, setLength] = useState<GrupoLength>(initial.length);
   const [fame, setFame] = useState<GrupoFame>(initial.fame);
+  const [mode, setMode] = useState<GrupoMode | null>(remembered ? initial.mode : null);
+  const [teamByName, setTeamByName] = useState<Record<string, GrupoTeamId>>(() =>
+    Object.fromEntries(initial.names.flatMap((name, index) => (initial.teams?.[index] ? [[name, initial.teams[index]]] : []))),
+  );
   const [shuffles, setShuffles] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const full = names.length >= GRUPO_MAX_PLAYERS;
@@ -101,6 +126,32 @@ export const GrupoSetupScreen = ({
     const seed = `${Date.now()}|${shuffles}`;
     setShuffles(shuffles + 1);
     setNames([...names].sort((a, b) => hashSeed(`${seed}|${a}`) - hashSeed(`${seed}|${b}`)));
+  };
+
+  const chosenMode = mode ?? suggestedMode(names.length);
+  // Names without a team yet (new, or never dealt) take turns between the two, after the others.
+  const teams: GrupoTeamId[] = (() => {
+    const counts = { naranja: 0, azul: 0 };
+    for (const name of names) if (teamByName[name]) counts[teamByName[name]] += 1;
+    return names.map((name) => {
+      const known = teamByName[name];
+      if (known) return known;
+      const team: GrupoTeamId = counts.azul < counts.naranja ? "azul" : "naranja";
+      counts[team] += 1;
+      return team;
+    });
+  })();
+  const teamsReady = GRUPO_TEAM_IDS.every((team) => teams.includes(team));
+  const canStart = canStartMode(chosenMode, names.length) && (chosenMode !== "equipos" || teamsReady);
+
+  const switchTeam = (name: string, team: GrupoTeamId) => setTeamByName({ ...teamByName, ...Object.fromEntries(names.map((each, index) => [each, teams[index]!])), [name]: team === "naranja" ? "azul" : "naranja" });
+
+  const shuffleTeams = () => {
+    const seed = `${Date.now()}|t${shuffles}`;
+    setShuffles(shuffles + 1);
+    const order = [...names].sort((a, b) => hashSeed(`${seed}|${a}`) - hashSeed(`${seed}|${b}`));
+    const dealt = dealTeams(order.length);
+    setTeamByName(Object.fromEntries(order.map((name, index) => [name, dealt[index]!])));
   };
 
   const toggle = (id: GrupoCategoryId) =>
@@ -204,6 +255,93 @@ export const GrupoSetupScreen = ({
         </>
       ) : (
         <>
+          <section aria-labelledby="grupo-modo" className="flex flex-col gap-2">
+            <h2 id="grupo-modo" className="px-1 text-xs font-semibold uppercase tracking-[0.14em] text-fog">
+              ¿Cómo juegan?
+            </h2>
+            <div role="radiogroup" aria-labelledby="grupo-modo" className="flex flex-col gap-2">
+              {MODE_OPTIONS.map((option) => {
+                const on = option.value === chosenMode;
+                const blocked = !canStartMode(option.value, names.length);
+                const suggested = option.value === "equipos" && names.length >= GRUPO_TEAMS_FROM;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    disabled={blocked}
+                    onClick={() => setMode(option.value)}
+                    className={cn(
+                      "flex min-h-[4.25rem] items-start gap-3 rounded-2xl border px-3.5 py-3 text-left transition-colors disabled:opacity-45",
+                      on ? "border-accent/60 bg-accent/10" : "border-line bg-surface",
+                      focusRing,
+                    )}
+                    data-grupo-modo={option.value}
+                  >
+                    <span className={cn("mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border", on ? "border-accent bg-accent" : "border-[#3a4452]")} aria-hidden="true">
+                      {on ? <span className="size-2 rounded-full bg-[#2a1206]" /> : null}
+                    </span>
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="flex flex-wrap items-baseline gap-x-2 text-[15px] font-semibold text-paper">
+                        {option.label}
+                        {suggested ? <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-star">Para {names.length}, el mejor</span> : null}
+                      </span>
+                      <span className="text-[13px] leading-snug text-fog">{blocked ? "Hacen falta al menos dos personas." : option.line}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {chosenMode === "equipos" && canStartMode("equipos", names.length) ? (
+            <section aria-labelledby="grupo-equipos" className="flex flex-col gap-2" data-grupo="equipos">
+              <div className="flex items-center justify-between px-1">
+                <h2 id="grupo-equipos" className="text-xs font-semibold uppercase tracking-[0.14em] text-fog">
+                  Equipos
+                </h2>
+                <button type="button" onClick={shuffleTeams} className={cn("flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-accent", focusRing)}>
+                  <Icon name="shuffle" className="size-4" />
+                  Revolver equipos
+                </button>
+              </div>
+              {GRUPO_TEAM_IDS.map((team) => {
+                const members = names.filter((_, index) => teams[index] === team);
+                return (
+                  <div key={team} className={cn("flex flex-col gap-2.5 rounded-2xl border bg-surface p-3", TEAM_BORDER[team])} data-grupo-equipo={team}>
+                    <div className="flex items-center gap-2">
+                      <span className={cn("size-3 rounded-full", TEAM_DOT[team])} aria-hidden="true" />
+                      <h3 className={cn("flex-1 font-serif text-lg font-semibold", TEAM_TEXT[team])}>{GRUPO_TEAM_NAMES[team]}</h3>
+                      <span className="text-xs text-fog">
+                        {members.length} {members.length === 1 ? "persona" : "personas"}
+                      </span>
+                    </div>
+                    {members.length > 0 ? (
+                      <ul className="flex flex-wrap gap-2">
+                        {members.map((name) => (
+                          <li key={name}>
+                            <button
+                              type="button"
+                              onClick={() => switchTeam(name, team)}
+                              aria-label={`Pasar a ${name} a ${GRUPO_TEAM_NAMES[team === "naranja" ? "azul" : "naranja"]}`}
+                              className={cn("flex min-h-11 items-center rounded-full border border-[#3a4452] bg-[#232a31] px-3.5 text-[15px] font-semibold text-paper", focusRing)}
+                            >
+                              {name}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-sm text-danger">Pasa a alguien a este equipo.</p>
+                    )}
+                  </div>
+                );
+              })}
+              <p className="px-1 text-xs leading-snug text-fog">Toca un nombre para cambiarlo de equipo. El capitán rota en cada turno, en este orden.</p>
+            </section>
+          ) : null}
+
           <section aria-labelledby="grupo-cats" className="flex flex-col gap-2">
             <h2 id="grupo-cats" className="px-1 text-xs font-semibold uppercase tracking-[0.14em] text-fog">
               Categorías
@@ -269,8 +407,8 @@ export const GrupoSetupScreen = ({
           ) : null}
           <button
             type="button"
-            disabled={starting}
-            onClick={() => onStart({ names, categories, length, fame })}
+            disabled={starting || !canStart}
+            onClick={() => onStart({ names, categories, length, fame, mode: chosenMode, teams: chosenMode === "equipos" ? teams : undefined })}
             className={buttonClass({ variant: "primary", size: "lg", className: "min-h-14 w-full text-base" })}
             data-grupo="empezar"
           >

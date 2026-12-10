@@ -13,6 +13,8 @@ import {
   isGrupoCategory,
   isGrupoFame,
   isGrupoLength,
+  isGrupoMode,
+  isGrupoTeam,
   parseStoredPartida,
   splitNames,
   type GrupoAction,
@@ -26,7 +28,7 @@ import {
  * group and its choices are remembered for the next night.
  */
 
-const DEFAULT_SETUP: GrupoSetup = { names: [], categories: [...GRUPO_CATEGORY_IDS], length: "corta", fame: "todos" };
+const DEFAULT_SETUP: GrupoSetup = { names: [], categories: [...GRUPO_CATEGORY_IDS], length: "corta", fame: "todos", mode: "bote" };
 
 const readGroup = (): { setup: GrupoSetup; remembered: boolean } => {
   try {
@@ -40,6 +42,8 @@ const readGroup = (): { setup: GrupoSetup; remembered: boolean } => {
         categories: categories.length > 0 ? categories : DEFAULT_SETUP.categories,
         length: isGrupoLength(raw.length) ? raw.length : DEFAULT_SETUP.length,
         fame: isGrupoFame(raw.fame) ? raw.fame : DEFAULT_SETUP.fame,
+        mode: isGrupoMode(raw.mode) ? raw.mode : DEFAULT_SETUP.mode,
+        teams: Array.isArray(raw.teams) && raw.teams.length === names.length && raw.teams.every(isGrupoTeam) ? raw.teams : undefined,
       },
       remembered: names.length > 0,
     };
@@ -100,11 +104,24 @@ export const GrupoApp = () => {
 
   const again = () => {
     if (!state) return;
-    void start({ ...group.setup, names: state.players.map((player) => player.name), categories: state.categories, length: state.length, fame: state.fame });
+    void start({
+      ...group.setup,
+      names: state.players.map((player) => player.name),
+      categories: state.categories,
+      length: state.length,
+      fame: state.fame,
+      mode: state.mode,
+      teams: state.mode === "equipos" ? state.players.map((player) => player.team ?? "naranja") : undefined,
+    });
   };
 
   const newGroup = () => {
-    if (state) setGroup({ setup: { ...group.setup, names: state.players.map((player) => player.name) }, remembered: true });
+    if (state) {
+      setGroup({
+        setup: { ...group.setup, names: state.players.map((player) => player.name), mode: state.mode, teams: state.mode === "equipos" ? state.players.map((player) => player.team ?? "naranja") : undefined },
+        remembered: true,
+      });
+    }
     setGear(false);
     dispatch({ type: "load", state: null });
   };
