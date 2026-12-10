@@ -68,6 +68,9 @@ const useCountUp = (target: number, runKey: string | null, onTick: () => void) =
 
 const ambientOf = (film: GrupoFilm | undefined, fallback: string) => (film?.posterAmbient ? `rgb(${film.posterAmbient} / .34)` : fallback);
 
+/** Characters in the title's longest word: a title shrinks to fit it rather than split it. */
+const longestWord = (name: string) => Math.max(1, ...name.split(/\s+/).map((word) => word.length));
+
 const FilmCard = ({
   film,
   side,
@@ -75,6 +78,7 @@ const FilmCard = ({
   shown,
   tone,
   delta,
+  widest,
   priority,
 }: {
   film: GrupoFilm;
@@ -84,6 +88,8 @@ const FilmCard = ({
   shown: string | null;
   tone: "shown" | "hidden" | "counting" | "ok" | "no";
   delta: string | null;
+  /** The category's widest value, in characters: the value's size follows it, never the value itself. */
+  widest: number;
   priority?: boolean;
 }) => (
   <article
@@ -99,7 +105,10 @@ const FilmCard = ({
     <div className="grupo-poster">
       <PosterImage name={film.name} posterPath={film.posterPath} priority={priority} tmdbSize="w500" sizes="(orientation: landscape) 34vh, 40vw" ratio="fill" />
     </div>
-    <div className="grupo-card-text">
+    <div
+      className="grupo-card-text"
+      style={{ "--grupo-word": longestWord(film.name), "--grupo-chars": widest } as CSSProperties}
+    >
       <div className="flex min-w-0 flex-col gap-[0.4em]">
         <h2 className="grupo-film-name">{film.name}</h2>
         {film.year ? <span className="grupo-film-year">{film.year}</span> : null}
@@ -526,7 +535,7 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
       ) : pair ? (
         <>
           <div className="grupo-arena">
-            <FilmCard film={pair[0]} side="left" caption={category.caption} shown={category.format(pair[0].value)} tone="shown" delta={null} priority />
+            <FilmCard film={pair[0]} side="left" caption={category.caption} shown={category.format(pair[0].value)} tone="shown" delta={null} widest={category.widest.length} priority />
             <div className={cn("grupo-medal", medal === "up" && "border-star", medal === "down" && "border-danger")} data-state={medal} aria-live="polite" aria-label={`Racha: ${medalValue}`}>
               <b key={medal === "up" ? `up-${medalValue}` : medalValue} className={cn(medal === "down" ? "text-danger" : "text-star", medal === "up" && "juego-medallion-pop")}>
                 {medalValue}
@@ -540,6 +549,7 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
               shown={rightShown}
               tone={rightTone}
               delta={settled ? category.difference(pair[0].value, pair[1].value) : null}
+              widest={category.widest.length}
               priority
             />
           </div>
