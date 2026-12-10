@@ -516,6 +516,139 @@ describe("grupo/Equipos", () => {
   });
 });
 
+describe("grupo/edge cases (FIL-I71)", () => {
+  const names = ["Ana", "Beto", "Caro", "Dani", "Emi", "Fer"];
+  const equipos = () => run(start(names, "corta", 41, "equipos"), { type: "begin" });
+  const bote = () => run(start(["Ana", "Beto"], "corta", 41, "bote"), { type: "begin" });
+  const captain = (state: GrupoState) => state.players[state.turn]!.name;
+  const idOf = (state: GrupoState, name: string) => state.players.find((player) => player.name === name)!.id;
+  /** Naranja (Ana) builds a pot of 3 and misses: Azul (Beto) is about to steal it. */
+  const pendingSteal = () => run(answer(hit(hit(equipos())), false), { type: "next" });
+
+  it("«Terminar» in the middle of a question, then «Reiniciar», never asks that pair again", () => {
+    for (const mode of ["clasico", "bote", "equipos"] as const) {
+      let state = run(start(names, "corta", 41, mode), { type: "begin" });
+      state = hit(state);
+      const asked = currentPair(state)!.map((each) => each.id).join(">");
+      state = run(state, { type: "finish" }, { type: "restart" }, { type: "begin" });
+      assert.notEqual(currentPair(state)!.map((each) => each.id).join(">"), asked, mode);
+      // …nor on a reveal.
+      state = run(answer(state, true), { type: "finish" }, { type: "restart" }, { type: "begin" });
+      assert.equal(new Set(state.shown).size, state.shown.length, mode);
+    }
+  });
+
+  it("handing a pending steal to a teammate keeps it; to the team that missed cancels it", () => {
+    const pending = pendingSteal();
+    const teammate = run(pending, { type: "give-turn", playerId: idOf(pending, "Dani") });
+    assert.equal(teammate.steal, 3);
+    assert.equal(captain(teammate), "Dani");
+    const back = run(pending, { type: "give-turn", playerId: idOf(pending, "Caro") });
+    assert.equal(back.steal, 0);
+    assert.equal(captain(back), "Caro");
+    assert.equal(nextWorth(onward(back)), 1, "a normal turn, worth +1");
+  });
+
+  it("removing the stealing captain hands the steal to a teammate", () => {
+    let state = pendingSteal();
+    state = run(state, { type: "remove-player", playerId: idOf(state, "Beto") });
+    assert.equal(state.steal, 3);
+    assert.equal(state.players[state.turn]!.team, "azul");
+    state = answer(onward(state), true);
+    assert.deepEqual(Object.fromEntries(state.teams.map((team) => [team.id, team.points])), { naranja: 0, azul: 3 });
+  });
+
+  it("a steal pending at the end of a category is played on the next card", () => {
+    let state = equipos();
+    // Ana hits to the last film of the stint, then misses on it.
+    while (state.step < GRUPO_STEPS_PER_CATEGORY - 1) state = hit(state);
+    state = run(answer(state, false), { type: "next" });
+    assert.equal(state.phase, "intro");
+    assert.ok(state.steal > 0);
+    assert.equal(state.players[state.turn]!.team, "azul");
+    const pot = state.steal;
+    state = answer(run(state, { type: "begin" }), true);
+    assert.equal(state.last?.steal, true);
+    assert.equal(state.teams.find((team) => team.id === "azul")!.points, pot);
+  });
+
+  it("«Otra categoría» with a steal pending keeps the steal", () => {
+    const state = run(pendingSteal(), { type: "skip-category" });
+    assert.equal(state.phase, "intro");
+    assert.equal(state.steal, 3);
+    assert.equal(captain(state), "Beto");
+  });
+
+  it("«El bote»: a pot carries over the category card and «Terminar» pays it", () => {
+    let state = bote();
+    while (state.step < GRUPO_STEPS_PER_CATEGORY - 1) state = hit(state);
+    state = run(answer(state, true), { type: "next" });
+    assert.equal(state.phase, "intro");
+    assert.equal(state.turnPoints, 55, "1 + 2 + … + 10");
+    assert.equal(captain(state), "Ana");
+    state = run(state, { type: "finish" });
+    assert.equal(state.players[0]!.points, 55);
+    assert.deepEqual(state.bestPot, { playerId: state.players[0]!.id, team: null, points: 55 });
+  });
+
+  it("«El bote»: «Terminar» right after a miss pays nothing", () => {
+    const state = run(answer(hit(bote()), false), { type: "finish" });
+    assert.equal(state.players[0]!.points, 0);
+  });
+
+  it("«Equipos»: «Terminar» during a steal gives the pot to no one", () => {
+    const state = run(pendingSteal(), { type: "finish" });
+    assert.deepEqual(state.teams.map((team) => team.points), [0, 0]);
+  });
+
+  it("«Clásico» has no pot and no «Me planto»", () => {
+    let state = run(start(["Ana", "Beto"]), { type: "begin" });
+    state = answer(state, true);
+    assert.equal(run(state, { type: "bank" }), state);
+    assert.equal(state.players[0]!.points, 3);
+  });
+
+  it("one person alone plays «El bote» without a turn screen", () => {
+    let state = run(start(["Ana"], "corta", 41, "bote"), { type: "begin" });
+    state = run(answer(state, false), { type: "next" });
+    assert.equal(state.phase, "ask");
+    state = run(answer(state, true), { type: "bank" });
+    assert.equal(state.phase, "ask");
+    assert.equal(state.players[0]!.points, 1);
+  });
+
+  it("two people make two teams of one, and rotation still works", () => {
+    let state = run(start(["Ana", "Beto"], "corta", 41, "equipos"), { type: "begin" });
+    const order: string[] = [];
+    for (let turn = 0; turn < 4; turn += 1) {
+      order.push(captain(state));
+      state = onward(run(answer(state, true), { type: "bank" }));
+    }
+    assert.deepEqual(order, ["Ana", "Beto", "Ana", "Beto"]);
+  });
+
+  it("24 people: teams of 12, everyone captains once per 12 turns of their team", () => {
+    const many = Array.from({ length: 24 }, (_, index) => `P${index + 1}`);
+    let state = run(start(many, "libre", 400, "equipos"), { type: "begin" });
+    const captains = new Set<string>();
+    for (let turn = 0; turn < 24; turn += 1) {
+      captains.add(captain(state));
+      state = onward(run(answer(state, true), { type: "bank" }));
+      if (state.phase === "intro") state = run(state, { type: "begin" });
+    }
+    assert.equal(captains.size, 24, [...captains].join(" "));
+  });
+
+  it("a team whose captain leaves goes on with the next person in the list", () => {
+    let state = equipos();
+    state = onward(run(answer(state, true), { type: "bank" })); // Beto captains Azul
+    state = onward(run(answer(state, true), { type: "bank" })); // Caro captains Naranja
+    state = run(state, { type: "remove-player", playerId: idOf(state, "Beto") });
+    state = onward(run(answer(state, true), { type: "bank" }));
+    assert.equal(captain(state), "Dani");
+  });
+});
+
 describe("grupo/fair questions", () => {
   it("Óscares only once the ceremony is past", () => {
     assert.equal(lastYearWithCeremony(new Date("2026-12-09T12:00:00Z")), 2025);

@@ -775,8 +775,10 @@ export const grupoReducer = (state: GrupoState, action: GrupoAction): GrupoState
     case "give-turn": {
       const index = state.players.findIndex((player) => player.id === action.playerId);
       if (index < 0 || index === state.turn || state.phase === "reveal") return state;
-      // A pending steal stays with whoever takes it over; an unbanked pot is lost.
-      return seat(closeTurn(state), index);
+      // A pending steal stays with a teammate who takes it over (handing it to the team that
+      // missed would let them steal back their own pot); an unbanked pot is lost.
+      const keepsSteal = state.steal > 0 && state.players[index]!.team === teamOf(state);
+      return seat(closeTurn({ ...state, steal: keepsSteal ? state.steal : 0 }), index);
     }
     case "add-player": {
       const [name] = splitNames(action.name, state.players.map((player) => player.name));
@@ -829,9 +831,10 @@ export const grupoReducer = (state: GrupoState, action: GrupoAction): GrupoState
     }
     case "restart": {
       // The decks go on where they were, so the new partida never asks a pair of the night again:
-      // a film on screen now becomes the next shown one of its category.
+      // a film on screen now (or when «Terminar» stopped the partida) becomes the next shown one.
       const category = currentCategory(state);
-      const onScreen = state.phase === "ask" || state.phase === "reveal";
+      const pair = currentPair(state);
+      const onScreen = pair != null && state.shown.includes(pair[1].id);
       const cursor = onScreen ? { ...state.cursor, [category]: (state.cursor[category] ?? 0) + 1 } : state.cursor;
       const fresh: GrupoState = {
         ...state,
