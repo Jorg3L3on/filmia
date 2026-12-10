@@ -11,6 +11,7 @@ import {
   filmsOfTheNight,
   filmsPerCategory,
   formatBoxOffice,
+  formatNominations,
   formatOscars,
   formatRuntime,
   GRUPO_CATEGORIES,
@@ -33,6 +34,7 @@ import {
   type GrupoFilm,
   type GrupoMode,
   type GrupoState,
+  type GrupoCategoryId,
   type GrupoTeamId,
 } from "@/lib/juegos/grupo/core";
 
@@ -47,6 +49,7 @@ const pool: GrupoCandidate[] = Array.from({ length: 200 }, (_, index) => ({
   imdbVotes: 30_000 + index * 2_000,
   runtimeMinutes: 80 + ((index * 11) % 90),
   revenueUsd: index % 9 === 0 ? 0 : (index % 50) * 20_000_000 + 2_000_000,
+  nominations: index % 4 === 0 ? 0 : index % 13,
   awards: index % 5 === 0 ? `Won ${(index % 7) + 1} Oscars. 3 wins & 4 nominations total` : index % 3 === 0 ? "Nominated for 2 Oscars." : "N/A",
 }));
 
@@ -57,13 +60,16 @@ const chain = (prefix: string, count: number) =>
 
 const decks = (count = 41): GrupoDecks => Object.fromEntries(GRUPO_CATEGORY_IDS.map((category) => [category, chain(category, count)]));
 
+/** The four categories the partida tests were written for; adding a category must not move their counts. */
+const FOUR_CATEGORIES: GrupoCategoryId[] = ["taquilla", "duracion", "oscares", "imdb"];
+
 const start = (
   names = ["Ana", "Beto", "Caro"],
   length: "corta" | "normal" | "libre" = "corta",
   count = 41,
   mode: GrupoMode = "clasico",
   teams?: GrupoTeamId[],
-) => startPartida({ id: "p1", setup: { names, categories: [...GRUPO_CATEGORY_IDS], length, fame: "todos", mode, teams }, decks: decks(count) });
+) => startPartida({ id: "p1", setup: { names, categories: FOUR_CATEGORIES, length, fame: "todos", mode, teams }, decks: decks(count) });
 
 const run = (state: GrupoState, ...actions: GrupoAction[]) => actions.reduce(grupoReducer, state);
 
@@ -128,8 +134,8 @@ describe("grupo/setup", () => {
   });
 
   it("estimates about a minute per answer, none for «Libre»", () => {
-    assert.equal(estimateMinutes({ categories: [...GRUPO_CATEGORY_IDS], length: "corta" }), 40);
-    assert.equal(estimateMinutes({ categories: [...GRUPO_CATEGORY_IDS], length: "normal" }), 80);
+    assert.equal(estimateMinutes({ categories: FOUR_CATEGORIES, length: "corta" }), 40);
+    assert.equal(estimateMinutes({ categories: [...GRUPO_CATEGORY_IDS], length: "normal" }), 10 * 2 * GRUPO_CATEGORY_IDS.length);
     assert.equal(estimateMinutes({ categories: ["imdb"], length: "corta" }), 10);
     assert.equal(estimateMinutes({ categories: [...GRUPO_CATEGORY_IDS], length: "libre" }), null);
   });
@@ -703,6 +709,50 @@ describe("grupo/edge cases (FIL-I71)", () => {
     state = run(state, { type: "remove-player", playerId: idOf(state, "Beto") });
     state = onward(run(answer(state, true), { type: "bank" }));
     assert.equal(captain(state), "Dani");
+  });
+});
+
+describe("grupo/nominaciones (FIL-I72-1)", () => {
+  const cat = GRUPO_CATEGORIES.nominaciones;
+  it("writes counts and the revealed gap", () => {
+    assert.equal(formatNominations(0), "Ninguna");
+    assert.equal(formatNominations(1), "1 nominación");
+    assert.equal(formatNominations(13), "13 nominaciones");
+    assert.equal(cat.difference(2, 3), "1 nominación más");
+    assert.equal(cat.difference(9, 4), "5 nominaciones menos");
+  });
+
+  it("reads the filled count and nothing from the awards sentence", () => {
+    const base = pool[0]!;
+    assert.equal(cat.valueOf({ ...base, nominations: 0 }), 0);
+    assert.equal(cat.valueOf({ ...base, nominations: 7 }), 7);
+    assert.equal(cat.valueOf({ ...base, nominations: null }), null);
+    assert.equal(cat.valueOf({ ...base, nominations: undefined }), null);
+  });
+
+  it("pairs: near, far and fair years", () => {
+    assert.ok(cat.isTooClose(3, 3));
+    assert.ok(!cat.isTooClose(0, 1));
+    assert.ok(!cat.isTooClose(3, 4));
+    assert.ok(cat.isTooClose(10, 11));
+    assert.ok(!cat.isTooClose(10, 12));
+    assert.ok(cat.isTooFar(0, 9));
+    assert.ok(!cat.isTooFar(0, 8));
+    const asOf = new Date("2026-12-09T12:00:00Z");
+    assert.equal(cat.isFair?.({ ...pool[0]!, year: 2026 }, asOf), false);
+    assert.equal(cat.isFair?.({ ...pool[0]!, year: 2025 }, asOf), true);
+  });
+
+  it("builds a chain of fair pairs: no ties, nothing from this year, every value filled", () => {
+    const asOf = new Date("2026-12-09T12:00:00Z");
+    const recent = pool.map((each, index) => ({ ...each, year: index % 2 === 0 ? 2026 : 2020 }));
+    const out = buildChain({ pool: recent, category: "nominaciones", seed: "s", length: 20, minVotes: 0, asOf });
+    assert.ok(out.length >= 10);
+    const years = new Map(recent.map((each) => [each.id, each.year]));
+    assert.ok(out.every((each) => years.get(each.id) === 2020));
+    for (let i = 1; i < out.length; i += 1) {
+      assert.ok(out[i]!.value !== out[i - 1]!.value, "no tie between neighbours");
+    }
   });
 });
 
