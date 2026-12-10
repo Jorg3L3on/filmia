@@ -7,6 +7,7 @@ import { db, verJuntosRooms } from "@/db";
 import { getLiveSessionUser } from "@/lib/session";
 import { GUEST_COOKIE, voterOf, type Voter } from "@/lib/ver-juntos/core";
 import { notifyAfterYes } from "@/lib/ver-juntos/notify";
+import { startNextRound } from "@/lib/ver-juntos/round-store";
 import { castVote, undoLastVote } from "@/lib/ver-juntos/votes";
 
 /** Who is voting in this room: the account or the guest cookie; never anyone else. */
@@ -35,4 +36,12 @@ export const undoVote = async (roomId: string): Promise<{ cardId: string | null 
   const voter = await resolveRoomVoter(roomId);
   if (!voter) return { cardId: null };
   return { cardId: await undoLastVote(roomId, voter) };
+};
+
+/** FIL-I68-6 · open another round of 20 new cards once the result is in; either person may press it. */
+export const otraRonda = async (roomId: string): Promise<{ ok: boolean; started: boolean }> => {
+  const voter = await resolveRoomVoter(roomId);
+  if (!voter) return { ok: false, started: false };
+  const { started } = await startNextRound(roomId);
+  return { ok: true, started };
 };

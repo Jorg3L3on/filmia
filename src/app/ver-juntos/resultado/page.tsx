@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import { resolveRoomVoter } from "@/app/actions/ver-juntos";
+import { AutoRefresh } from "@/components/ver-juntos/AutoRefresh";
+import { OtraRondaButton } from "@/components/ver-juntos/OtraRondaButton";
 import { PosterImage } from "@/components/PosterImage";
 import { VER_JUNTOS_PATH, type RoomMatch } from "@/lib/ver-juntos/core";
 import { loadRoomResult, loadRoomStatus } from "@/lib/ver-juntos/match-store";
@@ -38,6 +40,7 @@ export default async function ResultadoPage({ searchParams }: { searchParams: Pr
   const shown = matches.length > 0 ? matches : closest;
   return (
     <main className="flex flex-col gap-4">
+      <AutoRefresh />
       <h1 className="text-2xl font-semibold">Resultado</h1>
       {result.compatibility != null ? (
         <p className="text-sm" data-testid="vj-compat">
@@ -73,6 +76,7 @@ export default async function ResultadoPage({ searchParams }: { searchParams: Pr
           </li>
         ))}
       </ul>
+      <OtraRondaButton roomId={sala} />
     </main>
   );
 }
