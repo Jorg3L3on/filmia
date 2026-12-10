@@ -106,6 +106,18 @@ describe("grupo/formats", () => {
     assert.equal(GRUPO_CATEGORIES.oscares.difference(0, 1), "1 Óscar más");
     assert.equal(GRUPO_CATEGORIES.imdb.difference(8.2, 6.8), "1.4 peor");
   });
+
+  it("the box-office difference matches the two numbers on screen (FIL-76)", () => {
+    const { taquilla } = GRUPO_CATEGORIES;
+    // Oblivion vs Bad Boys for Life in prod: shown «$286 M» and «$427 M»; the raw gap rounds to 140.
+    const shown = 286_400_000;
+    const hidden = 426_500_000;
+    assert.equal(taquilla.format(shown), "$286 M");
+    assert.equal(taquilla.format(hidden), "$427 M");
+    assert.equal(taquilla.difference(shown, hidden), "$141 M más");
+    // Across the $10 M line: «$9.6 M» and «$12 M» differ by «$2.4 M».
+    assert.equal(taquilla.difference(12_300_000, 9_640_000), "$2.4 M menos");
+  });
 });
 
 describe("grupo/setup", () => {
@@ -284,10 +296,16 @@ describe("grupo/reducer", () => {
 });
 
 describe("grupo/podium and the night", () => {
-  it("orders by points, then longest streak, then list order", () => {
-    const player = (id: string, name: string, points: number, best: number) => ({ id, name, points, streak: 0, best, hits: 0, team: null });
+  const player = (id: string, name: string, points: number, best: number) => ({ id, name, points, streak: 0, best, hits: 0, team: null });
+
+  it("orders by points, then longest streak; equal on both share the place (FIL-76)", () => {
     const players = [player("a", "Ana", 30, 2), player("b", "Beto", 42, 3), player("c", "Caro", 30, 4), player("d", "Dani", 30, 2)];
-    assert.deepEqual(podium(players).map((player) => [player.name, player.rank]), [["Beto", 1], ["Caro", 2], ["Ana", 3], ["Dani", 4]]);
+    assert.deepEqual(podium(players).map((player) => [player.name, player.rank]), [["Beto", 1], ["Caro", 2], ["Ana", 3], ["Dani", 3]]);
+  });
+
+  it("a tie at the top shares the first place; the next place skips (1, 1, 3)", () => {
+    const players = [player("a", "Ana", 0, 0), player("b", "Beto", 3, 1), player("c", "Caro", 3, 1), player("d", "Dani", 0, 0)];
+    assert.deepEqual(podium(players).map((player) => [player.name, player.rank]), [["Beto", 1], ["Caro", 1], ["Ana", 3], ["Dani", 3]]);
   });
 
   it("lists the films of the night once each, in order", () => {
