@@ -172,7 +172,7 @@ export const GrupoSetupScreen = ({
                 {names.map((name, index) => (
                   <li key={name} className="flex min-h-14 items-center gap-3 rounded-2xl border border-line bg-surface py-1.5 pl-3 pr-1.5" data-grupo="jugador">
                     <span className="w-5 text-right text-sm tabular-nums text-fog">{index + 1}</span>
-                    <Avatar id={`n:${name}`} name={name} className="size-9 text-[15px]" />
+                    <Avatar index={index} name={name} className="size-9 text-[15px]" />
                     <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-paper">{name}</span>
                     <span className="flex shrink-0 items-center">
                       <button type="button" aria-label={`Subir a ${name}`} disabled={index === 0} onClick={() => move(index, -1)} className={cn("grid size-11 place-items-center rounded-full text-fog hover:text-paper disabled:opacity-30", focusRing)}>

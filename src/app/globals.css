@@ -9660,11 +9660,13 @@ html[data-que-ver-lite] .hoy-peek svg {
   flex: 1;
   flex-direction: column;
   min-width: 0;
-  padding: calc(var(--u) * 0.6) 0;
+  /* Clear of the medallion on the seam. */
+  padding: calc(var(--u) * 0.6) calc(var(--u) * 2) calc(var(--u) * 0.6) 0;
 }
 
 .grupo-card--right .grupo-card-text {
-  padding-top: calc(var(--u) * 4);
+  padding-right: 0;
+  padding-left: calc(var(--u) * 2);
 }
 
 .grupo-film-name {
@@ -9719,7 +9721,7 @@ html[data-que-ver-lite] .hoy-peek svg {
 
 .grupo-medal {
   position: absolute;
-  top: calc(var(--u) * 3);
+  top: 50%;
   left: 50%;
   z-index: 3;
   display: flex;
@@ -9732,7 +9734,7 @@ html[data-que-ver-lite] .hoy-peek svg {
   border-radius: 999px;
   background: #10141a;
   line-height: 1;
-  transform: translateX(-50%);
+  transform: translate(-50%, -50%);
   box-shadow: 0 0 0 calc(var(--u) * 1) var(--canvas);
 }
 
@@ -10023,6 +10025,7 @@ html[data-que-ver-lite] .hoy-peek svg {
   justify-content: center;
   gap: calc(var(--u) * 1.6);
   min-height: calc(var(--u) * 34);
+  padding-top: calc(var(--u) * 1);
 }
 
 .grupo-step {
@@ -10037,11 +10040,11 @@ html[data-que-ver-lite] .hoy-peek svg {
 }
 
 .grupo-step[data-rank="2"] {
-  animation-delay: 160ms;
+  animation-delay: var(--duration-press);
 }
 
 .grupo-step[data-rank="3"] {
-  animation-delay: 320ms;
+  animation-delay: var(--duration-stagger);
 }
 
 .grupo-step-av {
@@ -10083,21 +10086,24 @@ html[data-que-ver-lite] .hoy-peek svg {
 }
 
 .grupo-step--1 .grupo-step-block {
-  height: calc(var(--u) * 19);
+  height: calc(var(--u) * 16);
   border-color: rgb(240 193 74 / 0.5);
   background: linear-gradient(180deg, rgb(240 193 74 / 0.22), #151a20);
   color: var(--star);
 }
 
 .grupo-step--2 .grupo-step-block {
-  height: calc(var(--u) * 13);
+  height: calc(var(--u) * 11);
 }
 
 .grupo-step--3 .grupo-step-block {
-  height: calc(var(--u) * 9);
+  height: calc(var(--u) * 7.5);
 }
 
 .grupo-rest {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: calc(var(--u) * 3);
   font-size: max(14px, calc(var(--u) * 2.1));
 }
 
@@ -10134,8 +10140,19 @@ html[data-que-ver-lite] .hoy-peek svg {
 
 /* A phone held up: stacked cards, fixed sizes (board V-1). */
 @media (orientation: portrait) {
+  .grupo-screen {
+    --u: min(0.85dvh, 1.9vw);
+  }
+
   .grupo-q .grupo-portrait-only {
     display: block;
+  }
+
+  .grupo-podium-main,
+  .grupo-night {
+    flex: none;
+    min-height: auto;
+    overflow: visible;
   }
 
   .grupo-table,
@@ -10195,8 +10212,9 @@ html[data-que-ver-lite] .hoy-peek svg {
     border-radius: 26px;
   }
 
+  .grupo-card-text,
   .grupo-card--right .grupo-card-text {
-    padding-top: 4px;
+    padding: 4px 0;
   }
 
   .grupo-poster {
@@ -10304,7 +10322,14 @@ html[data-que-ver-lite] .hoy-peek svg {
   }
 
   .grupo-podium {
+    display: flex;
+    flex-direction: column;
     overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .grupo-podium > * {
+    flex: none;
   }
 
   .grupo-podium-body {
@@ -10331,6 +10356,10 @@ html[data-que-ver-lite] .hoy-peek svg {
 
   .grupo-podium-actions {
     flex-direction: column-reverse;
+  }
+
+  .grupo-rest {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .grupo-podium-actions .grupo-key {

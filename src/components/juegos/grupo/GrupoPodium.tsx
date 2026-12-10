@@ -57,9 +57,17 @@ export const GrupoPodium = ({
   starting: boolean;
 }) => {
   const ranked = podium(state.players);
+  const indexOf = (id: string) => state.players.findIndex((player) => player.id === id);
   const night = filmsOfTheNight(state);
   const winner = ranked[0];
-  const tie = ranked[1] && winner && ranked[1].points === winner.points;
+  const second = ranked[1];
+  const scored = winner != null && winner.points > 0;
+  const tieLine =
+    scored && second && second.points === winner.points
+      ? winner.best > second.best
+        ? `Empate a ${winner.points}: gana la racha más larga, de ${winner.best}.`
+        : `Empate a ${winner.points} y en racha: gana quien va antes en la lista.`
+      : null;
   const order = [ranked[1], ranked[0], ranked[2]].filter((each) => each != null);
   const sounded = useRef(false);
   useEffect(() => {
@@ -73,8 +81,8 @@ export const GrupoPodium = ({
       <header className="grupo-top">
         <div className="min-w-0 flex-1">
           <p className="grupo-eyebrow">Fin de la partida</p>
-          <h1 className="grupo-title">{winner ? `${winner.name} gana la noche` : "Fin de la partida"}</h1>
-          {tie ? <p className="text-sm text-fog">Empate en puntos: desempata la racha más larga ({winner?.best}).</p> : null}
+          <h1 className="grupo-title">{scored ? `${winner.name} gana la noche` : "Nadie sumó esta vez"}</h1>
+          {tieLine ? <p className="text-sm text-fog">{tieLine}</p> : null}
         </div>
         <RoundButton label="Ajustes de la partida" onClick={onGear} className="grupo-gear-button">
           <Icon name="gear" className="size-[1.35em]" />
@@ -86,7 +94,7 @@ export const GrupoPodium = ({
           <ol className="grupo-steps" aria-label="Podio">
             {order.map((player) => (
               <li key={player.id} className={cn("grupo-step", PLACE_HEIGHT[player.rank as 1 | 2 | 3])} data-rank={player.rank}>
-                <Avatar id={player.id} name={player.name} className="grupo-step-av" />
+                <Avatar index={indexOf(player.id)} name={player.name} className="grupo-step-av" />
                 <span className="grupo-step-name">{player.name}</span>
                 <b className="grupo-step-pts">{player.points}</b>
                 <span className="grupo-step-block" aria-hidden="true">
@@ -99,9 +107,9 @@ export const GrupoPodium = ({
           {ranked.length > 3 ? (
             <ol className="grupo-rest" start={4} aria-label="El resto">
               {ranked.slice(3).map((player) => (
-                <li key={player.id} className="flex min-h-11 items-center gap-2.5 border-t border-line py-1.5">
+                <li key={player.id} className="flex min-h-11 min-w-0 items-center gap-2.5 border-t border-line py-1.5">
                   <span className="w-6 text-right text-sm tabular-nums text-fog">{player.rank}</span>
-                  <Avatar id={player.id} name={player.name} className="size-7 text-xs" />
+                  <Avatar index={indexOf(player.id)} name={player.name} className="size-7 text-xs" />
                   <span className="min-w-0 flex-1 truncate font-semibold text-paper">{player.name}</span>
                   <b className="font-serif text-lg tabular-nums text-paper">{player.points}</b>
                 </li>

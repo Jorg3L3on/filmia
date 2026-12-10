@@ -95,7 +95,7 @@ export const JUEGOS: readonly Juego[] = [
   {
     id: GRUPO_ID,
     name: "Mayor o menor en grupo",
-    line: "Para la tele: tu grupo por turnos, taquilla, duración, Óscares y nota.",
+    line: "En la tele, por turnos, con tu familia o amigos.",
     status: "available",
     href: GRUPO_PATH,
     // FIL-I70: null = playable without a launch push or Hoy's «nuevo» dot. Set the deploy day to send them.

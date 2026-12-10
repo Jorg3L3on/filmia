@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { hashSeed } from "@/lib/juegos/seed";
 import { focusRing } from "@/lib/ui";
 
 /** Shared pieces of Mayor o menor en grupo (FIL-I70): avatars, icons and buttons. */
@@ -18,14 +17,14 @@ const AVATAR_TONES = [
   "bg-[#ff9466] text-[#2a1206]",
 ] as const;
 
-/** A player's color follows them when the list is reordered. */
-export const avatarTone = (id: string) => AVATAR_TONES[hashSeed(id) % AVATAR_TONES.length]!;
+/** By place in the list: eight people, eight colors, the same in setup, game and podium. */
+export const avatarTone = (index: number) => AVATAR_TONES[((index % AVATAR_TONES.length) + AVATAR_TONES.length) % AVATAR_TONES.length]!;
 
 export const initialOf = (name: string) => (Array.from(name.trim())[0] ?? "?").toLocaleUpperCase("es-MX");
 
-export const Avatar = ({ id, name, className }: { id: string; name: string; className?: string }) => (
+export const Avatar = ({ index, name, className }: { index: number; name: string; className?: string }) => (
   <span
-    className={cn("grid shrink-0 place-items-center rounded-full font-semibold leading-none", avatarTone(id), className)}
+    className={cn("grid shrink-0 place-items-center rounded-full font-semibold leading-none", avatarTone(index), className)}
     aria-hidden="true"
   >
     {initialOf(name)}

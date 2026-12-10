@@ -140,11 +140,11 @@ const Scoreboard = ({ state, plusFor }: { state: GrupoState; plusFor: string | n
   }, [turnId]);
   return (
     <ol ref={strip} className="grupo-score" aria-label="Marcador">
-      {state.players.map((player) => {
+      {state.players.map((player, index) => {
         const on = player.id === turnId;
         return (
           <li key={player.id} className={cn("grupo-pill", on && "grupo-pill--on")} data-turn={on ? "true" : undefined} aria-current={on ? "true" : undefined}>
-            <Avatar id={player.id} name={player.name} className="grupo-pill-av" />
+            <Avatar index={index} name={player.name} className="grupo-pill-av" />
             <span className="grupo-pill-name">{player.name}</span>
             <b className="grupo-pill-pts">{player.points}</b>
             {plusFor === player.id ? (
@@ -288,9 +288,11 @@ export const GearSheet = ({ state, dispatch, onClose }: { state: GrupoState; dis
                     className={cn("flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-xl px-1 text-left disabled:cursor-default", focusRing)}
                     aria-label={on ? `${player.name}, su turno` : `Darle el turno a ${player.name}`}
                   >
-                    <Avatar id={player.id} name={player.name} className="size-9 text-[15px]" />
-                    <span className="min-w-0 truncate text-[15px] font-semibold text-paper">{player.name}</span>
-                    {on ? <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent">Su turno</span> : null}
+                    <Avatar index={index} name={player.name} className="size-9 text-[15px]" />
+                    <span className="flex min-w-0 flex-col">
+                      <span className="truncate text-[15px] font-semibold text-paper">{player.name}</span>
+                      {on ? <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">Su turno</span> : null}
+                    </span>
                   </button>
                   <button type="button" aria-label={`Quitarle ${GRUPO_ADJUST} puntos a ${player.name}`} onClick={() => act({ type: "adjust", playerId: player.id, delta: -GRUPO_ADJUST }, false)} className={cn("grid size-11 place-items-center rounded-full border border-line text-paper", focusRing)}>
                     <Icon name="minus" className="size-4" />
@@ -546,7 +548,7 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
             {state.phase === "ask" ? (
               <>
                 <div className="grupo-who">
-                  {player ? <Avatar id={player.id} name={player.name} className="grupo-who-av" /> : null}
+                  {player ? <Avatar index={state.turn} name={player.name} className="grupo-who-av" /> : null}
                   <p className="grupo-q">
                     {player ? `${player.name}, ` : ""}
                     {(() => {
