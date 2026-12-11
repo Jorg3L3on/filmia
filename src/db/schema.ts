@@ -123,6 +123,8 @@ export const catalog = pgTable(
     runtimeMinutes: integer("runtimeMinutes"),
     /** Movies: worldwide box office in USD from TMDB `revenue` (FIL-I70-1); null when unknown. */
     revenueUsd: bigint("revenueUsd", { mode: "number" }),
+    /** Movies: production budget in USD from TMDB `budget` (FIL-I72-2); null when unknown. */
+    budgetUsd: bigint("budgetUsd", { mode: "number" }),
     imdbId: text("imdbId"),
     imdbRating: real("imdbRating"),
     imdbVotes: integer("imdbVotes"),
@@ -1253,3 +1255,16 @@ export const verJuntosVotes = pgTable(
   },
   (table) => [primaryKey({ columns: [table.cardId, table.voter] })],
 );
+
+/**
+ * FIL-I72-3 · «¿Quién tiene más películas?» (Mayor o menor en grupo): how many released movies an
+ * actor has been in, counted once from TMDB (`personRoleFilms`) and kept so a partida never waits on
+ * TMDB for people it already knows. Refreshed after `ACTOR_STALE_DAYS`.
+ */
+export const grupoActors = pgTable("GrupoActor", {
+  tmdbId: integer("tmdbId").primaryKey(),
+  name: text("name").notNull(),
+  profilePath: text("profilePath"),
+  movieCount: integer("movieCount").notNull(),
+  fetchedAt: timestamp("fetchedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+});

@@ -11,10 +11,14 @@ import {
   estimateMinutes,
   GRUPO_CATEGORIES,
   GRUPO_CATEGORY_IDS,
+  formatMinutes,
   GRUPO_MAX_PLAYERS,
   GRUPO_TEAM_IDS,
+  GRUPO_TIMER_DEFAULT,
+  GRUPO_TIMER_OPTIONS,
   GRUPO_TEAM_NAMES,
   GRUPO_TEAMS_FROM,
+  settleTimer,
   splitNames,
   type GrupoCategoryId,
   type GrupoFame,
@@ -22,6 +26,7 @@ import {
   type GrupoMode,
   type GrupoSetup as Setup,
   type GrupoTeamId,
+  type GrupoTimer,
 } from "@/lib/juegos/grupo/core";
 import { hashSeed } from "@/lib/juegos/seed";
 import { buttonClass, fieldClass, focusRing } from "@/lib/ui";
@@ -45,6 +50,8 @@ const TEAM_TEXT: Record<GrupoTeamId, string> = { naranja: "text-[#ff9466]", azul
 const TEAM_BORDER: Record<GrupoTeamId, string> = { naranja: "border-[#ff9466]/45", azul: "border-[#8fb4ff]/45" };
 const TEAM_DOT: Record<GrupoTeamId, string> = { naranja: "bg-[#ff9466]", azul: "bg-[#8fb4ff]" };
 
+const TIMER_OPTIONS = GRUPO_TIMER_OPTIONS.map((seconds) => ({ value: String(seconds), label: seconds === 0 ? "Sin tiempo" : `${seconds} s` }));
+
 const LENGTH_OPTIONS = [
   { value: "corta", label: "Corta" },
   { value: "normal", label: "Normal" },
@@ -59,13 +66,15 @@ const FAME_OPTIONS = [
 const lengthLine = (setup: Pick<Setup, "categories" | "length">) => {
   const minutes = estimateMinutes(setup);
   const vueltas = setup.length === "corta" ? "Una vuelta" : setup.length === "normal" ? "Dos vueltas" : "Hasta que tú digas";
-  return minutes == null ? `${vueltas}: la terminas desde el engrane.` : `${vueltas} por las categorías, unos ${minutes} min.`;
+  return minutes == null ? `${vueltas}: la terminas desde el engrane.` : `${vueltas} por las categorías, unos ${formatMinutes(minutes)}.`;
 };
 
 const CategoryIcon = ({ id }: { id: GrupoCategoryId }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-5">
     {id === "taquilla" ? (
       <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2zM13 5v2M13 17v2M13 11v2" />
+    ) : id === "presupuesto" ? (
+      <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
     ) : id === "duracion" ? (
       <>
         <circle cx="12" cy="13" r="8" />
@@ -73,6 +82,13 @@ const CategoryIcon = ({ id }: { id: GrupoCategoryId }) => (
       </>
     ) : id === "oscares" ? (
       <path d="M6 9a6 6 0 0 0 12 0V3H6zM6 5H3.5a2.5 2.5 0 0 0 0 5H6M18 5h2.5a2.5 2.5 0 0 1 0 5H18M12 15v4M8 21h8" />
+    ) : id === "estreno" ? (
+      <path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 10h16M8 2v4M16 2v4" />
+    ) : id === "actores" ? (
+      <>
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21a8 8 0 0 1 16 0" />
+      </>
     ) : id === "nominaciones" ? (
       <path d="M12 3l2 4.1 4.5.6-3.3 3.2.8 4.5L12 13.2l-4 2.2.8-4.5L5.5 7.7 10 7.1zM8 21l4-3 4 3" />
     ) : (
@@ -101,6 +117,7 @@ export const GrupoSetupScreen = ({
   const [categories, setCategories] = useState<GrupoCategoryId[]>(initial.categories);
   const [length, setLength] = useState<GrupoLength>(initial.length);
   const [fame, setFame] = useState<GrupoFame>(initial.fame);
+  const [timer, setTimer] = useState<GrupoTimer>(initial.timer ?? GRUPO_TIMER_DEFAULT);
   const [mode, setMode] = useState<GrupoMode | null>(remembered ? initial.mode : null);
   const [teamByName, setTeamByName] = useState<Record<string, GrupoTeamId>>(() =>
     Object.fromEntries(initial.names.flatMap((name, index) => (initial.teams?.[index] ? [[name, initial.teams[index]]] : []))),
@@ -358,19 +375,19 @@ export const GrupoSetupScreen = ({
                     aria-pressed={on}
                     onClick={() => toggle(id)}
                     className={cn(
-                      "flex min-h-[4.5rem] flex-col items-start justify-between gap-1.5 rounded-2xl border px-3 py-2.5 text-left transition-colors",
+                      "flex min-h-14 min-w-0 items-center gap-2 rounded-2xl border px-3 py-2 text-left transition-colors",
                       on ? "border-accent/60 bg-accent/10 text-paper" : "border-line bg-surface text-fog",
                       focusRing,
                     )}
                     data-grupo-cat={id}
                   >
-                    <span className={cn("flex w-full items-center justify-between", on ? "text-accent" : "text-fog")}>
+                    <span className={cn("shrink-0", on ? "text-accent" : "text-fog")}>
                       <CategoryIcon id={id} />
-                      <span className={cn("grid size-5 place-items-center rounded-full border", on ? "border-accent bg-accent text-[#2a1206]" : "border-[#3a4452]")}>
-                        {on ? <Icon name="check" className="size-3.5" /> : null}
-                      </span>
                     </span>
-                    <span className="text-[15px] font-semibold">{GRUPO_CATEGORIES[id].label}</span>
+                    <span className="min-w-0 flex-1 text-[15px] font-semibold leading-tight">{GRUPO_CATEGORIES[id].label}</span>
+                    <span className={cn("grid size-5 shrink-0 place-items-center rounded-full border", on ? "border-accent bg-accent text-[#2a1206]" : "border-[#3a4452]")}>
+                      {on ? <Icon name="check" className="size-3.5" /> : null}
+                    </span>
                   </button>
                 );
               })}
@@ -394,6 +411,13 @@ export const GrupoSetupScreen = ({
             <p className="px-1 text-xs text-fog">{fame === "todos" ? "Las más vistas: nadie se queda fuera." : "También las que solo conoce quien ve mucho cine."}</p>
           </section>
 
+          <section aria-labelledby="grupo-tiempo" className="flex flex-col gap-2">
+            <h2 id="grupo-tiempo" className="px-1 text-xs font-semibold uppercase tracking-[0.14em] text-fog">
+              Tiempo por jugada
+            </h2>
+            <Segmented label="Tiempo por jugada" value={String(timer)} options={TIMER_OPTIONS} onChange={(value) => setTimer(settleTimer(Number(value)))} />
+          </section>
+
           <div className="flex gap-3 rounded-2xl border border-line bg-[#12161a] px-4 py-3.5">
             <Icon name="tv" className="mt-0.5 size-5 text-accent" />
             <p className="text-sm leading-snug text-fog">
@@ -410,7 +434,7 @@ export const GrupoSetupScreen = ({
           <button
             type="button"
             disabled={starting || !canStart}
-            onClick={() => onStart({ names, categories, length, fame, mode: chosenMode, teams: chosenMode === "equipos" ? teams : undefined })}
+            onClick={() => onStart({ names, categories, length, fame, timer, mode: chosenMode, teams: chosenMode === "equipos" ? teams : undefined })}
             className={buttonClass({ variant: "primary", size: "lg", className: "min-h-14 w-full text-base" })}
             data-grupo="empezar"
           >

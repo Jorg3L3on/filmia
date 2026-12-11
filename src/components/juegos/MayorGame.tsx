@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { answerMayorStep, startMayorFree } from "@/app/actions/juegos";
+import { answerMayorStep, startMayorFree, timeoutMayorStep } from "@/app/actions/juegos";
 import { PosterImage } from "@/components/PosterImage";
+import { TimerRing } from "@/components/juegos/TimerRing";
 import { Sheet, SheetHandle } from "@/components/Sheet";
 import {
   AnswerKeys,
@@ -268,7 +269,7 @@ const LensIcon = ({ id }: { id: MayorLensId }) => (
   </svg>
 );
 
-const LensPill = ({ label, onOpen, open }: { label: string; onOpen: () => void; open: boolean }) => (
+export const LensPill = ({ label, onOpen, open }: { label: string; onOpen: () => void; open: boolean }) => (
   <button
     type="button"
     onClick={onOpen}
@@ -288,7 +289,7 @@ const LensPill = ({ label, onOpen, open }: { label: string; onOpen: () => void; 
   </button>
 );
 
-const LensSheet = ({
+export const LensSheet = ({
   open,
   onClose,
   current,
@@ -404,6 +405,8 @@ export const MayorGame = ({
   lensRecords,
   answerAction = answerMayorStep,
   rival,
+  timeoutAction = timeoutMayorStep,
+  onChangeTime,
   title = "Mayor o menor",
   backHref,
   backLabel,
@@ -417,6 +420,10 @@ export const MayorGame = ({
   answerAction?: (partidaId: string, index: number, guess: string) => Promise<MayorAnswerOutcome>;
   /** Muerte súbita: the sender's streak, drawn on a bar over the game. */
   rival?: MayorRival | null;
+  /** Free streak with a clock (FIL-I73-4): the client's clock reached zero; the server checks its own. */
+  timeoutAction?: (partidaId: string, index: number) => Promise<MayorAnswerOutcome>;
+  /** Free streak: «Cambiar el tiempo» on the end screen goes back to choosing it. */
+  onChangeTime?: () => void;
   title?: string;
   backHref?: string;
   backLabel?: string;
@@ -434,10 +441,14 @@ export const MayorGame = ({
   // The bottom card just moved up: the new pair enters with the relevo.
   const [relevo, setRelevo] = useState(0);
   const [lensOpen, setLensOpen] = useState(false);
+  // The time ran out on the last step: the streak ended as a miss (FIL-I73-4).
+  const [timedOut, setTimedOut] = useState(false);
   const timer = useRef<number | null>(null);
+  const retry = useRef<number | null>(null);
 
   useEffect(() => () => {
     if (timer.current) window.clearTimeout(timer.current);
+    if (retry.current) window.clearTimeout(retry.current);
   }, []);
 
   const lens = MAYOR_LENSES[view.lens];
@@ -477,9 +488,15 @@ export const MayorGame = ({
       }
       return;
     }
+    await settle(outcome, shown);
+  };
+
+  /** An accepted outcome (an answer or the time running out): reveal, count, then the next pair. */
+  const settle = async (outcome: Extract<MayorAnswerOutcome, { ok: true }>, step: MayorStep) => {
     const next = outcome.view;
     setReveal({ value: outcome.revealed, correct: outcome.correct });
-    const from = unitsOf(view.lens, shown.left.value);
+    if (outcome.timedOut) setTimedOut(true);
+    const from = unitsOf(view.lens, step.left.value);
     const to = unitsOf(view.lens, outcome.revealed);
     setPhase("counting");
     if (from != null && to != null) {
@@ -506,10 +523,42 @@ export const MayorGame = ({
     }, HOLD_MS);
   };
 
+  /** The ring emptied: the server checks its own clock; if it says there is still time, ask again. */
+  const timeUp = async (tries = 0) => {
+    if (!shown || phase !== "idle" || tries > 6) return;
+    setPicked(null);
+    setPhase("waiting");
+    let outcome: MayorAnswerOutcome;
+    try {
+      outcome = await timeoutAction(view.partidaId, shown.index);
+    } catch {
+      setPhase("idle");
+      showActionError({ title: "Sin conexión", description: "Tu partida sigue guardada. Vuelve a intentarlo." });
+      return;
+    }
+    if (outcome.ok) {
+      await settle(outcome, shown);
+      return;
+    }
+    setPhase("idle");
+    if (outcome.view && !outcome.view.finished && outcome.view.step?.index === shown.index && outcome.view.timer) {
+      // A little time is left on the server's clock: try again when it is up.
+      const left = Math.max(150, outcome.view.timer.seconds * 1000 - outcome.view.timer.elapsedMs + 60);
+      retry.current = window.setTimeout(() => void timeUpRef.current(tries + 1), left);
+    } else if (outcome.view) {
+      setView(outcome.view);
+      setShown(outcome.view.step ?? shown);
+    }
+  };
+  const timeUpRef = useRef(timeUp);
+  useEffect(() => {
+    timeUpRef.current = timeUp;
+  });
+
   const again = async () => {
     setPhase("waiting");
     try {
-      const outcome = await startMayorFree(view.lens);
+      const outcome = await startMayorFree(view.lens, view.timer?.seconds ?? 0);
       if (!outcome.ok) {
         showActionError({ title: "No se pudo empezar", description: outcome.error });
         return;
@@ -518,6 +567,7 @@ export const MayorGame = ({
       setShown(outcome.view.step);
       setReveal(null);
       setPicked(null);
+      setTimedOut(false);
       setRelevo(0);
     } catch {
       showActionError({ title: "Sin conexión", description: "Revisa tu conexión y vuelve a intentarlo." });
@@ -588,11 +638,27 @@ export const MayorGame = ({
             value={<ValueText lens={view.lens} text={bottomValue} />}
             tone={bottomTone}
             delta={delta}
-            note={compact && guessWord ? <span className="text-sm text-danger">Dijiste {guessWord}</span> : null}
+            note={
+              compact && timedOut ? (
+                <span className="text-sm text-danger">Se acabó el tiempo</span>
+              ) : compact && guessWord ? (
+                <span className="text-sm text-danger">Dijiste {guessWord}</span>
+              ) : null
+            }
             compact={compact}
             size={size}
             className={cn(relevo > 0 && "juego-rise", showResult && reveal && !reveal.correct && !compact && "juego-shake")}
           />
+          {view.timer && !ended ? (
+            <TimerRing
+              seconds={view.timer.seconds}
+              resetKey={`${view.partidaId}-${shown.index}`}
+              startElapsedMs={view.timer.elapsedMs}
+              paused={phase !== "idle"}
+              onDone={() => void timeUp()}
+              className="mayor-timer"
+            />
+          ) : null}
           <StreakMedallion
             value={streak}
             label={view.mode === "diaria" ? "aciertos" : "racha"}
@@ -607,7 +673,7 @@ export const MayorGame = ({
         <div className="juego-rise mt-7 flex flex-col gap-3" data-mayor="cierre">
           <div className="mb-1 flex flex-col items-center gap-1.5 text-center">
             <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-fog">
-              {view.answers.at(-1) === false ? "Hasta aquí llegaste" : "Te las llevaste todas"}
+              {timedOut ? "Se acabó el tiempo" : view.answers.at(-1) === false ? "Hasta aquí llegaste" : "Te las llevaste todas"}
             </span>
             <span className="font-serif text-[2.6rem] font-semibold leading-none text-paper tabular-nums">Racha de {view.score}</span>
             <p className="text-sm text-fog">
@@ -627,8 +693,19 @@ export const MayorGame = ({
             className={buttonClass({ variant: "primary", size: "lg", className: "mt-1.5 w-full" })}
             data-mayor="otra-vez"
           >
-            Otra vez
+            Otra vez{view.timer && view.timer.seconds > 0 ? ` · ${view.timer.seconds} s` : ""}
           </button>
+          {onChangeTime ? (
+            <button
+              type="button"
+              onClick={onChangeTime}
+              disabled={phase !== "idle"}
+              className={buttonClass({ variant: "secondary", size: "lg", className: "w-full" })}
+              data-mayor="cambiar-tiempo"
+            >
+              Cambiar el tiempo
+            </button>
+          ) : null}
           {view.score > 0 ? (
             <Link
               href={`${RETAR_PATH}?juego=mayor&partida=${view.partidaId}`}

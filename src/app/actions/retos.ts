@@ -2,8 +2,8 @@
 
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
-import { isMayorGuess, parseMayorLens } from "@/lib/juegos/mayor/core";
-import { answerMayor, type MayorAnswerOutcome } from "@/lib/juegos/mayor/store";
+import { isMayorGuess, isMayorTimer, parseMayorLens } from "@/lib/juegos/mayor/core";
+import { answerMayor, timeoutMayor, type MayorAnswerOutcome } from "@/lib/juegos/mayor/store";
 import { readPartida } from "@/lib/juegos/partidas";
 import { JUEGOS_PATH } from "@/lib/juegos/core";
 import { DUELOS_PATH, parseRetoJuego } from "@/lib/juegos/retos/core";
@@ -86,7 +86,7 @@ export const makeMayorLink = async (partidaId: string): Promise<{ ok: true; path
 };
 
 /** A duel the sender plays first (trivia, gustos, or a fresh Mayor o menor sequence); also «Revancha». */
-export const startDuel = async (juego: string, toUserId: string, options: { lens?: string; rematchOf?: string } = {}): Promise<Sent> => {
+export const startDuel = async (juego: string, toUserId: string, options: { lens?: string; rematchOf?: string; seconds?: number } = {}): Promise<Sent> => {
   const userId = await requireUserId();
   const id = parseRetoJuego(juego);
   if (!id || typeof toUserId !== "string") return { ok: false, error: "Duelo no válido." };
@@ -109,7 +109,7 @@ export const startDuel = async (juego: string, toUserId: string, options: { lens
         ? await startTriviaReto({ userId, toUserId, rematchOf })
         : id === "gustos"
           ? await startGustosReto({ userId, toUserId, rematchOf })
-          : await startMayorReto({ userId, toUserId, lens: parseMayorLens(options.lens) ?? "imdb", rematchOf });
+          : await startMayorReto({ userId, toUserId, lens: parseMayorLens(options.lens) ?? "imdb", timer: isMayorTimer(options.seconds) ? options.seconds : 0, rematchOf });
     revalidateRetos();
     return { ok: true, retoId: reto.id };
   } catch (error) {
@@ -125,6 +125,15 @@ export const answerRetoMayor = async (partidaId: string, index: number, guess: s
   }
   // No revalidatePath of the game route mid-game (FIL-I52 gotcha); the screen refreshes at the end.
   const outcome = await answerMayor(userId, partidaId, index, guess);
+  if (outcome.ok && outcome.view.finished) await settle(userId, partidaId);
+  return outcome;
+};
+
+/** The time of a Mayor o menor reto step ran out (FIL-I73-5): the server checks its own clock; the reto ends like any other miss. */
+export const timeoutRetoMayor = async (partidaId: string, index: number): Promise<MayorAnswerOutcome> => {
+  const userId = await requireUserId();
+  if (typeof partidaId !== "string" || !Number.isInteger(index) || index < 0) return { ok: false, error: "Respuesta no válida." };
+  const outcome = await timeoutMayor(userId, partidaId, index);
   if (outcome.ok && outcome.view.finished) await settle(userId, partidaId);
   return outcome;
 };

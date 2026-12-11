@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { makeMayorLink, sendMayorStreak, startDuel } from "@/app/actions/retos";
 import { RetoAvatar } from "@/components/juegos/RetosUi";
+import { MAYOR_TIMER_DEFAULT, MAYOR_TIMER_OPTIONS } from "@/lib/juegos/mayor/core";
 import { cn } from "@/lib/cn";
 import { RETO_MAX_OPEN_TO_SAME, retoPath, type RetoJuegoId } from "@/lib/juegos/retos/core";
 import type { Retable } from "@/lib/juegos/retos/store";
@@ -31,6 +32,9 @@ export const RetoPicker = ({
   const first = people.find((person) => !person.full) ?? null;
   const [selected, setSelected] = useState<string | null>(first?.userId ?? null);
   const [pending, setPending] = useState(false);
+  // «Tiempo por jugada» of a fresh Mayor o menor reto; a streak already played goes out without one (FIL-I73-5).
+  const [seconds, setSeconds] = useState<number>(MAYOR_TIMER_DEFAULT);
+  const withTimer = juego === "mayor" && !partidaId;
   const [link, setLink] = useState<string | null>(null);
   const chosen = people.find((person) => person.userId === selected) ?? null;
 
@@ -38,7 +42,7 @@ export const RetoPicker = ({
     if (!chosen || pending) return;
     setPending(true);
     try {
-      const outcome = partidaId ? await sendMayorStreak(partidaId, chosen.userId) : await startDuel(juego, chosen.userId, { lens: lens ?? undefined });
+      const outcome = partidaId ? await sendMayorStreak(partidaId, chosen.userId) : await startDuel(juego, chosen.userId, { lens: lens ?? undefined, seconds: withTimer ? seconds : undefined });
       if (!outcome.ok) {
         showActionError({ title: "No se pudo retar", description: outcome.error });
         return;
@@ -131,6 +135,35 @@ export const RetoPicker = ({
           })}
         </div>
       )}
+
+      {withTimer ? (
+        <section aria-labelledby="reto-tiempo" className="flex flex-col gap-2" data-retos="tiempo">
+          <h2 id="reto-tiempo" className="text-xs font-semibold uppercase tracking-[0.14em] text-fog">
+            Tiempo por jugada
+          </h2>
+          <div role="radiogroup" aria-label="Tiempo por jugada" className="flex gap-2">
+            {MAYOR_TIMER_OPTIONS.map((option) => (
+              <button
+                key={option}
+                type="button"
+                role="radio"
+                aria-checked={seconds === option}
+                onClick={() => setSeconds(option)}
+                className={cn(
+                  "min-h-11 flex-1 rounded-full border px-2 text-sm font-semibold",
+                  seconds === option ? "border-accent bg-accent text-[#1c0c04]" : "border-line text-paper",
+                  focusRing,
+                )}
+              >
+                {option === 0 ? "Sin tiempo" : `${option} s`}
+              </button>
+            ))}
+          </div>
+          <p className="text-sm leading-snug text-fog">
+            {seconds === 0 ? "Sin reloj: cada quien juega a su ritmo." : `Los dos tienen ${seconds} segundos en cada par. Si se acaba, la racha termina como un fallo.`}
+          </p>
+        </section>
+      ) : null}
 
       {juego === "mayor" && partidaId ? (
         <div className="rounded-2xl border border-line bg-surface px-3.5 py-3" data-retos="enlace">

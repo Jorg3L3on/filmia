@@ -1016,6 +1016,20 @@ export const getTmdbMovieRevenue = async (tmdbId: number): Promise<number | null
   }
 };
 
+/** A movie's production budget in USD (FIL-I72-2): null when TMDB does not know or the id is unknown. */
+export const getTmdbMovieBudget = async (tmdbId: number): Promise<number | null> => {
+  const path = `/movie/${tmdbId}`;
+  try {
+    const data = (await fetchTmdbJson(path, tmdbSearch(path, {}), { store: false })) as { budget?: number | null };
+    return parseTmdbRevenue(data.budget);
+  } catch (error) {
+    if (error instanceof TmdbRequestError && error.status === 404) {
+      return null;
+    }
+    throw error;
+  }
+};
+
 /** The movie's title in `language` (en-US for a readable name, FIL-I23-6); null when TMDB has none. */
 export const getTmdbMovieTitle = async (tmdbId: number, language: "en-US"): Promise<string | null> => {
   const path = `/movie/${tmdbId}`;

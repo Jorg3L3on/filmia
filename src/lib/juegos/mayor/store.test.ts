@@ -5,18 +5,23 @@ import { after, before, it } from "node:test";
 import { and, eq, inArray } from "drizzle-orm";
 import { catalog, db, juegoPartidas, juegoRondas, titles } from "@/db";
 import { closeLocalPg } from "@/db/local-pg";
-import { dailyLensOf, MAYOR_ID, MAYOR_LENSES, MAYOR_MIN_VOTES, shareText, type MayorLensId } from "@/lib/juegos/mayor/core";
+import { dailyLensOf, MAYOR_ID, MAYOR_NEXT_SHOWN_DELAY_MS, MAYOR_TIMER_MARGIN_MS, MAYOR_LENSES, MAYOR_MIN_VOTES, shareText, type MayorLensId } from "@/lib/juegos/mayor/core";
 import {
   answerMayor,
+  createRetoMayorPartida,
   loadMayorPool,
   openDailyMayor,
   openFreeMayor,
+  readOpenFreeMayor,
   readDailyMayor,
   readShareableDaily,
   startFreeMayor,
+  timeoutMayor,
+  viewMayorPartida,
   type MayorSources,
   type MayorView,
 } from "@/lib/juegos/mayor/store";
+import { mayorRetoTimer } from "@/lib/juegos/retos/mayor";
 import { bestScoresByLens, loadDayTable } from "@/lib/juegos/partidas";
 import { describeWithDb } from "@/lib/test-support/local-db";
 import { seeder } from "@/lib/test-support/seed";
@@ -32,9 +37,12 @@ describeWithDb("Mayor o menor store (FIL-I52-2/3/4/5)", () => {
   const byId = new Map<string, { imdbRating: number; year: number; runtimeMinutes: number; rtScore: number; name: string }>();
   let ana = "";
   let beto = "";
+  let cleo = "";
   let watchedTitle = "";
 
   const sources: MayorSources = { pool: async (lens) => (await loadMayorPool(lens)).filter((film) => filmIds.has(film.id)) };
+
+  const readOpenRetoView = (userId: string, partidaId: string) => viewMayorPartida(userId, partidaId);
 
   const cleanRounds = () => db.delete(juegoRondas).where(and(eq(juegoRondas.juego, MAYOR_ID), inArray(juegoRondas.day, days)));
 
@@ -66,6 +74,7 @@ describeWithDb("Mayor o menor store (FIL-I52-2/3/4/5)", () => {
     await cleanRounds();
     ana = await seed.user("Ana");
     beto = await seed.user("Beto");
+    cleo = await seed.user("Cleo");
     for (let index = 0; index < 30; index += 1) {
       const film = await seed.film({ name: `Película número ${index + 1} con un título bastante largo`, year: 1980 + index });
       const numbers = {
@@ -270,5 +279,144 @@ describeWithDb("Mayor o menor store (FIL-I52-2/3/4/5)", () => {
       const pool = await sources.pool(lens);
       assert.equal(pool.length, 30, `${lens}: the obscure film is out`);
     }
+  });
+
+  // -------------------------------------------------------------------------
+  // The play clock of a free streak (FIL-I73-4)
+  // -------------------------------------------------------------------------
+
+  const t0 = new Date("2031-03-06T18:00:00Z");
+  const later = (ms: number, from = t0) => new Date(from.getTime() + ms);
+
+  it("a timed streak notes when each pair was shown and tells the client how much time has run", async () => {
+    const view = (await startFreeMayor(cleo, "imdb", t0, sources, 10))!;
+    assert.deepEqual(view.timer, { seconds: 10, elapsedMs: 0 });
+    const stored = await db.query.juegoPartidas.findFirst({ where: eq(juegoPartidas.id, view.partidaId) });
+    assert.deepEqual((stored!.content as { shownAt: Record<string, number> }).shownAt, { "0": t0.getTime() });
+    // A reload mid-step gets the same clock, not a fresh one.
+    const reopened = (await readOpenFreeMayor(cleo, "imdb", later(4_000)))!;
+    assert.equal(reopened.partidaId, view.partidaId);
+    assert.deepEqual(reopened.timer, { seconds: 10, elapsedMs: 4_000 });
+    assertHidden(reopened);
+  });
+
+  it("an answer in time counts and the next pair's clock starts after the reveal", async () => {
+    const view = (await readOpenFreeMayor(cleo, "imdb", later(3_000)))!;
+    const answeredAt = later(3_000);
+    const outcome = await answerMayor(cleo, view.partidaId, 0, truth(view), answeredAt);
+    assert.ok(outcome.ok && outcome.correct);
+    assert.equal(outcome.timedOut, undefined);
+    assert.deepEqual(outcome.view.timer, { seconds: 10, elapsedMs: 0 }, "the next pair has its whole time");
+    const stored = await db.query.juegoPartidas.findFirst({ where: eq(juegoPartidas.id, view.partidaId) });
+    const shownAt = (stored!.content as { shownAt: Record<string, number> }).shownAt;
+    assert.equal(shownAt["1"], answeredAt.getTime() + MAYOR_NEXT_SHOWN_DELAY_MS);
+    assert.equal(shownAt["0"], t0.getTime(), "the first stamp is kept");
+  });
+
+  it("a late answer is not accepted: it ends the streak as a time failure, even if the guess was right", async () => {
+    const view = (await readOpenFreeMayor(cleo, "imdb", later(4_000)))!;
+    const shown = view.step!.index;
+    const stored = await db.query.juegoPartidas.findFirst({ where: eq(juegoPartidas.id, view.partidaId) });
+    const shownAt = (stored!.content as { shownAt: Record<string, number> }).shownAt[String(shown)]!;
+    const lateAt = new Date(shownAt + 10_000 + MAYOR_TIMER_MARGIN_MS + 1);
+    const outcome = await answerMayor(cleo, view.partidaId, shown, truth(view), lateAt);
+    assert.ok(outcome.ok);
+    assert.equal(outcome.correct, false);
+    assert.equal(outcome.timedOut, true);
+    assert.equal(outcome.view.finished, true);
+    assert.equal(outcome.view.score, 1, "the earlier hit stays");
+    assert.deepEqual(outcome.view.timer, { seconds: 10, elapsedMs: 0 }, "over: no time runs, the choice is kept");
+    const done = await db.query.juegoPartidas.findFirst({ where: eq(juegoPartidas.id, view.partidaId) });
+    assert.deepEqual(done?.answers, [true, false]);
+    assert.ok(done?.finishedAt);
+    // And nothing more is taken after that.
+    const again = await answerMayor(cleo, view.partidaId, shown, truth(view), lateAt);
+    assert.equal(again.ok, false);
+    assert.equal(again.view?.answers.length, 2);
+  });
+
+  it("an answer inside the latency margin still counts (a 5 s streak)", async () => {
+    const view = (await startFreeMayor(cleo, "imdb", t0, sources, 5))!;
+    const outcome = await answerMayor(cleo, view.partidaId, 0, truth(view), later(5_000 + MAYOR_TIMER_MARGIN_MS));
+    assert.ok(outcome.ok && outcome.correct);
+    assert.equal(outcome.view.finished, false);
+  });
+
+  it("a repeated answer to a timed step is refused and counts once", async () => {
+    const view = (await startFreeMayor(cleo, "imdb", t0, sources, 15))!;
+    const first = await answerMayor(cleo, view.partidaId, 0, truth(view), later(2_000));
+    assert.ok(first.ok);
+    const second = await answerMayor(cleo, view.partidaId, 0, truth(view), later(2_100));
+    assert.equal(second.ok, false);
+    assert.equal(second.view?.answers.length, 1);
+    assert.equal(second.view?.score, 1);
+  });
+
+  it("the client's «se acabó el tiempo» only works once the time is really up", async () => {
+    const view = (await startFreeMayor(cleo, "imdb", t0, sources, 5))!;
+    const early = await timeoutMayor(cleo, view.partidaId, 0, later(2_000));
+    assert.equal(early.ok, false);
+    assert.equal(early.view?.finished, false);
+    assert.deepEqual(early.view?.timer, { seconds: 5, elapsedMs: 2_000 }, "it says how much is left to run");
+    const up = await timeoutMayor(cleo, view.partidaId, 0, later(5_000));
+    assert.ok(up.ok);
+    assert.equal(up.correct, false);
+    assert.equal(up.timedOut, true);
+    assert.equal(up.view.finished, true);
+    assert.equal(up.view.score, 0);
+    const stored = await db.query.juegoPartidas.findFirst({ where: eq(juegoPartidas.id, view.partidaId) });
+    assert.deepEqual(stored?.answers, [false]);
+    // Twice, or for a step that is not the current one, changes nothing.
+    assert.equal((await timeoutMayor(cleo, view.partidaId, 0, later(9_000))).ok, false);
+    assert.equal((await timeoutMayor(ana, view.partidaId, 0, later(9_000))).ok, false);
+  });
+
+  it("an untimed streak and the daily have no clock and never time out", async () => {
+    const free = (await startFreeMayor(cleo, "imdb", t0, sources))!;
+    assert.equal(free.timer, null);
+    const slow = await timeoutMayor(cleo, free.partidaId, 0, later(999_999));
+    assert.equal(slow.ok, false);
+    const slowAnswer = await answerMayor(cleo, free.partidaId, 0, truth(free), later(999_999));
+    assert.ok(slowAnswer.ok && slowAnswer.correct);
+    const daily = await openDailyMayor(cleo, day1, sources);
+    assert.ok(daily.status === "ok");
+    assert.equal(daily.view.timer, null);
+    const dailyTimeout = await timeoutMayor(cleo, daily.view.partidaId, 0, later(999_999, day1));
+    assert.equal(dailyTimeout.ok, false);
+    const dailyAnswer = await answerMayor(cleo, daily.view.partidaId, 0, truth(daily.view), later(999_999, day1));
+    assert.ok(dailyAnswer.ok);
+    assert.equal(dailyAnswer.view.timer, null);
+  });
+
+  it("reopening a timed streak left long ago ends it as a time failure instead of giving the time back", async () => {
+    const view = (await startFreeMayor(cleo, "year", t0, sources, 5))!;
+    const reopened = await readOpenFreeMayor(cleo, "year", later(60_000));
+    assert.ok(reopened);
+    assert.equal(reopened.partidaId, view.partidaId);
+    assert.equal(reopened.finished, true);
+    assert.deepEqual(reopened.timer, { seconds: 5, elapsedMs: 0 });
+    assert.equal(await readOpenFreeMayor(cleo, "year", later(61_000)), null, "nothing left open: the person chooses a time again");
+  });
+
+  it("a reto carries its seconds: both sides get the same clock and the same failure rule (FIL-I73-5)", async () => {
+    assert.equal(mayorRetoTimer({ content: { sequence: ["a"], timer: 10 } }), 10);
+    assert.equal(mayorRetoTimer({ content: { sequence: ["a"] } }), 0);
+    assert.equal(mayorRetoTimer({ content: { sequence: ["a"], timer: 7 } }), 0, "a time that is not an option plays without a clock");
+    const base = (await startFreeMayor(ana, "imdb", t0, sources, 0))!;
+    const stored = await db.query.juegoPartidas.findFirst({ where: eq(juegoPartidas.id, base.partidaId) });
+    const sequence = (stored!.content as { sequence: string[] }).sequence;
+    for (const [userId, side] of [
+      [ana, "from"],
+      [beto, "to"],
+    ] as const) {
+      const partida = await createRetoMayorPartida({ userId, lens: "imdb", sequence, retoId: `reto-${side}`, side, timer: 5, now: t0 });
+      const view = (await readOpenRetoView(userId, partida.id))!;
+      assert.deepEqual(view.timer, { seconds: 5, elapsedMs: 0 });
+      assert.equal(view.mode, "reto");
+      const late = await answerMayor(userId, partida.id, 0, truth(view), new Date(t0.getTime() + 5_000 + MAYOR_TIMER_MARGIN_MS + 1));
+      assert.ok(late.ok && late.timedOut && late.view.finished, `${side}: late is a time failure`);
+    }
+    const free = await createRetoMayorPartida({ userId: cleo, lens: "imdb", sequence, retoId: "reto-sin", side: "to", now: t0 });
+    assert.equal((await readOpenRetoView(cleo, free.id))!.timer, null, "no seconds, no clock");
   });
 });

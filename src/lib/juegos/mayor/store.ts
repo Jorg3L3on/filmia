@@ -9,17 +9,21 @@ import {
   dayStreak,
   dailySeed,
   filmsFor,
+  isMayorTimer,
   MAYOR_DAILY_STEPS,
   MAYOR_FREE_LENGTH,
   MAYOR_ID,
   MAYOR_LENSES,
   MAYOR_MIN_VOTES,
+  MAYOR_NEXT_SHOWN_DELAY_MS,
+  stepClock,
   stepIds,
   stepsOf,
   truthOf,
   type MayorCandidate,
   type MayorGuess,
   type MayorLensId,
+  type MayorTimer,
 } from "@/lib/juegos/mayor/core";
 import {
   bestScore,
@@ -119,9 +123,22 @@ export type MayorView = {
   finished: boolean;
   /** Best free score in this lens (the free mode's record); 0 before any. */
   best: number;
+  /** The play clock of a timed free streak (FIL-I73-4): seconds per pair and what already ran on this one (0 once over, so «Otra vez» keeps the time). */
+  timer: { seconds: number; elapsedMs: number } | null;
 };
 
-type Content = { sequence: string[] };
+/**
+ * `timer` and `shownAt` only exist in a timed free streak: seconds per pair and, per step index,
+ * when the server showed that pair (epoch ms). Inside the JSON, so no column was added.
+ */
+type Content = { sequence: string[]; timer?: number; shownAt?: Record<string, number> };
+
+/** The clock of the step on screen: null when the partida has none (the daily, a reto, «Sin tiempo»). */
+const timerOf = (partida: PartidaRow) => {
+  const content = partida.content as Content | null;
+  const seconds = (partida.mode === "libre" || partida.mode === "reto") && isMayorTimer(content?.timer) ? content.timer : 0;
+  return seconds > 0 ? { seconds, shownAt: content?.shownAt ?? {} } : null;
+};
 
 const sequenceOf = (partida: PartidaRow) => ((partida.content as Content | null)?.sequence ?? []).filter((id) => typeof id === "string");
 const answersOf = (partida: PartidaRow) => (partida.answers as unknown[]).map((answer) => answer === true);
@@ -133,7 +150,7 @@ const card = (film: MayorCandidate | undefined, id: string): MayorCard => ({
   posterPath: film?.posterPath ?? null,
 });
 
-const viewOf = async (partida: PartidaRow): Promise<MayorView> => {
+const viewOf = async (partida: PartidaRow, now = new Date()): Promise<MayorView> => {
   const lens = lensOf(partida);
   const sequence = sequenceOf(partida);
   const answers = answersOf(partida);
@@ -151,6 +168,7 @@ const viewOf = async (partida: PartidaRow): Promise<MayorView> => {
       right: card(films.get(ids[1]), ids[1]),
     };
   }
+  const clock = timerOf(partida);
   return {
     partidaId: partida.id,
     mode: partida.mode as PartidaMode,
@@ -162,6 +180,12 @@ const viewOf = async (partida: PartidaRow): Promise<MayorView> => {
     total,
     finished,
     best: await bestScore(partida.userId, MAYOR_ID, "libre", lens),
+    timer: clock
+      ? {
+          seconds: clock.seconds,
+          elapsedMs: finished ? 0 : stepClock(clock.seconds, clock.shownAt[String(answers.length)], now.getTime()).elapsedMs,
+        }
+      : null,
   };
 };
 
@@ -169,20 +193,46 @@ const viewOf = async (partida: PartidaRow): Promise<MayorView> => {
 // Free streak (FIL-I52-2)
 // ---------------------------------------------------------------------------
 
-/** A new free partida in `lens`; an unfinished one is closed first («Otra vez»). */
-export const startFreeMayor = async (userId: string, lens: MayorLensId, now = new Date(), sources = defaultSources) => {
+/**
+ * A new free partida in `lens`; an unfinished one is closed first («Otra vez»). With `timer` seconds
+ * (FIL-I73-4) the first pair's clock starts now; 0 plays without one.
+ */
+export const startFreeMayor = async (
+  userId: string,
+  lens: MayorLensId,
+  now = new Date(),
+  sources = defaultSources,
+  timer: MayorTimer = 0,
+) => {
   const open = await readOpenFreePartida(userId, MAYOR_ID, lens);
   if (open) await finishPartida(open.id, now);
   const sequence = buildSequence({ pool: await sources.pool(lens), lens, seed: createId(), length: MAYOR_FREE_LENGTH });
   if (stepsOf(sequence, lens) < 1) return null;
-  const partida = await createPartida({ userId, juego: MAYOR_ID, mode: "libre", lens, content: { sequence } satisfies Content, now });
-  return viewOf(partida);
+  const content: Content = timer > 0 ? { sequence, timer, shownAt: { "0": now.getTime() } } : { sequence };
+  const partida = await createPartida({ userId, juego: MAYOR_ID, mode: "libre", lens, content, now });
+  return viewOf(partida, now);
 };
 
 /** The free partida to show: the unfinished one (picked up where it stopped) or a new one. */
 export const openFreeMayor = async (userId: string, lens: MayorLensId, now = new Date(), sources = defaultSources) => {
   const open = await readOpenFreePartida(userId, MAYOR_ID, lens);
-  return open ? viewOf(open) : startFreeMayor(userId, lens, now, sources);
+  return open ? viewOf(open, now) : startFreeMayor(userId, lens, now, sources);
+};
+
+/**
+ * The unfinished free partida, never a new one: the person chooses the time before a streak starts.
+ * A timed one whose time ran out while they were away ends now as a time failure, so closing the
+ * tab never gives the time back.
+ */
+export const readOpenFreeMayor = async (userId: string, lens: MayorLensId, now = new Date()) => {
+  const open = await readOpenFreePartida(userId, MAYOR_ID, lens);
+  if (!open) return null;
+  const clock = timerOf(open);
+  if (clock && stepClock(clock.seconds, clock.shownAt[String(answersOf(open).length)], now.getTime()).late) {
+    const outcome = await settleTimeout(open, now);
+    if (outcome.view) return outcome.view;
+  }
+  return viewOf(open, now);
 };
 
 // ---------------------------------------------------------------------------
@@ -258,13 +308,39 @@ export type MayorAnswerOutcome =
       /** The hidden value, revealed now that the step is answered. */
       revealed: string;
       view: MayorView;
+      /** The time ran out: the streak ended as a miss, whatever was guessed (FIL-I73-4). */
+      timedOut?: true;
     }
   | { ok: false; error: string; view?: MayorView };
 
 /**
+ * Ends a timed free streak on the current step as a miss, whatever was guessed: the time ran out
+ * (the client said so, or the answer came after the margin). Nothing is revealed about the guess.
+ */
+const settleTimeout = async (partida: PartidaRow, now: Date): Promise<MayorAnswerOutcome> => {
+  const answers = answersOf(partida);
+  const lens = lensOf(partida);
+  const ids = stepIds(sequenceOf(partida), lens, answers.length);
+  const films = await loadFilms(ids ?? []);
+  const right = ids ? films.get(ids[1]) : undefined;
+  const stored = await recordAnswer({ partida, answer: false, score: answers.filter(Boolean).length, finished: true, now });
+  const fresh = (await readPartida(partida.userId, partida.id))!;
+  if (!stored) return { ok: false, error: "Esa ya la contestaste.", view: await viewOf(fresh, now) };
+  const value = right ? MAYOR_LENSES[lens].rightValue(right) : null;
+  return {
+    ok: true,
+    correct: false,
+    revealed: value == null ? "—" : MAYOR_LENSES[lens].format(value),
+    view: await viewOf(fresh, now),
+    timedOut: true,
+  };
+};
+
+/**
  * Judges step `index` of a partida. Only the owner, only the current step, only once: a second
  * tap or a retried request gets the current view back and changes nothing. A free streak ends at
- * the first miss; the daily goes on to the tenth.
+ * the first miss; the daily goes on to the tenth. In a timed streak an answer that arrives after
+ * the time and the latency margin is not judged: it ends the streak as a time failure.
  */
 export const answerMayor = async (
   userId: string,
@@ -277,16 +353,18 @@ export const answerMayor = async (
   if (!partida || partida.juego !== MAYOR_ID) return { ok: false, error: "No encontramos esa partida." };
   const answers = answersOf(partida);
   if (partida.finishedAt || index !== answers.length) {
-    return { ok: false, error: "Esa ya la contestaste.", view: await viewOf(partida) };
+    return { ok: false, error: "Esa ya la contestaste.", view: await viewOf(partida, now) };
   }
+  const clock = timerOf(partida);
+  if (clock && stepClock(clock.seconds, clock.shownAt[String(index)], now.getTime()).late) return settleTimeout(partida, now);
   const lens = lensOf(partida);
   const sequence = sequenceOf(partida);
   const ids = stepIds(sequence, lens, index);
-  if (!ids) return { ok: false, error: "Esa partida ya terminó.", view: await viewOf(partida) };
+  if (!ids) return { ok: false, error: "Esa partida ya terminó.", view: await viewOf(partida, now) };
   const films = await loadFilms(ids);
   const left = films.get(ids[0]);
   const right = films.get(ids[1]);
-  if (!left || !right) return { ok: false, error: "No encontramos esas películas.", view: await viewOf(partida) };
+  if (!left || !right) return { ok: false, error: "No encontramos esas películas.", view: await viewOf(partida, now) };
   // A film whose number changed into a tie since the round was drawn counts in the person's favour.
   const truth = truthOf(lens, left, right);
   const correct = truth == null || truth === guess;
@@ -294,11 +372,35 @@ export const answerMayor = async (
   const nextCount = answers.length + 1;
   const score = answers.filter(Boolean).length + (correct ? 1 : 0);
   const finished = partida.mode === "diaria" ? nextCount >= total : !correct || nextCount >= total;
-  const stored = await recordAnswer({ partida, answer: correct, score, finished, now });
+  // The next pair's clock starts after the reveal, in the same write as the answer.
+  const content = partida.content as Content;
+  const stamped: Content | undefined =
+    clock && !finished ? { ...content, shownAt: { ...clock.shownAt, [String(nextCount)]: now.getTime() + MAYOR_NEXT_SHOWN_DELAY_MS } } : undefined;
+  const stored = await recordAnswer({ partida, answer: correct, score, finished, content: stamped, now });
   const fresh = (await readPartida(userId, partidaId))!;
-  if (!stored) return { ok: false, error: "Esa ya la contestaste.", view: await viewOf(fresh) };
+  if (!stored) return { ok: false, error: "Esa ya la contestaste.", view: await viewOf(fresh, now) };
   const value = MAYOR_LENSES[lens].rightValue(right);
-  return { ok: true, correct, revealed: value == null ? "—" : MAYOR_LENSES[lens].format(value), view: await viewOf(fresh) };
+  return { ok: true, correct, revealed: value == null ? "—" : MAYOR_LENSES[lens].format(value), view: await viewOf(fresh, now) };
+};
+
+/**
+ * The client says the time of step `index` ran out (FIL-I73-4). The server trusts its own clock:
+ * before the time is really up it answers with the view (and how much already ran) and changes
+ * nothing; after, the streak ends as a time failure. Only a timed free streak has a clock.
+ */
+export const timeoutMayor = async (userId: string, partidaId: string, index: number, now = new Date()): Promise<MayorAnswerOutcome> => {
+  const partida = await readPartida(userId, partidaId);
+  if (!partida || partida.juego !== MAYOR_ID) return { ok: false, error: "No encontramos esa partida." };
+  const answers = answersOf(partida);
+  if (partida.finishedAt || index !== answers.length) {
+    return { ok: false, error: "Esa ya la contestaste.", view: await viewOf(partida, now) };
+  }
+  const clock = timerOf(partida);
+  if (!clock) return { ok: false, error: "Esta partida no tiene reloj.", view: await viewOf(partida, now) };
+  if (!stepClock(clock.seconds, clock.shownAt[String(index)], now.getTime()).expired) {
+    return { ok: false, error: "Todavía hay tiempo.", view: await viewOf(partida, now) };
+  }
+  return settleTimeout(partida, now);
 };
 
 // ---------------------------------------------------------------------------
@@ -358,16 +460,26 @@ export const createRetoMayorPartida = async (input: {
   sequence: string[];
   retoId: string;
   side: "from" | "to";
+  /** Seconds per pair (FIL-I73-5): the same for both sides; the first pair's clock starts now. 0 or none plays without one. */
+  timer?: number;
   now?: Date;
-}) =>
-  createPartida({
+}) => {
+  const now = input.now ?? new Date();
+  const timer = isMayorTimer(input.timer) ? input.timer : 0;
+  return createPartida({
     userId: input.userId,
     juego: MAYOR_ID,
     mode: "reto",
     lens: input.lens,
-    content: { sequence: input.sequence, retoId: input.retoId, side: input.side },
-    now: input.now,
+    content: {
+      sequence: input.sequence,
+      retoId: input.retoId,
+      side: input.side,
+      ...(timer > 0 ? { timer, shownAt: { "0": now.getTime() } } : {}),
+    },
+    now,
   });
+};
 
 /** The client view of any Mayor o menor partida of the person (hidden values stay hidden). */
 export const viewMayorPartida = async (userId: string, partidaId: string) => {

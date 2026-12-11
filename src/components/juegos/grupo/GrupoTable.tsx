@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type Dispatch, type ReactNode } from "react";
 import { PosterImage } from "@/components/PosterImage";
-import { Avatar, Icon, RoundButton, Switch } from "@/components/juegos/grupo/GrupoParts";
+import { Avatar, Icon, RoundButton, Segmented, Switch } from "@/components/juegos/grupo/GrupoParts";
+import { TimerRing } from "@/components/juegos/TimerRing";
 import { cn } from "@/lib/cn";
 import { JUEGOS_PATH } from "@/lib/juegos/core";
 import {
@@ -11,9 +12,11 @@ import {
   currentPair,
   GRUPO_ADJUST,
   GRUPO_CATEGORIES,
+  visibleYear,
   GRUPO_LENGTHS,
   GRUPO_MAX_PLAYERS,
   GRUPO_STEPS_PER_CATEGORY,
+  GRUPO_TIMER_OPTIONS,
   GRUPO_TEAM_NAMES,
   nextHidden,
   nextWorth,
@@ -27,7 +30,11 @@ import {
 } from "@/lib/juegos/grupo/core";
 import { playGrupoSound } from "@/lib/juegos/grupo/sound";
 import { usePrefersReducedMotion } from "@/lib/motion";
-import { tmdbPosterUrl } from "@/lib/tmdb-images";
+import { tmdbPosterUrl, tmdbProfileUrl } from "@/lib/tmdb-images";
+
+/** A card's picture: the poster of a film, the TMDB photo of a person (Actores). Full URLs pass through `PosterImage`. */
+const cardImage = (film: Pick<GrupoFilm, "posterPath" | "person"> | null | undefined, size: "poster" | "small" = "poster") =>
+  film?.person ? tmdbProfileUrl(film.posterPath, size === "poster" ? "h632" : "w185") : (film?.posterPath ?? null);
 import { focusRing } from "@/lib/ui";
 
 /**
@@ -92,6 +99,7 @@ const FilmSide = ({
   tone,
   delta,
   live,
+  year,
 }: {
   film: GrupoFilm;
   side: "left" | "right";
@@ -102,10 +110,12 @@ const FilmSide = ({
   delta: string | null;
   /** The film being asked about. */
   live?: boolean;
+  /** The year under the title; null when the category keeps it hidden. */
+  year?: number | null;
 }) => (
   <article className={cn("grupo-side", side === "right" && "grupo-side--right")} data-grupo-card={side} data-tone={tone}>
     <div className={cn("grupo-art", live && "grupo-art--live")}>
-      <PosterImage name={film.name} posterPath={film.posterPath} priority tmdbSize="w500" sizes="(orientation: landscape) 30vh, 45vw" ratio="fill" />
+      <PosterImage name={film.name} posterPath={cardImage(film)} priority tmdbSize="w500" sizes="(orientation: landscape) 30vh, 45vw" ratio="fill" />
     </div>
     <div className={cn("grupo-tag", `grupo-tag--${tone}`)}>
       <span className="grupo-caption">{caption}</span>
@@ -119,7 +129,7 @@ const FilmSide = ({
       {/* Only the original title is cut on a narrow card; the year always shows (FIL-76). */}
       <p className="grupo-film-meta">
         {film.originalName ? <span className="grupo-film-meta-title">{film.originalName}</span> : null}
-        {film.year ? <span className="grupo-film-meta-year">{film.originalName ? ` · ${film.year}` : film.year}</span> : null}
+        {year ? <span className="grupo-film-meta-year">{film.originalName ? ` · ${year}` : year}</span> : null}
       </p>
     </div>
   </article>
@@ -227,7 +237,7 @@ const CategoryCard = ({ state, onBegin, preload }: { state: GrupoState; onBegin:
       <div className="grupo-fan" aria-hidden="true">
         {preload.slice(0, 3).map((film, index) => (
           <span key={film.id} className={cn("grupo-fan-card", `grupo-fan-card--${index}`)}>
-            <PosterImage name="" posterPath={film.posterPath} tmdbSize="w342" ratio="fill" sizes="20vh" />
+            <PosterImage name="" posterPath={cardImage(film, "small")} tmdbSize="w342" ratio="fill" sizes="20vh" />
           </span>
         ))}
       </div>
@@ -603,6 +613,18 @@ export const GearSheet = ({ state, dispatch, onClose }: { state: GrupoState; dis
           </section>
         ) : null}
 
+        <section aria-labelledby="grupo-gear-timer" className="flex flex-col gap-2">
+          <h3 id="grupo-gear-timer" className="px-1 text-xs font-semibold uppercase tracking-[0.14em] text-fog">
+            Tiempo por jugada
+          </h3>
+          <Segmented
+            label="Tiempo por jugada"
+            value={String(state.timer)}
+            options={GRUPO_TIMER_OPTIONS.map((seconds) => ({ value: String(seconds), label: seconds === 0 ? "Sin tiempo" : `${seconds} s` }))}
+            onChange={(value) => dispatch({ type: "timer", seconds: Number(value) })}
+          />
+        </section>
+
         <Switch on={state.sound} onChange={(on) => dispatch({ type: "sound", on })} hint="Se oye por la tele si la compartes con sonido">
           Sonido: {state.sound ? "sí" : "no"}
         </Switch>
@@ -694,7 +716,7 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
   const team = player?.team ?? null;
   const potMode = playsForPot(state.mode);
   const revealing = state.phase === "reveal" && pair != null;
-  const answerKey = revealing ? `${state.id}:${pair[1].id}:${state.last?.guess}` : null;
+  const answerKey = revealing ? `${state.id}:${pair[1].id}:${state.last?.timedOut ? "timeout" : state.last?.guess}` : null;
   const counting = revealing && !reduced && liveAnswer === answerKey;
 
   const count = useCountUp(pair?.[1].value ?? 0, counting ? answerKey : null, () => {
@@ -729,6 +751,13 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
     dispatch({ type: "answer", guess });
   };
 
+  /** The clock reached zero: a miss. The reducer ignores it if an answer already landed. */
+  const timeUp = () => {
+    if (state.phase !== "ask" || !pair || state.timer <= 0) return;
+    setLiveAnswer(`${state.id}:${pair[1].id}:timeout`);
+    dispatch({ type: "timeout" });
+  };
+
   const canBank = settled && potMode && last?.ok === true && !last.steal;
 
   const next = () => {
@@ -758,12 +787,14 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
 
   // The next hidden poster loads while this pair is on screen.
   const upcoming = nextHidden(state);
+  const posterPath = upcoming?.posterPath ?? null;
+  const person = upcoming?.person;
   useEffect(() => {
-    const src = tmdbPosterUrl(upcoming?.posterPath ?? null, "w500");
+    const src = tmdbPosterUrl(cardImage({ posterPath, person }), "w500");
     if (!src) return;
     const image = new Image();
     image.src = src;
-  }, [upcoming?.posterPath]);
+  }, [posterPath, person]);
 
   const ok = last?.ok;
   const rightTone = state.phase === "ask" ? "hidden" : !settled ? "counting" : ok ? "ok" : "no";
@@ -794,7 +825,9 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
       : `${category.label} · ${Math.min(state.step + 1, GRUPO_STEPS_PER_CATEGORY)} de ${GRUPO_STEPS_PER_CATEGORY}${rounds === 1 ? "" : ` · vuelta ${state.round}`}`;
 
   const teamName = team ? GRUPO_TEAM_NAMES[team] : null;
-  const guessWord = last ? (last.guess === "higher" ? category.higher : category.lower).toLowerCase() : "";
+  const guessWord = last?.guess ? (last.guess === "higher" ? category.higher : category.lower).toLowerCase() : "";
+  /** «Dijo «más»» or, when the clock ran out, «Se acabó el tiempo». */
+  const saidLabel = last?.timedOut ? "Se acabó el tiempo" : `Dijo «${guessWord}»`;
   const worth = nextWorth(state);
 
   /** The middle column, top to bottom: who, the pot, a line on the stakes, the question, the keys. */
@@ -855,7 +888,7 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
     // The reveal.
     if (!settled || !last) {
       return {
-        who: <Who state={state} label={`Dijo «${guessWord}»`} name="…" />,
+        who: <Who state={state} label={saidLabel} name="…" />,
         crew: null,
         orb: last?.steal ? (
           <Orb value={state.steal} label="en juego" tone="steal" />
@@ -885,7 +918,7 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
         who: (
           <Who
             state={state}
-            label={last.ok ? "Robo logrado" : `Dijo «${guessWord}»`}
+            label={last.ok ? "Robo logrado" : saidLabel}
             name={last.ok ? `¡${teamName} se roba ${last.worth}!` : "Robo fallido"}
             tone={last.ok ? "ok" : "no"}
           />
@@ -953,7 +986,7 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
     const pot = last.turnPoints;
     const lostPot = potMode && pot > 0;
     return {
-      who: <Who state={state} label={`Dijo «${guessWord}»`} name={lostPot ? "Se cae el bote" : `No era, ${player.name}`} tone="no" />,
+      who: <Who state={state} label={saidLabel} name={lostPot ? "Se cae el bote" : last.timedOut ? `Sin respuesta, ${player.name}` : `No era, ${player.name}`} tone="no" />,
       crew: null,
       orb: lostPot ? (
         <Orb value={pot} label={team ? "en juego" : "se pierden"} tone="lost" />
@@ -1006,11 +1039,18 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
         <Handoff state={state} onStart={() => dispatch({ type: "start-turn" })} />
       ) : pair && center ? (
         <main className="grupo-stage" style={{ "--grupo-chars": category.widest.length } as CSSProperties}>
-          <FilmSide film={pair[0]} side="left" caption={category.caption} shown={category.format(pair[0].value)} tone="shown" delta={null} />
+          <FilmSide film={pair[0]} side="left" caption={category.caption} shown={category.format(pair[0].value)} tone="shown" delta={null} year={visibleYear(currentCategory(state), pair[0].year, true)} />
           <section className="grupo-center" aria-live="polite">
             {center.who}
             {center.crew}
             {center.orb}
+            {state.phase === "ask" ? <TimerRing
+                seconds={state.timer}
+                resetKey={`${state.id}:${pair[0].id}:${pair[1].id}`}
+                paused={gear}
+                onTick={state.sound ? () => playGrupoSound("countdown") : undefined}
+                onDone={timeUp}
+              /> : null}
             <p className="grupo-line">{center.line}</p>
             <div className="grupo-center-gap" />
             {center.question ? <p className="grupo-q">{center.question}</p> : null}
@@ -1024,6 +1064,7 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
             tone={rightTone}
             delta={settled ? category.difference(pair[0].value, pair[1].value) : null}
             live={state.phase === "ask"}
+            year={visibleYear(currentCategory(state), pair[1].year, state.phase !== "ask")}
           />
         </main>
       ) : null}

@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { JUEGOS_PATH, parseJuegosEntry, TANDA_PATH } from "@/lib/juegos/core";
-import { isMayorGuess, parseMayorLens } from "@/lib/juegos/mayor/core";
-import { answerMayor, startFreeMayor, type MayorAnswerOutcome, type MayorView } from "@/lib/juegos/mayor/store";
+import { isMayorGuess, isMayorTimer, parseMayorLens } from "@/lib/juegos/mayor/core";
+import { answerMayor, startFreeMayor, timeoutMayor, type MayorAnswerOutcome, type MayorView } from "@/lib/juegos/mayor/store";
 import { setJuegosPushFor } from "@/lib/juegos/push-store";
 import { recordJuegosOpened } from "@/lib/juegos/store";
 import { isSeenAnswer, isTandaAnswer } from "@/lib/juegos/tanda/core";
@@ -88,14 +88,18 @@ export const setJuegosPush = async (enabled: boolean): Promise<void> => {
 // Mayor o menor (FIL-I52)
 // ---------------------------------------------------------------------------
 
-/** «Otra vez»: a new free streak in that lens (the unfinished one, if any, is closed). */
-export const startMayorFree = async (lens: string): Promise<{ ok: true; view: MayorView } | { ok: false; error: string }> => {
+/**
+ * «Empezar» / «Otra vez»: a new free streak in that lens (the unfinished one, if any, is closed),
+ * with `seconds` per pair (0 = «Sin tiempo», FIL-I73-4).
+ */
+export const startMayorFree = async (lens: string, seconds: number = 0): Promise<{ ok: true; view: MayorView } | { ok: false; error: string }> => {
   const userId = await requireUserId();
   const parsed = parseMayorLens(lens);
   if (!parsed) return { ok: false, error: "Ese dato no existe." };
+  if (!isMayorTimer(seconds)) return { ok: false, error: "Ese tiempo no existe." };
   const limited = await juegoLimitError(RATE_LIMITS.juegoStartAccount, userId);
   if (limited) return { ok: false, error: limited };
-  const view = await startFreeMayor(userId, parsed).catch(() => null);
+  const view = await startFreeMayor(userId, parsed, undefined, undefined, seconds).catch(() => null);
   return view ? { ok: true, view } : { ok: false, error: "No hay suficientes películas para jugar con ese dato." };
 };
 
@@ -108,4 +112,11 @@ export const answerMayorStep = async (partidaId: string, index: number, guess: s
   // No revalidatePath: it would re-render this route mid-game (a new partida over the closing
   // panel). Extras and Mayor o menor are force-dynamic; the daily refreshes itself when it ends.
   return answerMayor(userId, partidaId, index, guess);
+};
+
+/** The client's clock reached zero on a step: the server checks its own and ends the streak if the time is up. */
+export const timeoutMayorStep = async (partidaId: string, index: number): Promise<MayorAnswerOutcome> => {
+  const userId = await requireUserId();
+  if (typeof partidaId !== "string" || !Number.isInteger(index) || index < 0) return { ok: false, error: "Respuesta no válida." };
+  return timeoutMayor(userId, partidaId, index);
 };

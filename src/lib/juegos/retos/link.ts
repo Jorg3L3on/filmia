@@ -180,6 +180,7 @@ export const linkAsMayorView = (view: LinkRetoView): MayorView => ({
   total: view.total,
   finished: view.finished,
   best: 0,
+  timer: null,
 });
 
 /** Whether `userId` sent the link behind `token` (the sender sees their link, they do not play it). */

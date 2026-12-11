@@ -8,6 +8,8 @@ import {
   currentCategory,
   currentPair,
   estimateMinutes,
+  formatMinutes,
+  GRUPO_DEFAULT_CATEGORY_IDS,
   filmsOfTheNight,
   filmsPerCategory,
   formatBoxOffice,
@@ -25,6 +27,8 @@ import {
   podium,
   sharedFirstLine,
   splitNames,
+  GRUPO_TIMER_DEFAULT,
+  settleTimer,
   startPartida,
   teamMembers,
   teamPodium,
@@ -36,6 +40,7 @@ import {
   type GrupoState,
   type GrupoCategoryId,
   type GrupoTeamId,
+  visibleYear,
 } from "@/lib/juegos/grupo/core";
 
 /** 200 fictitious films with spread-out numbers and some deliberate ties. */
@@ -49,6 +54,7 @@ const pool: GrupoCandidate[] = Array.from({ length: 200 }, (_, index) => ({
   imdbVotes: 30_000 + index * 2_000,
   runtimeMinutes: 80 + ((index * 11) % 90),
   revenueUsd: index % 9 === 0 ? 0 : (index % 50) * 20_000_000 + 2_000_000,
+  budgetUsd: index % 11 === 0 ? 0 : (index % 40) * 7_000_000 + 3_000_000,
   nominations: index % 4 === 0 ? 0 : index % 13,
   awards: index % 5 === 0 ? `Won ${(index % 7) + 1} Oscars. 3 wins & 4 nominations total` : index % 3 === 0 ? "Nominated for 2 Oscars." : "N/A",
 }));
@@ -107,11 +113,52 @@ describe("grupo/formats", () => {
     assert.equal(oscarsWon(null), null);
   });
 
+  it("presupuesto: unknown or tiny budgets never play, and the question reads naturally (FIL-I72-2)", () => {
+    const { presupuesto } = GRUPO_CATEGORIES;
+    const withBudget = (budgetUsd: number | null) => ({ ...pool[1]!, budgetUsd });
+    assert.equal(presupuesto.valueOf(withBudget(null)), null);
+    assert.equal(presupuesto.valueOf(withBudget(0)), null);
+    assert.equal(presupuesto.valueOf(withBudget(120_000)), null);
+    assert.equal(presupuesto.valueOf(withBudget(160_000_000)), 160_000_000);
+    assert.equal(presupuesto.question("Matrix", "Inception"), "¿Inception costó más o menos que Matrix?");
+    assert.equal(presupuesto.difference(63_000_000, 160_000_000), "$97 M más");
+    assert.ok(presupuesto.isTooClose(100_000_000, 105_000_000));
+    assert.ok(!presupuesto.isTooClose(100_000_000, 150_000_000));
+    assert.ok(presupuesto.isTooFar(10_000_000, 80_000_000));
+  });
+
   it("phrases the revealed difference", () => {
     assert.equal(GRUPO_CATEGORIES.taquilla.difference(976_000_000, 1_446_000_000), "$470 M más");
     assert.equal(GRUPO_CATEGORIES.duracion.difference(151, 139), "12 min menos");
     assert.equal(GRUPO_CATEGORIES.oscares.difference(0, 1), "1 Óscar más");
     assert.equal(GRUPO_CATEGORIES.imdb.difference(8.2, 6.8), "1.4 peor");
+  });
+
+  it("estreno: phrases the difference in years", () => {
+    const { estreno } = GRUPO_CATEGORIES;
+    assert.equal(estreno.difference(2010, 1998), "12 años antes");
+    assert.equal(estreno.difference(1998, 1999), "1 año después");
+    assert.equal(estreno.format(1994), "1994");
+    assert.equal(estreno.question("Alien", "Her"), "¿Her se estrenó antes o después que Alien?");
+    assert.equal([estreno.lower, estreno.higher].join("/"), "Antes/Después");
+  });
+
+  it("estreno: same year is too close, more than 40 years apart too far; years come from Catalog.year", () => {
+    const { estreno } = GRUPO_CATEGORIES;
+    assert.ok(estreno.isTooClose(2001, 2001));
+    assert.ok(!estreno.isTooClose(2001, 2002));
+    assert.ok(estreno.isTooFar(1950, 1991));
+    assert.ok(!estreno.isTooFar(1950, 1990));
+    assert.equal(estreno.valueOf({ ...pool[0]!, year: 1994 }), 1994);
+    assert.equal(estreno.valueOf({ ...pool[0]!, year: null }), null);
+    assert.equal(estreno.valueOf({ ...pool[0]!, year: 1800 }), null);
+  });
+
+  it("estreno: the hidden card never shows the year before the reveal", () => {
+    assert.equal(visibleYear("estreno", 1994, false), null);
+    assert.equal(visibleYear("estreno", 1994, true), 1994);
+    assert.equal(visibleYear("taquilla", 1994, false), 1994);
+    assert.equal(visibleYear("imdb", null, true), null);
   });
 
   it("the box-office difference matches the two numbers on screen (FIL-76)", () => {
@@ -141,8 +188,21 @@ describe("grupo/setup", () => {
   });
 });
 
+describe("grupo/formatMinutes and defaults", () => {
+  it("writes long estimates in hours", () => {
+    assert.equal(formatMinutes(45), "45 min");
+    assert.equal(formatMinutes(60), "1 h");
+    assert.equal(formatMinutes(90), "1 h 30 min");
+  });
+  it("starts on at most four known categories", () => {
+    assert.ok(GRUPO_DEFAULT_CATEGORY_IDS.length <= 4);
+    for (const id of GRUPO_DEFAULT_CATEGORY_IDS) assert.ok(GRUPO_CATEGORY_IDS.includes(id));
+  });
+});
+
 describe("grupo/buildChain", () => {
-  for (const category of GRUPO_CATEGORY_IDS) {
+  // Actores (people) has its own tests in actors.test.ts.
+  for (const category of GRUPO_CATEGORY_IDS.filter((id) => id !== "actores")) {
     it(`${category}: never repeats a film nor asks a pair too close to call`, () => {
       const def = GRUPO_CATEGORIES[category];
       const out = buildChain({ pool, category, seed: "s", length: filmsPerCategory("normal"), minVotes: 25_000 });
@@ -161,7 +221,8 @@ describe("grupo/buildChain", () => {
     assert.ok(a.every((each) => each.value >= 1_000_000), "TMDB's 0 is never a box office");
   });
 
-  for (const category of GRUPO_CATEGORY_IDS) {
+  // Actores (people) has its own tests in actors.test.ts.
+  for (const category of GRUPO_CATEGORY_IDS.filter((id) => id !== "actores")) {
     it(`${category}: a visible film always has a fair value on both sides (FIL-79)`, () => {
       const def = GRUPO_CATEGORIES[category];
       const asOf = new Date("2026-12-09T12:00:00Z");
@@ -777,5 +838,131 @@ describe("grupo/fair questions", () => {
     assert.equal(distinctOriginal("Titanic", null), null);
     const named = buildChain({ pool: pool.map((each) => ({ ...each, originalName: each.name.toUpperCase() })), category: "imdb", seed: "s", length: 5, minVotes: 0 });
     assert.ok(named.every((each) => each.originalName === null));
+  });
+});
+
+describe("tiempo por jugada (FIL-IDEA34)", () => {
+  it("una partida nueva usa 10 s y guarda la elección", () => {
+    assert.equal(start().timer, GRUPO_TIMER_DEFAULT);
+    const chosen = startPartida({ id: "p1", setup: { names: ["Ana"], categories: FOUR_CATEGORIES, length: "corta", fame: "todos", mode: "clasico", timer: 15 }, decks: decks() });
+    assert.equal(chosen.timer, 15);
+    assert.equal(parseStoredPartida(JSON.stringify(chosen))?.timer, 15);
+  });
+
+  it("una partida guardada sin tiempo o con un valor raro juega sin tiempo", () => {
+    assert.equal(settleTimer(undefined), 0);
+    assert.equal(settleTimer(7), 0);
+    const old: Partial<GrupoState> = { ...start() };
+    delete old.timer;
+    assert.equal(parseStoredPartida(JSON.stringify(old))?.timer, 0);
+  });
+
+  it("el engrane cambia el tiempo y ignora valores raros", () => {
+    const base = start();
+    const changed = grupoReducer(base, { type: "timer", seconds: 5 });
+    assert.equal(changed.timer, 5);
+    assert.equal(parseStoredPartida(JSON.stringify(changed))?.timer, 5);
+    assert.equal(grupoReducer(base, { type: "timer", seconds: 0 }).timer, 0);
+    assert.equal(grupoReducer(base, { type: "timer", seconds: 7 }), base);
+  });
+});
+
+describe("tiempo agotado cuenta como fallo (FIL-I73-3)", () => {
+  const timedStart = (mode: GrupoMode = "clasico", names = ["Ana", "Beto", "Caro", "Dani"], timer = 10) =>
+    run(
+      startPartida({ id: "p1", setup: { names, categories: FOUR_CATEGORIES, length: "corta", fame: "todos", mode, timer: timer as 0 | 5 | 10 | 15 }, decks: decks() }),
+      { type: "begin" },
+    );
+
+  it("al cero es un fallo: ninguna respuesta, se ve la película y pasa el turno", () => {
+    const state = timedStart();
+    const out = run(state, { type: "timeout" });
+    assert.equal(out.phase, "reveal");
+    assert.equal(out.last?.ok, false);
+    assert.equal(out.last?.timedOut, true);
+    assert.equal(out.last?.guess, null);
+    const moved = run(out, { type: "next" });
+    assert.equal(moved.players[moved.turn]!.name, "Beto");
+  });
+
+  it("con bote en Equipos, el otro equipo puede robarlo", () => {
+    const state = run(timedStart("equipos", ["Ana", "Beto", "Caro", "Dani"]), { type: "answer", guess: "higher" });
+    const withPot = hit(hit(timedStart("equipos")));
+    assert.ok(state);
+    assert.equal(withPot.turnPoints, 3);
+    const out = run(withPot, { type: "timeout" }, { type: "next" });
+    assert.equal(out.steal, 3);
+    assert.equal(out.phase, "turn");
+    assert.equal(out.players[out.turn]!.team, "azul");
+  });
+
+  it("al cero en un robo, el robo falla y el bote se pierde", () => {
+    const stealing = onward(run(hit(hit(timedStart("equipos"))), { type: "timeout" }, { type: "next" }));
+    assert.equal(stealing.steal, 3);
+    const out = run(stealing, { type: "timeout" });
+    assert.equal(out.last?.steal, true);
+    assert.equal(out.last?.ok, false);
+    const done = run(out, { type: "next" });
+    assert.equal(done.steal, 0);
+    assert.deepEqual(done.teams.map((team) => team.points), [0, 0]);
+  });
+
+  it("Deshacer revierte el tiempo agotado: bote, turno y racha vuelven", () => {
+    const before = hit(hit(timedStart("equipos")));
+    const out = run(before, { type: "timeout" });
+    assert.ok(out.undo);
+    const undone = run(out, { type: "undo" });
+    assert.equal(undone.phase, "ask");
+    assert.equal(undone.turnPoints, before.turnPoints);
+    assert.deepEqual(undone.players, before.players);
+    assert.equal(undone.last, before.last);
+    // Y se puede contestar con normalidad.
+    assert.equal(run(undone, { type: "answer", guess: truth(undone) }).last?.ok, true);
+  });
+
+  it("responder justo al final no cuenta doble, en cualquier orden", () => {
+    const state = timedStart();
+    const answeredFirst = run(state, { type: "answer", guess: wrong(state) });
+    assert.equal(run(answeredFirst, { type: "timeout" }), answeredFirst, "el tiempo llega tarde y se ignora");
+    const timedOutFirst = run(state, { type: "timeout" });
+    assert.equal(run(timedOutFirst, { type: "answer", guess: truth(state) }), timedOutFirst, "la respuesta llega tarde y se ignora");
+    assert.equal(run(timedOutFirst, { type: "timeout" }), timedOutFirst, "dos relojes no cuentan dos fallos");
+  });
+
+  it("una respuesta acertada a tiempo no se pierde por un cero tardío", () => {
+    const state = timedStart();
+    const out = run(state, { type: "answer", guess: truth(state) }, { type: "timeout" });
+    assert.equal(out.last?.ok, true);
+  });
+
+  it("sin tiempo, el cero no existe", () => {
+    const state = timedStart("clasico", ["Ana", "Beto"], 0);
+    assert.equal(run(state, { type: "timeout" }), state);
+  });
+
+  it("fuera de una pregunta no hace nada", () => {
+    const intro = start();
+    assert.equal(run(intro, { type: "timeout" }), intro);
+  });
+
+  it("una partida guardada tras el cero se reanuda igual, y una guardada en pregunta sigue en pregunta", () => {
+    const state = timedStart();
+    const asking = parseStoredPartida(JSON.stringify(state))!;
+    assert.equal(asking.phase, "ask");
+    assert.equal(run(asking, { type: "answer", guess: truth(asking) }).last?.ok, true);
+    const revealed = run(state, { type: "timeout" });
+    const restored = parseStoredPartida(JSON.stringify(revealed))!;
+    assert.deepEqual(restored, revealed);
+    assert.equal(restored.last?.timedOut, true);
+    assert.equal(run(restored, { type: "undo" }).phase, "ask");
+    assert.equal(run(restored, { type: "next" }).phase !== "reveal", true);
+  });
+
+  it("una partida guardada antes del tiempo agotado no marca fallos por tiempo", () => {
+    const answered = run(timedStart(), { type: "answer", guess: "higher" });
+    const old = JSON.parse(JSON.stringify(answered));
+    delete old.last.timedOut;
+    const restored = parseStoredPartida(JSON.stringify(old))!;
+    assert.equal(restored.last?.timedOut ?? false, false);
   });
 });

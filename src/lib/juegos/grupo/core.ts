@@ -32,8 +32,10 @@ export const GRUPO_ADJUST = 3;
 // Categories
 // ---------------------------------------------------------------------------
 
-export const GRUPO_CATEGORY_IDS = ["taquilla", "duracion", "oscares", "nominaciones", "imdb"] as const;
+export const GRUPO_CATEGORY_IDS = ["taquilla", "presupuesto", "duracion", "oscares", "nominaciones", "imdb", "actores", "estreno"] as const;
 export type GrupoCategoryId = (typeof GRUPO_CATEGORY_IDS)[number];
+/** What a partida starts with: the classic four, so the first night stays short as categories grow. */
+export const GRUPO_DEFAULT_CATEGORY_IDS: readonly GrupoCategoryId[] = GRUPO_CATEGORY_IDS.slice(0, 4);
 export const isGrupoCategory = (value: unknown): value is GrupoCategoryId =>
   GRUPO_CATEGORY_IDS.includes(value as GrupoCategoryId);
 
@@ -50,7 +52,12 @@ export type GrupoCandidate = {
   imdbVotes: number | null;
   runtimeMinutes: number | null;
   revenueUsd: number | null;
+  budgetUsd: number | null;
   awards: string | null;
+  /** Actores (FIL-I72-3): a person, not a film. `posterPath` is then their TMDB photo. */
+  person?: boolean;
+  /** Released movies the person acted in (TMDB, cached in `GrupoActor`). */
+  movieCount?: number | null;
   /** Óscar nominations, wins included (FIL-I72-1): filled on the server from the Academy data; 0 when it has none, null without an IMDb id. */
   nominations?: number | null;
 };
@@ -75,10 +82,14 @@ export type GrupoCategory = {
   isTooClose: (a: number, b: number) => boolean;
   /** Pairs farther than this are used only when nothing closer is left (too obvious). */
   isTooFar: (a: number, b: number) => boolean;
+  /** What the cards are: «film» (default) or a «person» with a photo (Actores). */
+  subject?: "film" | "person";
   /** Films this category may ask about on `asOf` (Óscares: only once their ceremony is past). */
   isFair?: (film: GrupoCandidate, asOf: Date) => boolean;
   /** The revealed difference: «$470 M más», «12 min menos». */
   difference: (shown: number, hidden: number) => string;
+  /** The year shows under a film's title, which would give this category's answer away while it is hidden. */
+  hidesYear?: boolean;
 };
 
 const MILLION = 1_000_000;
@@ -125,7 +136,19 @@ export const lastYearWithCeremony = (asOf: Date) => asOf.getUTCFullYear() - (asO
 /** Box office under this is TMDB noise (a $12 «revenue»), never a real number. */
 export const GRUPO_MIN_BOX_OFFICE = MILLION;
 
+/** A budget under this is TMDB noise or a home video, never one to ask about. */
+export const GRUPO_MIN_BUDGET = 500_000;
+
+export const formatMovieCount = (count: number) => (count === 1 ? "1 película" : `${count} películas`);
+
 const sign = (shown: number, hidden: number) => (hidden > shown ? "más" : "menos");
+
+/** Release years below this are bad data, never a film worth asking about. */
+export const GRUPO_MIN_YEAR = 1900;
+
+/** The year to print under a film's title: none while it would give the answer away. */
+export const visibleYear = (category: GrupoCategoryId, year: number | null, revealed: boolean) =>
+  GRUPO_CATEGORIES[category].hidesYear && !revealed ? null : year;
 
 export const GRUPO_CATEGORIES: Record<GrupoCategoryId, GrupoCategory> = {
   taquilla: {
@@ -143,6 +166,22 @@ export const GRUPO_CATEGORIES: Record<GrupoCategoryId, GrupoCategory> = {
     isTooClose: (a, b) => Math.abs(a - b) / Math.max(a, b) < 0.06,
     isTooFar: (a, b) => Math.max(a, b) / Math.min(a, b) > 6,
     // From the numbers on screen, so «$286 M» and «$427 M» read «$141 M más», not the raw gap (FIL-76).
+    difference: (shown, hidden) => `${formatBoxOffice(Math.abs(shownBoxOffice(hidden) - shownBoxOffice(shown)))} ${sign(shown, hidden)}`,
+  },
+  presupuesto: {
+    id: "presupuesto",
+    label: "Presupuesto",
+    ask: "¿Costó más o menos?",
+    caption: "Presupuesto",
+    valueOf: (film) => (film.budgetUsd != null && film.budgetUsd >= GRUPO_MIN_BUDGET ? film.budgetUsd : null),
+    format: formatBoxOffice,
+    widest: "$999 M",
+    question: (left, right) => `¿${right} costó más o menos que ${left}?`,
+    lower: "Menos",
+    higher: "Más",
+    // Budgets are round numbers: 8 % apart at least; more than 5× apart is too easy.
+    isTooClose: (a, b) => Math.abs(a - b) / Math.max(a, b) < 0.08,
+    isTooFar: (a, b) => Math.max(a, b) / Math.min(a, b) > 5,
     difference: (shown, hidden) => `${formatBoxOffice(Math.abs(shownBoxOffice(hidden) - shownBoxOffice(shown)))} ${sign(shown, hidden)}`,
   },
   duracion: {
@@ -215,6 +254,43 @@ export const GRUPO_CATEGORIES: Record<GrupoCategoryId, GrupoCategory> = {
     isTooFar: (a, b) => Math.abs(a - b) > 1.8,
     difference: (shown, hidden) => `${Math.abs(hidden - shown).toFixed(1)} ${hidden > shown ? "mejor" : "peor"}`,
   },
+  actores: {
+    id: "actores",
+    label: "Actores",
+    ask: "¿Quién ha salido en más películas?",
+    caption: "Películas en cine",
+    subject: "person",
+    valueOf: (person) => (person.person && person.movieCount != null && person.movieCount >= 1 ? person.movieCount : null),
+    format: formatMovieCount,
+    widest: "199 películas",
+    question: (left, right) => `¿${right} ha salido en más o menos películas que ${left}?`,
+    lower: "Menos",
+    higher: "Más",
+    // 10 % apart and at least 3 films; more than 5× apart is too easy.
+    isTooClose: (a, b) => Math.abs(a - b) < Math.max(3, Math.max(a, b) * 0.1),
+    isTooFar: (a, b) => Math.max(a, b) / Math.min(a, b) > 5,
+    difference: (shown, hidden) => `${formatMovieCount(Math.abs(hidden - shown))} ${sign(shown, hidden)}`,
+  },
+  estreno: {
+    id: "estreno",
+    label: "Año de estreno",
+    ask: "¿Se estrenó antes o después?",
+    caption: "Año de estreno",
+    valueOf: (film) => (film.year != null && film.year >= GRUPO_MIN_YEAR ? film.year : null),
+    format: (value) => String(value),
+    widest: "2026",
+    question: (left, right) => `¿${right} se estrenó antes o después que ${left}?`,
+    lower: "Antes",
+    higher: "Después",
+    // The same year is a coin toss; more than 40 years apart is too easy.
+    isTooClose: (a, b) => a === b,
+    isTooFar: (a, b) => Math.abs(a - b) > 40,
+    difference: (shown, hidden) => {
+      const gap = Math.abs(hidden - shown);
+      return `${gap} ${gap === 1 ? "año" : "años"} ${hidden > shown ? "después" : "antes"}`;
+    },
+    hidesYear: true,
+  },
 };
 
 // ---------------------------------------------------------------------------
@@ -253,12 +329,22 @@ export const GRUPO_TEAM_NAMES: Record<GrupoTeamId, string> = { naranja: "Naranja
 /** From this many players the setup suggests playing in teams. */
 export const GRUPO_TEAMS_FROM = 5;
 
+/** Seconds per play (FIL-IDEA34): 0 is «Sin tiempo». The skeleton only stores the choice. */
+export const GRUPO_TIMER_OPTIONS = [0, 5, 10, 15] as const;
+export type GrupoTimer = (typeof GRUPO_TIMER_OPTIONS)[number];
+export const GRUPO_TIMER_DEFAULT: GrupoTimer = 10;
+export const isGrupoTimer = (value: unknown): value is GrupoTimer => GRUPO_TIMER_OPTIONS.includes(value as GrupoTimer);
+/** A saved partida from before the timer has no value: it plays without one. */
+export const settleTimer = (value: unknown): GrupoTimer => (isGrupoTimer(value) ? value : 0);
+
 export type GrupoSetup = {
   names: string[];
   categories: GrupoCategoryId[];
   length: GrupoLength;
   fame: GrupoFame;
   mode: GrupoMode;
+  /** Seconds per play; missing means the default. */
+  timer?: GrupoTimer;
   /** «Equipos»: each name's team, in the order of `names`. */
   teams?: GrupoTeamId[];
 };
@@ -306,6 +392,14 @@ export const estimateMinutes = (setup: Pick<GrupoSetup, "categories" | "length">
   return Math.round((rounds * setup.categories.length * GRUPO_STEPS_PER_CATEGORY) / 5) * 5;
 };
 
+/** «45 min», «1 h 30 min»: the estimate stays readable with many categories. */
+export const formatMinutes = (minutes: number) => {
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+};
+
 // ---------------------------------------------------------------------------
 // Decks
 // ---------------------------------------------------------------------------
@@ -320,6 +414,8 @@ export type GrupoFilm = {
   posterPath: string | null;
   posterAmbient: string | null;
   value: number;
+  /** A person (Actores): the card shows a face and never goes to Quiero ver. */
+  person?: true;
 };
 
 export const filmsPerCategory = (length: GrupoLength) =>
@@ -360,7 +456,8 @@ export const buildChain = (input: {
     .filter(
       (film) =>
         film.posterPath != null &&
-        (film.imdbVotes ?? 0) >= input.minVotes &&
+        // People carry no IMDb votes: their fame is how the pool was picked.
+        (category.subject === "person" || (film.imdbVotes ?? 0) >= input.minVotes) &&
         category.valueOf(film) != null &&
         (category.isFair?.(film, asOf) ?? true),
     )
@@ -413,6 +510,7 @@ export const buildChain = (input: {
     posterPath: film.posterPath,
     posterAmbient: film.posterAmbient,
     value: category.valueOf(film)!,
+    ...(film.person ? { person: true as const } : {}),
   }));
 };
 
@@ -454,7 +552,10 @@ export type GrupoPhase = "intro" | "turn" | "ask" | "reveal" | "end";
 
 export type GrupoLast = {
   playerId: string;
-  guess: GrupoGuess;
+  /** What was answered; null when the time ran out (FIL-I73-3). */
+  guess: GrupoGuess | null;
+  /** The time ran out: counts as a miss. Absent in a partida saved before the timer. */
+  timedOut?: boolean;
   ok: boolean;
   /** The streak this answer made (hits) or ended (misses). */
   streak: number;
@@ -512,6 +613,8 @@ export type GrupoState = GrupoCore & {
   id: string;
   startedAt: string;
   mode: GrupoMode;
+  /** Seconds per play, 0 = «Sin tiempo». */
+  timer: GrupoTimer;
   length: GrupoLength;
   fame: GrupoFame;
   decks: GrupoDecks;
@@ -642,6 +745,7 @@ export const startPartida = (input: {
     id: input.id,
     startedAt: (input.now ?? new Date()).toISOString(),
     mode,
+    timer: input.setup.timer === undefined ? GRUPO_TIMER_DEFAULT : settleTimer(input.setup.timer),
     length: input.setup.length,
     fame: input.setup.fame,
     decks: input.decks,
@@ -672,6 +776,7 @@ export type GrupoAction =
   | { type: "begin" }
   | { type: "start-turn" }
   | { type: "answer"; guess: GrupoGuess }
+  | { type: "timeout" }
   | { type: "next" }
   | { type: "bank" }
   | { type: "undo" }
@@ -683,7 +788,8 @@ export type GrupoAction =
   | { type: "skip-category" }
   | { type: "restart" }
   | { type: "finish" }
-  | { type: "sound"; on: boolean };
+  | { type: "sound"; on: boolean }
+  | { type: "timer"; seconds: number };
 
 const roundsOf = (state: GrupoState) => GRUPO_LENGTHS[state.length] ?? GRUPO_FREE_ROUNDS;
 
@@ -751,6 +857,53 @@ const toAsk = (state: GrupoState): GrupoState => {
   return { ...state, phase: "ask", shown: markShown([...state.shown], pair[0].id, pair[1].id) };
 };
 
+/** One play resolved: an answer, or `null` when the time ran out (a miss). Only while a question is up. */
+const answerPlay = (state: GrupoState, guess: GrupoGuess | null): GrupoState => {
+  if (state.phase !== "ask") return state;
+  const pair = currentPair(state);
+  const player = state.players[state.turn];
+  if (!pair || !player) return state;
+  const [left, right] = pair;
+  const truth: GrupoGuess = right.value > left.value ? "higher" : "lower";
+  const ok = guess !== null && truth === guess;
+  const stealing = state.steal > 0;
+  const worth = nextWorth(state);
+  const streak = stealing ? player.streak : ok ? player.streak + 1 : player.streak;
+  let next: GrupoState = {
+    ...state,
+    undo: coreOf(state),
+    phase: "reveal",
+    players: state.players.map((each) =>
+      each.id !== player.id ? each : ok ? { ...each, streak, best: Math.max(each.best, streak), hits: each.hits + 1 } : each,
+    ),
+  };
+  let turnPoints = state.turnPoints;
+  if (stealing) {
+    if (ok) {
+      next = award(next, player.id, worth);
+      next = { ...next, bestSteal: bigger(state.bestSteal, { playerId: player.id, team: player.team, points: worth }) };
+    }
+  } else if (ok) {
+    turnPoints += worth;
+    // «Clásico» scores at once; a pot waits for «Me planto».
+    if (!playsForPot(state.mode)) next = award(next, player.id, worth);
+  }
+  return {
+    ...next,
+    turnPoints,
+    last: {
+      playerId: player.id,
+      guess,
+      ...(guess === null ? { timedOut: true } : {}),
+      ok,
+      streak,
+      worth,
+      turnPoints: stealing ? state.steal : turnPoints,
+      steal: stealing,
+    },
+  };
+};
+
 /** The partida's only writer. Unknown or out-of-phase actions return the same state. */
 export const grupoReducer = (state: GrupoState, action: GrupoAction): GrupoState => {
   switch (action.type) {
@@ -762,42 +915,12 @@ export const grupoReducer = (state: GrupoState, action: GrupoAction): GrupoState
       if (state.phase !== "turn") return state;
       return toAsk(state);
     }
-    case "answer": {
-      if (state.phase !== "ask") return state;
-      const pair = currentPair(state);
-      const player = state.players[state.turn];
-      if (!pair || !player) return state;
-      const [left, right] = pair;
-      const truth: GrupoGuess = right.value > left.value ? "higher" : "lower";
-      const ok = truth === action.guess;
-      const stealing = state.steal > 0;
-      const worth = nextWorth(state);
-      const streak = stealing ? player.streak : ok ? player.streak + 1 : player.streak;
-      let next: GrupoState = {
-        ...state,
-        undo: coreOf(state),
-        phase: "reveal",
-        players: state.players.map((each) =>
-          each.id !== player.id ? each : ok ? { ...each, streak, best: Math.max(each.best, streak), hits: each.hits + 1 } : each,
-        ),
-      };
-      let turnPoints = state.turnPoints;
-      if (stealing) {
-        if (ok) {
-          next = award(next, player.id, worth);
-          next = { ...next, bestSteal: bigger(state.bestSteal, { playerId: player.id, team: player.team, points: worth }) };
-        }
-      } else if (ok) {
-        turnPoints += worth;
-        // «Clásico» scores at once; a pot waits for «Me planto».
-        if (!playsForPot(state.mode)) next = award(next, player.id, worth);
-      }
-      return {
-        ...next,
-        turnPoints,
-        last: { playerId: player.id, guess: action.guess, ok, streak, worth, turnPoints: stealing ? state.steal : turnPoints, steal: stealing },
-      };
-    }
+    case "answer":
+      return answerPlay(state, action.guess);
+    case "timeout":
+      // A clock of 0 is «Sin tiempo». An answer that landed first already left «ask», so a late zero
+      // (or a second one) changes nothing: the play is never counted twice.
+      return state.timer > 0 ? answerPlay(state, null) : state;
     case "next": {
       if (state.phase !== "reveal" || !state.last) return state;
       const { ok, steal, playerId } = state.last;
@@ -918,6 +1041,8 @@ export const grupoReducer = (state: GrupoState, action: GrupoAction): GrupoState
       return endPartida(state.phase === "reveal" && state.last?.ok && !state.last.steal ? state : state.phase === "reveal" ? closeTurn(state) : state);
     case "sound":
       return { ...state, sound: action.on };
+    case "timer":
+      return isGrupoTimer(action.seconds) ? { ...state, timer: action.seconds } : state;
     default:
       return state;
   }
@@ -960,7 +1085,7 @@ export const filmsOfTheNight = (state: GrupoState): GrupoFilm[] => {
   for (const deck of Object.values(state.decks)) for (const film of deck ?? []) all.set(film.id, film);
   return state.shown.flatMap((id) => {
     const film = all.get(id);
-    return film ? [film] : [];
+    return film && !film.person ? [film] : [];
   });
 };
 
@@ -991,7 +1116,7 @@ export const parseStoredPartida = (raw: string | null): GrupoState | null => {
     ) {
       return null;
     }
-    return value as GrupoState;
+    return { ...(value as GrupoState), timer: settleTimer(value.timer) };
   } catch {
     return null;
   }

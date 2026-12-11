@@ -8486,6 +8486,16 @@ html[data-que-ver-lite] .hoy-peek svg {
   top: calc(var(--mayor-card-h) + 6px - 1.625rem);
 }
 
+/* The play clock sits on the seam between the cards, opposite the streak medallion (FIL-I73-4). */
+.grupo-timer.mayor-timer {
+  position: absolute;
+  right: 0.5rem;
+  z-index: 4;
+  top: calc(var(--mayor-card-h) + 6px - 1.5rem);
+  border-radius: 9999px;
+  background: #10141a;
+}
+
 .mayor-relevo {
   animation: mayor-relevo var(--duration-morph) var(--ease-out) backwards;
 }
@@ -9941,6 +9951,42 @@ html[data-que-ver-lite] .hoy-peek svg {
   font-size: max(11px, calc(var(--u) * 1.7));
 }
 
+.grupo-timer {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  --grupo-timer-beat: 1s;
+  color: var(--color-accent, #ff9466);
+}
+.grupo-timer > b {
+  position: absolute;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+.grupo-timer[data-urgent="true"] {
+  color: #ff453a;
+}
+.grupo-timer[data-urgent="true"]:not([data-reduced="true"]) .grupo-timer-svg {
+  animation: grupo-timer-beat var(--grupo-timer-beat) ease-in-out infinite;
+}
+@keyframes grupo-timer-beat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  15% {
+    transform: scale(1.14);
+  }
+  35% {
+    transform: scale(1.02);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .grupo-timer .grupo-timer-svg {
+    animation: none !important;
+  }
+}
 .grupo-orb {
   position: relative;
   display: flex;
