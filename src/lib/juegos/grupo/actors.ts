@@ -97,6 +97,7 @@ export const actorCandidate = (actor: Pick<StoredActor, "tmdbId" | "name" | "pro
   imdbVotes: null,
   runtimeMinutes: null,
   revenueUsd: null,
+  budgetUsd: null,
   awards: null,
   person: true,
   movieCount: actor.movieCount,
