@@ -11,6 +11,7 @@ import {
   filmsOfTheNight,
   filmsPerCategory,
   formatBoxOffice,
+  formatNominations,
   formatOscars,
   formatRuntime,
   GRUPO_CATEGORIES,
@@ -33,6 +34,7 @@ import {
   type GrupoFilm,
   type GrupoMode,
   type GrupoState,
+  type GrupoCategoryId,
   type GrupoTeamId,
 } from "@/lib/juegos/grupo/core";
 
@@ -48,6 +50,7 @@ const pool: GrupoCandidate[] = Array.from({ length: 200 }, (_, index) => ({
   runtimeMinutes: 80 + ((index * 11) % 90),
   revenueUsd: index % 9 === 0 ? 0 : (index % 50) * 20_000_000 + 2_000_000,
   budgetUsd: index % 11 === 0 ? 0 : (index % 40) * 7_000_000 + 3_000_000,
+  nominations: index % 4 === 0 ? 0 : index % 13,
   awards: index % 5 === 0 ? `Won ${(index % 7) + 1} Oscars. 3 wins & 4 nominations total` : index % 3 === 0 ? "Nominated for 2 Oscars." : "N/A",
 }));
 
@@ -58,13 +61,16 @@ const chain = (prefix: string, count: number) =>
 
 const decks = (count = 41): GrupoDecks => Object.fromEntries(GRUPO_CATEGORY_IDS.map((category) => [category, chain(category, count)]));
 
+/** The four categories the partida tests were written for; adding a category must not move their counts. */
+const FOUR_CATEGORIES: GrupoCategoryId[] = ["taquilla", "duracion", "oscares", "imdb"];
+
 const start = (
   names = ["Ana", "Beto", "Caro"],
   length: "corta" | "normal" | "libre" = "corta",
   count = 41,
   mode: GrupoMode = "clasico",
   teams?: GrupoTeamId[],
-) => startPartida({ id: "p1", setup: { names, categories: [...GRUPO_CATEGORY_IDS], length, fame: "todos", mode, teams }, decks: decks(count) });
+) => startPartida({ id: "p1", setup: { names, categories: FOUR_CATEGORIES, length, fame: "todos", mode, teams }, decks: decks(count) });
 
 const run = (state: GrupoState, ...actions: GrupoAction[]) => actions.reduce(grupoReducer, state);
 
@@ -143,8 +149,8 @@ describe("grupo/setup", () => {
   });
 
   it("estimates about a minute per answer, none for «Libre»", () => {
-    assert.equal(estimateMinutes({ categories: [...GRUPO_CATEGORY_IDS], length: "corta" }), GRUPO_CATEGORY_IDS.length * 10);
-    assert.equal(estimateMinutes({ categories: [...GRUPO_CATEGORY_IDS], length: "normal" }), GRUPO_CATEGORY_IDS.length * 20);
+    assert.equal(estimateMinutes({ categories: FOUR_CATEGORIES, length: "corta" }), 40);
+    assert.equal(estimateMinutes({ categories: [...GRUPO_CATEGORY_IDS], length: "normal" }), 10 * 2 * GRUPO_CATEGORY_IDS.length);
     assert.equal(estimateMinutes({ categories: ["imdb"], length: "corta" }), 10);
     assert.equal(estimateMinutes({ categories: [...GRUPO_CATEGORY_IDS], length: "libre" }), null);
   });
@@ -168,6 +174,39 @@ describe("grupo/buildChain", () => {
     const b = buildChain({ pool, category: "taquilla", seed: "x", length: 20, minVotes: 25_000 });
     assert.deepEqual(a, b);
     assert.ok(a.every((each) => each.value >= 1_000_000), "TMDB's 0 is never a box office");
+  });
+
+  for (const category of GRUPO_CATEGORY_IDS) {
+    it(`${category}: a visible film always has a fair value on both sides (FIL-79)`, () => {
+      const def = GRUPO_CATEGORIES[category];
+      const asOf = new Date("2026-12-09T12:00:00Z");
+      const values = pool
+        .filter((each) => (each.imdbVotes ?? 0) >= 0 && def.valueOf(each) != null && (def.isFair?.(each, asOf) ?? true))
+        .map((each) => def.valueOf(each)!);
+      for (const seed of ["a", "b", "c", "d", "e"]) {
+        const out = buildChain({ pool, category, seed, length: filmsPerCategory("normal"), minVotes: 0, asOf });
+        for (const film of out.slice(0, -1)) {
+          assert.ok(
+            values.some((value) => value < film.value && !def.isTooClose(value, film.value)),
+            `${category} ${film.value} has nothing lower`,
+          );
+          assert.ok(
+            values.some((value) => value > film.value && !def.isTooClose(value, film.value)),
+            `${category} ${film.value} has nothing higher`,
+          );
+        }
+      }
+    });
+  }
+
+  it("Óscares: no visible film has none nor the group's maximum (FIL-79)", () => {
+    const asOf = new Date("2026-12-09T12:00:00Z");
+    const eligible = pool.filter((each) => GRUPO_CATEGORIES.oscares.valueOf(each) != null && (GRUPO_CATEGORIES.oscares.isFair?.(each, asOf) ?? true));
+    const max = Math.max(...eligible.map((each) => GRUPO_CATEGORIES.oscares.valueOf(each)!));
+    for (const seed of ["a", "b", "c", "d", "e", "f"]) {
+      const out = buildChain({ pool, category: "oscares", seed, length: 40, minVotes: 0, asOf });
+      for (const film of out.slice(0, -1)) assert.ok(film.value > 0 && film.value < max, `visible ${film.value} (max ${max})`);
+    }
   });
 
   it("respects the fame floor", () => {
@@ -217,8 +256,8 @@ describe("grupo/reducer", () => {
     let state = run(start(["Ana", "Beto"], "corta"), { type: "begin" });
     for (let answer = 0; answer < GRUPO_STEPS_PER_CATEGORY; answer += 1) state = miss(state);
     assert.equal(state.phase, "intro");
-    assert.equal(currentCategory(state), "presupuesto");
-    for (let stint = 0; stint < GRUPO_CATEGORY_IDS.length - 1; stint += 1) {
+    assert.equal(currentCategory(state), "duracion");
+    for (let stint = 0; stint < 3; stint += 1) {
       state = run(state, { type: "begin" });
       for (let answer = 0; answer < GRUPO_STEPS_PER_CATEGORY; answer += 1) state = hit(state);
     }
@@ -233,17 +272,17 @@ describe("grupo/reducer", () => {
       for (let answer = 0; answer < GRUPO_STEPS_PER_CATEGORY; answer += 1) state = hit(state);
       stints += 1;
     }
-    assert.equal(stints, GRUPO_CATEGORY_IDS.length * 2);
-    assert.equal(state.players[0]!.points, GRUPO_CATEGORY_IDS.length * 2 * GRUPO_STEPS_PER_CATEGORY * 3);
+    assert.equal(stints, 8);
+    assert.equal(state.players[0]!.points, 8 * GRUPO_STEPS_PER_CATEGORY * 3);
   });
 
   it("ends when the decks run out", () => {
     let state = run(start(["Ana"], "libre", 4), { type: "begin" });
-    for (let guard = 0; guard < 60 && state.phase !== "end"; guard += 1) {
+    for (let guard = 0; guard < 40 && state.phase !== "end"; guard += 1) {
       state = state.phase === "intro" ? run(state, { type: "begin" }) : hit(state);
     }
     assert.equal(state.phase, "end");
-    assert.equal(state.players[0]!.points, GRUPO_CATEGORY_IDS.length * 3 * 3);
+    assert.equal(state.players[0]!.points, 4 * 3 * 3);
   });
 
   it("undoes exactly the last answer, only before the next film", () => {
@@ -292,7 +331,7 @@ describe("grupo/reducer", () => {
     state = hit(state);
     state = run(state, { type: "skip-category" });
     assert.equal(state.phase, "intro");
-    assert.equal(currentCategory(state), "presupuesto");
+    assert.equal(currentCategory(state), "duracion");
     assert.equal(state.turn, 0);
     assert.equal(state.players[0]!.streak, 1);
   });
@@ -685,6 +724,50 @@ describe("grupo/edge cases (FIL-I71)", () => {
     state = run(state, { type: "remove-player", playerId: idOf(state, "Beto") });
     state = onward(run(answer(state, true), { type: "bank" }));
     assert.equal(captain(state), "Dani");
+  });
+});
+
+describe("grupo/nominaciones (FIL-I72-1)", () => {
+  const cat = GRUPO_CATEGORIES.nominaciones;
+  it("writes counts and the revealed gap", () => {
+    assert.equal(formatNominations(0), "Ninguna");
+    assert.equal(formatNominations(1), "1 nominación");
+    assert.equal(formatNominations(13), "13 nominaciones");
+    assert.equal(cat.difference(2, 3), "1 nominación más");
+    assert.equal(cat.difference(9, 4), "5 nominaciones menos");
+  });
+
+  it("reads the filled count and nothing from the awards sentence", () => {
+    const base = pool[0]!;
+    assert.equal(cat.valueOf({ ...base, nominations: 0 }), 0);
+    assert.equal(cat.valueOf({ ...base, nominations: 7 }), 7);
+    assert.equal(cat.valueOf({ ...base, nominations: null }), null);
+    assert.equal(cat.valueOf({ ...base, nominations: undefined }), null);
+  });
+
+  it("pairs: near, far and fair years", () => {
+    assert.ok(cat.isTooClose(3, 3));
+    assert.ok(!cat.isTooClose(0, 1));
+    assert.ok(!cat.isTooClose(3, 4));
+    assert.ok(cat.isTooClose(10, 11));
+    assert.ok(!cat.isTooClose(10, 12));
+    assert.ok(cat.isTooFar(0, 9));
+    assert.ok(!cat.isTooFar(0, 8));
+    const asOf = new Date("2026-12-09T12:00:00Z");
+    assert.equal(cat.isFair?.({ ...pool[0]!, year: 2026 }, asOf), false);
+    assert.equal(cat.isFair?.({ ...pool[0]!, year: 2025 }, asOf), true);
+  });
+
+  it("builds a chain of fair pairs: no ties, nothing from this year, every value filled", () => {
+    const asOf = new Date("2026-12-09T12:00:00Z");
+    const recent = pool.map((each, index) => ({ ...each, year: index % 2 === 0 ? 2026 : 2020 }));
+    const out = buildChain({ pool: recent, category: "nominaciones", seed: "s", length: 20, minVotes: 0, asOf });
+    assert.ok(out.length >= 10);
+    const years = new Map(recent.map((each) => [each.id, each.year]));
+    assert.ok(out.every((each) => years.get(each.id) === 2020));
+    for (let i = 1; i < out.length; i += 1) {
+      assert.ok(out[i]!.value !== out[i - 1]!.value, "no tie between neighbours");
+    }
   });
 });
 

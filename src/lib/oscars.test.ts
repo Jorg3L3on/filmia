@@ -7,7 +7,10 @@ import {
   oscarCategoryEs,
   oscarYear,
   oscarsFor,
+  nominationsFor,
+  parseOscarFilmsTsv,
   parseOscarsTsv,
+  type OscarFilmIndex,
   type OscarIndex,
 } from "@/lib/oscars-core";
 
@@ -160,5 +163,51 @@ describe("oscars/built JSON", () => {
     const missing = [...categories].filter((category) => !Object.hasOwn(OSCAR_CATEGORY_ES, category));
     assert.deepEqual(missing, []);
     assert.equal([...categories].some((category) => /SCIENTIFIC|COMMENDATION|SAWYER/.test(category)), false);
+  });
+});
+
+describe("oscars/nominations per film (FIL-I72-1)", () => {
+  const source = { repo: "DLu/oscar_data", sha: OSCAR_DATA_SHA, builtAt: "2026-12-10" };
+  const head = "Ceremony\tYear\tClass\tCanonicalCategory\tCategory\tFilm\tFilmId\tName\tNominees\tNomineeIds\tWinner\tDetail\tNote\tCitation";
+  const row = (ceremony: number, oscarClass: string, filmId: string, winner = "") =>
+    [ceremony, "2000", oscarClass, "X", "X", "F", filmId, "N", "N", "nm1", winner, "", "", ""].join("\t");
+  const tsv = (...rows: string[]) => [head, ...rows].join("\n");
+
+  it("counts every nomination, wins included, once per row", () => {
+    const index = parseOscarFilmsTsv(
+      tsv(row(1, "Production", "tt1", "True"), row(1, "Directing", "tt1"), row(1, "Acting", "tt2")),
+      source,
+    );
+    assert.deepEqual(index.films, { tt1: 2, tt2: 1 });
+  });
+
+  it("credits each film of a row once, and skips SciTech, Special and missing ids", () => {
+    const index = parseOscarFilmsTsv(
+      tsv(row(1, "Acting", "tt1|tt2|tt1"), row(1, "SciTech", "tt3"), row(1, "Special", "tt4"), row(1, "Writing", "?")),
+      source,
+    );
+    assert.deepEqual(index.films, { tt1: 1, tt2: 1 });
+  });
+
+  it("returns 0 for an unnominated film, null without an id, and survives prototype ids", () => {
+    const index: OscarFilmIndex = parseOscarFilmsTsv(tsv(row(1, "Acting", "tt1")), source);
+    assert.equal(nominationsFor(index, "tt1"), 1);
+    assert.equal(nominationsFor(index, "tt999"), 0);
+    assert.equal(nominationsFor(index, null), null);
+    assert.equal(nominationsFor(index, "  "), null);
+    assert.equal(nominationsFor(index, "constructor"), 0);
+  });
+
+  it("matches the Academy's counts in the built file: none, few, many", () => {
+    const built = JSON.parse(readFileSync(new URL("../data/oscars-by-film.json", import.meta.url), "utf8")) as OscarFilmIndex;
+    assert.equal(built.source.sha, OSCAR_DATA_SHA);
+    assert.equal(nominationsFor(built, "tt0816692"), 5, "Interstellar: few");
+    assert.equal(nominationsFor(built, "tt15398776"), 13, "Oppenheimer: many");
+    assert.equal(nominationsFor(built, "tt0120338"), 14, "Titanic: many");
+    assert.equal(nominationsFor(built, "tt0468569"), 8, "The Dark Knight");
+    assert.equal(nominationsFor(built, "tt0099785"), 2, "Home Alone: few");
+    assert.equal(nominationsFor(built, "tt1375666"), 8, "Inception");
+    assert.equal(nominationsFor(built, "tt0110912"), 7, "Pulp Fiction");
+    assert.equal(nominationsFor(built, "tt2724064"), 0, "Sharknado: none");
   });
 });

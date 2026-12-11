@@ -13,7 +13,7 @@ export const metadata = { title: "La tanda" } as const;
 export default async function TandaPage() {
   const userId = await requireUserId();
   const now = new Date();
-  const fallback: TandaState = { week: weekKeyOf(now), round: 1, epoch: epochLabel(epochsOfWeek(weekKeyOf(now)).main), cards: [] };
+  const fallback: TandaState = { week: weekKeyOf(now), round: 1, epoch: epochLabel(epochsOfWeek(weekKeyOf(now)).main), cards: [], unavailable: true };
   const state = await openTanda(userId, now).catch(() => fallback);
   const finished = state.cards.length > 0 && state.cards.every((card) => card.answer);
   // A finished tanda opens on its Corte.
