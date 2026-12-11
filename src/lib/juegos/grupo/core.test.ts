@@ -52,6 +52,7 @@ const pool: GrupoCandidate[] = Array.from({ length: 200 }, (_, index) => ({
   imdbVotes: 30_000 + index * 2_000,
   runtimeMinutes: 80 + ((index * 11) % 90),
   revenueUsd: index % 9 === 0 ? 0 : (index % 50) * 20_000_000 + 2_000_000,
+  budgetUsd: index % 11 === 0 ? 0 : (index % 40) * 7_000_000 + 3_000_000,
   nominations: index % 4 === 0 ? 0 : index % 13,
   awards: index % 5 === 0 ? `Won ${(index % 7) + 1} Oscars. 3 wins & 4 nominations total` : index % 3 === 0 ? "Nominated for 2 Oscars." : "N/A",
 }));
@@ -108,6 +109,20 @@ describe("grupo/formats", () => {
     assert.equal(oscarsWon("Won 2 Golden Globes. 10 wins total"), 0);
     assert.equal(oscarsWon("N/A"), 0);
     assert.equal(oscarsWon(null), null);
+  });
+
+  it("presupuesto: unknown or tiny budgets never play, and the question reads naturally (FIL-I72-2)", () => {
+    const { presupuesto } = GRUPO_CATEGORIES;
+    const withBudget = (budgetUsd: number | null) => ({ ...pool[1]!, budgetUsd });
+    assert.equal(presupuesto.valueOf(withBudget(null)), null);
+    assert.equal(presupuesto.valueOf(withBudget(0)), null);
+    assert.equal(presupuesto.valueOf(withBudget(120_000)), null);
+    assert.equal(presupuesto.valueOf(withBudget(160_000_000)), 160_000_000);
+    assert.equal(presupuesto.question("Matrix", "Inception"), "¿Inception costó más o menos que Matrix?");
+    assert.equal(presupuesto.difference(63_000_000, 160_000_000), "$97 M más");
+    assert.ok(presupuesto.isTooClose(100_000_000, 105_000_000));
+    assert.ok(!presupuesto.isTooClose(100_000_000, 150_000_000));
+    assert.ok(presupuesto.isTooFar(10_000_000, 80_000_000));
   });
 
   it("phrases the revealed difference", () => {

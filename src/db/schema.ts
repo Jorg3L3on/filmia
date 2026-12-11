@@ -123,6 +123,8 @@ export const catalog = pgTable(
     runtimeMinutes: integer("runtimeMinutes"),
     /** Movies: worldwide box office in USD from TMDB `revenue` (FIL-I70-1); null when unknown. */
     revenueUsd: bigint("revenueUsd", { mode: "number" }),
+    /** Movies: production budget in USD from TMDB `budget` (FIL-I72-2); null when unknown. */
+    budgetUsd: bigint("budgetUsd", { mode: "number" }),
     imdbId: text("imdbId"),
     imdbRating: real("imdbRating"),
     imdbVotes: integer("imdbVotes"),

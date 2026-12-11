@@ -32,7 +32,7 @@ export const GRUPO_ADJUST = 3;
 // Categories
 // ---------------------------------------------------------------------------
 
-export const GRUPO_CATEGORY_IDS = ["taquilla", "duracion", "oscares", "nominaciones", "imdb", "actores", "estreno"] as const;
+export const GRUPO_CATEGORY_IDS = ["taquilla", "presupuesto", "duracion", "oscares", "nominaciones", "imdb", "actores", "estreno"] as const;
 export type GrupoCategoryId = (typeof GRUPO_CATEGORY_IDS)[number];
 /** What a partida starts with: the classic four, so the first night stays short as categories grow. */
 export const GRUPO_DEFAULT_CATEGORY_IDS: readonly GrupoCategoryId[] = GRUPO_CATEGORY_IDS.slice(0, 4);
@@ -52,6 +52,7 @@ export type GrupoCandidate = {
   imdbVotes: number | null;
   runtimeMinutes: number | null;
   revenueUsd: number | null;
+  budgetUsd: number | null;
   awards: string | null;
   /** Actores (FIL-I72-3): a person, not a film. `posterPath` is then their TMDB photo. */
   person?: boolean;
@@ -135,6 +136,9 @@ export const lastYearWithCeremony = (asOf: Date) => asOf.getUTCFullYear() - (asO
 /** Box office under this is TMDB noise (a $12 «revenue»), never a real number. */
 export const GRUPO_MIN_BOX_OFFICE = MILLION;
 
+/** A budget under this is TMDB noise or a home video, never one to ask about. */
+export const GRUPO_MIN_BUDGET = 500_000;
+
 export const formatMovieCount = (count: number) => (count === 1 ? "1 película" : `${count} películas`);
 
 const sign = (shown: number, hidden: number) => (hidden > shown ? "más" : "menos");
@@ -162,6 +166,22 @@ export const GRUPO_CATEGORIES: Record<GrupoCategoryId, GrupoCategory> = {
     isTooClose: (a, b) => Math.abs(a - b) / Math.max(a, b) < 0.06,
     isTooFar: (a, b) => Math.max(a, b) / Math.min(a, b) > 6,
     // From the numbers on screen, so «$286 M» and «$427 M» read «$141 M más», not the raw gap (FIL-76).
+    difference: (shown, hidden) => `${formatBoxOffice(Math.abs(shownBoxOffice(hidden) - shownBoxOffice(shown)))} ${sign(shown, hidden)}`,
+  },
+  presupuesto: {
+    id: "presupuesto",
+    label: "Presupuesto",
+    ask: "¿Costó más o menos?",
+    caption: "Presupuesto",
+    valueOf: (film) => (film.budgetUsd != null && film.budgetUsd >= GRUPO_MIN_BUDGET ? film.budgetUsd : null),
+    format: formatBoxOffice,
+    widest: "$999 M",
+    question: (left, right) => `¿${right} costó más o menos que ${left}?`,
+    lower: "Menos",
+    higher: "Más",
+    // Budgets are round numbers: 8 % apart at least; more than 5× apart is too easy.
+    isTooClose: (a, b) => Math.abs(a - b) / Math.max(a, b) < 0.08,
+    isTooFar: (a, b) => Math.max(a, b) / Math.min(a, b) > 5,
     difference: (shown, hidden) => `${formatBoxOffice(Math.abs(shownBoxOffice(hidden) - shownBoxOffice(shown)))} ${sign(shown, hidden)}`,
   },
   duracion: {

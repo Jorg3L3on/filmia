@@ -26,6 +26,7 @@
     "db:backfill-tonight": "tsx scripts/backfill-tonight.ts",
     "db:backfill-awards": "tsx scripts/backfill-awards.ts",
     "db:backfill-taquilla": "tsx scripts/backfill-taquilla.ts",
+    "db:backfill-presupuesto": "tsx scripts/backfill-presupuesto.ts",
     "db:backfill-people": "tsx scripts/backfill-people.ts",
     "db:clean-limbo": "tsx scripts/clean-limbo-titles.ts",
     "db:verify-role": "tsx scripts/verify-db-role.ts",

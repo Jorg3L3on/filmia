@@ -1,6 +1,6 @@
 {
   "id": "833238a2-6a14-451e-bc7f-b8e5f3b6bf5c",
-  "prevId": "29dbc275-f38e-4c26-8213-95bc08c049e2",
+  "prevId": "d321f244-f130-42d0-b88f-2beecc49af49",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -254,6 +254,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "budgetUsd": {
+          "name": "budgetUsd",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {

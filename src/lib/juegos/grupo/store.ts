@@ -31,6 +31,7 @@ const COLUMNS = {
   imdbId: catalog.imdbId,
   runtimeMinutes: catalog.runtimeMinutes,
   revenueUsd: catalog.revenueUsd,
+  budgetUsd: catalog.budgetUsd,
   awards: catalog.awards,
 };
 
