@@ -32,7 +32,7 @@ export const GRUPO_ADJUST = 3;
 // Categories
 // ---------------------------------------------------------------------------
 
-export const GRUPO_CATEGORY_IDS = ["taquilla", "presupuesto", "duracion", "oscares", "nominaciones", "imdb", "actores"] as const;
+export const GRUPO_CATEGORY_IDS = ["taquilla", "presupuesto", "duracion", "oscares", "nominaciones", "imdb", "actores", "estreno"] as const;
 export type GrupoCategoryId = (typeof GRUPO_CATEGORY_IDS)[number];
 /** What a partida starts with: the classic four, so the first night stays short as categories grow. */
 export const GRUPO_DEFAULT_CATEGORY_IDS: readonly GrupoCategoryId[] = GRUPO_CATEGORY_IDS.slice(0, 4);
@@ -88,6 +88,8 @@ export type GrupoCategory = {
   isFair?: (film: GrupoCandidate, asOf: Date) => boolean;
   /** The revealed difference: «$470 M más», «12 min menos». */
   difference: (shown: number, hidden: number) => string;
+  /** The year shows under a film's title, which would give this category's answer away while it is hidden. */
+  hidesYear?: boolean;
 };
 
 const MILLION = 1_000_000;
@@ -140,6 +142,13 @@ export const GRUPO_MIN_BUDGET = 500_000;
 export const formatMovieCount = (count: number) => (count === 1 ? "1 película" : `${count} películas`);
 
 const sign = (shown: number, hidden: number) => (hidden > shown ? "más" : "menos");
+
+/** Release years below this are bad data, never a film worth asking about. */
+export const GRUPO_MIN_YEAR = 1900;
+
+/** The year to print under a film's title: none while it would give the answer away. */
+export const visibleYear = (category: GrupoCategoryId, year: number | null, revealed: boolean) =>
+  GRUPO_CATEGORIES[category].hidesYear && !revealed ? null : year;
 
 export const GRUPO_CATEGORIES: Record<GrupoCategoryId, GrupoCategory> = {
   taquilla: {
@@ -261,6 +270,26 @@ export const GRUPO_CATEGORIES: Record<GrupoCategoryId, GrupoCategory> = {
     isTooClose: (a, b) => Math.abs(a - b) < Math.max(3, Math.max(a, b) * 0.1),
     isTooFar: (a, b) => Math.max(a, b) / Math.min(a, b) > 5,
     difference: (shown, hidden) => `${formatMovieCount(Math.abs(hidden - shown))} ${sign(shown, hidden)}`,
+  },
+  estreno: {
+    id: "estreno",
+    label: "Año de estreno",
+    ask: "¿Se estrenó antes o después?",
+    caption: "Año de estreno",
+    valueOf: (film) => (film.year != null && film.year >= GRUPO_MIN_YEAR ? film.year : null),
+    format: (value) => String(value),
+    widest: "2026",
+    question: (left, right) => `¿${right} se estrenó antes o después que ${left}?`,
+    lower: "Antes",
+    higher: "Después",
+    // The same year is a coin toss; more than 40 years apart is too easy.
+    isTooClose: (a, b) => a === b,
+    isTooFar: (a, b) => Math.abs(a - b) > 40,
+    difference: (shown, hidden) => {
+      const gap = Math.abs(hidden - shown);
+      return `${gap} ${gap === 1 ? "año" : "años"} ${hidden > shown ? "después" : "antes"}`;
+    },
+    hidesYear: true,
   },
 };
 

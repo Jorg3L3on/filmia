@@ -11,6 +11,7 @@ import {
   currentPair,
   GRUPO_ADJUST,
   GRUPO_CATEGORIES,
+  visibleYear,
   GRUPO_LENGTHS,
   GRUPO_MAX_PLAYERS,
   GRUPO_STEPS_PER_CATEGORY,
@@ -96,6 +97,7 @@ const FilmSide = ({
   tone,
   delta,
   live,
+  year,
 }: {
   film: GrupoFilm;
   side: "left" | "right";
@@ -106,6 +108,8 @@ const FilmSide = ({
   delta: string | null;
   /** The film being asked about. */
   live?: boolean;
+  /** The year under the title; null when the category keeps it hidden. */
+  year?: number | null;
 }) => (
   <article className={cn("grupo-side", side === "right" && "grupo-side--right")} data-grupo-card={side} data-tone={tone}>
     <div className={cn("grupo-art", live && "grupo-art--live")}>
@@ -123,7 +127,7 @@ const FilmSide = ({
       {/* Only the original title is cut on a narrow card; the year always shows (FIL-76). */}
       <p className="grupo-film-meta">
         {film.originalName ? <span className="grupo-film-meta-title">{film.originalName}</span> : null}
-        {film.year ? <span className="grupo-film-meta-year">{film.originalName ? ` · ${film.year}` : film.year}</span> : null}
+        {year ? <span className="grupo-film-meta-year">{film.originalName ? ` · ${year}` : year}</span> : null}
       </p>
     </div>
   </article>
@@ -1012,7 +1016,7 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
         <Handoff state={state} onStart={() => dispatch({ type: "start-turn" })} />
       ) : pair && center ? (
         <main className="grupo-stage" style={{ "--grupo-chars": category.widest.length } as CSSProperties}>
-          <FilmSide film={pair[0]} side="left" caption={category.caption} shown={category.format(pair[0].value)} tone="shown" delta={null} />
+          <FilmSide film={pair[0]} side="left" caption={category.caption} shown={category.format(pair[0].value)} tone="shown" delta={null} year={visibleYear(currentCategory(state), pair[0].year, true)} />
           <section className="grupo-center" aria-live="polite">
             {center.who}
             {center.crew}
@@ -1030,6 +1034,7 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
             tone={rightTone}
             delta={settled ? category.difference(pair[0].value, pair[1].value) : null}
             live={state.phase === "ask"}
+            year={visibleYear(currentCategory(state), pair[1].year, state.phase !== "ask")}
           />
         </main>
       ) : null}
