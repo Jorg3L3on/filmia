@@ -329,12 +329,22 @@ export const GRUPO_TEAM_NAMES: Record<GrupoTeamId, string> = { naranja: "Naranja
 /** From this many players the setup suggests playing in teams. */
 export const GRUPO_TEAMS_FROM = 5;
 
+/** Seconds per play (FIL-IDEA34): 0 is «Sin tiempo». The skeleton only stores the choice. */
+export const GRUPO_TIMER_OPTIONS = [0, 5, 10, 15] as const;
+export type GrupoTimer = (typeof GRUPO_TIMER_OPTIONS)[number];
+export const GRUPO_TIMER_DEFAULT: GrupoTimer = 10;
+export const isGrupoTimer = (value: unknown): value is GrupoTimer => GRUPO_TIMER_OPTIONS.includes(value as GrupoTimer);
+/** A saved partida from before the timer has no value: it plays without one. */
+export const settleTimer = (value: unknown): GrupoTimer => (isGrupoTimer(value) ? value : 0);
+
 export type GrupoSetup = {
   names: string[];
   categories: GrupoCategoryId[];
   length: GrupoLength;
   fame: GrupoFame;
   mode: GrupoMode;
+  /** Seconds per play; missing means the default. */
+  timer?: GrupoTimer;
   /** «Equipos»: each name's team, in the order of `names`. */
   teams?: GrupoTeamId[];
 };
@@ -600,6 +610,8 @@ export type GrupoState = GrupoCore & {
   id: string;
   startedAt: string;
   mode: GrupoMode;
+  /** Seconds per play, 0 = «Sin tiempo». */
+  timer: GrupoTimer;
   length: GrupoLength;
   fame: GrupoFame;
   decks: GrupoDecks;
@@ -730,6 +742,7 @@ export const startPartida = (input: {
     id: input.id,
     startedAt: (input.now ?? new Date()).toISOString(),
     mode,
+    timer: input.setup.timer === undefined ? GRUPO_TIMER_DEFAULT : settleTimer(input.setup.timer),
     length: input.setup.length,
     fame: input.setup.fame,
     decks: input.decks,
@@ -771,7 +784,8 @@ export type GrupoAction =
   | { type: "skip-category" }
   | { type: "restart" }
   | { type: "finish" }
-  | { type: "sound"; on: boolean };
+  | { type: "sound"; on: boolean }
+  | { type: "timer"; seconds: number };
 
 const roundsOf = (state: GrupoState) => GRUPO_LENGTHS[state.length] ?? GRUPO_FREE_ROUNDS;
 
@@ -1006,6 +1020,8 @@ export const grupoReducer = (state: GrupoState, action: GrupoAction): GrupoState
       return endPartida(state.phase === "reveal" && state.last?.ok && !state.last.steal ? state : state.phase === "reveal" ? closeTurn(state) : state);
     case "sound":
       return { ...state, sound: action.on };
+    case "timer":
+      return isGrupoTimer(action.seconds) ? { ...state, timer: action.seconds } : state;
     default:
       return state;
   }
@@ -1079,7 +1095,7 @@ export const parseStoredPartida = (raw: string | null): GrupoState | null => {
     ) {
       return null;
     }
-    return value as GrupoState;
+    return { ...(value as GrupoState), timer: settleTimer(value.timer) };
   } catch {
     return null;
   }

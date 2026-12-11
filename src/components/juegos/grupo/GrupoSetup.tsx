@@ -14,8 +14,11 @@ import {
   formatMinutes,
   GRUPO_MAX_PLAYERS,
   GRUPO_TEAM_IDS,
+  GRUPO_TIMER_DEFAULT,
+  GRUPO_TIMER_OPTIONS,
   GRUPO_TEAM_NAMES,
   GRUPO_TEAMS_FROM,
+  settleTimer,
   splitNames,
   type GrupoCategoryId,
   type GrupoFame,
@@ -23,6 +26,7 @@ import {
   type GrupoMode,
   type GrupoSetup as Setup,
   type GrupoTeamId,
+  type GrupoTimer,
 } from "@/lib/juegos/grupo/core";
 import { hashSeed } from "@/lib/juegos/seed";
 import { buttonClass, fieldClass, focusRing } from "@/lib/ui";
@@ -45,6 +49,8 @@ export const suggestedMode = (players: number): GrupoMode => (players >= GRUPO_T
 const TEAM_TEXT: Record<GrupoTeamId, string> = { naranja: "text-[#ff9466]", azul: "text-[#8fb4ff]" };
 const TEAM_BORDER: Record<GrupoTeamId, string> = { naranja: "border-[#ff9466]/45", azul: "border-[#8fb4ff]/45" };
 const TEAM_DOT: Record<GrupoTeamId, string> = { naranja: "bg-[#ff9466]", azul: "bg-[#8fb4ff]" };
+
+const TIMER_OPTIONS = GRUPO_TIMER_OPTIONS.map((seconds) => ({ value: String(seconds), label: seconds === 0 ? "Sin tiempo" : `${seconds} s` }));
 
 const LENGTH_OPTIONS = [
   { value: "corta", label: "Corta" },
@@ -111,6 +117,7 @@ export const GrupoSetupScreen = ({
   const [categories, setCategories] = useState<GrupoCategoryId[]>(initial.categories);
   const [length, setLength] = useState<GrupoLength>(initial.length);
   const [fame, setFame] = useState<GrupoFame>(initial.fame);
+  const [timer, setTimer] = useState<GrupoTimer>(initial.timer ?? GRUPO_TIMER_DEFAULT);
   const [mode, setMode] = useState<GrupoMode | null>(remembered ? initial.mode : null);
   const [teamByName, setTeamByName] = useState<Record<string, GrupoTeamId>>(() =>
     Object.fromEntries(initial.names.flatMap((name, index) => (initial.teams?.[index] ? [[name, initial.teams[index]]] : []))),
@@ -404,6 +411,13 @@ export const GrupoSetupScreen = ({
             <p className="px-1 text-xs text-fog">{fame === "todos" ? "Las más vistas: nadie se queda fuera." : "También las que solo conoce quien ve mucho cine."}</p>
           </section>
 
+          <section aria-labelledby="grupo-tiempo" className="flex flex-col gap-2">
+            <h2 id="grupo-tiempo" className="px-1 text-xs font-semibold uppercase tracking-[0.14em] text-fog">
+              Tiempo por jugada
+            </h2>
+            <Segmented label="Tiempo por jugada" value={String(timer)} options={TIMER_OPTIONS} onChange={(value) => setTimer(settleTimer(Number(value)))} />
+          </section>
+
           <div className="flex gap-3 rounded-2xl border border-line bg-[#12161a] px-4 py-3.5">
             <Icon name="tv" className="mt-0.5 size-5 text-accent" />
             <p className="text-sm leading-snug text-fog">
@@ -420,7 +434,7 @@ export const GrupoSetupScreen = ({
           <button
             type="button"
             disabled={starting || !canStart}
-            onClick={() => onStart({ names, categories, length, fame, mode: chosenMode, teams: chosenMode === "equipos" ? teams : undefined })}
+            onClick={() => onStart({ names, categories, length, fame, timer, mode: chosenMode, teams: chosenMode === "equipos" ? teams : undefined })}
             className={buttonClass({ variant: "primary", size: "lg", className: "min-h-14 w-full text-base" })}
             data-grupo="empezar"
           >

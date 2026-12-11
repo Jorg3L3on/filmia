@@ -10,6 +10,8 @@ import {
   GRUPO_DEFAULT_CATEGORY_IDS,
   GRUPO_GROUP_KEY,
   GRUPO_STORAGE_KEY,
+  GRUPO_TIMER_DEFAULT,
+  isGrupoTimer,
   grupoReducer,
   isGrupoCategory,
   isGrupoFame,
@@ -29,7 +31,7 @@ import {
  * group and its choices are remembered for the next night.
  */
 
-const DEFAULT_SETUP: GrupoSetup = { names: [], categories: [...GRUPO_DEFAULT_CATEGORY_IDS], length: "corta", fame: "todos", mode: "bote" };
+const DEFAULT_SETUP: GrupoSetup = { names: [], categories: [...GRUPO_DEFAULT_CATEGORY_IDS], length: "corta", fame: "todos", mode: "bote", timer: GRUPO_TIMER_DEFAULT };
 
 const readGroup = (): { setup: GrupoSetup; remembered: boolean } => {
   try {
@@ -44,6 +46,7 @@ const readGroup = (): { setup: GrupoSetup; remembered: boolean } => {
         length: isGrupoLength(raw.length) ? raw.length : DEFAULT_SETUP.length,
         fame: isGrupoFame(raw.fame) ? raw.fame : DEFAULT_SETUP.fame,
         mode: isGrupoMode(raw.mode) ? raw.mode : DEFAULT_SETUP.mode,
+        timer: isGrupoTimer(raw.timer) ? raw.timer : GRUPO_TIMER_DEFAULT,
         teams: Array.isArray(raw.teams) && raw.teams.length === names.length && raw.teams.every(isGrupoTeam) ? raw.teams : undefined,
       },
       remembered: names.length > 0,
@@ -111,6 +114,7 @@ export const GrupoApp = () => {
       categories: state.categories,
       length: state.length,
       fame: state.fame,
+      timer: state.timer,
       mode: state.mode,
       teams: state.mode === "equipos" ? state.players.map((player) => player.team ?? "naranja") : undefined,
     });
