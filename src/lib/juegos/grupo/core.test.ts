@@ -34,6 +34,7 @@ import {
   type GrupoMode,
   type GrupoState,
   type GrupoTeamId,
+  visibleYear,
 } from "@/lib/juegos/grupo/core";
 
 /** 200 fictitious films with spread-out numbers and some deliberate ties. */
@@ -108,6 +109,33 @@ describe("grupo/formats", () => {
     assert.equal(GRUPO_CATEGORIES.imdb.difference(8.2, 6.8), "1.4 peor");
   });
 
+  it("estreno: phrases the difference in years", () => {
+    const { estreno } = GRUPO_CATEGORIES;
+    assert.equal(estreno.difference(2010, 1998), "12 años antes");
+    assert.equal(estreno.difference(1998, 1999), "1 año después");
+    assert.equal(estreno.format(1994), "1994");
+    assert.equal(estreno.question("Alien", "Her"), "¿Her se estrenó antes o después que Alien?");
+    assert.equal([estreno.lower, estreno.higher].join("/"), "Antes/Después");
+  });
+
+  it("estreno: same year is too close, more than 40 years apart too far; years come from Catalog.year", () => {
+    const { estreno } = GRUPO_CATEGORIES;
+    assert.ok(estreno.isTooClose(2001, 2001));
+    assert.ok(!estreno.isTooClose(2001, 2002));
+    assert.ok(estreno.isTooFar(1950, 1991));
+    assert.ok(!estreno.isTooFar(1950, 1990));
+    assert.equal(estreno.valueOf({ ...pool[0]!, year: 1994 }), 1994);
+    assert.equal(estreno.valueOf({ ...pool[0]!, year: null }), null);
+    assert.equal(estreno.valueOf({ ...pool[0]!, year: 1800 }), null);
+  });
+
+  it("estreno: the hidden card never shows the year before the reveal", () => {
+    assert.equal(visibleYear("estreno", 1994, false), null);
+    assert.equal(visibleYear("estreno", 1994, true), 1994);
+    assert.equal(visibleYear("taquilla", 1994, false), 1994);
+    assert.equal(visibleYear("imdb", null, true), null);
+  });
+
   it("the box-office difference matches the two numbers on screen (FIL-76)", () => {
     const { taquilla } = GRUPO_CATEGORIES;
     // Oblivion vs Bad Boys for Life in prod: shown «$286 M» and «$427 M»; the raw gap rounds to 140.
@@ -128,8 +156,8 @@ describe("grupo/setup", () => {
   });
 
   it("estimates about a minute per answer, none for «Libre»", () => {
-    assert.equal(estimateMinutes({ categories: [...GRUPO_CATEGORY_IDS], length: "corta" }), 40);
-    assert.equal(estimateMinutes({ categories: [...GRUPO_CATEGORY_IDS], length: "normal" }), 80);
+    assert.equal(estimateMinutes({ categories: [...GRUPO_CATEGORY_IDS], length: "corta" }), GRUPO_CATEGORY_IDS.length * 10);
+    assert.equal(estimateMinutes({ categories: [...GRUPO_CATEGORY_IDS], length: "normal" }), GRUPO_CATEGORY_IDS.length * 20);
     assert.equal(estimateMinutes({ categories: ["imdb"], length: "corta" }), 10);
     assert.equal(estimateMinutes({ categories: [...GRUPO_CATEGORY_IDS], length: "libre" }), null);
   });
@@ -203,7 +231,7 @@ describe("grupo/reducer", () => {
     for (let answer = 0; answer < GRUPO_STEPS_PER_CATEGORY; answer += 1) state = miss(state);
     assert.equal(state.phase, "intro");
     assert.equal(currentCategory(state), "duracion");
-    for (let stint = 0; stint < 3; stint += 1) {
+    for (let stint = 0; stint < GRUPO_CATEGORY_IDS.length - 1; stint += 1) {
       state = run(state, { type: "begin" });
       for (let answer = 0; answer < GRUPO_STEPS_PER_CATEGORY; answer += 1) state = hit(state);
     }
@@ -218,8 +246,8 @@ describe("grupo/reducer", () => {
       for (let answer = 0; answer < GRUPO_STEPS_PER_CATEGORY; answer += 1) state = hit(state);
       stints += 1;
     }
-    assert.equal(stints, 8);
-    assert.equal(state.players[0]!.points, 8 * GRUPO_STEPS_PER_CATEGORY * 3);
+    assert.equal(stints, 2 * GRUPO_CATEGORY_IDS.length);
+    assert.equal(state.players[0]!.points, 2 * GRUPO_CATEGORY_IDS.length * GRUPO_STEPS_PER_CATEGORY * 3);
   });
 
   it("ends when the decks run out", () => {
@@ -228,7 +256,7 @@ describe("grupo/reducer", () => {
       state = state.phase === "intro" ? run(state, { type: "begin" }) : hit(state);
     }
     assert.equal(state.phase, "end");
-    assert.equal(state.players[0]!.points, 4 * 3 * 3);
+    assert.equal(state.players[0]!.points, GRUPO_CATEGORY_IDS.length * 3 * 3);
   });
 
   it("undoes exactly the last answer, only before the next film", () => {
