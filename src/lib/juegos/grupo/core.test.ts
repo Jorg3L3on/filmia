@@ -866,3 +866,103 @@ describe("tiempo por jugada (FIL-IDEA34)", () => {
     assert.equal(grupoReducer(base, { type: "timer", seconds: 7 }), base);
   });
 });
+
+describe("tiempo agotado cuenta como fallo (FIL-I73-3)", () => {
+  const timedStart = (mode: GrupoMode = "clasico", names = ["Ana", "Beto", "Caro", "Dani"], timer = 10) =>
+    run(
+      startPartida({ id: "p1", setup: { names, categories: FOUR_CATEGORIES, length: "corta", fame: "todos", mode, timer: timer as 0 | 5 | 10 | 15 }, decks: decks() }),
+      { type: "begin" },
+    );
+
+  it("al cero es un fallo: ninguna respuesta, se ve la película y pasa el turno", () => {
+    const state = timedStart();
+    const out = run(state, { type: "timeout" });
+    assert.equal(out.phase, "reveal");
+    assert.equal(out.last?.ok, false);
+    assert.equal(out.last?.timedOut, true);
+    assert.equal(out.last?.guess, null);
+    const moved = run(out, { type: "next" });
+    assert.equal(moved.players[moved.turn]!.name, "Beto");
+  });
+
+  it("con bote en Equipos, el otro equipo puede robarlo", () => {
+    const state = run(timedStart("equipos", ["Ana", "Beto", "Caro", "Dani"]), { type: "answer", guess: "higher" });
+    const withPot = hit(hit(timedStart("equipos")));
+    assert.ok(state);
+    assert.equal(withPot.turnPoints, 3);
+    const out = run(withPot, { type: "timeout" }, { type: "next" });
+    assert.equal(out.steal, 3);
+    assert.equal(out.phase, "turn");
+    assert.equal(out.players[out.turn]!.team, "azul");
+  });
+
+  it("al cero en un robo, el robo falla y el bote se pierde", () => {
+    const stealing = onward(run(hit(hit(timedStart("equipos"))), { type: "timeout" }, { type: "next" }));
+    assert.equal(stealing.steal, 3);
+    const out = run(stealing, { type: "timeout" });
+    assert.equal(out.last?.steal, true);
+    assert.equal(out.last?.ok, false);
+    const done = run(out, { type: "next" });
+    assert.equal(done.steal, 0);
+    assert.deepEqual(done.teams.map((team) => team.points), [0, 0]);
+  });
+
+  it("Deshacer revierte el tiempo agotado: bote, turno y racha vuelven", () => {
+    const before = hit(hit(timedStart("equipos")));
+    const out = run(before, { type: "timeout" });
+    assert.ok(out.undo);
+    const undone = run(out, { type: "undo" });
+    assert.equal(undone.phase, "ask");
+    assert.equal(undone.turnPoints, before.turnPoints);
+    assert.deepEqual(undone.players, before.players);
+    assert.equal(undone.last, before.last);
+    // Y se puede contestar con normalidad.
+    assert.equal(run(undone, { type: "answer", guess: truth(undone) }).last?.ok, true);
+  });
+
+  it("responder justo al final no cuenta doble, en cualquier orden", () => {
+    const state = timedStart();
+    const answeredFirst = run(state, { type: "answer", guess: wrong(state) });
+    assert.equal(run(answeredFirst, { type: "timeout" }), answeredFirst, "el tiempo llega tarde y se ignora");
+    const timedOutFirst = run(state, { type: "timeout" });
+    assert.equal(run(timedOutFirst, { type: "answer", guess: truth(state) }), timedOutFirst, "la respuesta llega tarde y se ignora");
+    assert.equal(run(timedOutFirst, { type: "timeout" }), timedOutFirst, "dos relojes no cuentan dos fallos");
+  });
+
+  it("una respuesta acertada a tiempo no se pierde por un cero tardío", () => {
+    const state = timedStart();
+    const out = run(state, { type: "answer", guess: truth(state) }, { type: "timeout" });
+    assert.equal(out.last?.ok, true);
+  });
+
+  it("sin tiempo, el cero no existe", () => {
+    const state = timedStart("clasico", ["Ana", "Beto"], 0);
+    assert.equal(run(state, { type: "timeout" }), state);
+  });
+
+  it("fuera de una pregunta no hace nada", () => {
+    const intro = start();
+    assert.equal(run(intro, { type: "timeout" }), intro);
+  });
+
+  it("una partida guardada tras el cero se reanuda igual, y una guardada en pregunta sigue en pregunta", () => {
+    const state = timedStart();
+    const asking = parseStoredPartida(JSON.stringify(state))!;
+    assert.equal(asking.phase, "ask");
+    assert.equal(run(asking, { type: "answer", guess: truth(asking) }).last?.ok, true);
+    const revealed = run(state, { type: "timeout" });
+    const restored = parseStoredPartida(JSON.stringify(revealed))!;
+    assert.deepEqual(restored, revealed);
+    assert.equal(restored.last?.timedOut, true);
+    assert.equal(run(restored, { type: "undo" }).phase, "ask");
+    assert.equal(run(restored, { type: "next" }).phase !== "reveal", true);
+  });
+
+  it("una partida guardada antes del tiempo agotado no marca fallos por tiempo", () => {
+    const answered = run(timedStart(), { type: "answer", guess: "higher" });
+    const old = JSON.parse(JSON.stringify(answered));
+    delete old.last.timedOut;
+    const restored = parseStoredPartida(JSON.stringify(old))!;
+    assert.equal(restored.last?.timedOut ?? false, false);
+  });
+});

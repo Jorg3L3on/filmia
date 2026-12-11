@@ -10,6 +10,7 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 /**
  * A play clock ring (FIL-I73-2), reusable by any Mayor o menor mode. It empties over `seconds`, turns
  * red and beats in the last 3 s, and calls `onTick` once per second there (the caller plays the sound).
+ * `onExpire` fires once when the clock reaches zero (never while paused, never again for the same play).
  * Time is taken from the start moment, never from counted ticks; `paused` stops the clock. It restarts
  * whenever `resetKey` changes (a new play). With reduced motion it only changes colour. `seconds` 0
  * («Sin tiempo») renders nothing.
@@ -19,12 +20,14 @@ export const TimerRing = ({
   resetKey,
   paused = false,
   onTick,
+  onExpire,
   className,
 }: {
   seconds: number;
   resetKey: string;
   paused?: boolean;
   onTick?: () => void;
+  onExpire?: () => void;
   className?: string;
 }) => {
   const reduced = usePrefersReducedMotion();
@@ -32,8 +35,11 @@ export const TimerRing = ({
   const clock = useRef({ key: resetKey, base: 0, since: null as number | null });
   const ticked = useRef<number | null>(null);
   const tick = useRef(onTick);
+  const expire = useRef(onExpire);
+  const expired = useRef<string | null>(null);
   useEffect(() => {
     tick.current = onTick;
+    expire.current = onExpire;
   });
 
   useEffect(() => {
@@ -42,6 +48,7 @@ export const TimerRing = ({
     if (c.key !== resetKey) {
       clock.current = { key: resetKey, base: 0, since: null };
       ticked.current = null;
+      expired.current = null;
     }
     const now = () => performance.now();
     const state = clock.current;
@@ -59,6 +66,10 @@ export const TimerRing = ({
         }
       }
       if (ms < seconds * 1000) frame = requestAnimationFrame(loop);
+      else if (expired.current !== resetKey) {
+        expired.current = resetKey;
+        expire.current?.();
+      }
     };
     loop();
     return () => {
