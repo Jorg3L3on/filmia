@@ -222,22 +222,18 @@ export const GrupoPodium = ({
             {night.length === 1 ? "La película de la noche" : `Las ${night.length} películas de la noche`}
           </h2>
           <p className="text-sm leading-snug text-fog">¿Alguna se les antojó? Guárdala en Quiero ver.</p>
-          {night.length > 0 ? (
-            <ul className="grupo-night-grid">
-              {night.map((film) => (
-                <li
-                  key={film.id}
-                  className="relative overflow-hidden rounded-xl border border-white/10"
-                  title={film.year ? `${film.name} (${film.year})` : film.name}
-                >
-                  <div className="aspect-[2/3]">
-                    <PosterImage name={film.name} posterPath={film.posterPath} tmdbSize="w185" ratio="fill" sizes="96px" />
-                  </div>
+          <ul className="grupo-night-reel" aria-label="Películas de la noche">
+            {night.map((film) => (
+              <li key={film.id} className="grupo-night-card">
+                <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-white/10 shadow-[0_18px_30px_-18px_#000]">
+                  <PosterImage name={film.name} posterPath={film.posterPath} tmdbSize="w342" ratio="fill" sizes="(min-width: 1024px) 12rem, 40vw" />
                   <SaveFilm id={film.id} name={film.name} />
-                </li>
-              ))}
-            </ul>
-          ) : null}
+                </div>
+                <p className="mt-2 line-clamp-2 text-sm font-semibold leading-tight text-paper">{film.name}</p>
+                {film.year ? <p className="text-xs tabular-nums text-fog">{film.year}</p> : null}
+              </li>
+            ))}
+          </ul>
         </aside>
         ) : null}
       </div>

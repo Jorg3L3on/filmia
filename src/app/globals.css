@@ -10605,14 +10605,49 @@ html[data-que-ver-lite] .hoy-peek svg {
   background: rgb(21 26 32 / 0.8);
 }
 
-.grupo-night-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(5.5rem, 22%), 1fr));
-  gap: 8px;
+/* The films of the night as a reel: big posters in a snap strip, the centred one grows (FIL-81). */
+.grupo-night-reel {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
   min-height: 0;
-  margin-top: 4px;
-  overflow-y: auto;
-  padding-bottom: 2px;
+  margin: 4px -4px 0;
+  padding: 14px 8px 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 8px;
+}
+
+.grupo-night-card {
+  flex: none;
+  width: clamp(8.5rem, 14vw, 12.5rem);
+  scroll-snap-align: center;
+}
+
+@supports (animation-timeline: view()) {
+  .grupo-night-card {
+    animation: grupo-night-focus linear both;
+    animation-timeline: view(inline);
+  }
+
+  @keyframes grupo-night-focus {
+    0%,
+    100% {
+      opacity: 0.55;
+      transform: scale(0.88);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .grupo-night-card {
+      animation: none;
+    }
+  }
 }
 
 .grupo-podium-actions {
