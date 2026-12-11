@@ -441,7 +441,9 @@ export const TandaGame = ({ initialState, initialCorte }: { initialState: TandaS
       <div className="flex flex-col gap-6" data-tanda="vacia">
         <TopBar eyebrow={eyebrowOf(round, epoch)} title="Las que todos vimos" />
         <p className="rounded-2xl border border-line bg-surface px-4 py-5 text-[15px] leading-snug text-fog">
-          El lunes llega otra tanda. Por ahora no hay cartas nuevas para ti.
+          {initialState.unavailable
+            ? "No pudimos repartir la tanda en este momento. Vuelve a intentarlo en un rato."
+            : "El lunes llega otra tanda. Por ahora no hay cartas nuevas para ti."}
         </p>
         <Link href={JUEGOS_PATH} className={cn("self-start text-sm font-semibold text-accent", focusRing)}>
           Volver a Extras
