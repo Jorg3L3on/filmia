@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { after } from "next/server";
 import { NavLabel } from "@/components/NavOriginTracker";
@@ -6,16 +7,17 @@ import { MayorGame } from "@/components/juegos/MayorGame";
 import { RematchButton } from "@/components/juegos/RematchButton";
 import { RetoResultView } from "@/components/juegos/RetosUi";
 import { TriviaGame } from "@/components/juegos/TriviaGame";
-import { answerRetoMayor } from "@/app/actions/retos";
+import { answerRetoMayor, timeoutRetoMayor } from "@/app/actions/retos";
 import { readPartida } from "@/lib/juegos/partidas";
-import { DUELOS_PATH, isRetoOpen, parseRetoJuego } from "@/lib/juegos/retos/core";
+import { DUELOS_PATH, isRetoOpen, parseRetoJuego, retoPath } from "@/lib/juegos/retos/core";
 import { openGustosSide } from "@/lib/juegos/retos/gustos";
-import { openMayorRetoSide } from "@/lib/juegos/retos/mayor";
+import { mayorRetoTimer, openMayorRetoSide } from "@/lib/juegos/retos/mayor";
 import { notifyRetado } from "@/lib/juegos/retos/push-store";
 import { loadRetoResult, loadRival } from "@/lib/juegos/retos/result";
 import { expireRetos, readRetoFor, settleRetoPartida, type RetoRow } from "@/lib/juegos/retos/store";
 import { openTriviaSide, rivalTriviaAnswers } from "@/lib/juegos/retos/trivia";
 import { requireUserId } from "@/lib/session";
+import { buttonClass } from "@/lib/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -41,9 +43,16 @@ const mySide = async (userId: string, reto: RetoRow) => {
  * finished, expired or cancelled. Only the two people in it can open it; a reto not yet sent is
  * invisible to its receiver.
  */
-export default async function RetoPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function RetoPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const userId = await requireUserId();
   const { id } = await params;
+  const { jugar } = await searchParams;
   const now = new Date();
   await expireRetos(userId, now);
   const found = await readRetoFor(userId, id);
@@ -57,6 +66,26 @@ export default async function RetoPage({ params }: { params: Promise<{ id: strin
   if (playable) {
     const rival = await loadRival(reto, userId);
     if (juego === "mayor") {
+      // A timed reto shows its seconds before the receiver's clock starts (FIL-I73-5).
+      const seconds = mayorRetoTimer(reto);
+      if (seconds > 0 && reto.toUserId === userId && !reto.toPartidaId && jugar !== "1") {
+        return (
+          <div className="tanda-screen mx-auto flex w-full max-w-md flex-1 flex-col gap-5" data-retos="aceptar">
+            <NavLabel label="Reto" />
+            <h1 className="font-serif text-[1.6rem] font-semibold leading-tight text-paper">{rival?.name ?? "Alguien"} te retó</h1>
+            {rival?.score != null ? <p className="text-[15px] text-fog">Llegó a {rival.score} en Mayor o menor.</p> : null}
+            <div className="rounded-2xl border border-line bg-surface px-4 py-4" data-retos="reloj">
+              <b className="font-serif text-[2.5rem] font-semibold leading-none text-star tabular-nums">{seconds} s</b>
+              <p className="mt-2 text-[15px] leading-snug text-fog">
+                por jugada. Los dos juegan con el mismo reloj: si se acaba el tiempo, tu racha termina como un fallo. El reloj empieza cuando aceptes.
+              </p>
+            </div>
+            <Link href={`${retoPath(reto.id)}?jugar=1`} className={buttonClass({ variant: "primary", size: "lg", className: "w-full" })} data-retos="aceptar-boton">
+              Aceptar y jugar
+            </Link>
+          </div>
+        );
+      }
       const view = await openMayorRetoSide(userId, reto, now);
       if (view && !view.finished) {
         const receiving = reto.toUserId === userId && rival?.score != null;
@@ -67,6 +96,7 @@ export default async function RetoPage({ params }: { params: Promise<{ id: strin
               key={view.partidaId}
               initialView={view}
               answerAction={answerRetoMayor}
+              timeoutAction={timeoutRetoMayor}
               rival={receiving ? { name: rival!.name, initial: rival!.initial, score: rival!.score! } : null}
               title={receiving ? `${rival!.name} llegó a ${rival!.score}` : `Reto a ${rival?.name ?? "alguien"}`}
               backHref={DUELOS_PATH}
