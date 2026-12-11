@@ -9946,6 +9946,7 @@ html[data-que-ver-lite] .hoy-peek svg {
   display: grid;
   flex: none;
   place-items: center;
+  --grupo-timer-beat: 1s;
   color: var(--color-accent, #ff9466);
 }
 .grupo-timer > b {
@@ -9957,7 +9958,7 @@ html[data-que-ver-lite] .hoy-peek svg {
   color: #ff453a;
 }
 .grupo-timer[data-urgent="true"]:not([data-reduced="true"]) .grupo-timer-svg {
-  animation: grupo-timer-beat 1s ease-in-out infinite;
+  animation: grupo-timer-beat var(--grupo-timer-beat) ease-in-out infinite;
 }
 @keyframes grupo-timer-beat {
   0%,
