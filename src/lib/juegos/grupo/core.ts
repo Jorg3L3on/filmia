@@ -552,7 +552,10 @@ export type GrupoPhase = "intro" | "turn" | "ask" | "reveal" | "end";
 
 export type GrupoLast = {
   playerId: string;
-  guess: GrupoGuess;
+  /** What was answered; null when the time ran out (FIL-I73-3). */
+  guess: GrupoGuess | null;
+  /** The time ran out: counts as a miss. Absent in a partida saved before the timer. */
+  timedOut?: boolean;
   ok: boolean;
   /** The streak this answer made (hits) or ended (misses). */
   streak: number;
@@ -773,6 +776,7 @@ export type GrupoAction =
   | { type: "begin" }
   | { type: "start-turn" }
   | { type: "answer"; guess: GrupoGuess }
+  | { type: "timeout" }
   | { type: "next" }
   | { type: "bank" }
   | { type: "undo" }
@@ -853,6 +857,53 @@ const toAsk = (state: GrupoState): GrupoState => {
   return { ...state, phase: "ask", shown: markShown([...state.shown], pair[0].id, pair[1].id) };
 };
 
+/** One play resolved: an answer, or `null` when the time ran out (a miss). Only while a question is up. */
+const answerPlay = (state: GrupoState, guess: GrupoGuess | null): GrupoState => {
+  if (state.phase !== "ask") return state;
+  const pair = currentPair(state);
+  const player = state.players[state.turn];
+  if (!pair || !player) return state;
+  const [left, right] = pair;
+  const truth: GrupoGuess = right.value > left.value ? "higher" : "lower";
+  const ok = guess !== null && truth === guess;
+  const stealing = state.steal > 0;
+  const worth = nextWorth(state);
+  const streak = stealing ? player.streak : ok ? player.streak + 1 : player.streak;
+  let next: GrupoState = {
+    ...state,
+    undo: coreOf(state),
+    phase: "reveal",
+    players: state.players.map((each) =>
+      each.id !== player.id ? each : ok ? { ...each, streak, best: Math.max(each.best, streak), hits: each.hits + 1 } : each,
+    ),
+  };
+  let turnPoints = state.turnPoints;
+  if (stealing) {
+    if (ok) {
+      next = award(next, player.id, worth);
+      next = { ...next, bestSteal: bigger(state.bestSteal, { playerId: player.id, team: player.team, points: worth }) };
+    }
+  } else if (ok) {
+    turnPoints += worth;
+    // «Clásico» scores at once; a pot waits for «Me planto».
+    if (!playsForPot(state.mode)) next = award(next, player.id, worth);
+  }
+  return {
+    ...next,
+    turnPoints,
+    last: {
+      playerId: player.id,
+      guess,
+      ...(guess === null ? { timedOut: true } : {}),
+      ok,
+      streak,
+      worth,
+      turnPoints: stealing ? state.steal : turnPoints,
+      steal: stealing,
+    },
+  };
+};
+
 /** The partida's only writer. Unknown or out-of-phase actions return the same state. */
 export const grupoReducer = (state: GrupoState, action: GrupoAction): GrupoState => {
   switch (action.type) {
@@ -864,42 +915,12 @@ export const grupoReducer = (state: GrupoState, action: GrupoAction): GrupoState
       if (state.phase !== "turn") return state;
       return toAsk(state);
     }
-    case "answer": {
-      if (state.phase !== "ask") return state;
-      const pair = currentPair(state);
-      const player = state.players[state.turn];
-      if (!pair || !player) return state;
-      const [left, right] = pair;
-      const truth: GrupoGuess = right.value > left.value ? "higher" : "lower";
-      const ok = truth === action.guess;
-      const stealing = state.steal > 0;
-      const worth = nextWorth(state);
-      const streak = stealing ? player.streak : ok ? player.streak + 1 : player.streak;
-      let next: GrupoState = {
-        ...state,
-        undo: coreOf(state),
-        phase: "reveal",
-        players: state.players.map((each) =>
-          each.id !== player.id ? each : ok ? { ...each, streak, best: Math.max(each.best, streak), hits: each.hits + 1 } : each,
-        ),
-      };
-      let turnPoints = state.turnPoints;
-      if (stealing) {
-        if (ok) {
-          next = award(next, player.id, worth);
-          next = { ...next, bestSteal: bigger(state.bestSteal, { playerId: player.id, team: player.team, points: worth }) };
-        }
-      } else if (ok) {
-        turnPoints += worth;
-        // «Clásico» scores at once; a pot waits for «Me planto».
-        if (!playsForPot(state.mode)) next = award(next, player.id, worth);
-      }
-      return {
-        ...next,
-        turnPoints,
-        last: { playerId: player.id, guess: action.guess, ok, streak, worth, turnPoints: stealing ? state.steal : turnPoints, steal: stealing },
-      };
-    }
+    case "answer":
+      return answerPlay(state, action.guess);
+    case "timeout":
+      // A clock of 0 is «Sin tiempo». An answer that landed first already left «ask», so a late zero
+      // (or a second one) changes nothing: the play is never counted twice.
+      return state.timer > 0 ? answerPlay(state, null) : state;
     case "next": {
       if (state.phase !== "reveal" || !state.last) return state;
       const { ok, steal, playerId } = state.last;

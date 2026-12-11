@@ -716,7 +716,7 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
   const team = player?.team ?? null;
   const potMode = playsForPot(state.mode);
   const revealing = state.phase === "reveal" && pair != null;
-  const answerKey = revealing ? `${state.id}:${pair[1].id}:${state.last?.guess}` : null;
+  const answerKey = revealing ? `${state.id}:${pair[1].id}:${state.last?.timedOut ? "timeout" : state.last?.guess}` : null;
   const counting = revealing && !reduced && liveAnswer === answerKey;
 
   const count = useCountUp(pair?.[1].value ?? 0, counting ? answerKey : null, () => {
@@ -749,6 +749,13 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
     if (state.phase !== "ask" || !pair) return;
     setLiveAnswer(`${state.id}:${pair[1].id}:${guess}`);
     dispatch({ type: "answer", guess });
+  };
+
+  /** The clock reached zero: a miss. The reducer ignores it if an answer already landed. */
+  const timeUp = () => {
+    if (state.phase !== "ask" || !pair || state.timer <= 0) return;
+    setLiveAnswer(`${state.id}:${pair[1].id}:timeout`);
+    dispatch({ type: "timeout" });
   };
 
   const canBank = settled && potMode && last?.ok === true && !last.steal;
@@ -818,7 +825,9 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
       : `${category.label} · ${Math.min(state.step + 1, GRUPO_STEPS_PER_CATEGORY)} de ${GRUPO_STEPS_PER_CATEGORY}${rounds === 1 ? "" : ` · vuelta ${state.round}`}`;
 
   const teamName = team ? GRUPO_TEAM_NAMES[team] : null;
-  const guessWord = last ? (last.guess === "higher" ? category.higher : category.lower).toLowerCase() : "";
+  const guessWord = last?.guess ? (last.guess === "higher" ? category.higher : category.lower).toLowerCase() : "";
+  /** «Dijo «más»» or, when the clock ran out, «Se acabó el tiempo». */
+  const saidLabel = last?.timedOut ? "Se acabó el tiempo" : `Dijo «${guessWord}»`;
   const worth = nextWorth(state);
 
   /** The middle column, top to bottom: who, the pot, a line on the stakes, the question, the keys. */
@@ -879,7 +888,7 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
     // The reveal.
     if (!settled || !last) {
       return {
-        who: <Who state={state} label={`Dijo «${guessWord}»`} name="…" />,
+        who: <Who state={state} label={saidLabel} name="…" />,
         crew: null,
         orb: last?.steal ? (
           <Orb value={state.steal} label="en juego" tone="steal" />
@@ -909,7 +918,7 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
         who: (
           <Who
             state={state}
-            label={last.ok ? "Robo logrado" : `Dijo «${guessWord}»`}
+            label={last.ok ? "Robo logrado" : saidLabel}
             name={last.ok ? `¡${teamName} se roba ${last.worth}!` : "Robo fallido"}
             tone={last.ok ? "ok" : "no"}
           />
@@ -977,7 +986,7 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
     const pot = last.turnPoints;
     const lostPot = potMode && pot > 0;
     return {
-      who: <Who state={state} label={`Dijo «${guessWord}»`} name={lostPot ? "Se cae el bote" : `No era, ${player.name}`} tone="no" />,
+      who: <Who state={state} label={saidLabel} name={lostPot ? "Se cae el bote" : last.timedOut ? `Sin respuesta, ${player.name}` : `No era, ${player.name}`} tone="no" />,
       crew: null,
       orb: lostPot ? (
         <Orb value={pot} label={team ? "en juego" : "se pierden"} tone="lost" />
@@ -1040,6 +1049,7 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
                 resetKey={`${state.id}:${pair[0].id}:${pair[1].id}`}
                 paused={gear}
                 onTick={state.sound ? () => playGrupoSound("countdown") : undefined}
+                onDone={timeUp}
               /> : null}
             <p className="grupo-line">{center.line}</p>
             <div className="grupo-center-gap" />
