@@ -25,6 +25,8 @@ import {
   podium,
   sharedFirstLine,
   splitNames,
+  GRUPO_TIMER_DEFAULT,
+  settleTimer,
   startPartida,
   teamMembers,
   teamPodium,
@@ -777,5 +779,22 @@ describe("grupo/fair questions", () => {
     assert.equal(distinctOriginal("Titanic", null), null);
     const named = buildChain({ pool: pool.map((each) => ({ ...each, originalName: each.name.toUpperCase() })), category: "imdb", seed: "s", length: 5, minVotes: 0 });
     assert.ok(named.every((each) => each.originalName === null));
+  });
+});
+
+describe("tiempo por jugada (FIL-IDEA34)", () => {
+  it("una partida nueva usa 10 s y guarda la elección", () => {
+    assert.equal(start().timer, GRUPO_TIMER_DEFAULT);
+    const chosen = startPartida({ id: "p1", setup: { names: ["Ana"], categories: FOUR_CATEGORIES, length: "corta", fame: "todos", mode: "clasico", timer: 15 }, decks: decks() });
+    assert.equal(chosen.timer, 15);
+    assert.equal(parseStoredPartida(JSON.stringify(chosen))?.timer, 15);
+  });
+
+  it("una partida guardada sin tiempo o con un valor raro juega sin tiempo", () => {
+    assert.equal(settleTimer(undefined), 0);
+    assert.equal(settleTimer(7), 0);
+    const old: Partial<GrupoState> = { ...start() };
+    delete old.timer;
+    assert.equal(parseStoredPartida(JSON.stringify(old))?.timer, 0);
   });
 });
