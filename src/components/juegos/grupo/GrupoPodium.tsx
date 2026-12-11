@@ -215,6 +215,8 @@ export const GrupoPodium = ({
           ) : null}
         </div>
 
+        {/* Only «Actores» played: no film to save, so no aside (FIL-I72-3). */}
+        {night.length > 0 ? (
         <aside className="grupo-night" aria-labelledby="grupo-night-title">
           <h2 id="grupo-night-title" className="font-serif text-xl font-semibold text-paper">
             {night.length === 1 ? "La película de la noche" : `Las ${night.length} películas de la noche`}
@@ -237,6 +239,7 @@ export const GrupoPodium = ({
             </ul>
           ) : null}
         </aside>
+        ) : null}
       </div>
 
       <footer className="grupo-podium-actions">

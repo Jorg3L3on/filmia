@@ -1,10 +1,12 @@
 import "server-only";
 import { and, eq, gte, isNotNull } from "drizzle-orm";
 import { catalog, db } from "@/db";
+import { loadActorPool } from "@/lib/juegos/grupo/actor-pool";
 import { oscarNominationsFor } from "@/lib/oscars-films";
 import {
   buildChain,
   filmsPerCategory,
+  GRUPO_CATEGORIES,
   GRUPO_FAME,
   type GrupoCandidate,
   type GrupoDecks,
@@ -29,6 +31,7 @@ const COLUMNS = {
   imdbId: catalog.imdbId,
   runtimeMinutes: catalog.runtimeMinutes,
   revenueUsd: catalog.revenueUsd,
+  budgetUsd: catalog.budgetUsd,
   awards: catalog.awards,
 };
 
@@ -46,11 +49,20 @@ export const buildGrupoDecks = async (
   setup: Pick<GrupoSetup, "categories" | "length" | "fame">,
   seed: string,
   load: (minVotes: number) => Promise<GrupoCandidate[]> = loadGrupoPool,
+  loadActors: (minVotes: number, seed: string) => Promise<GrupoCandidate[]> = loadActorPool,
 ): Promise<GrupoDecks> => {
   const minVotes = GRUPO_FAME[setup.fame];
-  const pool = await load(minVotes);
+  const films = setup.categories.filter((category) => GRUPO_CATEGORIES[category].subject !== "person");
+  const wantsActors = films.length < setup.categories.length;
+  const [pool, actors] = await Promise.all([
+    films.length > 0 ? load(minVotes) : Promise.resolve([]),
+    wantsActors ? loadActors(minVotes, seed) : Promise.resolve([]),
+  ]);
   const length = filmsPerCategory(setup.length);
   return Object.fromEntries(
-    setup.categories.map((category) => [category, buildChain({ pool, category, seed, length, minVotes })]),
+    setup.categories.map((category) => [
+      category,
+      buildChain({ pool: GRUPO_CATEGORIES[category].subject === "person" ? actors : pool, category, seed, length, minVotes }),
+    ]),
   );
 };

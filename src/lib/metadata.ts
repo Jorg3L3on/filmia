@@ -18,6 +18,8 @@ export type TitleMetadata = {
   runtimeMinutes?: number | null;
   /** Movies: worldwide box office in USD (FIL-I70-1). */
   revenueUsd?: number | null;
+  /** Movies: production budget in USD (FIL-I72-2). */
+  budgetUsd?: number | null;
   imdbId: string | null;
   imdbRating: number | null;
   imdbVotes?: number | null;
@@ -62,6 +64,7 @@ export const resolveTitleMetadata = async (
     backdropPath: details.backdropPath,
     runtimeMinutes: details.runtimeMinutes,
     revenueUsd: details.revenueUsd ?? null,
+    budgetUsd: details.budgetUsd ?? null,
     imdbId,
     imdbRating: score.rating,
     imdbVotes: score.votes,

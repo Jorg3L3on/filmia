@@ -8,6 +8,8 @@ import {
   currentCategory,
   currentPair,
   estimateMinutes,
+  formatMinutes,
+  GRUPO_DEFAULT_CATEGORY_IDS,
   filmsOfTheNight,
   filmsPerCategory,
   formatBoxOffice,
@@ -38,6 +40,7 @@ import {
   type GrupoState,
   type GrupoCategoryId,
   type GrupoTeamId,
+  visibleYear,
 } from "@/lib/juegos/grupo/core";
 
 /** 200 fictitious films with spread-out numbers and some deliberate ties. */
@@ -51,6 +54,7 @@ const pool: GrupoCandidate[] = Array.from({ length: 200 }, (_, index) => ({
   imdbVotes: 30_000 + index * 2_000,
   runtimeMinutes: 80 + ((index * 11) % 90),
   revenueUsd: index % 9 === 0 ? 0 : (index % 50) * 20_000_000 + 2_000_000,
+  budgetUsd: index % 11 === 0 ? 0 : (index % 40) * 7_000_000 + 3_000_000,
   nominations: index % 4 === 0 ? 0 : index % 13,
   awards: index % 5 === 0 ? `Won ${(index % 7) + 1} Oscars. 3 wins & 4 nominations total` : index % 3 === 0 ? "Nominated for 2 Oscars." : "N/A",
 }));
@@ -109,11 +113,52 @@ describe("grupo/formats", () => {
     assert.equal(oscarsWon(null), null);
   });
 
+  it("presupuesto: unknown or tiny budgets never play, and the question reads naturally (FIL-I72-2)", () => {
+    const { presupuesto } = GRUPO_CATEGORIES;
+    const withBudget = (budgetUsd: number | null) => ({ ...pool[1]!, budgetUsd });
+    assert.equal(presupuesto.valueOf(withBudget(null)), null);
+    assert.equal(presupuesto.valueOf(withBudget(0)), null);
+    assert.equal(presupuesto.valueOf(withBudget(120_000)), null);
+    assert.equal(presupuesto.valueOf(withBudget(160_000_000)), 160_000_000);
+    assert.equal(presupuesto.question("Matrix", "Inception"), "¿Inception costó más o menos que Matrix?");
+    assert.equal(presupuesto.difference(63_000_000, 160_000_000), "$97 M más");
+    assert.ok(presupuesto.isTooClose(100_000_000, 105_000_000));
+    assert.ok(!presupuesto.isTooClose(100_000_000, 150_000_000));
+    assert.ok(presupuesto.isTooFar(10_000_000, 80_000_000));
+  });
+
   it("phrases the revealed difference", () => {
     assert.equal(GRUPO_CATEGORIES.taquilla.difference(976_000_000, 1_446_000_000), "$470 M más");
     assert.equal(GRUPO_CATEGORIES.duracion.difference(151, 139), "12 min menos");
     assert.equal(GRUPO_CATEGORIES.oscares.difference(0, 1), "1 Óscar más");
     assert.equal(GRUPO_CATEGORIES.imdb.difference(8.2, 6.8), "1.4 peor");
+  });
+
+  it("estreno: phrases the difference in years", () => {
+    const { estreno } = GRUPO_CATEGORIES;
+    assert.equal(estreno.difference(2010, 1998), "12 años antes");
+    assert.equal(estreno.difference(1998, 1999), "1 año después");
+    assert.equal(estreno.format(1994), "1994");
+    assert.equal(estreno.question("Alien", "Her"), "¿Her se estrenó antes o después que Alien?");
+    assert.equal([estreno.lower, estreno.higher].join("/"), "Antes/Después");
+  });
+
+  it("estreno: same year is too close, more than 40 years apart too far; years come from Catalog.year", () => {
+    const { estreno } = GRUPO_CATEGORIES;
+    assert.ok(estreno.isTooClose(2001, 2001));
+    assert.ok(!estreno.isTooClose(2001, 2002));
+    assert.ok(estreno.isTooFar(1950, 1991));
+    assert.ok(!estreno.isTooFar(1950, 1990));
+    assert.equal(estreno.valueOf({ ...pool[0]!, year: 1994 }), 1994);
+    assert.equal(estreno.valueOf({ ...pool[0]!, year: null }), null);
+    assert.equal(estreno.valueOf({ ...pool[0]!, year: 1800 }), null);
+  });
+
+  it("estreno: the hidden card never shows the year before the reveal", () => {
+    assert.equal(visibleYear("estreno", 1994, false), null);
+    assert.equal(visibleYear("estreno", 1994, true), 1994);
+    assert.equal(visibleYear("taquilla", 1994, false), 1994);
+    assert.equal(visibleYear("imdb", null, true), null);
   });
 
   it("the box-office difference matches the two numbers on screen (FIL-76)", () => {
@@ -143,8 +188,21 @@ describe("grupo/setup", () => {
   });
 });
 
+describe("grupo/formatMinutes and defaults", () => {
+  it("writes long estimates in hours", () => {
+    assert.equal(formatMinutes(45), "45 min");
+    assert.equal(formatMinutes(60), "1 h");
+    assert.equal(formatMinutes(90), "1 h 30 min");
+  });
+  it("starts on at most four known categories", () => {
+    assert.ok(GRUPO_DEFAULT_CATEGORY_IDS.length <= 4);
+    for (const id of GRUPO_DEFAULT_CATEGORY_IDS) assert.ok(GRUPO_CATEGORY_IDS.includes(id));
+  });
+});
+
 describe("grupo/buildChain", () => {
-  for (const category of GRUPO_CATEGORY_IDS) {
+  // Actores (people) has its own tests in actors.test.ts.
+  for (const category of GRUPO_CATEGORY_IDS.filter((id) => id !== "actores")) {
     it(`${category}: never repeats a film nor asks a pair too close to call`, () => {
       const def = GRUPO_CATEGORIES[category];
       const out = buildChain({ pool, category, seed: "s", length: filmsPerCategory("normal"), minVotes: 25_000 });
@@ -163,7 +221,8 @@ describe("grupo/buildChain", () => {
     assert.ok(a.every((each) => each.value >= 1_000_000), "TMDB's 0 is never a box office");
   });
 
-  for (const category of GRUPO_CATEGORY_IDS) {
+  // Actores (people) has its own tests in actors.test.ts.
+  for (const category of GRUPO_CATEGORY_IDS.filter((id) => id !== "actores")) {
     it(`${category}: a visible film always has a fair value on both sides (FIL-79)`, () => {
       const def = GRUPO_CATEGORIES[category];
       const asOf = new Date("2026-12-09T12:00:00Z");

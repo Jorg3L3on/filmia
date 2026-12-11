@@ -69,6 +69,8 @@ export type TmdbMovieDetailsPayload = {
   runtime?: number | null;
   /** Worldwide box office in USD; TMDB sends 0 when it does not know. */
   revenue?: number | null;
+  /** Production budget in USD; TMDB sends 0 when it does not know. */
+  budget?: number | null;
   genres?: Array<{ id?: number; name?: string }>;
   keywords?: TmdbKeywordsPayload;
   credits?: TmdbCreditsPayload;
@@ -109,6 +111,8 @@ export type TmdbDetails = {
   runtimeMinutes: number | null;
   /** Movies: worldwide box office in USD (FIL-I70-1); null when unknown or a series. */
   revenueUsd?: number | null;
+  /** Movies: production budget in USD (FIL-I72-2); null when unknown or a series. */
+  budgetUsd?: number | null;
   genres: TmdbGenre[];
   keywords: TmdbKeyword[];
   people: TmdbPerson[];
@@ -353,6 +357,7 @@ export const parseTmdbDetails = (
       overview,
       runtimeMinutes: parseTmdbRuntimeMinutes(data),
       revenueUsd: parseTmdbRevenue(data.revenue),
+      budgetUsd: parseTmdbRevenue(data.budget),
       genres,
       keywords,
       people: parseTmdbPeople(data.credits, undefined),

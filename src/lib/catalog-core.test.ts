@@ -32,6 +32,7 @@ const shared: CatalogRow = {
   backdropPath: "/bg.jpg",
   runtimeMinutes: 136,
   revenueUsd: null,
+  budgetUsd: null,
   imdbId: "tt0133093",
   imdbRating: 8.7,
   imdbVotes: 2000000,

@@ -7,6 +7,7 @@ import { GrupoSetupScreen } from "@/components/juegos/grupo/GrupoSetup";
 import { GearSheet, GrupoTable } from "@/components/juegos/grupo/GrupoTable";
 import {
   GRUPO_CATEGORY_IDS,
+  GRUPO_DEFAULT_CATEGORY_IDS,
   GRUPO_GROUP_KEY,
   GRUPO_STORAGE_KEY,
   GRUPO_TIMER_DEFAULT,
@@ -30,7 +31,7 @@ import {
  * group and its choices are remembered for the next night.
  */
 
-const DEFAULT_SETUP: GrupoSetup = { names: [], categories: [...GRUPO_CATEGORY_IDS], length: "corta", fame: "todos", mode: "bote", timer: GRUPO_TIMER_DEFAULT };
+const DEFAULT_SETUP: GrupoSetup = { names: [], categories: [...GRUPO_DEFAULT_CATEGORY_IDS], length: "corta", fame: "todos", mode: "bote", timer: GRUPO_TIMER_DEFAULT };
 
 const readGroup = (): { setup: GrupoSetup; remembered: boolean } => {
   try {
