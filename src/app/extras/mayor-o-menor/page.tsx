@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { NavLabel } from "@/components/NavOriginTracker";
-import { MayorGame, MayorTopBar } from "@/components/juegos/MayorGame";
+import { MayorTopBar } from "@/components/juegos/MayorGame";
+import { MayorFree } from "@/components/juegos/MayorFree";
 import { cn } from "@/lib/cn";
 import { mxToday } from "@/lib/cine-core";
 import { MAYOR_DAILY_PATH, MAYOR_ID, MAYOR_LENSES, parseMayorLens } from "@/lib/juegos/mayor/core";
-import { openFreeMayor, readDailyMayor, type MayorView } from "@/lib/juegos/mayor/store";
+import { readDailyMayor, readOpenFreeMayor, type MayorView } from "@/lib/juegos/mayor/store";
 import { bestScoresByLens } from "@/lib/juegos/partidas";
 import { requireUserId } from "@/lib/session";
 import { focusRing } from "@/lib/ui";
@@ -39,7 +40,7 @@ export default async function MayorPage({ searchParams }: { searchParams: Promis
   const params = await searchParams;
   const lens = parseMayorLens(params.lente) ?? "imdb";
   const [view, daily] = await Promise.all([
-    openFreeMayor(userId, lens).catch(() => null),
+    readOpenFreeMayor(userId, lens).catch(() => undefined),
     readDailyMayor(userId, mxToday()).catch(() => null),
   ]);
   // After the partida exists, so its lens counts as played.
@@ -48,9 +49,10 @@ export default async function MayorPage({ searchParams }: { searchParams: Promis
   return (
     <div className="tanda-screen mx-auto flex w-full max-w-md flex-1 flex-col">
       <NavLabel label="Mayor o menor" />
-      {view ? (
-        <MayorGame
-          key={view.partidaId}
+      {view !== undefined ? (
+        <MayorFree
+          key={`${lens}-${view?.partidaId ?? "nueva"}`}
+          lens={lens}
           initialView={view}
           endExtra={daily?.finished ? undefined : <DailyDoor daily={daily} />}
           lensRecords={Object.fromEntries([...records].map(([id, record]) => [id, record.best]))}

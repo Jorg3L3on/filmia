@@ -8486,6 +8486,16 @@ html[data-que-ver-lite] .hoy-peek svg {
   top: calc(var(--mayor-card-h) + 6px - 1.625rem);
 }
 
+/* The play clock sits on the seam between the cards, opposite the streak medallion (FIL-I73-4). */
+.grupo-timer.mayor-timer {
+  position: absolute;
+  right: 0.5rem;
+  z-index: 4;
+  top: calc(var(--mayor-card-h) + 6px - 1.5rem);
+  border-radius: 9999px;
+  background: #10141a;
+}
+
 .mayor-relevo {
   animation: mayor-relevo var(--duration-morph) var(--ease-out) backwards;
 }
