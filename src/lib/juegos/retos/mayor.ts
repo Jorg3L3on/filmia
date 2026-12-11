@@ -1,5 +1,5 @@
 import { createId } from "@paralleldrive/cuid2";
-import { MAYOR_ID, MAYOR_LENSES, stepsOf, type MayorLensId } from "@/lib/juegos/mayor/core";
+import { isMayorTimer, MAYOR_ID, MAYOR_LENSES, stepsOf, type MayorLensId } from "@/lib/juegos/mayor/core";
 import {
   createRetoMayorPartida,
   drawMayorSequence,
@@ -17,13 +17,20 @@ import { claimToPartida, createReto, readReto, RetoError, setFromPartida, type R
  * sequence is drawn and the sender plays it first (Revancha).
  */
 
-type MayorRetoContent = { sequence: string[] };
+/** `timer`: seconds per pair, chosen by the sender and the same for both sides (FIL-I73-5); none = «Sin tiempo». */
+type MayorRetoContent = { sequence: string[]; timer?: number };
 
 const lensOf = (reto: Pick<RetoRow, "lens">): MayorLensId =>
   MAYOR_LENSES[reto.lens as MayorLensId] ? (reto.lens as MayorLensId) : "imdb";
 
 export const mayorRetoSequence = (reto: Pick<RetoRow, "content">) =>
   ((reto.content as MayorRetoContent | null)?.sequence ?? []).filter((id) => typeof id === "string");
+
+/** Seconds per pair of a reto (0 = without a clock). */
+export const mayorRetoTimer = (reto: Pick<RetoRow, "content">): number => {
+  const timer = (reto.content as MayorRetoContent | null)?.timer;
+  return isMayorTimer(timer) ? timer : 0;
+};
 
 /** A finished free streak of the person, ready to send: its lens, sequence and score. */
 export const readSendableMayor = async (userId: string, partidaId: string) => {
@@ -64,10 +71,13 @@ export const startMayorReto = async (input: {
   userId: string;
   toUserId: string;
   lens: MayorLensId;
+  /** Seconds per pair; 0 or none = «Sin tiempo». */
+  timer?: number;
   rematchOf?: string | null;
   now?: Date;
   sources?: MayorSources;
 }) => {
+  const timer = isMayorTimer(input.timer) ? input.timer : 0;
   const seed = createId();
   const sequence = await drawMayorSequence(input.lens, seed, input.sources);
   if (stepsOf(sequence, input.lens) < 1) throw new RetoError("No hay suficientes películas para ese dato.", "datos");
@@ -77,12 +87,12 @@ export const startMayorReto = async (input: {
     juego: "mayor",
     lens: input.lens,
     seed,
-    content: { sequence } satisfies MayorRetoContent,
+    content: (timer > 0 ? { sequence, timer } : { sequence }) satisfies MayorRetoContent,
     sent: false,
     rematchOf: input.rematchOf ?? null,
     now: input.now,
   });
-  const partida = await createRetoMayorPartida({ userId: input.userId, lens: input.lens, sequence, retoId: reto.id, side: "from", now: input.now });
+  const partida = await createRetoMayorPartida({ userId: input.userId, lens: input.lens, sequence, retoId: reto.id, side: "from", timer, now: input.now });
   await setFromPartida(reto.id, partida.id);
   return { ...reto, fromPartidaId: partida.id };
 };
@@ -95,7 +105,7 @@ export const openMayorRetoSide = async (userId: string, reto: RetoRow, now = new
   if (reto.fromUserId === userId) return reto.fromPartidaId ? viewMayorPartida(userId, reto.fromPartidaId) : null;
   if (reto.toUserId !== userId) return null;
   if (reto.toPartidaId) return viewMayorPartida(userId, reto.toPartidaId);
-  const partida = await createRetoMayorPartida({ userId, lens: lensOf(reto), sequence: mayorRetoSequence(reto), retoId: reto.id, side: "to", now });
+  const partida = await createRetoMayorPartida({ userId, lens: lensOf(reto), sequence: mayorRetoSequence(reto), retoId: reto.id, side: "to", timer: mayorRetoTimer(reto), now });
   if (await claimToPartida(reto.id, partida.id)) return viewMayorPartida(userId, partida.id);
   // Another tab won: show that partida (this one stays unused).
   const fresh = await readReto(reto.id);
