@@ -128,13 +128,21 @@ export const recordAnswer = async (input: {
   answer: unknown;
   score: number;
   finished: boolean;
+  /** The partida's content, replaced in the same write (a timed Mayor o menor notes when the next pair was shown). */
+  content?: unknown;
   now?: Date;
 }): Promise<boolean> => {
   const now = input.now ?? new Date();
   const answers = [...(input.partida.answers as unknown[]), input.answer];
   const updated = await db
     .update(juegoPartidas)
-    .set({ answers, score: input.score, updatedAt: now, finishedAt: input.finished ? now : null })
+    .set({
+      answers,
+      score: input.score,
+      updatedAt: now,
+      finishedAt: input.finished ? now : null,
+      ...(input.content !== undefined ? { content: input.content } : {}),
+    })
     .where(
       and(
         eq(juegoPartidas.id, input.partida.id),

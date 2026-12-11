@@ -7,13 +7,18 @@ import {
   dailyNumber,
   dayStreak,
   filmsFor,
+  isMayorTimer,
   isPlayable,
   MAYOR_LENSES,
   MAYOR_LENS_IDS,
   MAYOR_MIN_VOTES,
+  MAYOR_TIMER_DEFAULT,
+  MAYOR_TIMER_MARGIN_MS,
+  MAYOR_TIMER_OPTIONS,
   shareText,
   squaresOf,
   stepIds,
+  stepClock,
   stepsOf,
   truthOf,
   type MayorCandidate,
@@ -145,5 +150,26 @@ describe("the daily helpers (FIL-I52-3/4)", () => {
     const text = shareText({ day: "2026-11-20", lens: "imdb", answers: [true, false, true], url: "https://filmia.app/extras" });
     assert.equal(text, "Filmia · Mayor o menor n.º 8 · IMDb\n2 de 3\n🟩🟥🟩\nhttps://filmia.app/extras");
     assert.equal(squaresOf([]), "");
+  });
+
+  it("the solo clock offers the same times as the group, 10 s by default (FIL-I73-4)", () => {
+    assert.deepEqual([...MAYOR_TIMER_OPTIONS], [0, 5, 10, 15]);
+    assert.equal(MAYOR_TIMER_DEFAULT, 10);
+    assert.ok(isMayorTimer(5) && isMayorTimer(0));
+    assert.ok(!isMayorTimer(7) && !isMayorTimer("10") && !isMayorTimer(-5) && !isMayorTimer(null));
+  });
+
+  it("a step's clock: running, expired, and late only after the latency margin", () => {
+    const shownAt = 1_000_000;
+    assert.deepEqual(stepClock(10, shownAt, shownAt + 2_000), { elapsedMs: 2_000, expired: false, late: false });
+    // The time is up at exactly `seconds`, but an answer in flight still counts for the margin.
+    assert.deepEqual(stepClock(5, shownAt, shownAt + 5_000), { elapsedMs: 5_000, expired: true, late: false });
+    assert.equal(stepClock(5, shownAt, shownAt + 5_000 + MAYOR_TIMER_MARGIN_MS).late, false);
+    assert.equal(stepClock(5, shownAt, shownAt + 5_000 + MAYOR_TIMER_MARGIN_MS + 1).late, true);
+    // A clock that went backwards (skewed server time) never reads negative.
+    assert.equal(stepClock(5, shownAt, shownAt - 500).elapsedMs, 0);
+    // No clock: never expired, never late.
+    assert.deepEqual(stepClock(0, shownAt, shownAt + 999_999), { elapsedMs: 0, expired: false, late: false });
+    assert.deepEqual(stepClock(10, undefined, shownAt), { elapsedMs: 0, expired: false, late: false });
   });
 });

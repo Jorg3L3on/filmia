@@ -1049,7 +1049,7 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
                 resetKey={`${state.id}:${pair[0].id}:${pair[1].id}`}
                 paused={gear}
                 onTick={state.sound ? () => playGrupoSound("countdown") : undefined}
-                onExpire={timeUp}
+                onDone={timeUp}
               /> : null}
             <p className="grupo-line">{center.line}</p>
             <div className="grupo-center-gap" />

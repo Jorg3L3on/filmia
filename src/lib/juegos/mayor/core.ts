@@ -17,6 +17,19 @@ export const MAYOR_MIN_VOTES = 25_000;
 export const MAYOR_DAILY_STEPS = 10;
 /** Films a free streak draws at the start; reaching the end is «te las llevaste todas». */
 export const MAYOR_FREE_LENGTH = 120;
+/** Seconds per play in a free streak (FIL-I73-4): 0 is «Sin tiempo». The same choices as the group. */
+export const MAYOR_TIMER_OPTIONS = [0, 5, 10, 15] as const;
+export type MayorTimer = (typeof MAYOR_TIMER_OPTIONS)[number];
+export const MAYOR_TIMER_DEFAULT: MayorTimer = 10;
+export const isMayorTimer = (value: unknown): value is MayorTimer => MAYOR_TIMER_OPTIONS.includes(value as MayorTimer);
+/** Extra time an answer in flight may take after the clock ran out (network latency; matters at 5 s). */
+export const MAYOR_TIMER_MARGIN_MS = 1000;
+/**
+ * The next pair's clock starts this long after the answer is judged: the person sees the reveal and
+ * the count first (the screen holds 900 ms), so they never lose time to the animation.
+ */
+export const MAYOR_NEXT_SHOWN_DELAY_MS = 1000;
+
 /** Day of the daily n.º 1 (Mexico City). */
 export const MAYOR_EPOCH = "2026-11-13";
 
@@ -223,6 +236,17 @@ export const truthOf = (lens: MayorLensId, left: MayorCandidate, right: MayorCan
   const b = def.valueOf(right);
   if (a == null || b == null || a === b) return null;
   return b > a ? "mayor" : "menor";
+};
+
+/**
+ * Where a step's clock stands (FIL-I73-4): `shownAt` is when the server showed the pair, in epoch
+ * ms. `expired` is time up; `late` is time up and the latency margin spent, so an answer no longer
+ * counts. Without a clock (0 seconds, or no stamp) nothing expires.
+ */
+export const stepClock = (seconds: number, shownAt: number | undefined, now: number) => {
+  if (seconds <= 0 || shownAt == null) return { elapsedMs: 0, expired: false, late: false };
+  const elapsedMs = Math.max(0, now - shownAt);
+  return { elapsedMs, expired: elapsedMs >= seconds * 1000, late: elapsedMs > seconds * 1000 + MAYOR_TIMER_MARGIN_MS };
 };
 
 // ---------------------------------------------------------------------------
