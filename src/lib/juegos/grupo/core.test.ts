@@ -38,6 +38,7 @@ import {
   type GrupoState,
   type GrupoCategoryId,
   type GrupoTeamId,
+  visibleYear,
 } from "@/lib/juegos/grupo/core";
 
 /** 200 fictitious films with spread-out numbers and some deliberate ties. */
@@ -114,6 +115,33 @@ describe("grupo/formats", () => {
     assert.equal(GRUPO_CATEGORIES.duracion.difference(151, 139), "12 min menos");
     assert.equal(GRUPO_CATEGORIES.oscares.difference(0, 1), "1 Óscar más");
     assert.equal(GRUPO_CATEGORIES.imdb.difference(8.2, 6.8), "1.4 peor");
+  });
+
+  it("estreno: phrases the difference in years", () => {
+    const { estreno } = GRUPO_CATEGORIES;
+    assert.equal(estreno.difference(2010, 1998), "12 años antes");
+    assert.equal(estreno.difference(1998, 1999), "1 año después");
+    assert.equal(estreno.format(1994), "1994");
+    assert.equal(estreno.question("Alien", "Her"), "¿Her se estrenó antes o después que Alien?");
+    assert.equal([estreno.lower, estreno.higher].join("/"), "Antes/Después");
+  });
+
+  it("estreno: same year is too close, more than 40 years apart too far; years come from Catalog.year", () => {
+    const { estreno } = GRUPO_CATEGORIES;
+    assert.ok(estreno.isTooClose(2001, 2001));
+    assert.ok(!estreno.isTooClose(2001, 2002));
+    assert.ok(estreno.isTooFar(1950, 1991));
+    assert.ok(!estreno.isTooFar(1950, 1990));
+    assert.equal(estreno.valueOf({ ...pool[0]!, year: 1994 }), 1994);
+    assert.equal(estreno.valueOf({ ...pool[0]!, year: null }), null);
+    assert.equal(estreno.valueOf({ ...pool[0]!, year: 1800 }), null);
+  });
+
+  it("estreno: the hidden card never shows the year before the reveal", () => {
+    assert.equal(visibleYear("estreno", 1994, false), null);
+    assert.equal(visibleYear("estreno", 1994, true), 1994);
+    assert.equal(visibleYear("taquilla", 1994, false), 1994);
+    assert.equal(visibleYear("imdb", null, true), null);
   });
 
   it("the box-office difference matches the two numbers on screen (FIL-76)", () => {
