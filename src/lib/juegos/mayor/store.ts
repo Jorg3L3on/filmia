@@ -136,7 +136,7 @@ type Content = { sequence: string[]; timer?: number; shownAt?: Record<string, nu
 /** The clock of the step on screen: null when the partida has none (the daily, a reto, «Sin tiempo»). */
 const timerOf = (partida: PartidaRow) => {
   const content = partida.content as Content | null;
-  const seconds = partida.mode === "libre" && isMayorTimer(content?.timer) ? content.timer : 0;
+  const seconds = (partida.mode === "libre" || partida.mode === "reto") && isMayorTimer(content?.timer) ? content.timer : 0;
   return seconds > 0 ? { seconds, shownAt: content?.shownAt ?? {} } : null;
 };
 
@@ -460,16 +460,26 @@ export const createRetoMayorPartida = async (input: {
   sequence: string[];
   retoId: string;
   side: "from" | "to";
+  /** Seconds per pair (FIL-I73-5): the same for both sides; the first pair's clock starts now. 0 or none plays without one. */
+  timer?: number;
   now?: Date;
-}) =>
-  createPartida({
+}) => {
+  const now = input.now ?? new Date();
+  const timer = isMayorTimer(input.timer) ? input.timer : 0;
+  return createPartida({
     userId: input.userId,
     juego: MAYOR_ID,
     mode: "reto",
     lens: input.lens,
-    content: { sequence: input.sequence, retoId: input.retoId, side: input.side },
-    now: input.now,
+    content: {
+      sequence: input.sequence,
+      retoId: input.retoId,
+      side: input.side,
+      ...(timer > 0 ? { timer, shownAt: { "0": now.getTime() } } : {}),
+    },
+    now,
   });
+};
 
 /** The client view of any Mayor o menor partida of the person (hidden values stay hidden). */
 export const viewMayorPartida = async (userId: string, partidaId: string) => {

@@ -8,6 +8,7 @@ import { closeLocalPg } from "@/db/local-pg";
 import { dailyLensOf, MAYOR_ID, MAYOR_NEXT_SHOWN_DELAY_MS, MAYOR_TIMER_MARGIN_MS, MAYOR_LENSES, MAYOR_MIN_VOTES, shareText, type MayorLensId } from "@/lib/juegos/mayor/core";
 import {
   answerMayor,
+  createRetoMayorPartida,
   loadMayorPool,
   openDailyMayor,
   openFreeMayor,
@@ -16,9 +17,11 @@ import {
   readShareableDaily,
   startFreeMayor,
   timeoutMayor,
+  viewMayorPartida,
   type MayorSources,
   type MayorView,
 } from "@/lib/juegos/mayor/store";
+import { mayorRetoTimer } from "@/lib/juegos/retos/mayor";
 import { bestScoresByLens, loadDayTable } from "@/lib/juegos/partidas";
 import { describeWithDb } from "@/lib/test-support/local-db";
 import { seeder } from "@/lib/test-support/seed";
@@ -38,6 +41,8 @@ describeWithDb("Mayor o menor store (FIL-I52-2/3/4/5)", () => {
   let watchedTitle = "";
 
   const sources: MayorSources = { pool: async (lens) => (await loadMayorPool(lens)).filter((film) => filmIds.has(film.id)) };
+
+  const readOpenRetoView = (userId: string, partidaId: string) => viewMayorPartida(userId, partidaId);
 
   const cleanRounds = () => db.delete(juegoRondas).where(and(eq(juegoRondas.juego, MAYOR_ID), inArray(juegoRondas.day, days)));
 
@@ -391,5 +396,27 @@ describeWithDb("Mayor o menor store (FIL-I52-2/3/4/5)", () => {
     assert.equal(reopened.finished, true);
     assert.deepEqual(reopened.timer, { seconds: 5, elapsedMs: 0 });
     assert.equal(await readOpenFreeMayor(cleo, "year", later(61_000)), null, "nothing left open: the person chooses a time again");
+  });
+
+  it("a reto carries its seconds: both sides get the same clock and the same failure rule (FIL-I73-5)", async () => {
+    assert.equal(mayorRetoTimer({ content: { sequence: ["a"], timer: 10 } }), 10);
+    assert.equal(mayorRetoTimer({ content: { sequence: ["a"] } }), 0);
+    assert.equal(mayorRetoTimer({ content: { sequence: ["a"], timer: 7 } }), 0, "a time that is not an option plays without a clock");
+    const base = (await startFreeMayor(ana, "imdb", t0, sources, 0))!;
+    const stored = await db.query.juegoPartidas.findFirst({ where: eq(juegoPartidas.id, base.partidaId) });
+    const sequence = (stored!.content as { sequence: string[] }).sequence;
+    for (const [userId, side] of [
+      [ana, "from"],
+      [beto, "to"],
+    ] as const) {
+      const partida = await createRetoMayorPartida({ userId, lens: "imdb", sequence, retoId: `reto-${side}`, side, timer: 5, now: t0 });
+      const view = (await readOpenRetoView(userId, partida.id))!;
+      assert.deepEqual(view.timer, { seconds: 5, elapsedMs: 0 });
+      assert.equal(view.mode, "reto");
+      const late = await answerMayor(userId, partida.id, 0, truth(view), new Date(t0.getTime() + 5_000 + MAYOR_TIMER_MARGIN_MS + 1));
+      assert.ok(late.ok && late.timedOut && late.view.finished, `${side}: late is a time failure`);
+    }
+    const free = await createRetoMayorPartida({ userId: cleo, lens: "imdb", sequence, retoId: "reto-sin", side: "to", now: t0 });
+    assert.equal((await readOpenRetoView(cleo, free.id))!.timer, null, "no seconds, no clock");
   });
 });
