@@ -142,7 +142,8 @@ describe("grupo/setup", () => {
 });
 
 describe("grupo/buildChain", () => {
-  for (const category of GRUPO_CATEGORY_IDS) {
+  // Actores (people) has its own tests in actors.test.ts.
+  for (const category of GRUPO_CATEGORY_IDS.filter((id) => id !== "actores")) {
     it(`${category}: never repeats a film nor asks a pair too close to call`, () => {
       const def = GRUPO_CATEGORIES[category];
       const out = buildChain({ pool, category, seed: "s", length: filmsPerCategory("normal"), minVotes: 25_000 });
@@ -161,7 +162,8 @@ describe("grupo/buildChain", () => {
     assert.ok(a.every((each) => each.value >= 1_000_000), "TMDB's 0 is never a box office");
   });
 
-  for (const category of GRUPO_CATEGORY_IDS) {
+  // Actores (people) has its own tests in actors.test.ts.
+  for (const category of GRUPO_CATEGORY_IDS.filter((id) => id !== "actores")) {
     it(`${category}: a visible film always has a fair value on both sides (FIL-79)`, () => {
       const def = GRUPO_CATEGORIES[category];
       const asOf = new Date("2026-12-09T12:00:00Z");

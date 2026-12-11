@@ -32,7 +32,7 @@ export const GRUPO_ADJUST = 3;
 // Categories
 // ---------------------------------------------------------------------------
 
-export const GRUPO_CATEGORY_IDS = ["taquilla", "duracion", "oscares", "nominaciones", "imdb"] as const;
+export const GRUPO_CATEGORY_IDS = ["taquilla", "duracion", "oscares", "nominaciones", "imdb", "actores"] as const;
 export type GrupoCategoryId = (typeof GRUPO_CATEGORY_IDS)[number];
 export const isGrupoCategory = (value: unknown): value is GrupoCategoryId =>
   GRUPO_CATEGORY_IDS.includes(value as GrupoCategoryId);
@@ -51,6 +51,10 @@ export type GrupoCandidate = {
   runtimeMinutes: number | null;
   revenueUsd: number | null;
   awards: string | null;
+  /** Actores (FIL-I72-3): a person, not a film. `posterPath` is then their TMDB photo. */
+  person?: boolean;
+  /** Released movies the person acted in (TMDB, cached in `GrupoActor`). */
+  movieCount?: number | null;
   /** Óscar nominations, wins included (FIL-I72-1): filled on the server from the Academy data; 0 when it has none, null without an IMDb id. */
   nominations?: number | null;
 };
@@ -75,6 +79,8 @@ export type GrupoCategory = {
   isTooClose: (a: number, b: number) => boolean;
   /** Pairs farther than this are used only when nothing closer is left (too obvious). */
   isTooFar: (a: number, b: number) => boolean;
+  /** What the cards are: «film» (default) or a «person» with a photo (Actores). */
+  subject?: "film" | "person";
   /** Films this category may ask about on `asOf` (Óscares: only once their ceremony is past). */
   isFair?: (film: GrupoCandidate, asOf: Date) => boolean;
   /** The revealed difference: «$470 M más», «12 min menos». */
@@ -124,6 +130,8 @@ export const lastYearWithCeremony = (asOf: Date) => asOf.getUTCFullYear() - (asO
 
 /** Box office under this is TMDB noise (a $12 «revenue»), never a real number. */
 export const GRUPO_MIN_BOX_OFFICE = MILLION;
+
+export const formatMovieCount = (count: number) => (count === 1 ? "1 película" : `${count} películas`);
 
 const sign = (shown: number, hidden: number) => (hidden > shown ? "más" : "menos");
 
@@ -214,6 +222,23 @@ export const GRUPO_CATEGORIES: Record<GrupoCategoryId, GrupoCategory> = {
     isTooClose: (a, b) => Math.abs(a - b) < 0.3 - 1e-9,
     isTooFar: (a, b) => Math.abs(a - b) > 1.8,
     difference: (shown, hidden) => `${Math.abs(hidden - shown).toFixed(1)} ${hidden > shown ? "mejor" : "peor"}`,
+  },
+  actores: {
+    id: "actores",
+    label: "Actores",
+    ask: "¿Quién ha salido en más películas?",
+    caption: "Películas en cine",
+    subject: "person",
+    valueOf: (person) => (person.person && person.movieCount != null && person.movieCount >= 1 ? person.movieCount : null),
+    format: formatMovieCount,
+    widest: "199 películas",
+    question: (left, right) => `¿${right} ha salido en más o menos películas que ${left}?`,
+    lower: "Menos",
+    higher: "Más",
+    // 10 % apart and at least 3 films; more than 5× apart is too easy.
+    isTooClose: (a, b) => Math.abs(a - b) < Math.max(3, Math.max(a, b) * 0.1),
+    isTooFar: (a, b) => Math.max(a, b) / Math.min(a, b) > 5,
+    difference: (shown, hidden) => `${formatMovieCount(Math.abs(hidden - shown))} ${sign(shown, hidden)}`,
   },
 };
 
@@ -320,6 +345,8 @@ export type GrupoFilm = {
   posterPath: string | null;
   posterAmbient: string | null;
   value: number;
+  /** A person (Actores): the card shows a face and never goes to Quiero ver. */
+  person?: true;
 };
 
 export const filmsPerCategory = (length: GrupoLength) =>
@@ -360,7 +387,8 @@ export const buildChain = (input: {
     .filter(
       (film) =>
         film.posterPath != null &&
-        (film.imdbVotes ?? 0) >= input.minVotes &&
+        // People carry no IMDb votes: their fame is how the pool was picked.
+        (category.subject === "person" || (film.imdbVotes ?? 0) >= input.minVotes) &&
         category.valueOf(film) != null &&
         (category.isFair?.(film, asOf) ?? true),
     )
@@ -413,6 +441,7 @@ export const buildChain = (input: {
     posterPath: film.posterPath,
     posterAmbient: film.posterAmbient,
     value: category.valueOf(film)!,
+    ...(film.person ? { person: true as const } : {}),
   }));
 };
 
@@ -960,7 +989,7 @@ export const filmsOfTheNight = (state: GrupoState): GrupoFilm[] => {
   for (const deck of Object.values(state.decks)) for (const film of deck ?? []) all.set(film.id, film);
   return state.shown.flatMap((id) => {
     const film = all.get(id);
-    return film ? [film] : [];
+    return film && !film.person ? [film] : [];
   });
 };
 
