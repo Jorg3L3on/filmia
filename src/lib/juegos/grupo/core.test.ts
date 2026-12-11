@@ -8,6 +8,8 @@ import {
   currentCategory,
   currentPair,
   estimateMinutes,
+  formatMinutes,
+  GRUPO_DEFAULT_CATEGORY_IDS,
   filmsOfTheNight,
   filmsPerCategory,
   formatBoxOffice,
@@ -138,6 +140,18 @@ describe("grupo/setup", () => {
     assert.equal(estimateMinutes({ categories: [...GRUPO_CATEGORY_IDS], length: "normal" }), 10 * 2 * GRUPO_CATEGORY_IDS.length);
     assert.equal(estimateMinutes({ categories: ["imdb"], length: "corta" }), 10);
     assert.equal(estimateMinutes({ categories: [...GRUPO_CATEGORY_IDS], length: "libre" }), null);
+  });
+});
+
+describe("grupo/formatMinutes and defaults", () => {
+  it("writes long estimates in hours", () => {
+    assert.equal(formatMinutes(45), "45 min");
+    assert.equal(formatMinutes(60), "1 h");
+    assert.equal(formatMinutes(90), "1 h 30 min");
+  });
+  it("starts on at most four known categories", () => {
+    assert.ok(GRUPO_DEFAULT_CATEGORY_IDS.length <= 4);
+    for (const id of GRUPO_DEFAULT_CATEGORY_IDS) assert.ok(GRUPO_CATEGORY_IDS.includes(id));
   });
 });
 
