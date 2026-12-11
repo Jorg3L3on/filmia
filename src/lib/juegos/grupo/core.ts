@@ -696,7 +696,8 @@ export type GrupoAction =
   | { type: "skip-category" }
   | { type: "restart" }
   | { type: "finish" }
-  | { type: "sound"; on: boolean };
+  | { type: "sound"; on: boolean }
+  | { type: "timer"; seconds: number };
 
 const roundsOf = (state: GrupoState) => GRUPO_LENGTHS[state.length] ?? GRUPO_FREE_ROUNDS;
 
@@ -931,6 +932,8 @@ export const grupoReducer = (state: GrupoState, action: GrupoAction): GrupoState
       return endPartida(state.phase === "reveal" && state.last?.ok && !state.last.steal ? state : state.phase === "reveal" ? closeTurn(state) : state);
     case "sound":
       return { ...state, sound: action.on };
+    case "timer":
+      return isGrupoTimer(action.seconds) ? { ...state, timer: action.seconds } : state;
     default:
       return state;
   }

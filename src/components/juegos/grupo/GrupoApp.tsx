@@ -113,6 +113,7 @@ export const GrupoApp = () => {
       categories: state.categories,
       length: state.length,
       fame: state.fame,
+      timer: state.timer,
       mode: state.mode,
       teams: state.mode === "equipos" ? state.players.map((player) => player.team ?? "naranja") : undefined,
     });

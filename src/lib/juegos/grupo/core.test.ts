@@ -797,4 +797,13 @@ describe("tiempo por jugada (FIL-IDEA34)", () => {
     delete old.timer;
     assert.equal(parseStoredPartida(JSON.stringify(old))?.timer, 0);
   });
+
+  it("el engrane cambia el tiempo y ignora valores raros", () => {
+    const base = start();
+    const changed = grupoReducer(base, { type: "timer", seconds: 5 });
+    assert.equal(changed.timer, 5);
+    assert.equal(parseStoredPartida(JSON.stringify(changed))?.timer, 5);
+    assert.equal(grupoReducer(base, { type: "timer", seconds: 0 }).timer, 0);
+    assert.equal(grupoReducer(base, { type: "timer", seconds: 7 }), base);
+  });
 });

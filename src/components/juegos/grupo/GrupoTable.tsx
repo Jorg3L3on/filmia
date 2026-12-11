@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type Dispatch, type ReactNode } from "react";
 import { PosterImage } from "@/components/PosterImage";
-import { Avatar, Icon, RoundButton, Switch } from "@/components/juegos/grupo/GrupoParts";
+import { Avatar, Icon, RoundButton, Segmented, Switch } from "@/components/juegos/grupo/GrupoParts";
+import { GrupoTimer } from "@/components/juegos/grupo/GrupoTimer";
 import { cn } from "@/lib/cn";
 import { JUEGOS_PATH } from "@/lib/juegos/core";
 import {
@@ -14,6 +15,7 @@ import {
   GRUPO_LENGTHS,
   GRUPO_MAX_PLAYERS,
   GRUPO_STEPS_PER_CATEGORY,
+  GRUPO_TIMER_OPTIONS,
   GRUPO_TEAM_NAMES,
   nextHidden,
   nextWorth,
@@ -603,6 +605,18 @@ export const GearSheet = ({ state, dispatch, onClose }: { state: GrupoState; dis
           </section>
         ) : null}
 
+        <section aria-labelledby="grupo-gear-timer" className="flex flex-col gap-2">
+          <h3 id="grupo-gear-timer" className="px-1 text-xs font-semibold uppercase tracking-[0.14em] text-fog">
+            Tiempo por jugada
+          </h3>
+          <Segmented
+            label="Tiempo por jugada"
+            value={String(state.timer)}
+            options={GRUPO_TIMER_OPTIONS.map((seconds) => ({ value: String(seconds), label: seconds === 0 ? "Sin tiempo" : `${seconds} s` }))}
+            onChange={(value) => dispatch({ type: "timer", seconds: Number(value) })}
+          />
+        </section>
+
         <Switch on={state.sound} onChange={(on) => dispatch({ type: "sound", on })} hint="Se oye por la tele si la compartes con sonido">
           Sonido: {state.sound ? "sí" : "no"}
         </Switch>
@@ -1011,6 +1025,7 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
             {center.who}
             {center.crew}
             {center.orb}
+            {state.phase === "ask" ? <GrupoTimer seconds={state.timer} paused={gear} /> : null}
             <p className="grupo-line">{center.line}</p>
             <div className="grupo-center-gap" />
             {center.question ? <p className="grupo-q">{center.question}</p> : null}

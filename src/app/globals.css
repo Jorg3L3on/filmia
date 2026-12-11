@@ -9941,6 +9941,18 @@ html[data-que-ver-lite] .hoy-peek svg {
   font-size: max(11px, calc(var(--u) * 1.7));
 }
 
+.grupo-timer {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--color-accent, #ff9466);
+}
+.grupo-timer > b {
+  position: absolute;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
 .grupo-orb {
   position: relative;
   display: flex;
