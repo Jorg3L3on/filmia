@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type Dispatch, type ReactNode } from "react";
 import { PosterImage } from "@/components/PosterImage";
 import { Avatar, Icon, RoundButton, Segmented, Switch } from "@/components/juegos/grupo/GrupoParts";
-import { GrupoTimer } from "@/components/juegos/grupo/GrupoTimer";
+import { TimerRing } from "@/components/juegos/TimerRing";
 import { cn } from "@/lib/cn";
 import { JUEGOS_PATH } from "@/lib/juegos/core";
 import {
@@ -1035,7 +1035,12 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
             {center.who}
             {center.crew}
             {center.orb}
-            {state.phase === "ask" ? <GrupoTimer seconds={state.timer} paused={gear} /> : null}
+            {state.phase === "ask" ? <TimerRing
+                seconds={state.timer}
+                resetKey={`${state.id}:${pair[0].id}:${pair[1].id}`}
+                paused={gear}
+                onTick={state.sound ? () => playGrupoSound("countdown") : undefined}
+              /> : null}
             <p className="grupo-line">{center.line}</p>
             <div className="grupo-center-gap" />
             {center.question ? <p className="grupo-q">{center.question}</p> : null}

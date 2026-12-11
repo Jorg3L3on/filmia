@@ -4,7 +4,7 @@
  * call is a no-op when audio is unavailable or the host turned «Sonido» off (the caller checks).
  */
 
-export type GrupoSound = "tick" | "hit" | "miss" | "category" | "podium" | "bank" | "steal";
+export type GrupoSound = "tick" | "countdown" | "hit" | "miss" | "category" | "podium" | "bank" | "steal";
 
 type AudioWindow = Window & { webkitAudioContext?: typeof AudioContext };
 
@@ -49,6 +49,10 @@ export const playGrupoSound = (sound: GrupoSound, step = 1) => {
   switch (sound) {
     case "tick":
       tone(ctx, { freq: 1320, at: 0, length: 0.035, gain: 0.04, type: "triangle" });
+      break;
+    case "countdown":
+      // The clock's last seconds: a dry, clearly audible tick.
+      tone(ctx, { freq: 880, at: 0, length: 0.07, gain: 0.1, type: "square" });
       break;
     case "hit":
       // A rising major third and fifth.

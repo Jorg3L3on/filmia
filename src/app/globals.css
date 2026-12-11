@@ -9953,6 +9953,29 @@ html[data-que-ver-lite] .hoy-peek svg {
   font-size: 0.95rem;
   font-variant-numeric: tabular-nums;
 }
+.grupo-timer[data-urgent="true"] {
+  color: #ff453a;
+}
+.grupo-timer[data-urgent="true"]:not([data-reduced="true"]) .grupo-timer-svg {
+  animation: grupo-timer-beat 1s ease-in-out infinite;
+}
+@keyframes grupo-timer-beat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  15% {
+    transform: scale(1.14);
+  }
+  35% {
+    transform: scale(1.02);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .grupo-timer .grupo-timer-svg {
+    animation: none !important;
+  }
+}
 .grupo-orb {
   position: relative;
   display: flex;
