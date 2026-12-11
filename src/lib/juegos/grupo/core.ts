@@ -32,7 +32,7 @@ export const GRUPO_ADJUST = 3;
 // Categories
 // ---------------------------------------------------------------------------
 
-export const GRUPO_CATEGORY_IDS = ["taquilla", "duracion", "oscares", "imdb", "actores"] as const;
+export const GRUPO_CATEGORY_IDS = ["taquilla", "duracion", "oscares", "nominaciones", "imdb", "actores"] as const;
 export type GrupoCategoryId = (typeof GRUPO_CATEGORY_IDS)[number];
 export const isGrupoCategory = (value: unknown): value is GrupoCategoryId =>
   GRUPO_CATEGORY_IDS.includes(value as GrupoCategoryId);
@@ -55,6 +55,8 @@ export type GrupoCandidate = {
   person?: boolean;
   /** Released movies the person acted in (TMDB, cached in `GrupoActor`). */
   movieCount?: number | null;
+  /** Óscar nominations, wins included (FIL-I72-1): filled on the server from the Academy data; 0 when it has none, null without an IMDb id. */
+  nominations?: number | null;
 };
 
 export type GrupoCategory = {
@@ -106,6 +108,9 @@ export const formatRuntime = (minutes: number) => {
   const rest = minutes % 60;
   return hours === 0 ? `${rest} min` : rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 };
+
+export const formatNominations = (count: number) =>
+  count === 0 ? "Ninguna" : count === 1 ? "1 nominación" : `${count} nominaciones`;
 
 export const formatOscars = (count: number) => (count === 0 ? "Ninguno" : count === 1 ? "1 Óscar" : `${count} Óscares`);
 
@@ -180,6 +185,27 @@ export const GRUPO_CATEGORIES: Record<GrupoCategoryId, GrupoCategory> = {
     difference: (shown, hidden) => {
       const gap = Math.abs(hidden - shown);
       return `${gap} ${gap === 1 ? "Óscar" : "Óscares"} ${sign(shown, hidden)}`;
+    },
+  },
+  nominaciones: {
+    id: "nominaciones",
+    label: "Nominaciones",
+    ask: "¿Tuvo más o menos nominaciones al Óscar?",
+    caption: "Nominaciones al Óscar",
+    valueOf: (film) => film.nominations ?? null,
+    isFair: (film, asOf) => film.year != null && film.year <= lastYearWithCeremony(asOf),
+    format: formatNominations,
+    widest: "16 nominaciones",
+    question: (left, right) => `¿${right} tuvo más o menos nominaciones al Óscar que ${left}?`,
+    lower: "Menos",
+    higher: "Más",
+    // 14 vs 13 is a coin flip: from 5 nominations on, a gap under a fifth is too close.
+    isTooClose: (a, b) => Math.abs(a - b) < Math.max(1, Math.round(Math.max(a, b) * 0.2)),
+    // The real spread is 0–16 and most films hold 1–3: more than 8 apart is too easy.
+    isTooFar: (a, b) => Math.abs(a - b) > 8,
+    difference: (shown, hidden) => {
+      const gap = Math.abs(hidden - shown);
+      return `${gap} ${gap === 1 ? "nominación" : "nominaciones"} ${sign(shown, hidden)}`;
     },
   },
   imdb: {
@@ -367,9 +393,29 @@ export const buildChain = (input: {
         (category.isFair?.(film, asOf) ?? true),
     )
     .sort(byId);
-  const remaining = seededShuffle(playable, `${input.category}|${input.seed}`);
+  // A film on view (every one but the chain's last) needs a fair value below and above it in
+  // the playable group; otherwise one answer is always right (0 Óscares can only be beaten up).
+  const values = playable.map((film) => category.valueOf(film)!);
+  const canBeShown = (film: GrupoCandidate) => {
+    const value = category.valueOf(film)!;
+    let lower = false;
+    let higher = false;
+    for (const other of values) {
+      if (other === value || category.isTooClose(other, value)) continue;
+      if (other < value) lower = true;
+      else higher = true;
+    }
+    return lower && higher;
+  };
+  const shuffled = seededShuffle(playable, `${input.category}|${input.seed}`);
+  const showable = shuffled.filter(canBeShown);
+  const hiddenOnly = shuffled.filter((film) => !canBeShown(film));
   const out: GrupoCandidate[] = [];
-  while (out.length < input.length && remaining.length > 0) {
+  while (out.length < input.length) {
+    // Only the last film may be a hidden-only one; the rest come from `showable`.
+    const last = out.length === input.length - 1;
+    const remaining = last ? [...showable, ...hiddenOnly] : showable;
+    if (remaining.length === 0) break;
     const previous = out.at(-1);
     let index = 0;
     if (previous) {
@@ -382,7 +428,10 @@ export const buildChain = (input: {
       if (index < 0) index = remaining.findIndex((film) => !category.isTooClose(prev, category.valueOf(film)!));
       if (index < 0) break;
     }
-    out.push(remaining.splice(index, 1)[0]!);
+    const picked = remaining[index]!;
+    const source = showable.includes(picked) ? showable : hiddenOnly;
+    source.splice(source.indexOf(picked), 1);
+    out.push(picked);
   }
   return out.map((film) => ({
     id: film.id,

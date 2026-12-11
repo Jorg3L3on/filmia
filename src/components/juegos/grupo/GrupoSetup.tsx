@@ -78,6 +78,8 @@ const CategoryIcon = ({ id }: { id: GrupoCategoryId }) => (
         <circle cx="12" cy="8" r="4" />
         <path d="M4 21a8 8 0 0 1 16 0" />
       </>
+    ) : id === "nominaciones" ? (
+      <path d="M12 3l2 4.1 4.5.6-3.3 3.2.8 4.5L12 13.2l-4 2.2.8-4.5L5.5 7.7 10 7.1zM8 21l4-3 4 3" />
     ) : (
       <path d="M12 4l2.4 5 5.6.6-4.2 3.8 1.2 5.5L12 16l-5 2.9 1.2-5.5L4 9.6l5.6-.6z" />
     )}

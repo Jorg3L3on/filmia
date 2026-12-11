@@ -1,6 +1,6 @@
 /**
  * `npm run oscars:build` (FIL-I43, FIL-I51): DLu/oscar_data `oscars.csv` at the pinned sha →
- * `src/data/oscars-by-person.json`, keyed by IMDb `nm` id, and, with `--entrega <year>`, the ballot
+ * `src/data/oscars-by-person.json`, keyed by IMDb `nm` id (and `oscars-by-film.json`, nominations per `tt` id, FIL-I72-1), and, with `--entrega <year>`, the ballot
  * of that ceremony for the quinielas, `src/data/quinielas/oscar-<year>.json` (FIL-I51).
  *
  * Data: https://github.com/DLu/oscar_data (BSD-2-Clause, © David V. Lu!!), compiled from the Academy
@@ -19,7 +19,7 @@
  */
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { OSCAR_DATA_REPO, OSCAR_DATA_SHA, parseOscarsTsv } from "../src/lib/oscars-core";
+import { OSCAR_DATA_REPO, OSCAR_DATA_SHA, parseOscarFilmsTsv, parseOscarsTsv } from "../src/lib/oscars-core";
 import {
   buildOscarCeremony,
   validateCeremonyFile,
@@ -28,6 +28,7 @@ import {
 
 const SOURCE_URL = `https://raw.githubusercontent.com/${OSCAR_DATA_REPO}/${OSCAR_DATA_SHA}/oscars.csv`;
 const OUT = fileURLToPath(new URL("../src/data/oscars-by-person.json", import.meta.url));
+const FILMS_OUT = fileURLToPath(new URL("../src/data/oscars-by-film.json", import.meta.url));
 const CEREMONIES_DIR = fileURLToPath(new URL("../src/data/quinielas/", import.meta.url));
 // Every nomination is kept since FIL-I45-1 (the person view draws one ticket per nomination).
 const MAX_BYTES = 1536 * 1024;
@@ -91,6 +92,18 @@ const buildPeople = async (text: string, builtAt: string) => {
       `${all.reduce((sum, p) => sum + (p.w?.length ?? 0), 0)} wins, ` +
       `${all.reduce((sum, p) => sum + (p.x?.length ?? 0), 0)} lost nominations, ceremonies ${index.source.ceremonies.join("–")}, ` +
       `${(bytes / 1024).toFixed(0)} KB`,
+  );
+};
+
+/** FIL-I72-1: nominations per film for «Mayor o menor en grupo»; server-only like the person file. */
+const buildFilms = async (text: string, builtAt: string) => {
+  const index = parseOscarFilmsTsv(text, { repo: OSCAR_DATA_REPO, sha: OSCAR_DATA_SHA, builtAt });
+  const films = Object.fromEntries(Object.entries(index.films).sort(([a], [b]) => a.localeCompare(b)));
+  const json = JSON.stringify({ source: index.source, films });
+  await writeFile(FILMS_OUT, `${json}\n`);
+  console.log(
+    `oscars-by-film.json: ${Object.keys(films).length} films, ${Object.values(films).reduce((sum, n) => sum + n, 0)} nominations, ` +
+      `${(Buffer.byteLength(json) / 1024).toFixed(0)} KB`,
   );
 };
 
@@ -173,6 +186,7 @@ const main = async () => {
   const builtAt = new Date().toISOString().slice(0, 10);
   if (!args.ballotOnly) {
     await buildPeople(text, builtAt);
+    await buildFilms(text, builtAt);
   }
   if (args.year) {
     await buildCeremony(text, { year: args.year, nominationsOn: args.nominationsOn, ceremonyOn: args.ceremonyOn }, builtAt);
