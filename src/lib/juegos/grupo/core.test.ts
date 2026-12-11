@@ -55,7 +55,10 @@ const film = (id: string, value: number): GrupoFilm => ({ id, name: id, year: 20
 const chain = (prefix: string, count: number) =>
   Array.from({ length: count }, (_, index) => film(`${prefix}${index}`, index % 2 === 0 ? 100 + index : 10 + index));
 
-const decks = (count = 41): GrupoDecks => Object.fromEntries(GRUPO_CATEGORY_IDS.map((category) => [category, chain(category, count)]));
+/** The four categories about films; Actores (people) has its own tests in actors.test.ts. */
+const FILM_CATEGORIES = GRUPO_CATEGORY_IDS.filter((id) => id !== "actores");
+
+const decks = (count = 41): GrupoDecks => Object.fromEntries(FILM_CATEGORIES.map((category) => [category, chain(category, count)]));
 
 const start = (
   names = ["Ana", "Beto", "Caro"],
@@ -63,7 +66,7 @@ const start = (
   count = 41,
   mode: GrupoMode = "clasico",
   teams?: GrupoTeamId[],
-) => startPartida({ id: "p1", setup: { names, categories: [...GRUPO_CATEGORY_IDS], length, fame: "todos", mode, teams }, decks: decks(count) });
+) => startPartida({ id: "p1", setup: { names, categories: [...FILM_CATEGORIES], length, fame: "todos", mode, teams }, decks: decks(count) });
 
 const run = (state: GrupoState, ...actions: GrupoAction[]) => actions.reduce(grupoReducer, state);
 
@@ -128,15 +131,15 @@ describe("grupo/setup", () => {
   });
 
   it("estimates about a minute per answer, none for «Libre»", () => {
-    assert.equal(estimateMinutes({ categories: [...GRUPO_CATEGORY_IDS], length: "corta" }), 40);
-    assert.equal(estimateMinutes({ categories: [...GRUPO_CATEGORY_IDS], length: "normal" }), 80);
+    assert.equal(estimateMinutes({ categories: [...FILM_CATEGORIES], length: "corta" }), 40);
+    assert.equal(estimateMinutes({ categories: [...FILM_CATEGORIES], length: "normal" }), 80);
     assert.equal(estimateMinutes({ categories: ["imdb"], length: "corta" }), 10);
-    assert.equal(estimateMinutes({ categories: [...GRUPO_CATEGORY_IDS], length: "libre" }), null);
+    assert.equal(estimateMinutes({ categories: [...FILM_CATEGORIES], length: "libre" }), null);
   });
 });
 
 describe("grupo/buildChain", () => {
-  for (const category of GRUPO_CATEGORY_IDS) {
+  for (const category of FILM_CATEGORIES) {
     it(`${category}: never repeats a film nor asks a pair too close to call`, () => {
       const def = GRUPO_CATEGORIES[category];
       const out = buildChain({ pool, category, seed: "s", length: filmsPerCategory("normal"), minVotes: 25_000 });
