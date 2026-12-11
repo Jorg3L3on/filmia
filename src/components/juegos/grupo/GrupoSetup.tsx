@@ -11,6 +11,7 @@ import {
   estimateMinutes,
   GRUPO_CATEGORIES,
   GRUPO_CATEGORY_IDS,
+  formatMinutes,
   GRUPO_MAX_PLAYERS,
   GRUPO_TEAM_IDS,
   GRUPO_TEAM_NAMES,
@@ -59,7 +60,7 @@ const FAME_OPTIONS = [
 const lengthLine = (setup: Pick<Setup, "categories" | "length">) => {
   const minutes = estimateMinutes(setup);
   const vueltas = setup.length === "corta" ? "Una vuelta" : setup.length === "normal" ? "Dos vueltas" : "Hasta que tú digas";
-  return minutes == null ? `${vueltas}: la terminas desde el engrane.` : `${vueltas} por las categorías, unos ${minutes} min.`;
+  return minutes == null ? `${vueltas}: la terminas desde el engrane.` : `${vueltas} por las categorías, unos ${formatMinutes(minutes)}.`;
 };
 
 const CategoryIcon = ({ id }: { id: GrupoCategoryId }) => (
@@ -75,6 +76,11 @@ const CategoryIcon = ({ id }: { id: GrupoCategoryId }) => (
       </>
     ) : id === "oscares" ? (
       <path d="M6 9a6 6 0 0 0 12 0V3H6zM6 5H3.5a2.5 2.5 0 0 0 0 5H6M18 5h2.5a2.5 2.5 0 0 1 0 5H18M12 15v4M8 21h8" />
+    ) : id === "actores" ? (
+      <>
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21a8 8 0 0 1 16 0" />
+      </>
     ) : id === "nominaciones" ? (
       <path d="M12 3l2 4.1 4.5.6-3.3 3.2.8 4.5L12 13.2l-4 2.2.8-4.5L5.5 7.7 10 7.1zM8 21l4-3 4 3" />
     ) : (
@@ -360,19 +366,19 @@ export const GrupoSetupScreen = ({
                     aria-pressed={on}
                     onClick={() => toggle(id)}
                     className={cn(
-                      "flex min-h-[4.5rem] flex-col items-start justify-between gap-1.5 rounded-2xl border px-3 py-2.5 text-left transition-colors",
+                      "flex min-h-14 min-w-0 items-center gap-2 rounded-2xl border px-3 py-2 text-left transition-colors",
                       on ? "border-accent/60 bg-accent/10 text-paper" : "border-line bg-surface text-fog",
                       focusRing,
                     )}
                     data-grupo-cat={id}
                   >
-                    <span className={cn("flex w-full items-center justify-between", on ? "text-accent" : "text-fog")}>
+                    <span className={cn("shrink-0", on ? "text-accent" : "text-fog")}>
                       <CategoryIcon id={id} />
-                      <span className={cn("grid size-5 place-items-center rounded-full border", on ? "border-accent bg-accent text-[#2a1206]" : "border-[#3a4452]")}>
-                        {on ? <Icon name="check" className="size-3.5" /> : null}
-                      </span>
                     </span>
-                    <span className="text-[15px] font-semibold">{GRUPO_CATEGORIES[id].label}</span>
+                    <span className="min-w-0 flex-1 text-[15px] font-semibold leading-tight">{GRUPO_CATEGORIES[id].label}</span>
+                    <span className={cn("grid size-5 shrink-0 place-items-center rounded-full border", on ? "border-accent bg-accent text-[#2a1206]" : "border-[#3a4452]")}>
+                      {on ? <Icon name="check" className="size-3.5" /> : null}
+                    </span>
                   </button>
                 );
               })}

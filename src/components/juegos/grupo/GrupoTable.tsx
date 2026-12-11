@@ -27,7 +27,11 @@ import {
 } from "@/lib/juegos/grupo/core";
 import { playGrupoSound } from "@/lib/juegos/grupo/sound";
 import { usePrefersReducedMotion } from "@/lib/motion";
-import { tmdbPosterUrl } from "@/lib/tmdb-images";
+import { tmdbPosterUrl, tmdbProfileUrl } from "@/lib/tmdb-images";
+
+/** A card's picture: the poster of a film, the TMDB photo of a person (Actores). Full URLs pass through `PosterImage`. */
+const cardImage = (film: Pick<GrupoFilm, "posterPath" | "person"> | null | undefined, size: "poster" | "small" = "poster") =>
+  film?.person ? tmdbProfileUrl(film.posterPath, size === "poster" ? "h632" : "w185") : (film?.posterPath ?? null);
 import { focusRing } from "@/lib/ui";
 
 /**
@@ -105,7 +109,7 @@ const FilmSide = ({
 }) => (
   <article className={cn("grupo-side", side === "right" && "grupo-side--right")} data-grupo-card={side} data-tone={tone}>
     <div className={cn("grupo-art", live && "grupo-art--live")}>
-      <PosterImage name={film.name} posterPath={film.posterPath} priority tmdbSize="w500" sizes="(orientation: landscape) 30vh, 45vw" ratio="fill" />
+      <PosterImage name={film.name} posterPath={cardImage(film)} priority tmdbSize="w500" sizes="(orientation: landscape) 30vh, 45vw" ratio="fill" />
     </div>
     <div className={cn("grupo-tag", `grupo-tag--${tone}`)}>
       <span className="grupo-caption">{caption}</span>
@@ -227,7 +231,7 @@ const CategoryCard = ({ state, onBegin, preload }: { state: GrupoState; onBegin:
       <div className="grupo-fan" aria-hidden="true">
         {preload.slice(0, 3).map((film, index) => (
           <span key={film.id} className={cn("grupo-fan-card", `grupo-fan-card--${index}`)}>
-            <PosterImage name="" posterPath={film.posterPath} tmdbSize="w342" ratio="fill" sizes="20vh" />
+            <PosterImage name="" posterPath={cardImage(film, "small")} tmdbSize="w342" ratio="fill" sizes="20vh" />
           </span>
         ))}
       </div>
@@ -758,12 +762,14 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
 
   // The next hidden poster loads while this pair is on screen.
   const upcoming = nextHidden(state);
+  const posterPath = upcoming?.posterPath ?? null;
+  const person = upcoming?.person;
   useEffect(() => {
-    const src = tmdbPosterUrl(upcoming?.posterPath ?? null, "w500");
+    const src = tmdbPosterUrl(cardImage({ posterPath, person }), "w500");
     if (!src) return;
     const image = new Image();
     image.src = src;
-  }, [upcoming?.posterPath]);
+  }, [posterPath, person]);
 
   const ok = last?.ok;
   const rightTone = state.phase === "ask" ? "hidden" : !settled ? "counting" : ok ? "ok" : "no";
