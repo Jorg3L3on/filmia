@@ -30,6 +30,7 @@ import {
   GRUPO_TIMER_DEFAULT,
   settleTimer,
   startPartida,
+  matesLine,
   teamMembers,
   teamPodium,
   type GrupoAction,
@@ -525,6 +526,19 @@ describe("grupo/Equipos", () => {
     assert.deepEqual(teamMembers(state, "naranja").map((player) => player.name), ["Ana", "Caro", "Emi"]);
     assert.deepEqual(teamMembers(state, "azul").map((player) => player.name), ["Beto", "Dani", "Fer"]);
     assert.equal(captain(state), "Ana");
+  });
+
+  it("names only the captain's teammates, and nothing for a team of one", () => {
+    const given = start(["Ana", "Beto", "Caro", "Dani"], "corta", 41, "equipos", ["azul", "naranja", "naranja", "naranja"]);
+    assert.equal(matesLine(given, given.players[0]!.id), null);
+    const beto = given.players.find((player) => player.name === "Beto")!;
+    assert.equal(matesLine(given, beto.id), "con Caro y Dani");
+    const three = start(["Ana", "Beto", "Caro", "Dani"], "corta", 41, "equipos", ["azul", "azul", "azul", "naranja"]);
+    assert.equal(matesLine(three, three.players[1]!.id), "con Ana y Caro");
+    const pair = start(["Ana", "Beto", "Caro"], "corta", 41, "equipos", ["azul", "naranja", "naranja"]);
+    assert.equal(matesLine(pair, pair.players[2]!.id), "con Beto");
+    const solo = start(["Ana", "Beto"], "corta", 41);
+    assert.equal(matesLine(solo, solo.players[0]!.id), null);
   });
 
   it("keeps the teams it is given, and deals again when one is empty", () => {
