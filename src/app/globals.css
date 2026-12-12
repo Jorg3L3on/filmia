@@ -9931,7 +9931,7 @@ html[data-que-ver-lite] .hoy-peek svg {
   width: max(36px, calc(var(--u) * 7));
   height: max(36px, calc(var(--u) * 7));
   font-size: max(15px, calc(var(--u) * 3));
-  box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px rgb(var(--accent-rgb) / 0.9);
+  box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px rgb(var(--who-ring, var(--accent-rgb)) / 0.95);
 }
 
 .grupo-who-text {
@@ -9964,16 +9964,16 @@ html[data-que-ver-lite] .hoy-peek svg {
   line-height: 1.1;
 }
 
-.grupo-crew {
-  display: flex;
-  gap: calc(var(--u) * 0.8);
-  margin-top: calc(var(--u) * 1.4);
-}
-
-.grupo-crew-av {
-  width: max(24px, calc(var(--u) * 4.2));
-  height: max(24px, calc(var(--u) * 4.2));
-  font-size: max(11px, calc(var(--u) * 1.7));
+.grupo-who-mates {
+  display: -webkit-box;
+  max-width: calc(var(--u) * 44);
+  margin-top: calc(var(--u) * 0.4);
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: max(12px, calc(var(--u) * 1.8));
+  line-height: 1.25;
+  color: var(--fog);
 }
 
 .grupo-timer {
@@ -10760,7 +10760,6 @@ html[data-que-ver-lite] .hoy-peek svg {
     grid-row: 1;
   }
 
-  .grupo-crew,
   .grupo-center-gap {
     display: none;
   }
@@ -11036,10 +11035,6 @@ html[data-que-ver-lite] .hoy-peek svg {
   .grupo-stage {
     grid-template-columns: minmax(0, 1fr) calc(var(--u) * 72) minmax(0, 1fr);
     gap: calc(var(--u) * 2);
-  }
-
-  .grupo-crew {
-    display: none;
   }
 
   .grupo-orb {

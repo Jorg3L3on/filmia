@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type Dispatch, type ReactNode } from "react";
 import { PosterImage } from "@/components/PosterImage";
-import { Avatar, Icon, RoundButton, Segmented, Switch } from "@/components/juegos/grupo/GrupoParts";
+import { Avatar, avatarRgb, Icon, RoundButton, Segmented, Switch } from "@/components/juegos/grupo/GrupoParts";
 import { TimerRing } from "@/components/juegos/TimerRing";
 import { cn } from "@/lib/cn";
 import { JUEGOS_PATH } from "@/lib/juegos/core";
@@ -21,6 +21,7 @@ import {
   nextHidden,
   nextWorth,
   playsForPot,
+  matesLine,
   teamMembers,
   type GrupoAction,
   type GrupoFilm,
@@ -83,6 +84,12 @@ const useCountUp = (target: number, runKey: string | null, onTick: () => void) =
 const longestWord = (name: string) => Math.max(1, ...name.split(/\s+/).map((word) => word.length));
 
 const ambientOf = (film: GrupoFilm | undefined, fallback: string) => (film?.posterAmbient ? `rgb(${film.posterAmbient} / .3)` : fallback);
+
+/** Each team's color as channels, for the ring around whoever plays (same as .grupo-team). */
+const TEAM_RGB: Record<GrupoTeamId, string> = {
+  naranja: "255 148 102",
+  azul: "143 180 255",
+};
 
 export const TEAM_TEXT: Record<GrupoTeamId, string> = {
   naranja: "text-[#ff9466]",
@@ -371,31 +378,35 @@ const Orb = ({
   </div>
 );
 
-const Who = ({ state, label, name, tone }: { state: GrupoState; label: ReactNode; name: ReactNode; tone?: "ok" | "no" | "steal" }) => {
+const Who = ({
+  state,
+  label,
+  name,
+  tone,
+  mates,
+}: {
+  state: GrupoState;
+  label: ReactNode;
+  name: ReactNode;
+  tone?: "ok" | "no" | "steal";
+  mates?: boolean;
+}) => {
   const player = state.players[state.turn];
+  const ring = player ? (player.team ? TEAM_RGB[player.team] : avatarRgb(state.turn)) : null;
+  const withLine = mates && player ? matesLine(state, player.id) : null;
   return (
-    <div className="grupo-who">
+    <div className="grupo-who" style={ring ? ({ "--who-ring": ring } as CSSProperties) : undefined} data-grupo="quien">
       {player ? <Avatar index={state.turn} name={player.name} className="grupo-who-av" /> : null}
       <div className="grupo-who-text">
         <span className={cn("grupo-who-label", tone === "ok" && "text-success", tone === "no" && "text-danger", tone === "steal" && "text-star")}>{label}</span>
         <span className="grupo-who-name">{name}</span>
+        {withLine ? (
+          <span className="grupo-who-mates" data-grupo="con">
+            {withLine}
+          </span>
+        ) : null}
       </div>
     </div>
-  );
-};
-
-const Crew = ({ state }: { state: GrupoState }) => {
-  const captain = state.players[state.turn];
-  if (!captain?.team) return null;
-  return (
-    <ul className="grupo-crew" aria-label={`Equipo ${GRUPO_TEAM_NAMES[captain.team]}`}>
-      {teamMembers(state, captain.team).map((member) => (
-        <li key={member.id} className={cn(member.id !== captain.id && "opacity-60")} title={member.name}>
-          <Avatar index={state.players.indexOf(member)} name={member.name} className="grupo-crew-av" />
-          <span className="sr-only">{member.name}</span>
-        </li>
-      ))}
-    </ul>
   );
 };
 
@@ -857,9 +868,9 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
             label={stealing ? <>¡Robo de {teamName}!</> : team ? <span className={TEAM_TEXT[team]}>Equipo {teamName}</span> : label}
             name={player.name}
             tone={stealing ? "steal" : undefined}
+            mates
           />
         ),
-        crew: team ? <Crew state={state} /> : null,
         orb: stealing ? (
           <Orb value={state.steal} label="en juego" tone="steal" />
         ) : potMode ? (
@@ -890,7 +901,6 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
     if (!settled || !last) {
       return {
         who: <Who state={state} label={saidLabel} name="…" />,
-        crew: null,
         orb: last?.steal ? (
           <Orb value={state.steal} label="en juego" tone="steal" />
         ) : potMode ? (
@@ -924,7 +934,6 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
             tone={last.ok ? "ok" : "no"}
           />
         ),
-        crew: null,
         orb: (
           <Orb
             value={last.ok ? last.worth : 0}
@@ -943,7 +952,6 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
       const following = (player.streak ?? 0) + 1;
       return {
         who: <Who state={state} label="Acertaste" name={`¡Bien, ${player.name}!`} tone="ok" />,
-        crew: null,
         orb: <Orb value={state.turnPoints} label="en el bote" tone="pot" badge={`+${last.worth}`} popKey={`${answerKey}`} />,
         line: (
           <>
@@ -976,7 +984,6 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
     if (ok) {
       return {
         who: <Who state={state} label="Acertaste" name={`¡Bien, ${player.name}!`} tone="ok" />,
-        crew: null,
         orb: <Orb value={player.streak} label="racha" tone="streak" badge={`+${last.worth}`} popKey={`${answerKey}`} />,
         line: <>{state.players.length === 1 ? "Sigue la partida." : "Sigues tú."}</>,
         question: null,
@@ -988,7 +995,6 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
     const lostPot = potMode && pot > 0;
     return {
       who: <Who state={state} label={saidLabel} name={lostPot ? "Se cae el bote" : last.timedOut ? `Sin respuesta, ${player.name}` : `No era, ${player.name}`} tone="no" />,
-      crew: null,
       orb: lostPot ? (
         <Orb value={pot} label={team ? "en juego" : "se pierden"} tone="lost" />
       ) : potMode ? (
@@ -1049,7 +1055,6 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
           <FilmSide film={pair[0]} side="left" caption={category.caption} shown={category.format(pair[0].value)} tone="shown" delta={null} year={visibleYear(currentCategory(state), pair[0].year, true)} />
           <section className="grupo-center" aria-live="polite">
             {center.who}
-            {center.crew}
             {center.orb}
             {state.phase === "ask" ? <TimerRing
                 seconds={state.timer}
