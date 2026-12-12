@@ -10102,6 +10102,123 @@ html[data-que-ver-lite] .hoy-peek svg {
   box-shadow: 0 8px 18px -8px #000;
 }
 
+/* The bote is the clock (FIL-I74-3): a thick ring with second marks around the pot, emptying clockwise,
+   with the seconds inside. The last 3 s turn it red, beat the pot and tint the turn's light. */
+.grupo-orb[data-clock] {
+  margin-block: calc(var(--u) * 4.2) calc(var(--u) * 1.6);
+  box-shadow: 0 24px 40px -18px #000;
+  --clock: var(--star);
+}
+
+.grupo-orb--steal[data-clock] {
+  --clock: #8fb4ff;
+}
+
+.grupo-orb--streak[data-clock] {
+  --clock: var(--color-accent, #ff9466);
+}
+
+.grupo-clock-ring {
+  position: absolute;
+  inset: -16%;
+  width: 132%;
+  height: 132%;
+  overflow: visible;
+  pointer-events: none;
+  color: var(--clock);
+  transition: color var(--duration-tab);
+}
+
+.grupo-clock-ring[data-urgent="true"] {
+  color: #ff453a;
+}
+
+.grupo-clock-track {
+  fill: none;
+  stroke: currentColor;
+  stroke-opacity: 0.16;
+  stroke-width: 8;
+}
+
+.grupo-clock-arc {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 8;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, currentColor 55%, transparent));
+}
+
+.grupo-clock-tick {
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+
+.grupo-clock-tick[data-spent="true"] {
+  opacity: 0.2;
+}
+
+.grupo-clock-s {
+  font-size: max(11px, calc(var(--u) * 1.6));
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--clock);
+  transition: color var(--duration-tab);
+}
+
+.grupo-table[data-clock="urgent"] .grupo-clock-s {
+  color: #ff453a;
+}
+
+.grupo-table[data-clock="urgent"] .grupo-orb[data-clock] {
+  border-color: rgb(255 69 58 / 0.6);
+  animation: grupo-timer-beat 1s ease-in-out infinite;
+}
+
+/* The turn's light: a red wash from the middle of the table. */
+.grupo-amb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(45% 65% at 50% 45%, rgb(255 69 58 / 0.24), transparent 72%);
+  opacity: 0;
+  transition: opacity var(--duration-tab);
+}
+
+.grupo-table[data-clock="urgent"] .grupo-amb::after {
+  opacity: 1;
+}
+
+/* Time ran out: the pot at 0, in red. */
+.grupo-orb--out {
+  border-color: rgb(255 69 58 / 0.65);
+  background: radial-gradient(circle at 50% 30%, #3f1416, #12161b 72%);
+  box-shadow: 0 0 0 calc(var(--u) * 1.2) rgb(255 69 58 / 0.1), 0 24px 40px -18px #000;
+}
+
+.grupo-orb--out b {
+  color: #ff453a;
+}
+
+.grupo-orb--out span {
+  color: #ff8a80;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grupo-table[data-clock="urgent"] .grupo-orb[data-clock] {
+    animation: none;
+  }
+
+  .grupo-clock-ring,
+  .grupo-clock-s,
+  .grupo-amb::after {
+    transition: none;
+  }
+}
+
 .grupo-line {
   max-width: 100%;
   margin-top: calc(var(--u) * 1.8);
@@ -10834,6 +10951,14 @@ html[data-que-ver-lite] .hoy-peek svg {
     right: -8px;
     height: 22px;
     font-size: 12px;
+  }
+
+  .grupo-orb[data-clock] {
+    margin: 14px 14px 14px 0;
+  }
+
+  .grupo-clock-s {
+    font-size: 10px;
   }
 
   .grupo-line {
