@@ -9648,19 +9648,25 @@ html[data-que-ver-lite] .hoy-peek svg {
   grid-template-rows: auto minmax(0, 1fr);
 }
 
+/* Two rows at every size (FIL-I74-1): title and chips with the gear, then the scoreboard full width. */
 .grupo-top {
-  gap: calc(var(--u) * 2.4);
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 1.6) calc(var(--u) * 2.4);
 }
 
 .grupo-brand {
-  flex: none;
-  width: max(170px, calc(var(--u) * 30));
+  flex: 1;
   min-width: 0;
 }
 
 .grupo-score {
   flex: 1;
   min-width: 0;
+}
+
+.grupo-top .grupo-score {
+  order: 3;
+  flex-basis: 100%;
 }
 
 .grupo-pill--lead .grupo-pill-pts {
