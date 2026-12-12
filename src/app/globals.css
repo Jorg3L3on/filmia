@@ -10625,22 +10625,22 @@ html[data-que-ver-lite] .hoy-peek svg {
   scroll-snap-align: center;
 }
 
+@keyframes grupo-night-focus {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.88);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 @supports (animation-timeline: view()) {
   .grupo-night-card {
     animation: grupo-night-focus linear both;
     animation-timeline: view(inline);
-  }
-
-  @keyframes grupo-night-focus {
-    0%,
-    100% {
-      opacity: 0.55;
-      transform: scale(0.88);
-    }
-    50% {
-      opacity: 1;
-      transform: scale(1);
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {
