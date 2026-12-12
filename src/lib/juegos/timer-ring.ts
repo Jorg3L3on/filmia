@@ -17,3 +17,14 @@ export const isUrgent = (elapsedMs: number, seconds: number): boolean => {
   const left = secondsLeft(elapsedMs, seconds);
   return left > 0 && left <= Math.min(TIMER_URGENT_SECONDS, seconds);
 };
+
+/** The second marks around the pot (FIL-I74-3): one per second, in degrees clockwise from the top. */
+export const ringTickAngles = (seconds: number): number[] =>
+  seconds > 0 ? Array.from({ length: seconds }, (_, index) => (index * 360) / seconds) : [];
+
+/**
+ * Whether mark `index` is already behind the emptying arc. The arc runs clockwise from the top and
+ * shrinks from its end, so the mark at the top is the last one to go.
+ */
+export const tickSpent = (index: number, elapsedMs: number, seconds: number): boolean =>
+  seconds > 0 && index / seconds >= ringFraction(elapsedMs, seconds);

@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type Dispatch, type ReactNode } from "react";
 import { PosterImage } from "@/components/PosterImage";
-import { Avatar, Icon, RoundButton, Segmented, Switch } from "@/components/juegos/grupo/GrupoParts";
-import { TimerRing } from "@/components/juegos/TimerRing";
+import { Avatar, avatarRgb, Icon, RoundButton, Segmented, Switch } from "@/components/juegos/grupo/GrupoParts";
+import { PotClock } from "@/components/juegos/TimerRing";
 import { cn } from "@/lib/cn";
 import { JUEGOS_PATH } from "@/lib/juegos/core";
 import {
@@ -21,6 +21,7 @@ import {
   nextHidden,
   nextWorth,
   playsForPot,
+  matesLine,
   teamMembers,
   type GrupoAction,
   type GrupoFilm,
@@ -83,6 +84,12 @@ const useCountUp = (target: number, runKey: string | null, onTick: () => void) =
 const longestWord = (name: string) => Math.max(1, ...name.split(/\s+/).map((word) => word.length));
 
 const ambientOf = (film: GrupoFilm | undefined, fallback: string) => (film?.posterAmbient ? `rgb(${film.posterAmbient} / .3)` : fallback);
+
+/** Each team's color as channels, for the ring around whoever plays (same as .grupo-team). */
+const TEAM_RGB: Record<GrupoTeamId, string> = {
+  naranja: "255 148 102",
+  azul: "143 180 255",
+};
 
 export const TEAM_TEXT: Record<GrupoTeamId, string> = {
   naranja: "text-[#ff9466]",
@@ -355,47 +362,61 @@ const Orb = ({
   tone,
   badge,
   popKey,
+  clock,
 }: {
   value: number;
   label: string;
-  tone: "pot" | "lost" | "steal" | "streak" | "won";
+  tone: "pot" | "lost" | "steal" | "streak" | "won" | "out";
   badge?: string | null;
   popKey?: string;
+  /** The play clock around the pot (FIL-I74-3); null with «Sin tiempo». */
+  clock?: ReactNode;
 }) => (
-  <div className={cn("grupo-orb", `grupo-orb--${tone}`)} role="img" aria-label={`${value} ${label}`} data-grupo="bote">
+  <div
+    className={cn("grupo-orb", `grupo-orb--${tone}`)}
+    role="img"
+    aria-label={`${value} ${label}`}
+    data-grupo="bote"
+    data-clock={clock ? "true" : undefined}
+  >
     <b key={popKey} className={popKey ? "juego-medallion-pop" : undefined}>
       {value}
     </b>
     <span>{label}</span>
+    {clock}
     {badge ? <i className="grupo-orb-badge">{badge}</i> : null}
   </div>
 );
 
-const Who = ({ state, label, name, tone }: { state: GrupoState; label: ReactNode; name: ReactNode; tone?: "ok" | "no" | "steal" }) => {
+const Who = ({
+  state,
+  label,
+  name,
+  tone,
+  mates,
+}: {
+  state: GrupoState;
+  label: ReactNode;
+  name: ReactNode;
+  tone?: "ok" | "no" | "steal";
+  mates?: boolean;
+}) => {
   const player = state.players[state.turn];
+  const ring = player ? (player.team ? TEAM_RGB[player.team] : avatarRgb(state.turn)) : null;
+  const withLine = mates && player ? matesLine(state, player.id) : null;
   return (
-    <div className="grupo-who">
+    <div className="grupo-who" style={ring ? ({ "--who-ring": ring } as CSSProperties) : undefined} data-grupo="quien">
       {player ? <Avatar index={state.turn} name={player.name} className="grupo-who-av" /> : null}
       <div className="grupo-who-text">
         <span className={cn("grupo-who-label", tone === "ok" && "text-success", tone === "no" && "text-danger", tone === "steal" && "text-star")}>{label}</span>
         <span className="grupo-who-name">{name}</span>
+        {withLine ? (
+          <span className="grupo-who-mates" data-grupo="con">
+            {withLine}
+          </span>
+        ) : null}
       </div>
     </div>
-  );
-};
-
-const Crew = ({ state }: { state: GrupoState }) => {
-  const captain = state.players[state.turn];
-  if (!captain?.team) return null;
-  return (
-    <ul className="grupo-crew" aria-label={`Equipo ${GRUPO_TEAM_NAMES[captain.team]}`}>
-      {teamMembers(state, captain.team).map((member) => (
-        <li key={member.id} className={cn(member.id !== captain.id && "opacity-60")} title={member.name}>
-          <Avatar index={state.players.indexOf(member)} name={member.name} className="grupo-crew-av" />
-          <span className="sr-only">{member.name}</span>
-        </li>
-      ))}
-    </ul>
   );
 };
 
@@ -708,6 +729,8 @@ export const GearSheet = ({ state, dispatch, onClose }: { state: GrupoState; dis
 export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: Dispatch<GrupoAction> }) => {
   const reduced = usePrefersReducedMotion();
   const [gear, setGear] = useState(false);
+  /** The last 3 s of the play clock: the pot beats and the turn's light turns red (FIL-I74-3). */
+  const [clockUrgent, setClockUrgent] = useState(false);
   /** The answer that happened on this screen (a restored reveal does not count up again). */
   const [liveAnswer, setLiveAnswer] = useState<string | null>(null);
   const pair = currentPair(state);
@@ -819,16 +842,19 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
   } as CSSProperties;
 
   const rounds = GRUPO_LENGTHS[state.length];
-  const eyebrow =
-    state.phase === "intro"
-      ? `Vuelta ${state.round}`
-      : `${category.label} · ${Math.min(state.step + 1, GRUPO_STEPS_PER_CATEGORY)} de ${GRUPO_STEPS_PER_CATEGORY}${rounds === 1 ? "" : ` · vuelta ${state.round}`}`;
+  const roundLabel = rounds === 1 ? null : `Vuelta ${state.round}${rounds ? ` de ${rounds}` : ""}${rounds && state.round >= rounds ? " · última" : ""}`;
+  const chips = [
+    ...(state.phase === "intro" ? [] : [category.label, `Película ${Math.min(state.step + 1, GRUPO_STEPS_PER_CATEGORY)} de ${GRUPO_STEPS_PER_CATEGORY}`]),
+    ...(roundLabel ? [roundLabel] : []),
+  ];
 
   const teamName = team ? GRUPO_TEAM_NAMES[team] : null;
   const guessWord = last?.guess ? (last.guess === "higher" ? category.higher : category.lower).toLowerCase() : "";
   /** «Dijo «más»» or, when the clock ran out, «Se acabó el tiempo». */
   const saidLabel = last?.timedOut ? "Se acabó el tiempo" : `Dijo «${guessWord}»`;
   const worth = nextWorth(state);
+  /** Time ran out: the pot falls to 0, in red (FIL-I74-3). */
+  const timeOutOrb = <Orb value={0} label="se acabó el tiempo" tone="out" popKey={answerKey ?? undefined} />;
 
   /** The middle column, top to bottom: who, the pot, a line on the stakes, the question, the keys. */
   const center = (() => {
@@ -848,6 +874,17 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
 
     if (state.phase === "ask") {
       const stealing = state.steal > 0;
+      const clock =
+        state.timer > 0 ? (
+          <PotClock
+            seconds={state.timer}
+            resetKey={`${state.id}:${pair[0].id}:${pair[1].id}`}
+            paused={gear}
+            onTick={state.sound ? () => playGrupoSound("countdown") : undefined}
+            onDone={timeUp}
+            onUrgent={setClockUrgent}
+          />
+        ) : null;
       const label = stealing ? "Capitán del robo" : team ? "Capitán, toca" : "Le toca a";
       return {
         who: (
@@ -856,15 +893,15 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
             label={stealing ? <>¡Robo de {teamName}!</> : team ? <span className={TEAM_TEXT[team]}>Equipo {teamName}</span> : label}
             name={player.name}
             tone={stealing ? "steal" : undefined}
+            mates
           />
         ),
-        crew: team ? <Crew state={state} /> : null,
         orb: stealing ? (
-          <Orb value={state.steal} label="en juego" tone="steal" />
+          <Orb value={state.steal} label="en juego" tone="steal" clock={clock} />
         ) : potMode ? (
-          <Orb value={state.turnPoints} label="en el bote" tone="pot" />
+          <Orb value={state.turnPoints} label="en el bote" tone="pot" clock={clock} />
         ) : (
-          <Orb value={player.streak} label="racha" tone="streak" />
+          <Orb value={player.streak} label="racha" tone="streak" clock={clock} />
         ),
         line: stealing ? (
           <>
@@ -889,8 +926,9 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
     if (!settled || !last) {
       return {
         who: <Who state={state} label={saidLabel} name="…" />,
-        crew: null,
-        orb: last?.steal ? (
+        orb: last?.timedOut ? (
+          timeOutOrb
+        ) : last?.steal ? (
           <Orb value={state.steal} label="en juego" tone="steal" />
         ) : potMode ? (
           <Orb value={state.undo?.turnPoints ?? state.turnPoints} label="en el bote" tone="pot" />
@@ -923,8 +961,9 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
             tone={last.ok ? "ok" : "no"}
           />
         ),
-        crew: null,
-        orb: (
+        orb: last.timedOut ? (
+          timeOutOrb
+        ) : (
           <Orb
             value={last.ok ? last.worth : 0}
             label={last.ok ? `para ${teamName}` : "nadie se lo lleva"}
@@ -942,7 +981,6 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
       const following = (player.streak ?? 0) + 1;
       return {
         who: <Who state={state} label="Acertaste" name={`¡Bien, ${player.name}!`} tone="ok" />,
-        crew: null,
         orb: <Orb value={state.turnPoints} label="en el bote" tone="pot" badge={`+${last.worth}`} popKey={`${answerKey}`} />,
         line: (
           <>
@@ -975,7 +1013,6 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
     if (ok) {
       return {
         who: <Who state={state} label="Acertaste" name={`¡Bien, ${player.name}!`} tone="ok" />,
-        crew: null,
         orb: <Orb value={player.streak} label="racha" tone="streak" badge={`+${last.worth}`} popKey={`${answerKey}`} />,
         line: <>{state.players.length === 1 ? "Sigue la partida." : "Sigues tú."}</>,
         question: null,
@@ -987,8 +1024,9 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
     const lostPot = potMode && pot > 0;
     return {
       who: <Who state={state} label={saidLabel} name={lostPot ? "Se cae el bote" : last.timedOut ? `Sin respuesta, ${player.name}` : `No era, ${player.name}`} tone="no" />,
-      crew: null,
-      orb: lostPot ? (
+      orb: last.timedOut ? (
+        timeOutOrb
+      ) : lostPot ? (
         <Orb value={pot} label={team ? "en juego" : "se pierden"} tone="lost" />
       ) : potMode ? (
         <Orb value={0} label="en el bote" tone="pot" />
@@ -1013,11 +1051,22 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
   })();
 
   return (
-    <div className={cn("grupo-table", `grupo-table--${state.mode}`)} style={style} data-grupo="mesa" data-phase={state.phase} data-mode={state.mode}>
+    <div className={cn("grupo-table", `grupo-table--${state.mode}`)} style={style}
+      data-grupo="mesa"
+      data-phase={state.phase}
+      data-mode={state.mode}
+      data-clock={clockUrgent && state.phase === "ask" ? "urgent" : undefined}
+    >
       <div className="grupo-amb" aria-hidden="true" />
       <header className="grupo-top">
         <div className="grupo-brand">
-          <p className="grupo-eyebrow">{eyebrow}</p>
+          <ul className="grupo-chips" aria-label="Dónde va la partida">
+            {chips.map((chip) => (
+              <li key={chip} className="grupo-chip grupo-chip--on">
+                {chip}
+              </li>
+            ))}
+          </ul>
           <h1 className="grupo-title">Mayor o menor</h1>
         </div>
         <Scoreboard state={state} plus={plus} />
@@ -1042,15 +1091,7 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
           <FilmSide film={pair[0]} side="left" caption={category.caption} shown={category.format(pair[0].value)} tone="shown" delta={null} year={visibleYear(currentCategory(state), pair[0].year, true)} />
           <section className="grupo-center" aria-live="polite">
             {center.who}
-            {center.crew}
             {center.orb}
-            {state.phase === "ask" ? <TimerRing
-                seconds={state.timer}
-                resetKey={`${state.id}:${pair[0].id}:${pair[1].id}`}
-                paused={gear}
-                onTick={state.sound ? () => playGrupoSound("countdown") : undefined}
-                onDone={timeUp}
-              /> : null}
             <p className="grupo-line">{center.line}</p>
             <div className="grupo-center-gap" />
             {center.question ? <p className="grupo-q">{center.question}</p> : null}

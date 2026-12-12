@@ -13,6 +13,7 @@ import {
   isGrupoMode,
   isGrupoFame,
   isGrupoLength,
+  isGrupoTimer,
   settleTeams,
   splitNames,
   startPartida,
@@ -31,6 +32,8 @@ export const startGrupoPartida = async (input: {
   fame: unknown;
   mode?: unknown;
   teams?: unknown;
+  /** Seconds per play; 0 is «Sin tiempo». Missing or unknown keeps the default. */
+  timer?: unknown;
 }): Promise<GrupoStartOutcome> => {
   await requireUserId();
   const names = Array.isArray(input.names)
@@ -57,7 +60,7 @@ export const startGrupoPartida = async (input: {
       : undefined;
   const id = createId();
   try {
-    const setup = { names, categories, length: input.length, fame: input.fame, mode, teams };
+    const setup = { names, categories, length: input.length, fame: input.fame, mode, teams, timer: isGrupoTimer(input.timer) ? input.timer : undefined };
     const decks = await buildGrupoDecks(setup, id);
     return { ok: true, state: startPartida({ id, setup, decks }) };
   } catch {

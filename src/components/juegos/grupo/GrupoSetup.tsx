@@ -179,7 +179,7 @@ export const GrupoSetupScreen = ({
     );
 
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-md flex-col gap-5 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-[calc(0.75rem+env(safe-area-inset-top))]" data-grupo="preparar" data-step={step}>
+    <div className="mx-auto flex min-h-full w-full max-w-md flex-col gap-5 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-[calc(14px+env(safe-area-inset-top))]" data-grupo="preparar" data-step={step}>
       <div className="flex items-center gap-3">
         {step === 1 ? (
           <Link href={JUEGOS_PATH} aria-label="Volver a Extras" className={cn("grid size-11 shrink-0 place-items-center rounded-full border border-white/20 bg-white/10 text-paper", focusRing)}>

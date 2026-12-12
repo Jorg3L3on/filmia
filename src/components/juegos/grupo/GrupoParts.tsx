@@ -20,6 +20,11 @@ const AVATAR_TONES = [
 /** By place in the list: eight people, eight colors, the same in setup, game and podium. */
 export const avatarTone = (index: number) => AVATAR_TONES[((index % AVATAR_TONES.length) + AVATAR_TONES.length) % AVATAR_TONES.length]!;
 
+/** The same eight colors as channels («r g b»), for rings and glows drawn with rgb(var(--x)). */
+const AVATAR_RGB = ["255 122 69", "143 180 255", "61 214 140", "242 193 78", "255 79 158", "183 156 255", "95 212 212", "255 148 102"] as const;
+
+export const avatarRgb = (index: number) => AVATAR_RGB[((index % AVATAR_RGB.length) + AVATAR_RGB.length) % AVATAR_RGB.length]!;
+
 export const initialOf = (name: string) => (Array.from(name.trim())[0] ?? "?").toLocaleUpperCase("es-MX");
 
 export const Avatar = ({ index, name, className }: { index: number; name: string; className?: string }) => (

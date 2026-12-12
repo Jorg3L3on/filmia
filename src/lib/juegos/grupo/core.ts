@@ -688,6 +688,18 @@ export const nextWorth = (state: GrupoState) => {
 /** A team's people, in list order. */
 export const teamMembers = (state: Pick<GrupoCore, "players">, team: GrupoTeamId) => state.players.filter((player) => player.team === team);
 
+/** «con Ana y Beto»: the other people on `playerId`'s team, or null when they play alone or without teams. */
+export const matesLine = (state: Pick<GrupoCore, "players">, playerId: string): string | null => {
+  const player = state.players.find((candidate) => candidate.id === playerId);
+  if (!player?.team) return null;
+  const mates = teamMembers(state, player.team)
+    .filter((member) => member.id !== playerId)
+    .map((member) => member.name);
+  if (mates.length === 0) return null;
+  const last = mates.pop()!;
+  return `con ${mates.length ? `${mates.join(", ")} y ${last}` : last}`;
+};
+
 export const teamOf = (state: Pick<GrupoCore, "players" | "turn">): GrupoTeamId | null => state.players[state.turn]?.team ?? null;
 
 const otherTeam = (team: GrupoTeamId): GrupoTeamId => (team === "naranja" ? "azul" : "naranja");
