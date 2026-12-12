@@ -819,10 +819,11 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
   } as CSSProperties;
 
   const rounds = GRUPO_LENGTHS[state.length];
-  const eyebrow =
-    state.phase === "intro"
-      ? `Vuelta ${state.round}`
-      : `${category.label} · ${Math.min(state.step + 1, GRUPO_STEPS_PER_CATEGORY)} de ${GRUPO_STEPS_PER_CATEGORY}${rounds === 1 ? "" : ` · vuelta ${state.round}`}`;
+  const roundLabel = rounds === 1 ? null : `Vuelta ${state.round}${rounds ? ` de ${rounds}` : ""}${rounds && state.round >= rounds ? " · última" : ""}`;
+  const chips = [
+    ...(state.phase === "intro" ? [] : [category.label, `Película ${Math.min(state.step + 1, GRUPO_STEPS_PER_CATEGORY)} de ${GRUPO_STEPS_PER_CATEGORY}`]),
+    ...(roundLabel ? [roundLabel] : []),
+  ];
 
   const teamName = team ? GRUPO_TEAM_NAMES[team] : null;
   const guessWord = last?.guess ? (last.guess === "higher" ? category.higher : category.lower).toLowerCase() : "";
@@ -1017,7 +1018,13 @@ export const GrupoTable = ({ state, dispatch }: { state: GrupoState; dispatch: D
       <div className="grupo-amb" aria-hidden="true" />
       <header className="grupo-top">
         <div className="grupo-brand">
-          <p className="grupo-eyebrow">{eyebrow}</p>
+          <ul className="grupo-chips" aria-label="Dónde va la partida">
+            {chips.map((chip) => (
+              <li key={chip} className="grupo-chip grupo-chip--on">
+                {chip}
+              </li>
+            ))}
+          </ul>
           <h1 className="grupo-title">Mayor o menor</h1>
         </div>
         <Scoreboard state={state} plus={plus} />

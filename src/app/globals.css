@@ -9507,7 +9507,7 @@ html[data-que-ver-lite] .hoy-peek svg {
   min-height: 0;
   grid-template-rows: auto auto minmax(0, 1fr) auto;
   gap: calc(var(--u) * 2.4);
-  padding: max(calc(var(--u) * 3.2), env(safe-area-inset-top)) max(calc(var(--u) * 4.4), env(safe-area-inset-right))
+  padding: calc(env(safe-area-inset-top) + max(14px, calc(var(--u) * 3.2))) max(calc(var(--u) * 4.4), env(safe-area-inset-right))
     max(calc(var(--u) * 3.2), env(safe-area-inset-bottom)) max(calc(var(--u) * 4.4), env(safe-area-inset-left));
 }
 
@@ -9527,6 +9527,19 @@ html[data-que-ver-lite] .hoy-peek svg {
   align-items: center;
   gap: calc(var(--u) * 2);
   min-width: 0;
+}
+
+.grupo-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 0.8);
+  margin-bottom: calc(var(--u) * 0.6);
+}
+
+.grupo-chips .grupo-chip {
+  padding: 0.25em 0.8em;
+  font-size: max(11px, calc(var(--u) * 1.6));
+  white-space: nowrap;
 }
 
 .grupo-eyebrow {
@@ -9559,8 +9572,9 @@ html[data-que-ver-lite] .hoy-peek svg {
 /* The scoreboard: every player, the one playing ringed in accent. Scrolls sideways past ~8. */
 .grupo-score {
   display: flex;
+  flex-wrap: wrap;
   gap: calc(var(--u) * 1.1);
-  overflow-x: auto;
+  overflow: visible;
   scrollbar-width: none;
   padding: calc(var(--u) * 1.4) 2px calc(var(--u) * 0.6);
   margin: calc(var(--u) * -1.4) -2px calc(var(--u) * -0.6);
@@ -9573,7 +9587,9 @@ html[data-que-ver-lite] .hoy-peek svg {
 .grupo-pill {
   position: relative;
   display: flex;
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
   align-items: center;
   gap: calc(var(--u) * 1);
   height: max(44px, calc(var(--u) * 6.4));
@@ -9598,6 +9614,9 @@ html[data-que-ver-lite] .hoy-peek svg {
 }
 
 .grupo-pill-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -10864,7 +10883,7 @@ html[data-que-ver-lite] .hoy-peek svg {
   .grupo-table,
   .grupo-podium {
     gap: 12px;
-    padding: max(12px, env(safe-area-inset-top)) 16px max(14px, env(safe-area-inset-bottom));
+    padding: calc(env(safe-area-inset-top) + 14px) 16px max(14px, env(safe-area-inset-bottom));
   }
 
   .grupo-eyebrow {
