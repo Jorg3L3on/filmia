@@ -10108,6 +10108,8 @@ html[data-que-ver-lite] .hoy-peek svg {
   margin-block: calc(var(--u) * 4.2) calc(var(--u) * 1.6);
   box-shadow: 0 24px 40px -18px #000;
   --clock: var(--star);
+  /* One beat per second, with the countdown sound. */
+  --grupo-clock-beat: 1s;
 }
 
 .grupo-orb--steal[data-clock] {
@@ -10175,7 +10177,7 @@ html[data-que-ver-lite] .hoy-peek svg {
 
 .grupo-table[data-clock="urgent"] .grupo-orb[data-clock] {
   border-color: rgb(255 69 58 / 0.6);
-  animation: grupo-timer-beat 1s ease-in-out infinite;
+  animation: grupo-timer-beat var(--grupo-clock-beat) ease-in-out infinite;
 }
 
 /* The turn's light: a red wash from the middle of the table. */
