@@ -3,16 +3,17 @@ import { BackDisc } from "@/components/PageHeader";
 import { untilNextDaily } from "@/components/juegos/MayorDailyResult";
 import type { GameRowState, TandaRowState } from "@/components/juegos/JuegosPortada";
 import { JuegaAhora } from "@/components/juegos/portada/JuegaAhora";
-import { LineaFinal } from "@/components/juegos/portada/LineaFinal";
-import { ListaCompacta, type FilaJuego } from "@/components/juegos/portada/ListaCompacta";
-import { PortadaExtras } from "@/components/juegos/portada/PortadaExtras";
+import { PortadaLayout } from "@/components/juegos/portada/PortadaLayout";
+import { PortadaListas } from "@/components/juegos/portada/PortadaListas";
+import { PortadaPie } from "@/components/juegos/portada/PortadaPie";
+import type { FilaJuego } from "@/components/juegos/portada/Renglon";
 import { JuegosSeen } from "@/components/juegos/JuegosSeen";
-import { TeTocaBlock } from "@/components/juegos/RetosUi";
 import { mxToday } from "@/lib/cine-core";
 import { BINGO_ID } from "@/lib/juegos/bingo/core";
 import { loadBingo } from "@/lib/juegos/bingo/store";
 import { DAILY_JUEGO_IDS, DUELOS_ID, JUEGOS, LIGA_ID, portadaOf, TANDA_ID, type Juego } from "@/lib/juegos/core";
 import { portadaListas } from "@/lib/juegos/portada";
+import { ahoraJuegoId, juegaAhora, type AhoraDiaria } from "@/lib/juegos/portada-ahora";
 import { DIARIA_IDS, DIARIAS } from "@/lib/juegos/diarias/core";
 import { readDiaria } from "@/lib/juegos/diarias/store";
 import { ESTRENOS_ID } from "@/lib/juegos/estrenos/core";
@@ -126,6 +127,12 @@ export default async function JuegosPage({ searchParams }: { searchParams: Promi
   const libre: FilaJuego[] = playableIds.has(MAYOR_ID)
     ? [{ id: "libre", name: "Racha libre", href: MAYOR_PATH, estado: imdbBest > 0 ? `Récord ${imdbBest}` : "Sin límite", fresh: false }]
     : [];
+  const ahora = juegaAhora({
+    teToca,
+    diarias: listas.diarias.map((juego): AhoraDiaria => ({ id: juego.id, name: juego.name, href: juego.href!, state: rows[juego.id]?.daily?.state ?? "new" })),
+    everPlayed: days.some((played) => played.length > 0) || answered > 0,
+  });
+  const countdown = untilNextDaily(now);
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-3.5 pb-10 lg:max-w-5xl">
@@ -138,28 +145,18 @@ export default async function JuegosPage({ searchParams }: { searchParams: Promi
           <h1 className="font-serif text-[1.9rem] font-semibold leading-none text-paper">Extras</h1>
         </div>
       </div>
-      <PortadaExtras
-        juegaAhora={
-          <JuegaAhora>
-            <p className="text-xs text-fog tabular-nums" data-juegos="marcador">
-              {dailiesPlayed} de {dailyIds.length} {dailyIds.length === 1 ? "diaria" : "diarias"} hoy · {daysInRow} {daysInRow === 1 ? "día seguido" : "días seguidos"}
-            </p>
-            {teToca.length > 0 ? <TeTocaBlock items={teToca} now={now} /> : null}
-          </JuegaAhora>
-        }
+      <PortadaLayout
+        juegaAhora={<JuegaAhora ahora={ahora} marcador={{ dailiesPlayed, dailiesTotal: dailyIds.length, daysInRow }} countdown={countdown} now={now} />}
         listas={
-          <>
-            <ListaCompacta
-              id="juegos-diarias"
-              title={listas.diarias.length === 1 ? "La diaria" : "Las diarias"}
-              aside={`cambia${listas.diarias.length === 1 ? "" : "n"} en ${untilNextDaily(now)}`}
-              filas={listas.diarias.map(filaOf)}
-            />
-            <ListaCompacta id="juegos-semana" title="Esta semana" filas={[...listas.semana.map(filaOf), ...libre]} />
-            <ListaCompacta id="juegos-grupo" title="Con tu grupo" filas={listas.grupo.map(filaOf)} />
-          </>
+          <PortadaListas
+            diarias={listas.diarias.map(filaOf)}
+            semana={[...listas.semana.map(filaOf), ...libre]}
+            grupo={listas.grupo.map(filaOf)}
+            countdown={countdown}
+            ahoraId={ahoraJuegoId(ahora)}
+          />
         }
-        linea={<LineaFinal seasonal={listas.linea.seasonal} soon={listas.linea.soon} />}
+        linea={<PortadaPie seasonal={listas.linea.seasonal} soon={listas.linea.soon} />}
       />
     </div>
   );

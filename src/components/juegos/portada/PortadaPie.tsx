@@ -8,7 +8,7 @@ const shortDate = (day: string) =>
   new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`)).replace(".", "");
 
 /** Temporada and Próximamente in one small line at the end of Extras (FIL-IDEA37, decisión 3). */
-export const LineaFinal = ({ seasonal, soon }: { seasonal: Juego | null; soon: Juego[] }) =>
+export const PortadaPie = ({ seasonal, soon }: { seasonal: Juego | null; soon: Juego[] }) =>
   !seasonal?.href && soon.length === 0 ? null : (
     <section aria-label="Temporada y próximamente" className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2 text-xs text-fog" data-juegos="linea-final">
       {seasonal?.href ? (
