@@ -158,3 +158,17 @@ export const groupArrivals = <T extends Pick<RecentArrival, "premiere" | "availa
   }
   return groups;
 };
+
+/**
+ * Which notice the full page shows instead of titles (FIL-I75-3): no platforms chosen comes
+ * first, then an empty window, then a filter that leaves nothing; `null` shows the titles.
+ */
+export const pageNotice = <T extends Pick<RecentArrival, "platform" | "kind">>(
+  userPlatforms: readonly Platform[],
+  rows: readonly T[],
+  filters: RecienLlegoFilters,
+): "sin-plataformas" | "vacio" | "filtro-vacio" | null => {
+  if (userPlatforms.length === 0) return "sin-plataformas";
+  if (rows.length === 0) return "vacio";
+  return filterArrivals(rows, filters).length === 0 ? "filtro-vacio" : null;
+};

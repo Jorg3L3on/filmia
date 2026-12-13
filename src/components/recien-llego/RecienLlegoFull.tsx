@@ -14,6 +14,7 @@ import {
   countByPlatform,
   filterArrivals,
   groupArrivals,
+  pageNotice,
   pageOf,
   type RecentArrival,
   type RecienLlegoFilters,
@@ -131,7 +132,10 @@ export const RecienLlegoFull = ({
     writeUrl(platform, kind, page + 1);
   };
 
-  if (userPlatforms.length === 0) {
+  const filters = { ...(platform ? { platform } : {}), ...(kind ? { kind } : {}) };
+  const notice = pageNotice(userPlatforms, arrivals, filters);
+
+  if (notice === "sin-plataformas") {
     return (
       <div className="rlp-notice" data-recien-llego="sin-plataformas">
         <p className="rlp-notice-title font-serif">Aún no eliges tus plataformas</p>
@@ -143,7 +147,7 @@ export const RecienLlegoFull = ({
     );
   }
 
-  if (arrivals.length === 0) {
+  if (notice === "vacio") {
     return (
       <div className="rlp-notice" data-recien-llego="vacio">
         <p className="rlp-notice-title font-serif">Nada nuevo por ahora</p>
@@ -155,7 +159,6 @@ export const RecienLlegoFull = ({
     );
   }
 
-  const filters = { ...(platform ? { platform } : {}), ...(kind ? { kind } : {}) };
   const matching = filterArrivals(arrivals, filters);
   const counts = new Map(countByPlatform(filterArrivals(arrivals, kind ? { kind } : {}), userPlatforms).map((c) => [c.platform, c.count]));
   const kindTotal = filterArrivals(arrivals, kind ? { kind } : {}).length;
@@ -205,7 +208,7 @@ export const RecienLlegoFull = ({
         ))}
       </div>
 
-      {matching.length === 0 ? (
+      {notice === "filtro-vacio" ? (
         <div className="rlp-notice" data-recien-llego="filtro-vacio" role="status">
           <p className="rlp-notice-title font-serif">Nada con este filtro</p>
           <p>

@@ -12,6 +12,7 @@ import {
   orderArrivals,
   pageOf,
   groupArrivals,
+  pageNotice,
   parseRecienLlegoFilters,
   type RecentArrival,
 } from "./recien-llego";
@@ -200,5 +201,21 @@ describe("groupArrivals (FIL-I75-3)", () => {
     assert.deepEqual(groupArrivals([], NOW), []);
     const groups = groupArrivals([arrival("a", { availableSince: "2026-12-11T15:00:00.000Z" })], NOW);
     assert.deepEqual(groups.map((group) => group.label), ["Ayer"]);
+  });
+});
+
+describe("pageNotice (FIL-I75-3)", () => {
+  const rows = [arrival("a", { platform: "NETFLIX", kind: "MOVIE" })];
+  it("asks for platforms before anything else", () => {
+    assert.equal(pageNotice([], [], {}), "sin-plataformas");
+    assert.equal(pageNotice([], rows, { kind: "SERIES" }), "sin-plataformas");
+  });
+  it("says nothing arrived when the window is empty", () => {
+    assert.equal(pageNotice(["NETFLIX"], [], {}), "vacio");
+  });
+  it("says the filter left nothing, and shows the list otherwise", () => {
+    assert.equal(pageNotice(["NETFLIX", "MAX"], rows, { platform: "MAX" }), "filtro-vacio");
+    assert.equal(pageNotice(["NETFLIX"], rows, { kind: "SERIES" }), "filtro-vacio");
+    assert.equal(pageNotice(["NETFLIX"], rows, { platform: "NETFLIX", kind: "MOVIE" }), null);
   });
 });
