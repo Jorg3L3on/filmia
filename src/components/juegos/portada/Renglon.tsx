@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { GameGlyph } from "@/components/juegos/JuegosPortada";
+import { GameGlyph } from "@/components/juegos/portada/GameGlyph";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 

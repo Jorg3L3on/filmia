@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PosterImage } from "@/components/PosterImage";
-import { GameGlyph } from "@/components/juegos/JuegosPortada";
+import { GameGlyph } from "@/components/juegos/portada/GameGlyph";
 import { mxToday } from "@/lib/cine-core";
 import { cn } from "@/lib/cn";
 import { JUEGOS } from "@/lib/juegos/core";

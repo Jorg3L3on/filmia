@@ -1,7 +1,7 @@
 import { NavLabel } from "@/components/NavOriginTracker";
 import { BackDisc } from "@/components/PageHeader";
 import { untilNextDaily } from "@/components/juegos/MayorDailyResult";
-import type { GameRowState, TandaRowState } from "@/components/juegos/JuegosPortada";
+import type { GameRowState, TandaRowState } from "@/lib/juegos/portada-estado";
 import { JuegaAhora } from "@/components/juegos/portada/JuegaAhora";
 import { PortadaLayout } from "@/components/juegos/portada/PortadaLayout";
 import { PortadaListas } from "@/components/juegos/portada/PortadaListas";
