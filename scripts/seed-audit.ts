@@ -158,6 +158,43 @@ type Account = {
 };
 
 // Test passwords live here only (never in Plania, PRs or chat). Local DB only.
+/**
+ * FIL-IDEA36 · «Recién llegó» sample: titles Normal has not watched, stamped as arriving on one of
+ * Normal's platforms 0–13 days before the seed runs (the 14-day window), so the full page and
+ * Hoy's marquee have rows. More than 12, to show «Ver las N» and «Ver 12 más».
+ */
+const RECIEN_LLEGO_SAMPLE: Array<{ film: Film; platform: "NETFLIX" | "PRIME" | "MAX" | "DISNEY"; daysAgo: number }> = [
+  // A premiere (this year): shown first and marked «Estreno».
+  {
+    film: movie(1439930, "The Punisher: La última muerte", 2026, "/qkyqQqQN8HAkLezR6xWTYzz6Icv.jpg", "The Punisher: One Last Kill"),
+    platform: "DISNEY",
+    daysAgo: 2,
+  },
+  { film: F.shogun, platform: "DISNEY", daysAgo: 0 },
+  { film: F.poorThings, platform: "DISNEY", daysAgo: 1 },
+  { film: F.barbie, platform: "MAX", daysAgo: 1 },
+  { film: F.bladeRunner, platform: "NETFLIX", daysAgo: 2 },
+  { film: F.northman, platform: "PRIME", daysAgo: 3 },
+  { film: F.dark, platform: "NETFLIX", daysAgo: 4 },
+  { film: F.departed, platform: "MAX", daysAgo: 5 },
+  { film: F.saul, platform: "NETFLIX", daysAgo: 6 },
+  { film: F.interstellar, platform: "PRIME", daysAgo: 7 },
+  { film: F.succession, platform: "MAX", daysAgo: 8 },
+  { film: F.godfather, platform: "PRIME", daysAgo: 9 },
+  { film: F.dragon, platform: "MAX", daysAgo: 10 },
+  { film: F.wallE, platform: "DISNEY", daysAgo: 11 },
+  { film: F.stranger, platform: "NETFLIX", daysAgo: 12 },
+  { film: F.prestige, platform: "PRIME", daysAgo: 13 },
+];
+
+/** TMDB provider ids the app matches for each sample platform (`STREAMING_PLATFORM_TMDB`). */
+const SAMPLE_PROVIDER = {
+  NETFLIX: { providerId: 8, name: "Netflix" },
+  PRIME: { providerId: 119, name: "Amazon Prime Video" },
+  MAX: { providerId: 1899, name: "Max" },
+  DISNEY: { providerId: 337, name: "Disney Plus" },
+} as const;
+
 const NORMAL: Account = {
   id: "cmaudit0normal0000000001",
   email: "normal@auditoria.test",
@@ -592,6 +629,27 @@ const main = async () => {
       });
       wrote("PickEvent");
     }
+  }
+
+  // 4b · Recién llegó (FIL-IDEA36): flatrate offers that appeared in the last 14 days.
+  for (const sample of RECIEN_LLEGO_SAMPLE) {
+    const catalogId = await catalogFor(sample.film);
+    const arrivedAt = new Date(Date.now() - sample.daysAgo * 24 * 60 * 60 * 1000);
+    arrivedAt.setUTCHours(15, 0, 0, 0);
+    await db
+      .update(catalog)
+      .set({
+        availableSince: arrivedAt,
+        watchProvidersMx: {
+          link: null,
+          flatrate: [{ ...SAMPLE_PROVIDER[sample.platform], logoPath: null, logoUrl: null }],
+          rent: [],
+          buy: [],
+        },
+        watchProvidersFetchedAt: new Date(),
+      })
+      .where(eq(catalog.id, catalogId));
+    wrote("Catalog arrival");
   }
 
   // 5 · Counts and logins.

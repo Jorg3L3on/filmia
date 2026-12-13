@@ -3,7 +3,6 @@
 import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Platform, TitleKind } from "@/db/enums";
-import { MarqueeBulbs } from "@/components/cine/CineParts";
 import { FadeRail } from "@/components/cine/FadeRail";
 import { HitArea } from "@/components/HitArea";
 import { PlatformLogo } from "@/components/PlatformLogo";
@@ -11,6 +10,8 @@ import { PosterImage } from "@/components/PosterImage";
 import { menuVia } from "@/components/tmdb-search/SearchRowMenu";
 import { useActTwoActions, type ActTwoTitle } from "@/components/tonight/act-two/ActTwoActions";
 import { AfinaTuGusto } from "@/components/tonight/act-two/AfinaTuGusto";
+import { RecienLlego } from "@/components/tonight/act-two/RecienLlego";
+import type { PlatformCount, RecentArrival } from "@/lib/recien-llego";
 import { JuegosBlock } from "@/components/juegos/JuegosBlock";
 import type { JuegoTile } from "@/lib/juegos/store";
 import type { AfinaCard } from "@/lib/cold-start-store";
@@ -28,13 +29,11 @@ import {
   chartPlatformsFor,
   chartSourceLine,
   defaultChartKind,
-  groupArrivalsByDay,
   rankMovement,
   SERVICE_TINT,
   type ActTwoSection,
   showsMovement,
   weeksOnListLabel,
-  type ArrivalTitle,
   type ServiceChart,
 } from "@/lib/service-charts";
 import { focusRing } from "@/lib/ui";
@@ -212,65 +211,6 @@ const ServiceRanking = ({ charts, userPlatforms }: { charts: ServiceChart[]; use
   );
 };
 
-/** «Recién llegó»: a dated list by day under the marquee bulbs; hidden when the week is empty. */
-const RecentArrivals = ({ arrivals, now }: { arrivals: ArrivalTitle[]; now: Date }) => {
-  if (arrivals.length === 0) {
-    return null;
-  }
-  const days = groupArrivalsByDay(arrivals, now);
-  return (
-    <section className="act-two-block" aria-labelledby="act-two-arrivals-title" data-act-two="arrivals">
-      <MarqueeBulbs count={8} className="px-1" />
-      <div className="act-two-head">
-        <h2 id="act-two-arrivals-title" className="font-serif">
-          Recién <em>llegó</em>
-        </h2>
-        <p>
-          Esta semana en tus plataformas · {arrivals.length} {arrivals.length === 1 ? "título" : "títulos"}
-        </p>
-      </div>
-      <ol className="act-two-days">
-        {days.map((day) => (
-          <li key={day.day} className="act-two-day">
-            <p className="act-two-date" aria-label={day.label === "HOY" || day.label === "AYER" ? day.label.toLowerCase() : undefined}>
-              <span className="font-serif">{day.dayOfMonth}</span>
-              {day.label}
-            </p>
-            <ul className="act-two-day-titles">
-              {day.titles.map((title) => (
-                <li key={title.catalogId}>
-                  <TitleButton
-                    title={title}
-                    label={`${title.name}${title.year ? ` (${title.year})` : ""}, llegó a ${PLATFORM_SERVICE_LABEL[title.platform]}`}
-                    className="act-two-row"
-                  >
-                    {(frameRef) => (
-                      <>
-                        <div ref={frameRef} className="act-two-row-poster">
-                          <PosterImage name={title.name} posterPath={title.posterPath} ratio="fill" sizes="46px" />
-                        </div>
-                        <span className="act-two-row-text">
-                          <span className="act-two-row-title">{title.name}</span>
-                          <span className="act-two-row-meta">
-                            {[title.kind === "SERIES" ? "Serie" : "Película", title.year]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </span>
-                        </span>
-                        <PlatformLogo platform={title.platform} size={24} className="rounded-[7px]" />
-                      </>
-                    )}
-                  </TitleButton>
-                </li>
-              ))}
-            </ul>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-};
-
 export type ActTwoGem = GemTitle & { platform: Platform; backdropUrl: string };
 
 /** «Joyas que ya pagas»: wide stills, the critics' scores as stored (FIL-I47-4). */
@@ -385,7 +325,8 @@ const mxDayOf = (date: Date) =>
 export type HoyActTwoProps = {
   userPlatforms: Platform[];
   charts: ServiceChart[];
-  arrivals: ArrivalTitle[];
+  /** «Recién llegó», 14 days, premieres first (FIL-I75-2). */
+  recienLlego: { arrivals: RecentArrival[]; platforms: PlatformCount[] };
   /** ISO, from the server: the dates on the page match the snapshot. */
   now: string;
   /** What the dock's dot compares (`actTwoStamp`). */
@@ -407,7 +348,7 @@ export type HoyActTwoProps = {
 export const HoyActTwo = ({
   userPlatforms,
   charts,
-  arrivals,
+  recienLlego,
   now,
   stamp,
   afina,
@@ -431,13 +372,13 @@ export const HoyActTwo = ({
   const closingLine = netflixOfficial
     ? `El Top 10 de Netflix cambia el ${WEEKDAY_LONG.format(new Date(`${nextOfficialDay(mxDayOf(date))}T18:00:00Z`))}; lo demás, cada mañana. Aquí te esperamos.`
     : "El ranking se actualiza cada mañana. Aquí te esperamos.";
-  if (!hasRanking && arrivals.length === 0 && gems.length === 0 && !seedRail) {
+  if (!hasRanking && recienLlego.arrivals.length === 0 && gems.length === 0 && !seedRail) {
     return null;
   }
   const sections: Record<ActTwoSection, ReactNode> = {
     ranking: <ServiceRanking key="ranking" charts={charts} userPlatforms={userPlatforms} />,
     afina: afina ? <AfinaTuGusto key="afina" initialCards={afina.cards} initialSignals={afina.signals} /> : null,
-    arrivals: <RecentArrivals key="arrivals" arrivals={arrivals} now={date} />,
+    arrivals: <RecienLlego key="arrivals" arrivals={recienLlego.arrivals} platforms={recienLlego.platforms} now={date} />,
     gems: <Gems key="gems" gems={gems} />,
     seed: <SeedRailSection key="seed" rail={seedRail} />,
   };

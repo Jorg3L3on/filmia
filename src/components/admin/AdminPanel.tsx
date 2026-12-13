@@ -41,6 +41,7 @@ export function AdminPanel({
   ai,
   gusto,
   limits,
+  arrivals,
 }: {
   usage: ApiUsageDay[] | null;
   users: AdminUsers;
@@ -50,6 +51,8 @@ export function AdminPanel({
   gusto?: PortraitStatus | null;
   /** Per-job limits (FIL-56). */
   limits?: AiLimits | null;
+  /** Arrivals the daily check noticed in the last seven days (FIL-I75-4); null = unreadable. */
+  arrivals?: number | null;
 }) {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-7 pb-10">
@@ -67,6 +70,7 @@ export function AdminPanel({
       </header>
 
       <ApiUsageSection usage={usage} />
+      {arrivals !== undefined ? <ArrivalsSection arrivals={arrivals} /> : null}
       <AiSection status={ai} now={now} gusto={gusto ?? null} limits={limits ?? DEFAULT_AI_LIMITS} />
       <UsersSection users={users} now={now} />
     </div>
@@ -126,6 +130,33 @@ function AiSection({
           <span className="font-semibold">Límites por noche</span>
           <AiLimitsForm limits={limits} />
         </div>
+      </div>
+    </section>
+  );
+}
+
+/** FIL-I75-4 · how many arrivals «Recién llegó» got from the daily availability check this week. */
+function ArrivalsSection({ arrivals }: { arrivals: number | null }) {
+  return (
+    <section aria-labelledby="admin-llegadas" className="flex flex-col gap-3">
+      <h2 id="admin-llegadas" className={sectionTitle}>
+        Recién llegó
+      </h2>
+      <div className={cn(card, "md:max-w-sm")}>
+        <span className="font-semibold text-paper">Llegadas notadas esta semana</span>
+        {arrivals == null ? (
+          <p className="text-[13px] text-fog">No se pudo leer el catálogo.</p>
+        ) : (
+          <>
+            <p className="text-[1.75rem] font-semibold tabular-nums text-paper">
+              {numberFormat.format(arrivals)}{" "}
+              <span className="text-base font-normal text-fog">{arrivals === 1 ? "título" : "títulos"}</span>
+            </p>
+            <p className="text-[13px] text-fog">
+              Títulos que llegaron a una plataforma en México en los últimos 7 días, según la revisión diaria.
+            </p>
+          </>
+        )}
       </div>
     </section>
   );
