@@ -133,3 +133,28 @@ export const arrivalDayLabel = (availableSince: string, now: Date) => {
   const weekday = MX_WEEKDAY.format(at).replace(".", "");
   return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} ${Number(day.slice(8, 10))}`;
 };
+
+export type ArrivalGroup<T> = { key: string; label: string; items: T[] };
+
+/**
+ * The full page's sections (FIL-I75-3): premieres together under «Estrenos», then the rest one
+ * section per arrival day (Mexico City). Rows come already ordered by `orderArrivals`.
+ */
+export const groupArrivals = <T extends Pick<RecentArrival, "premiere" | "availableSince">>(
+  rows: readonly T[],
+  now: Date,
+): ArrivalGroup<T>[] => {
+  const groups: ArrivalGroup<T>[] = [];
+  const byKey = new Map<string, ArrivalGroup<T>>();
+  for (const row of rows) {
+    const key = row.premiere ? "estrenos" : `dia-${MX_DAY.format(new Date(row.availableSince))}`;
+    let group = byKey.get(key);
+    if (!group) {
+      group = { key, label: row.premiere ? "Estrenos" : arrivalDayLabel(row.availableSince, now), items: [] };
+      byKey.set(key, group);
+      groups.push(group);
+    }
+    group.items.push(row);
+  }
+  return groups;
+};

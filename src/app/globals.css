@@ -8168,6 +8168,182 @@ body:has(.hoy-act-one) {
   }
 }
 
+/* Recién llegó, complete (FIL-I75-3): premieres first, then one poster grid per day. */
+.rlp {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.rlp-head {
+  margin-bottom: 1rem;
+}
+
+.rlp-back {
+  align-self: flex-start;
+  margin-bottom: 0.35rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--fog);
+}
+
+.rlp-chip-empty {
+  opacity: 0.55;
+}
+
+.rlp-summary {
+  padding-inline: 1rem;
+  font-size: 0.75rem;
+  color: var(--fog);
+  font-variant-numeric: tabular-nums;
+}
+
+.rlp-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-top: 0.5rem;
+}
+
+.rlp-group-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding-inline: 1rem;
+  font-size: 1.3rem;
+  font-weight: 500;
+  color: var(--paper);
+}
+
+.rlp-group-title .rl-count {
+  font-family: var(--font-sans, inherit);
+  font-size: 0.75rem;
+}
+
+.rlp-heroes {
+  display: grid;
+  gap: 0.75rem;
+  padding-inline: 1rem;
+}
+
+/* Days flow side by side on one shared grid: a day with one title does not take a whole row. */
+.rlp-days {
+  --rlp-cols: 3;
+  --rlp-gap: 0.65rem;
+  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem var(--rlp-gap);
+  margin-top: 0.5rem;
+  margin-inline: 1rem;
+}
+
+.rlp-day {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.rlp-day-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
+  font-size: 1.05rem;
+  font-weight: 500;
+  color: var(--paper);
+  white-space: nowrap;
+}
+
+.rlp-day-title .rl-count {
+  font-size: 0.6875rem;
+}
+
+.rlp-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem var(--rlp-gap);
+}
+
+.rlp-grid > li {
+  width: calc((100cqi - (var(--rlp-cols) - 1) * var(--rlp-gap)) / var(--rlp-cols));
+}
+
+.rlp-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.3rem;
+  border-radius: 0.7rem;
+}
+
+.rlp-card-poster {
+  width: 100%;
+}
+
+.rlp-card-meta {
+  font-size: 0.6875rem;
+  color: var(--fog);
+}
+
+.rlp-more {
+  align-self: center;
+  margin-top: 0.5rem;
+  padding-inline: 1.5rem;
+}
+
+.rlp-end {
+  align-self: center;
+  margin-top: 0.5rem;
+}
+
+.rlp-notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+  margin: 0.5rem 1rem 0;
+  padding: 1.25rem;
+  border: 1px dashed var(--line);
+  border-radius: 1.1rem;
+  background: var(--well);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--fog);
+}
+
+.rlp-notice-title {
+  font-size: 1.3rem;
+  color: var(--paper);
+}
+
+.rlp-notice-action {
+  margin: 0.4rem 0 0;
+}
+
+@media (min-width: 640px) {
+  .rlp-days {
+    --rlp-cols: 4;
+  }
+}
+
+@media (min-width: 768px) {
+  .rlp-heroes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+}
+
+@media (min-width: 1024px) {
+  .rlp-days {
+    --rlp-cols: 6;
+  }
+}
+
 /* Joyas que ya pagas (FIL-I47-4): wide stills, scores as stored. */
 .act-two-gem-frame {
   position: relative;

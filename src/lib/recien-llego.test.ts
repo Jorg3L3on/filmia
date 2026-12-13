@@ -11,6 +11,7 @@ import {
   isPremiere,
   orderArrivals,
   pageOf,
+  groupArrivals,
   parseRecienLlegoFilters,
   type RecentArrival,
 } from "./recien-llego";
@@ -171,5 +172,33 @@ describe("arrivalDayLabel", () => {
   });
   it("gives the weekday and day for older ones", () => {
     assert.equal(arrivalDayLabel("2026-12-03T18:00:00Z", now), "Jue 3");
+  });
+});
+
+describe("groupArrivals (FIL-I75-3)", () => {
+  it("puts premieres in one group first, then one group per arrival day, newest first", () => {
+    const rows = orderArrivals([
+      arrival("old-a", { availableSince: "2026-12-10T15:00:00.000Z" }),
+      arrival("new-1", { premiere: true, availableSince: "2026-12-05T15:00:00.000Z" }),
+      arrival("old-b", { availableSince: "2026-12-12T15:00:00.000Z" }),
+      arrival("old-c", { availableSince: "2026-12-10T20:00:00.000Z" }),
+      arrival("new-2", { premiere: true, availableSince: "2026-12-11T15:00:00.000Z" }),
+    ]);
+    const groups = groupArrivals(rows, NOW);
+    assert.deepEqual(
+      groups.map((group) => [group.label, group.items.map((row) => row.catalogId)]),
+      [
+        ["Estrenos", ["new-2", "new-1"]],
+        ["Hoy", ["old-b"]],
+        ["Jue 10", ["old-c", "old-a"]],
+      ],
+    );
+    assert.equal(new Set(groups.map((group) => group.key)).size, groups.length);
+  });
+
+  it("has no premiere group when there are none, and nothing for no rows", () => {
+    assert.deepEqual(groupArrivals([], NOW), []);
+    const groups = groupArrivals([arrival("a", { availableSince: "2026-12-11T15:00:00.000Z" })], NOW);
+    assert.deepEqual(groups.map((group) => group.label), ["Ayer"]);
   });
 });
