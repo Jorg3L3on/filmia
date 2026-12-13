@@ -1,13 +1,19 @@
 import { NavLabel } from "@/components/NavOriginTracker";
 import { BackDisc } from "@/components/PageHeader";
 import { untilNextDaily } from "@/components/juegos/MayorDailyResult";
-import { JuegosPortada, type GameRowState, type Marcador, type TandaRowState } from "@/components/juegos/JuegosPortada";
+import type { GameRowState, TandaRowState } from "@/lib/juegos/portada-estado";
+import { JuegaAhora } from "@/components/juegos/portada/JuegaAhora";
+import { PortadaLayout } from "@/components/juegos/portada/PortadaLayout";
+import { PortadaListas } from "@/components/juegos/portada/PortadaListas";
+import { PortadaPie } from "@/components/juegos/portada/PortadaPie";
+import type { FilaJuego } from "@/components/juegos/portada/Renglon";
 import { JuegosSeen } from "@/components/juegos/JuegosSeen";
-import { TeTocaBlock } from "@/components/juegos/RetosUi";
 import { mxToday } from "@/lib/cine-core";
 import { BINGO_ID } from "@/lib/juegos/bingo/core";
 import { loadBingo } from "@/lib/juegos/bingo/store";
-import { DAILY_JUEGO_IDS, DUELOS_ID, JUEGOS, LIGA_ID, LIGA_PATH, portadaOf } from "@/lib/juegos/core";
+import { DAILY_JUEGO_IDS, DUELOS_ID, JUEGOS, LIGA_ID, portadaOf, TANDA_ID, type Juego } from "@/lib/juegos/core";
+import { portadaListas } from "@/lib/juegos/portada";
+import { ahoraJuegoId, juegaAhora, type AhoraDiaria } from "@/lib/juegos/portada-ahora";
 import { DIARIA_IDS, DIARIAS } from "@/lib/juegos/diarias/core";
 import { readDiaria } from "@/lib/juegos/diarias/store";
 import { ESTRENOS_ID } from "@/lib/juegos/estrenos/core";
@@ -109,17 +115,27 @@ export default async function JuegosPage({ searchParams }: { searchParams: Promi
     playableIds.has(LIGA_ID) ? ligaSummaryFor(userId, now).catch(() => null) : undefined,
   ]);
   const imdbBest = records?.get("imdb")?.best ?? 0;
-  const best = Math.max(0, ...[...(records?.values() ?? [])].map((record) => record.best));
-  const marcador: Marcador = {
-    dailiesPlayed: dailyIds.filter((id) => rows[id]?.daily?.state === "played").length,
-    dailiesTotal: dailyIds.length,
-    daysInRow: dayStreak(days.flat(), today),
-    third: liga !== undefined ? { kind: "liga", place: liga ? ordinal(liga.place) : null, points: liga?.points ?? null, href: LIGA_PATH } : { kind: "best", value: best },
+  const dailiesPlayed = dailyIds.filter((id) => rows[id]?.daily?.state === "played").length;
+  const daysInRow = dayStreak(days.flat(), today);
+  if (liga !== undefined) rows[LIGA_ID] = { chip: liga ? `${ordinal(liga.place)} · ${liga.points} pts` : "Sin jugar", fresh: false };
+
+  const listas = portadaListas(portada, DAILY_JUEGO_IDS);
+  const filaOf = (juego: Juego): FilaJuego => {
+    const row = juego.id === TANDA_ID ? { chip: tandaRow.chip, fresh: tandaRow.fresh } : rows[juego.id];
+    return { id: juego.id, name: juego.name, href: juego.href!, estado: row?.chip, fresh: row?.fresh, posters: juego.id === TANDA_ID ? tandaRow.posters : undefined };
   };
-  const shown = liga === undefined ? portada : { ...portada, playable: portada.playable.filter((juego) => juego.id !== LIGA_ID) };
+  const libre: FilaJuego[] = playableIds.has(MAYOR_ID)
+    ? [{ id: "libre", name: "Racha libre", href: MAYOR_PATH, estado: imdbBest > 0 ? `Récord ${imdbBest}` : "Sin límite", fresh: false }]
+    : [];
+  const ahora = juegaAhora({
+    teToca,
+    diarias: listas.diarias.map((juego): AhoraDiaria => ({ id: juego.id, name: juego.name, href: juego.href!, state: rows[juego.id]?.daily?.state ?? "new" })),
+    everPlayed: days.some((played) => played.length > 0) || answered > 0,
+  });
+  const countdown = untilNextDaily(now);
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-3.5 pb-10">
+    <div className="mx-auto flex w-full max-w-md flex-col gap-3.5 pb-10 lg:max-w-5xl">
       <NavLabel label="Extras" />
       <JuegosSeen entry={desde} />
       <div className="flex items-center gap-3">
@@ -129,15 +145,18 @@ export default async function JuegosPage({ searchParams }: { searchParams: Promi
           <h1 className="font-serif text-[1.9rem] font-semibold leading-none text-paper">Extras</h1>
         </div>
       </div>
-      <JuegosPortada
-        portada={shown}
-        marcador={marcador}
-        teToca={teToca.length > 0 ? <TeTocaBlock items={teToca} now={now} /> : null}
-        tanda={tandaRow}
-        rows={rows}
-        daily={DAILY_JUEGO_IDS}
-        countdown={untilNextDaily(now)}
-        libre={playableIds.has(MAYOR_ID) ? { href: MAYOR_PATH, best: imdbBest, lens: "IMDb" } : null}
+      <PortadaLayout
+        juegaAhora={<JuegaAhora ahora={ahora} marcador={{ dailiesPlayed, dailiesTotal: dailyIds.length, daysInRow }} countdown={countdown} now={now} />}
+        listas={
+          <PortadaListas
+            diarias={listas.diarias.map(filaOf)}
+            semana={[...listas.semana.map(filaOf), ...libre]}
+            grupo={listas.grupo.map(filaOf)}
+            countdown={countdown}
+            ahoraId={ahoraJuegoId(ahora)}
+          />
+        }
+        linea={<PortadaPie seasonal={listas.linea.seasonal} soon={listas.linea.soon} />}
       />
     </div>
   );
