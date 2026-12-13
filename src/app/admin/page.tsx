@@ -1,6 +1,6 @@
 import { AdminPanel } from "@/components/admin/AdminPanel";
 import { requireAdmin } from "@/lib/admin";
-import { loadAdminUsers, loadApiUsage } from "@/lib/admin-stats";
+import { loadAdminUsers, loadApiUsage, loadWeekArrivals } from "@/lib/admin-stats";
 import { portraitStatus } from "@/lib/gusto/jobs-store";
 import { aiStatus, readAiLimits } from "@/lib/ai/store";
 
@@ -16,12 +16,13 @@ export const generateMetadata = async () => {
 export default async function AdminPage() {
   await requireAdmin();
   const now = new Date();
-  const [usage, users, ai, gusto, limits] = await Promise.all([
+  const [usage, users, ai, gusto, limits, arrivals] = await Promise.all([
     loadApiUsage(now),
     loadAdminUsers(),
     aiStatus().catch(() => null),
     portraitStatus().catch(() => null),
     readAiLimits().catch(() => null),
+    loadWeekArrivals(now),
   ]);
-  return <AdminPanel usage={usage} users={users} now={now} ai={ai} gusto={gusto} limits={limits} />;
+  return <AdminPanel usage={usage} users={users} now={now} ai={ai} gusto={gusto} limits={limits} arrivals={arrivals} />;
 }

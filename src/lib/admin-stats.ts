@@ -1,5 +1,5 @@
-import { count, desc, eq, gte, isNull, notInArray, or, sql } from "drizzle-orm";
-import { apiUsage, db, lists, titles, users } from "@/db";
+import { and, count, desc, eq, gte, isNull, lte, notInArray, or, sql } from "drizzle-orm";
+import { apiUsage, catalog, db, lists, titles, users } from "@/db";
 import { utcDay, type ApiProvider } from "@/lib/api-usage";
 import { FIXED_LIST_SLUGS } from "@/lib/lists";
 
@@ -103,6 +103,23 @@ export const loadApiUsage = async (now: Date = new Date(), days = 7): Promise<Ap
       .from(apiUsage)
       .where(gte(apiUsage.day, since));
     return fillUsageDays(rows, now, days);
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * «Llegadas de la semana» (FIL-I75-4): catalog titles whose flatrate MX offer the daily check
+ * noticed in the last seven days, the stamp «Recién llegó» reads. null when it cannot be read.
+ */
+export const loadWeekArrivals = async (now: Date = new Date()): Promise<number | null> => {
+  const since = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  try {
+    const [row] = await db
+      .select({ value: count() })
+      .from(catalog)
+      .where(and(gte(catalog.availableSince, since), lte(catalog.availableSince, now)));
+    return Number(row?.value ?? 0);
   } catch {
     return null;
   }

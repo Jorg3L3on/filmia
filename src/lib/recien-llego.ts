@@ -39,9 +39,11 @@ export type RecienLlegoFilters = {
 const MX_YEAR = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City", year: "numeric" });
 
 /** A premiere is a title released this year or last year, by the Mexico City calendar. */
+export const premiereSinceYear = (now: Date) => Number(MX_YEAR.format(now)) - 1;
+
 export const isPremiere = (year: number | null, now: Date) => {
   if (year == null) return false;
-  return year >= Number(MX_YEAR.format(now)) - 1;
+  return year >= premiereSinceYear(now);
 };
 
 /** Premieres first; inside each group, the newest arrival first. */
