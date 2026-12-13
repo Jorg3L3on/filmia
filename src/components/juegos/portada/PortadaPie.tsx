@@ -9,18 +9,18 @@ const shortDate = (day: string) =>
 
 /**
  * Temporada and Próximamente in one small line at the end of Extras (FIL-IDEA37, decisión 3): what
- * comes and when. It never wraps; on a narrow phone the list of upcoming games is cut with «…».
+ * comes and when. It never wraps; on a narrow phone the line slides sideways to show the rest.
  */
 export const PortadaPie = ({ seasonal, soon }: { seasonal: Juego | null; soon: Juego[] }) =>
   !seasonal?.href && soon.length === 0 ? null : (
-    <section aria-label="Temporada y próximamente" className="flex min-w-0 flex-nowrap items-center gap-x-3 whitespace-nowrap px-2 text-xs text-fog" data-juegos="linea-final">
+    <section aria-label="Temporada y próximamente" className="flex min-w-0 flex-nowrap items-center gap-x-3 overflow-x-auto whitespace-nowrap px-2 text-xs text-fog [scrollbar-width:none]" data-juegos="linea-final">
       {seasonal?.href ? (
         <Link href={seasonal.href} className={cn("inline-flex min-h-11 shrink-0 items-center font-semibold text-star", focusRing)} data-juego={seasonal.id}>
           De temporada: {seasonal.name}
         </Link>
       ) : null}
       {soon.length > 0 ? (
-        <span className="min-w-0 truncate" data-juegos="pronto">
+        <span className="shrink-0" data-juegos="pronto">
           Próximamente:{" "}
           {soon.map((juego, index) => (
             <span key={juego.id} data-juego={juego.id}>
