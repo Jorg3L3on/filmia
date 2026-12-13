@@ -3,8 +3,9 @@ import { ActTwoActionsProvider } from "@/components/tonight/act-two/ActTwoAction
 import { HoyActTwo } from "@/components/tonight/act-two/HoyActTwo";
 import { HoyPeek } from "@/components/tonight/act-two/HoyPeek";
 import { getAssignableLists, getUserListMembershipIndex, getUserTmdbIndex } from "@/lib/queries";
-import { getGems, getRecentArrivals, getSeedRail, getServiceCharts } from "@/lib/service-charts-store";
+import { getGems, getSeedRail, getServiceCharts } from "@/lib/service-charts-store";
 import { actTwoStamp, chartPlatformsFor } from "@/lib/service-charts";
+import { getRecienLlego } from "@/lib/recien-llego-store";
 import { getPinnedTonightTitleId } from "@/lib/tonight-store";
 import { countUserSignals, loadAfinaCards } from "@/lib/cold-start-store";
 import { afinaMode } from "@/lib/tonight/cold-start";
@@ -16,15 +17,15 @@ import { loadJuegosTiles } from "@/lib/juegos/store";
  */
 export const HoyActTwoServer = async ({ userId, userPlatforms }: { userId: string; userPlatforms: Platform[] }) => {
   const now = new Date();
-  const [charts, arrivals, seedRail, juegos] = await Promise.all([
+  const [charts, recienLlego, seedRail, juegos] = await Promise.all([
     getServiceCharts(userPlatforms),
-    getRecentArrivals(userId, userPlatforms, now).catch(() => []),
+    getRecienLlego(userId, userPlatforms, now).catch(() => ({ arrivals: [], platforms: [] })),
     getSeedRail(userId),
     // Juegos' block (FIL-I50-2, entry B): if it fails it is simply not there.
     loadJuegosTiles(userId, now).catch(() => []),
   ]);
   const gems = await getGems(userId, userPlatforms, charts);
-  if (chartPlatformsFor(userPlatforms, charts).length === 0 && arrivals.length === 0 && gems.length === 0 && !seedRail) {
+  if (chartPlatformsFor(userPlatforms, charts).length === 0 && recienLlego.arrivals.length === 0 && gems.length === 0 && !seedRail) {
     return null;
   }
   const [existing, lists, memberships, pinnedTitleId, signals] = await Promise.all([
@@ -48,9 +49,9 @@ export const HoyActTwoServer = async ({ userId, userPlatforms }: { userId: strin
       <HoyActTwo
         userPlatforms={userPlatforms}
         charts={charts}
-        arrivals={arrivals}
+        recienLlego={recienLlego}
         now={now.toISOString()}
-        stamp={actTwoStamp(charts, arrivals)}
+        stamp={actTwoStamp(charts, recienLlego.arrivals)}
         afina={signals != null && afinaCards.length > 0 ? { cards: afinaCards, signals } : null}
         signals={signals}
         gems={gems}

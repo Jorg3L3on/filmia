@@ -4,7 +4,9 @@ import {
   RECIEN_LLEGO_HOY_LIMIT,
   RECIEN_LLEGO_PAGE_SIZE,
   RECIEN_LLEGO_WINDOW_DAYS,
+  arrivalDayLabel,
   countByPlatform,
+  hoyCartelera,
   filterArrivals,
   isPremiere,
   orderArrivals,
@@ -127,5 +129,47 @@ describe("parseRecienLlegoFilters", () => {
 
   it("drops unknown values", () => {
     assert.deepEqual(parseRecienLlegoFilters({ plataforma: "NOPE", tipo: "x", pagina: "-3" }), { page: 1 });
+  });
+});
+
+describe("hoyCartelera", () => {
+  const rows = Array.from({ length: 15 }, (_, i) => ({
+    catalogId: `c${i}`,
+    platform: (i % 3 === 0 ? "NETFLIX" : "MAX") as "NETFLIX" | "MAX",
+    kind: (i % 2 === 0 ? "MOVIE" : "SERIES") as "MOVIE" | "SERIES",
+  }));
+
+  it("never shows more than 12 and says how many there are", () => {
+    const { shown, total } = hoyCartelera(rows, {});
+    assert.equal(shown.length, RECIEN_LLEGO_HOY_LIMIT);
+    assert.equal(total, 15);
+  });
+
+  it("filters by platform and kind before cutting", () => {
+    const { shown, total } = hoyCartelera(rows, { platform: "NETFLIX", kind: "MOVIE" });
+    assert.deepEqual(
+      shown.map((row) => row.catalogId),
+      ["c0", "c6", "c12"],
+    );
+    assert.equal(total, 3);
+  });
+
+  it("counts each platform inside the chosen kind", () => {
+    const { platforms } = hoyCartelera(rows, { kind: "SERIES" }, ["MAX", "NETFLIX"]);
+    assert.deepEqual(platforms, [
+      { platform: "MAX", count: 5 },
+      { platform: "NETFLIX", count: 2 },
+    ]);
+  });
+});
+
+describe("arrivalDayLabel", () => {
+  const now = new Date("2026-12-12T20:00:00Z");
+  it("says Hoy and Ayer by the Mexico City day", () => {
+    assert.equal(arrivalDayLabel("2026-12-12T15:00:00Z", now), "Hoy");
+    assert.equal(arrivalDayLabel("2026-12-12T03:00:00Z", now), "Ayer");
+  });
+  it("gives the weekday and day for older ones", () => {
+    assert.equal(arrivalDayLabel("2026-12-03T18:00:00Z", now), "Jue 3");
   });
 });

@@ -96,3 +96,40 @@ export const parseRecienLlegoFilters = (
     page: Number.isInteger(page) && page > 0 ? page : 1,
   };
 };
+
+/**
+ * Hoy's billboard (FIL-I75-2): the chosen platform and kind, at most `RECIEN_LLEGO_HOY_LIMIT`,
+ * how many match in all (for «Ver las N»), and one chip count per platform inside the kind.
+ */
+export const hoyCartelera = <T extends Pick<RecentArrival, "platform" | "kind">>(
+  rows: readonly T[],
+  filters: RecienLlegoFilters,
+  userPlatforms: readonly Platform[] = PLATFORM_VALUES,
+) => {
+  const matching = filterArrivals(rows, filters);
+  return {
+    shown: matching.slice(0, RECIEN_LLEGO_HOY_LIMIT),
+    total: matching.length,
+    platforms: countByPlatform(filterArrivals(rows, { kind: filters.kind }), userPlatforms),
+  };
+};
+
+const MX_DAY = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Mexico_City",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+const MX_WEEKDAY = new Intl.DateTimeFormat("es-MX", { timeZone: "America/Mexico_City", weekday: "short" });
+
+/** «Hoy», «Ayer» or «Jue 3», by the Mexico City calendar. */
+export const arrivalDayLabel = (availableSince: string, now: Date) => {
+  const at = new Date(availableSince);
+  const day = MX_DAY.format(at);
+  const today = MX_DAY.format(now);
+  if (day === today) return "Hoy";
+  const yesterday = new Date(Date.parse(`${today}T12:00:00Z`) - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  if (day === yesterday) return "Ayer";
+  const weekday = MX_WEEKDAY.format(at).replace(".", "");
+  return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} ${Number(day.slice(8, 10))}`;
+};
