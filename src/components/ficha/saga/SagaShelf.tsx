@@ -6,8 +6,12 @@ import { SharedPoster } from "@/components/SharedPoster";
 import { cn } from "@/lib/cn";
 import { previewPosterKey } from "@/lib/poster-flight";
 import { SAGA_SECTION_ID, type Saga, type SagaPart } from "@/lib/saga";
+import { sagaNextPart } from "@/lib/saga/look-core";
 import { sagaBarSegments, sagaProgressLine, type SagaPartProgress, type SagaProgress } from "@/lib/saga/progress-core";
 import { eyebrowClass, focusRing, posterFrame } from "@/lib/ui";
+import SagaHeader from "./SagaHeader";
+import SagaTeToca from "./SagaTeToca";
+import SagaTimeline from "./SagaTimeline";
 
 /**
  * «La saga» (FIL-I77-2): the saga's name, «Estás en la parte X de Y · Viste N»,
@@ -17,6 +21,11 @@ import { eyebrowClass, focusRing, posterFrame } from "@/lib/ui";
  * ficha when you have the film). `where` holds each part's streamed chip by
  * TMDB id. Slides at 375 px; five posters fit on desktop. The rail's stagger
  * and press scale already respect reduced motion.
+ *
+ * FIL-IDEA39 lays the new look over this: `SagaHeader`, `SagaTeToca` and
+ * `SagaTimeline` fill in step by step, each replacing its piece of today's
+ * markup. On desktop the body turns into two columns («Te toca» left, the
+ * timeline right) only when «Te toca» renders, so an empty slot changes nothing.
  */
 export type SagaShelfProps = {
   saga: Saga;
@@ -32,8 +41,11 @@ const segmentClass = {
 
 export default function SagaShelf({ saga, progress, where }: SagaShelfProps) {
   const line = sagaProgressLine(saga, progress);
+  const next = sagaNextPart(saga, progress);
+  const nextWhere = next.kind === "next" ? where[next.part.tmdbId] : null;
   return (
     <section id={SAGA_SECTION_ID} aria-labelledby={`${SAGA_SECTION_ID}-title`} className="scroll-mt-24 space-y-3" data-saga-shelf>
+      <SagaHeader saga={saga} progress={progress} />
       <div className="space-y-1">
         <h2 id={`${SAGA_SECTION_ID}-title`} className={eyebrowClass}>
           La saga
@@ -42,27 +54,36 @@ export default function SagaShelf({ saga, progress, where }: SagaShelfProps) {
         <p className="text-sm text-fog">{line}</p>
       </div>
 
-      <div className="flex gap-1" aria-hidden="true" data-saga-bar>
-        {sagaBarSegments(saga, progress).map((segment) => (
-          <span
-            key={segment.tmdbId}
-            data-state={segment.state}
-            className={cn("h-1 flex-1 rounded-full", segmentClass[segment.state])}
-          />
-        ))}
-      </div>
+      <div
+        data-saga-body
+        className="lg:items-start lg:gap-6 lg:has-[[data-saga-te-toca]]:grid lg:has-[[data-saga-te-toca]]:grid-cols-[18rem_minmax(0,1fr)]"
+      >
+        <SagaTeToca saga={saga} next={next} where={nextWhere} />
+        <div className="min-w-0 space-y-3">
+          <SagaTimeline saga={saga} progress={progress} where={where} />
+          <div className="flex gap-1" aria-hidden="true" data-saga-bar>
+            {sagaBarSegments(saga, progress).map((segment) => (
+              <span
+                key={segment.tmdbId}
+                data-state={segment.state}
+                className={cn("h-1 flex-1 rounded-full", segmentClass[segment.state])}
+              />
+            ))}
+          </div>
 
-      <PosterRail ariaLabel={`${saga.name}: ${saga.parts.length} entregas en orden de estreno`} className="scroll-px-4">
-        {saga.parts.map((part, index) => (
-          <SagaPoster
-            key={part.tmdbId}
-            part={part}
-            index={index}
-            progress={progress.byTmdbId[part.tmdbId]}
-            where={where[part.tmdbId]}
-          />
-        ))}
-      </PosterRail>
+          <PosterRail ariaLabel={`${saga.name}: ${saga.parts.length} entregas en orden de estreno`} className="scroll-px-4">
+            {saga.parts.map((part, index) => (
+              <SagaPoster
+                key={part.tmdbId}
+                part={part}
+                index={index}
+                progress={progress.byTmdbId[part.tmdbId]}
+                where={where[part.tmdbId]}
+              />
+            ))}
+          </PosterRail>
+        </div>
+      </div>
     </section>
   );
 }
