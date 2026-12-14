@@ -45,7 +45,7 @@ export default function SagaTimeline({ saga, progress, where }: SagaTimelineProp
           <SagaTimelinePart
             key={part.tmdbId}
             part={part}
-            index={index}
+            stagger={Math.min(Math.abs(index - currentIndex), MAX_STAGGER)}
             knot={knots[index]}
             last={index === saga.parts.length - 1}
             progress={progress.byTmdbId[part.tmdbId]}
@@ -105,9 +105,15 @@ const Knot = ({ part, knot, last }: { part: SagaPart; knot: SagaKnot; last: bool
   </div>
 );
 
+/**
+ * The cascade starts at your part, where the rail opens, and spreads out from
+ * it; capped so a long saga's far parts never wait.
+ */
+const MAX_STAGGER = 5;
+
 type SagaTimelinePartProps = {
   part: SagaPart;
-  index: number;
+  stagger: number;
   knot: SagaKnot;
   last: boolean;
   progress: SagaPartProgress | undefined;
@@ -116,7 +122,7 @@ type SagaTimelinePartProps = {
 
 const partWidth = "w-[150px] shrink-0 snap-start lg:w-[180px]";
 
-const SagaTimelinePart = ({ part, index, knot, last, progress, where }: SagaTimelinePartProps) => {
+const SagaTimelinePart = ({ part, stagger, knot, last, progress, where }: SagaTimelinePartProps) => {
   const poster = (
     <div className="relative">
       {/* The open film's own hero holds this morph name: only the other parts share it. */}
@@ -171,7 +177,7 @@ const SagaTimelinePart = ({ part, index, knot, last, progress, where }: SagaTime
     role: "listitem" as const,
     "aria-label": partLabel(part, progress),
     "data-saga-part": part.part,
-    style: { "--stagger": index } as CSSProperties,
+    style: { "--stagger": stagger } as CSSProperties,
   };
 
   const body = (
