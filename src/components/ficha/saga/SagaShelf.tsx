@@ -6,15 +6,15 @@ import { SharedPoster } from "@/components/SharedPoster";
 import { cn } from "@/lib/cn";
 import { previewPosterKey } from "@/lib/poster-flight";
 import { SAGA_SECTION_ID, type Saga, type SagaPart } from "@/lib/saga";
-import { sagaNextPart } from "@/lib/saga/look-core";
-import { sagaBarSegments, sagaProgressLine, type SagaPartProgress, type SagaProgress } from "@/lib/saga/progress-core";
-import { eyebrowClass, focusRing, posterFrame } from "@/lib/ui";
+import { sagaCleanName, sagaNextPart } from "@/lib/saga/look-core";
+import { sagaBarSegments, type SagaPartProgress, type SagaProgress } from "@/lib/saga/progress-core";
+import { focusRing, posterFrame } from "@/lib/ui";
 import SagaHeader from "./SagaHeader";
 import SagaTeToca from "./SagaTeToca";
 import SagaTimeline from "./SagaTimeline";
 
 /**
- * «La saga» (FIL-I77-2): the saga's name, «Estás en la parte X de Y · Viste N»,
+ * «La saga» (FIL-I77-2): `SagaHeader` (clean name, years and the watched ring),
  * one bar segment per part (verde vista, naranja la actual) and the posters in
  * release order, anchored at `SAGA_SECTION_ID`. A tap on another part opens its
  * ficha with the shared-poster morph (the preview route redirects to your own
@@ -40,19 +40,11 @@ const segmentClass = {
 } as const;
 
 export default function SagaShelf({ saga, progress, where }: SagaShelfProps) {
-  const line = sagaProgressLine(saga, progress);
   const next = sagaNextPart(saga, progress);
   const nextWhere = next.kind === "next" ? where[next.part.tmdbId] : null;
   return (
     <section id={SAGA_SECTION_ID} aria-labelledby={`${SAGA_SECTION_ID}-title`} className="scroll-mt-24 space-y-3" data-saga-shelf>
       <SagaHeader saga={saga} progress={progress} />
-      <div className="space-y-1">
-        <h2 id={`${SAGA_SECTION_ID}-title`} className={eyebrowClass}>
-          La saga
-        </h2>
-        <p className="font-serif text-lg text-paper">{saga.name}</p>
-        <p className="text-sm text-fog">{line}</p>
-      </div>
 
       <div
         data-saga-body
@@ -71,7 +63,7 @@ export default function SagaShelf({ saga, progress, where }: SagaShelfProps) {
             ))}
           </div>
 
-          <PosterRail ariaLabel={`${saga.name}: ${saga.parts.length} entregas en orden de estreno`} className="scroll-px-4">
+          <PosterRail ariaLabel={`${sagaCleanName(saga)}: ${saga.parts.length} entregas en orden de estreno`} className="scroll-px-4">
             {saga.parts.map((part, index) => (
               <SagaPoster
                 key={part.tmdbId}

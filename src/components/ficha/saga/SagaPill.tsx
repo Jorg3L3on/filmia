@@ -2,15 +2,17 @@
 
 import type { MouseEvent } from "react";
 import { SAGA_SECTION_ID, type Saga } from "@/lib/saga";
+import { sagaCleanName } from "@/lib/saga/look-core";
 
 /**
  * «Saga <nombre> · parte X de Y» under the ratings (FIL-I77-4): tapping it
  * scrolls to `SAGA_SECTION_ID`, smoothly unless the person asked for reduced
  * motion. A plain anchor underneath, so it still jumps without JS. Only drawn
- * when the film has a saga (`SagaPillSlot` renders nothing otherwise).
+ * when the film has a saga (`SagaPillSlot` renders nothing otherwise). The
+ * name is the header's clean one (`sagaCleanName`, FIL-IDEA39).
  */
 export const sagaPillLabel = (saga: Pick<Saga, "name" | "currentPart" | "parts">) =>
-  `Saga ${saga.name} · parte ${saga.currentPart} de ${saga.parts.length}`;
+  `Saga ${sagaCleanName(saga)} · parte ${saga.currentPart} de ${saga.parts.length}`;
 
 export default function SagaPill({ saga }: { saga: Saga }) {
   const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -33,7 +35,7 @@ export default function SagaPill({ saga }: { saga: Saga }) {
       >
         <SagaGlyph />
         <span className="truncate">
-          Saga <span className="font-semibold">{saga.name}</span>
+          Saga <span className="font-semibold">{sagaCleanName(saga)}</span>
           <span className="text-fog"> · parte {saga.currentPart} de {saga.parts.length}</span>
         </span>
         <span aria-hidden="true" className="text-fog">↓</span>
