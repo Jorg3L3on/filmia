@@ -55,3 +55,52 @@ export const sagaBarSegments = (saga: Saga, progress: SagaProgress): SagaBarSegm
     tmdbId: part.tmdbId,
     state: part.current ? "current" : progress.byTmdbId[part.tmdbId]?.watched ? "watched" : "pending",
   }));
+
+export type SagaKnot = {
+  tmdbId: number;
+  /** «current» draws the orange ring (yours), «watched» the green knot, «pending» a hollow one. */
+  state: SagaBarSegment["state"];
+  watched: boolean;
+  /** The stretch from this knot to the next is green: both parts were watched. */
+  watchedToNext: boolean;
+};
+
+/** One knot per part on La saga's timeline (FIL-IDEA39), in release order. */
+export const sagaTimelineKnots = (saga: Saga, progress: SagaProgress): SagaKnot[] => {
+  const segments = sagaBarSegments(saga, progress);
+  const watched = saga.parts.map((part) => Boolean(progress.byTmdbId[part.tmdbId]?.watched));
+  return segments.map((segment, index) => ({
+    ...segment,
+    watched: watched[index],
+    watchedToNext: watched[index] && Boolean(watched[index + 1]),
+  }));
+};
+
+/** Past this many parts the timeline gets decade jumps. */
+export const SAGA_DECADE_JUMPS_FROM = 8;
+
+export type SagaDecadeJump = {
+  decade: number;
+  /** «60s», «2000s»: short enough for a row of chips. */
+  label: string;
+  /** The first part of that decade, in release order. */
+  index: number;
+};
+
+const decadeLabel = (decade: number) => (decade < 2000 ? `${String(decade).slice(2)}s` : `${decade}s`);
+
+/** Each decade's first part, only when the saga has more than eight parts; undated parts get none. */
+export const sagaDecadeJumps = (saga: Pick<Saga, "parts">): SagaDecadeJump[] => {
+  if (saga.parts.length <= SAGA_DECADE_JUMPS_FROM) {
+    return [];
+  }
+  const jumps: SagaDecadeJump[] = [];
+  saga.parts.forEach((part, index) => {
+    if (part.year === null) return;
+    const decade = Math.floor(part.year / 10) * 10;
+    if (!jumps.some((jump) => jump.decade === decade)) {
+      jumps.push({ decade, label: decadeLabel(decade), index });
+    }
+  });
+  return jumps;
+};

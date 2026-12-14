@@ -20,6 +20,8 @@ export type SagaPartWhere = {
   kind: SagaWhereKind;
   /** The words on the chip, e.g. «Disney+» or «No está en México». */
   label: string;
+  /** TMDB's logo for that platform (FIL-IDEA39): drawn instead of its name; null when TMDB has none. */
+  logoUrl: string | null;
 };
 
 export const SAGA_WHERE_NONE_LABEL = "No está en México";
@@ -37,23 +39,23 @@ export const resolveSagaWhere = (
 
   const mine = data.flatrate.find((provider) => isUserStreamingProvider(provider, userPlatforms));
   if (mine) {
-    return { kind: "mine", label: providerDisplayName(mine) };
+    return { kind: "mine", label: providerDisplayName(mine), logoUrl: mine.logoUrl };
   }
 
   const included = firstMainOffer(data.flatrate);
   if (included) {
-    return { kind: "included", label: providerDisplayName(included) };
+    return { kind: "included", label: providerDisplayName(included), logoUrl: included.logoUrl };
   }
 
   const rent = firstMainOffer(data.rent);
   if (rent) {
-    return { kind: "rent", label: `Renta en ${rent.name}` };
+    return { kind: "rent", label: `Renta en ${rent.name}`, logoUrl: rent.logoUrl };
   }
 
   const buy = firstMainOffer(data.buy);
   if (buy) {
-    return { kind: "rent", label: `Compra en ${buy.name}` };
+    return { kind: "rent", label: `Compra en ${buy.name}`, logoUrl: buy.logoUrl };
   }
 
-  return { kind: "none", label: SAGA_WHERE_NONE_LABEL };
+  return { kind: "none", label: SAGA_WHERE_NONE_LABEL, logoUrl: null };
 };
