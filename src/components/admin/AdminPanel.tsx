@@ -8,10 +8,12 @@ import {
 } from "@/lib/admin-stats";
 import { AiLimitsForm } from "@/components/admin/AiLimitsForm";
 import { AiSwitch } from "@/components/admin/AiSwitch";
+import { ExtrasUsage } from "@/components/admin/ExtrasUsage";
 import { DEFAULT_AI_LIMITS, type AiLimits } from "@/lib/ai/limits";
 import { cn } from "@/lib/cn";
 import { relativeTimeEs } from "@/lib/relative-time";
 import type { AiStatus } from "@/lib/ai/store";
+import type { ExtrasUsageRow } from "@/lib/juegos/metrics";
 import type { PortraitStatus } from "@/lib/gusto/jobs-store";
 
 const numberFormat = new Intl.NumberFormat("en-US");
@@ -42,6 +44,7 @@ export function AdminPanel({
   gusto,
   limits,
   arrivals,
+  extras,
 }: {
   usage: ApiUsageDay[] | null;
   users: AdminUsers;
@@ -53,6 +56,8 @@ export function AdminPanel({
   limits?: AiLimits | null;
   /** Arrivals the daily check noticed in the last seven days (FIL-I75-4); null = unreadable. */
   arrivals?: number | null;
+  /** Uso de Extras (FIL-82); null = unreadable, undefined = not shown. */
+  extras?: { weeks: string[]; current: string; rows: ExtrasUsageRow[] } | null;
 }) {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-7 pb-10">
@@ -71,6 +76,7 @@ export function AdminPanel({
 
       <ApiUsageSection usage={usage} />
       {arrivals !== undefined ? <ArrivalsSection arrivals={arrivals} /> : null}
+      {extras !== undefined ? <ExtrasUsage usage={extras} /> : null}
       <AiSection status={ai} now={now} gusto={gusto ?? null} limits={limits ?? DEFAULT_AI_LIMITS} />
       <UsersSection users={users} now={now} />
     </div>
