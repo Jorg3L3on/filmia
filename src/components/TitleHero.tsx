@@ -41,6 +41,8 @@ type TitleHeroProps = {
   trailer?: ReactNode;
   /** «● En cines · Horarios ›» / «Llega el jue 22 oct» (FIL-I23-3): streamed, right after the trailer. */
   cinema?: ReactNode;
+  /** «Saga Alien · parte 2 de 5» (FIL-IDEA38): streamed, under the ratings; nothing without a saga. */
+  saga?: ReactNode;
 };
 
 const ambientStyle = (posterAmbient: string | null | undefined) =>
@@ -77,6 +79,7 @@ export const TitleHero = ({
   affinity,
   trailer,
   cinema,
+  saga,
 }: TitleHeroProps) => {
   const restBits = [runtimeLabel, kindLabel, genreLabel].filter(Boolean);
   const hasScores = imdbRating != null || rtScore != null || metascore != null;
@@ -203,6 +206,7 @@ export const TitleHero = ({
             </div>
           ) : null}
         </div>
+        {saga}
       </header>
     </>
   );
