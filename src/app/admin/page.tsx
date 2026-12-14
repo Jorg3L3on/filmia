@@ -3,6 +3,7 @@ import { requireAdmin } from "@/lib/admin";
 import { loadAdminUsers, loadApiUsage, loadWeekArrivals } from "@/lib/admin-stats";
 import { portraitStatus } from "@/lib/gusto/jobs-store";
 import { aiStatus, readAiLimits } from "@/lib/ai/store";
+import { loadExtrasUsage } from "@/lib/juegos/metrics";
 
 export const dynamic = "force-dynamic";
 
@@ -16,13 +17,14 @@ export const generateMetadata = async () => {
 export default async function AdminPage() {
   await requireAdmin();
   const now = new Date();
-  const [usage, users, ai, gusto, limits, arrivals] = await Promise.all([
+  const [usage, users, ai, gusto, limits, arrivals, extras] = await Promise.all([
     loadApiUsage(now),
     loadAdminUsers(),
     aiStatus().catch(() => null),
     portraitStatus().catch(() => null),
     readAiLimits().catch(() => null),
     loadWeekArrivals(now),
+    loadExtrasUsage(now).catch(() => null),
   ]);
-  return <AdminPanel usage={usage} users={users} now={now} ai={ai} gusto={gusto} limits={limits} arrivals={arrivals} />;
+  return <AdminPanel usage={usage} users={users} now={now} ai={ai} gusto={gusto} limits={limits} arrivals={arrivals} extras={extras} />;
 }
