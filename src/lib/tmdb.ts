@@ -1,6 +1,7 @@
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { TitleKind } from "@/db/enums";
+import { collectionIdOf, type TmdbCollectionPayload } from "@/lib/saga";
 import { discoverTmdbParams, type TmdbDiscoverOptions } from "@/lib/tmdb-discover-params";
 import {
   countRoles,
@@ -1070,4 +1071,15 @@ export const getTmdbMovieReleaseInfo = async (tmdbId: number): Promise<TmdbMovie
       (data.release_dates?.results ?? []).map((entry) => [entry.iso_3166_1, entry.release_dates ?? []]),
     ),
   };
+};
+
+/**
+ * La saga (FIL-I77): the movie's official TMDB collection, or null when it
+ * belongs to none. Two small calls, both in the TMDB cache (unstable_cache),
+ * so a ficha costs them once per revalidation window, not once per visit.
+ */
+export const getTmdbMovieCollection = async (tmdbId: number): Promise<TmdbCollectionPayload | null> => {
+  const movie = await tmdbFetch<Pick<TmdbMovieDetailsPayload, "belongs_to_collection">>(`/movie/${tmdbId}`);
+  const collectionId = collectionIdOf(movie.belongs_to_collection);
+  return collectionId ? tmdbFetch<TmdbCollectionPayload>(`/collection/${collectionId}`) : null;
 };

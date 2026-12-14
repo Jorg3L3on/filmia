@@ -33,6 +33,8 @@ import { resolveTitlePeople } from "@/lib/title-people";
 import { parseDiaryLog } from "@/lib/title-preview";
 import { getCinemaRelease } from "@/lib/cine";
 import { getWatchProvidersForTitle } from "@/lib/watch-providers-cache";
+import { getFichaSaga } from "@/lib/saga/store";
+import { SagaPillSlot, SagaSection } from "@/components/ficha/saga/SagaSection";
 import TitleLoading from "./loading";
 import {
   AffinitySlot,
@@ -164,6 +166,9 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
       titleName={title.name}
     />
   );
+  // La saga (FIL-I77): one cached TMDB read shared by the pill and the section.
+  const sagaPromise = getFichaSaga(title.tmdbId, title.kind);
+  const saga = <SagaPillSlot sagaPromise={sagaPromise} />;
   const relatedPromise = getRelatedTitles(
     title.id,
     parseStoredTmdbGenres(title.tmdbGenres).map((genre) => genre.id),
@@ -186,6 +191,7 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
               affinity={affinity}
               trailer={trailer}
               cinema={cinema}
+              saga={saga}
             />
           }
         >
@@ -196,6 +202,7 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
             affinity={affinity}
             trailer={trailer}
             cinema={cinema}
+            saga={saga}
           />
         </Suspense>
         <div className="ficha-body-a space-y-4">
@@ -251,6 +258,8 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
           sharePath={sharePath("resena", title.id)}
         />
       ) : null}
+
+      <SagaSection sagaPromise={sagaPromise} userIdPromise={requireUserId()} />
 
       <Suspense fallback={null}>
         <TitleRelatedBlock relatedPromise={relatedPromise} />
