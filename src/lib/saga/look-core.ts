@@ -1,10 +1,11 @@
 import { sagaDisplayName, type Saga, type SagaPart } from "./index";
 import type { SagaProgress } from "./progress-core";
+import type { SagaPartWhere } from "./where-core";
 
 /**
  * The rules behind La saga's new look (FIL-IDEA39), pure so they can be tested:
  * the clean name and «N películas · año–año» for the header, which part «te
- * toca» next, and the short platform name for a part's chip. One general rule
+ * toca» next, and the logo chip for where to see a part. One general rule
  * each, never a case per saga.
  */
 
@@ -75,3 +76,29 @@ export const sagaShortPlatformName = (label: string) =>
     .replace(/\bParamount Plus\b/g, "Paramount+")
     .replace(/^Amazon Prime Video$/, "Prime Video")
     .trim();
+
+export type SagaLogoChip = {
+  /** The word kept beside the logo: «TUYA», «Renta» or «Compra»; none for another included platform. */
+  word: "TUYA" | "Renta" | "Compra" | null;
+  /** The platform's short name: the logo's accessible name and its hover/long-press title. */
+  platform: string;
+  /** Drawn in a square when TMDB has no logo for the platform. */
+  initial: string;
+};
+
+const STORE_WORD = /^(Renta|Compra) en\s+/;
+
+/**
+ * Where to see a part as a logo chip (FIL-IDEA39, decision 4): the platform's
+ * logo instead of its name, with «TUYA», «Renta» or «Compra» still in a word.
+ * Null when the part cannot be seen in Mexico: that stays written.
+ */
+export const sagaLogoChip = (where: SagaPartWhere): SagaLogoChip | null => {
+  if (where.kind === "none") {
+    return null;
+  }
+  const store = where.label.match(STORE_WORD);
+  const platform = sagaShortPlatformName(where.label.replace(STORE_WORD, ""));
+  const word = where.kind === "mine" ? "TUYA" : store ? (store[1] as "Renta" | "Compra") : null;
+  return { word, platform, initial: platform.charAt(0).toUpperCase() };
+};

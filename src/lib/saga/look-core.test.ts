@@ -7,7 +7,7 @@ import {
   SAMPLE_BEFORE_DOTS_COLLECTION,
 } from "./fixtures";
 import { sagaProgressFrom } from "./progress-core";
-import { sagaCleanName, sagaNextPart, sagaShortPlatformName, sagaSpanLine } from "./look-core";
+import { sagaCleanName, sagaLogoChip, sagaNextPart, sagaShortPlatformName, sagaSpanLine } from "./look-core";
 
 const before = parseSaga(SAMPLE_BEFORE_DOTS_COLLECTION, 76)!;
 const alien = parseSaga(SAMPLE_ALIEN_COLLECTION, 8077)!;
@@ -91,5 +91,40 @@ describe("sagaShortPlatformName", () => {
     assert.equal(sagaShortPlatformName("HBO Max"), "HBO Max");
     assert.equal(sagaShortPlatformName("Renta en Amazon Video"), "Renta en Amazon Video");
     assert.equal(sagaShortPlatformName("Amazon Prime Video"), "Prime Video");
+  });
+});
+
+describe("sagaLogoChip", () => {
+  it("keeps TUYA as a word next to your platform's logo", () => {
+    assert.deepEqual(sagaLogoChip({ kind: "mine", label: "HBO Max" }), {
+      word: "TUYA",
+      platform: "HBO Max",
+      initial: "H",
+    });
+  });
+
+  it("shows only the logo for another included platform, short name for readers", () => {
+    assert.deepEqual(sagaLogoChip({ kind: "included", label: "Diamond Films Amazon Channel" }), {
+      word: null,
+      platform: "Diamond Films",
+      initial: "D",
+    });
+  });
+
+  it("says «Renta» or «Compra» in a word and keeps the store as the logo", () => {
+    assert.deepEqual(sagaLogoChip({ kind: "rent", label: "Renta en Apple TV" }), {
+      word: "Renta",
+      platform: "Apple TV",
+      initial: "A",
+    });
+    assert.deepEqual(sagaLogoChip({ kind: "rent", label: "Compra en Google Play Movies" }), {
+      word: "Compra",
+      platform: "Google Play Movies",
+      initial: "G",
+    });
+  });
+
+  it("has no logo when the part cannot be seen in Mexico", () => {
+    assert.equal(sagaLogoChip({ kind: "none", label: "No está en México" }), null);
   });
 });
