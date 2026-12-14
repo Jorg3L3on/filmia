@@ -1,26 +1,39 @@
+import "server-only";
+import { and, eq, inArray } from "drizzle-orm";
+import { catalog, db, listItems, lists, titles } from "@/db";
+import { TitleKind } from "@/db/enums";
+import { WATCHLIST_SLUG } from "@/lib/lists";
 import type { Saga } from "./index";
+import { EMPTY_SAGA_PROGRESS, sagaProgressFrom, type SagaProgress, type SagaProgressRow } from "./progress-core";
 
 /**
- * Where you are in a saga (FIL-I77-2): «Estás en la parte X de Y · Viste N»,
- * and per part whether you watched it or have it in Quiero ver, read from
- * your Title rows. Skeleton: wired into the section, always empty for now.
+ * Your progress in a saga (FIL-I77-2), read from the database: the pure
+ * reading is in `./progress-core`.
  */
 
-export type SagaPartProgress = {
-  watched: boolean;
-  inWatchlist: boolean;
-};
-
-export type SagaProgress = {
-  /** Keyed by the part's TMDB id; a part you have no Title for is missing. */
-  byTmdbId: Record<number, SagaPartProgress>;
-  watchedCount: number;
-};
-
-export const EMPTY_SAGA_PROGRESS: SagaProgress = { byTmdbId: {}, watchedCount: 0 };
-
+/** Your watched parts and Quiero ver parts of a saga: two indexed reads. */
 export const getSagaProgress = async (userId: string, saga: Saga): Promise<SagaProgress> => {
-  void userId;
-  void saga;
-  return EMPTY_SAGA_PROGRESS;
+  const tmdbIds = saga.parts.map((part) => part.tmdbId);
+  if (!userId || tmdbIds.length === 0) return EMPTY_SAGA_PROGRESS;
+  const inSaga = and(eq(catalog.kind, TitleKind.MOVIE), inArray(catalog.tmdbId, tmdbIds));
+  const [owned, queued] = await Promise.all([
+    db
+      .select({ tmdbId: catalog.tmdbId, watchedAt: titles.watchedAt })
+      .from(titles)
+      .innerJoin(catalog, eq(titles.catalogId, catalog.id))
+      .where(and(eq(titles.userId, userId), inSaga)),
+    db
+      .select({ tmdbId: catalog.tmdbId })
+      .from(listItems)
+      .innerJoin(lists, eq(listItems.listId, lists.id))
+      .innerJoin(catalog, eq(listItems.catalogId, catalog.id))
+      .where(and(eq(lists.userId, userId), eq(lists.slug, WATCHLIST_SLUG), inSaga)),
+  ]);
+  const rows: SagaProgressRow[] = [
+    ...owned.map((row) => ({ tmdbId: row.tmdbId, watched: row.watchedAt != null, inWatchlist: false })),
+    ...queued.map((row) => ({ tmdbId: row.tmdbId, watched: false, inWatchlist: true })),
+  ];
+  return sagaProgressFrom(saga, rows);
 };
+
+export { EMPTY_SAGA_PROGRESS, type SagaPartProgress, type SagaProgress } from "./progress-core";
