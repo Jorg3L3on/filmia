@@ -81,6 +81,7 @@ export const heroProps = (
     affinity?: ReactNode;
     trailer?: ReactNode;
     cinema?: ReactNode;
+    saga?: ReactNode;
   } = {},
 ) => {
   const posterPath = title.posterPath ?? extras?.posterPath ?? null;
@@ -111,6 +112,7 @@ export const heroProps = (
     affinity: options.affinity,
     trailer: options.trailer,
     cinema: options.cinema,
+    saga: options.saga,
   };
 };
 
@@ -121,6 +123,7 @@ export const TitleHeroFallback = ({
   affinity,
   trailer,
   cinema,
+  saga,
 }: {
   title: TitleDetail;
   extras?: TmdbTitleExtras | null;
@@ -128,7 +131,8 @@ export const TitleHeroFallback = ({
   affinity?: ReactNode;
   trailer?: ReactNode;
   cinema?: ReactNode;
-}) => <TitleHero {...heroProps(title, extras, { imdbPending, affinity, trailer, cinema })} />;
+  saga?: ReactNode;
+}) => <TitleHero {...heroProps(title, extras, { imdbPending, affinity, trailer, cinema, saga })} />;
 
 export const TitleHeroBlock = async ({
   title,
@@ -137,6 +141,7 @@ export const TitleHeroBlock = async ({
   affinity,
   trailer,
   cinema,
+  saga,
 }: {
   title: TitleDetail;
   extrasPromise: Promise<TmdbTitleExtras | null>;
@@ -145,10 +150,11 @@ export const TitleHeroBlock = async ({
   affinity?: ReactNode;
   trailer?: ReactNode;
   cinema?: ReactNode;
+  saga?: ReactNode;
 }) => {
   const [extras, score] = await Promise.all([extrasPromise, scorePromise ?? null]);
   const withScore = score ? { ...title, ...onlyMissingFields(score, title as Record<string, unknown>) } : title;
-  return <TitleHero {...heroProps(withScore, extras, { affinity, trailer, cinema })} />;
+  return <TitleHero {...heroProps(withScore, extras, { affinity, trailer, cinema, saga })} />;
 };
 
 /**

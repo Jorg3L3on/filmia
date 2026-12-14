@@ -76,6 +76,8 @@ export type TmdbMovieDetailsPayload = {
   credits?: TmdbCreditsPayload;
   alternative_titles?: TmdbAlternativeTitlesPayload;
   translations?: TmdbTranslationsPayload;
+  /** The official TMDB collection (saga) the movie belongs to, or null (FIL-I77). */
+  belongs_to_collection?: { id?: number | null; name?: string | null } | null;
 };
 
 export type TmdbTvDetailsPayload = {
