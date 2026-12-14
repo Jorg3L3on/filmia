@@ -52,7 +52,7 @@ export default function SagaShelf({ saga, progress, where }: SagaShelfProps) {
         ))}
       </div>
 
-      <PosterRail ariaLabel={`${saga.name}: ${saga.parts.length} entregas en orden de estreno`}>
+      <PosterRail ariaLabel={`${saga.name}: ${saga.parts.length} entregas en orden de estreno`} className="scroll-px-4">
         {saga.parts.map((part, index) => (
           <SagaPoster
             key={part.tmdbId}
