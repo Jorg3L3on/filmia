@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { Suspense, type ReactNode } from "react";
 import { catalog, db, listItems, lists, titles } from "@/db";
 import { TitleKind } from "@/db/enums";
@@ -165,9 +165,34 @@ async function toggleSagaWatchlist(part: SagaTeTocaSnapshot, on: boolean): Promi
     const own = await ownPart(userId, tmdbId);
     if (own.titleId) {
       await removeFromWatchlistFor(userId, own.titleId);
+      await dropIfEmpty(userId, own.titleId).catch(() => undefined);
     }
     return { ok: true, inWatchlist: false };
   } catch {
     return { ok: false, inWatchlist: !on };
   }
 }
+
+/**
+ * Undoing Quiero ver must not leave a Title with nothing on it (FIL-I8-6's
+ * «limbo»): the button made it, so it goes when it is not watched, rated,
+ * reviewed, in a list or used by Hoy. The shared Catalog row stays.
+ */
+const dropIfEmpty = (userId: string, titleId: string) =>
+  db.execute(sql`
+    delete from "Title" t
+    where t.id = ${titleId}
+      and t."userId" = ${userId}
+      and t."watchedAt" is null
+      and t.rating is null
+      and t."impliedRating" is null
+      and (t.review is null or btrim(t.review) = '')
+      and t.platform is null
+      and t."seriesStatus" is null
+      and not exists (
+        select 1 from "ListItem" li join "List" l on l.id = li."listId"
+        where li."catalogId" = t."catalogId" and l."userId" = t."userId"
+      )
+      and not exists (select 1 from "TonightPick" tp where tp."titleId" = t.id)
+      and not exists (select 1 from "PickEvent" pe where pe."titleId" = t.id)
+  `);
