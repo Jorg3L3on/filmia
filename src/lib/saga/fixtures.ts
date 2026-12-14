@@ -1,8 +1,8 @@
-import type { TmdbCollectionPayload } from "@/lib/saga";
+import type { TmdbCollectionPayload } from "./index";
 
 /**
  * Sample collections shaped like TMDB's `GET /collection/{id}` (es-MX) for the
- * three sagas in Jorge's request (FIL-IDEA38). Parts are deliberately not in
+ * three sagas in Jorge's request (FIL-I77). Parts are deliberately not in
  * release order, as TMDB sometimes sends them. Tests and the lab only: never
  * read at request time.
  */

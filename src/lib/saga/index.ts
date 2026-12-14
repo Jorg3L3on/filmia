@@ -1,11 +1,11 @@
 /**
- * La saga completa en la ficha (FIL-IDEA38). A film's saga is TMDB's official
+ * La saga completa en la ficha (FIL-I77). A film's saga is TMDB's official
  * collection as it comes (`belongs_to_collection` + `GET /collection/{id}`):
  * volunteers edit it, so a short or split saga is shown as it is, never filled
  * in. Parts are ordered by release date; parts without a date go last, in
  * TMDB's order. Movies only: series already order their seasons.
  *
- * Pure: no TMDB, no database. `@/lib/saga-store` fetches and caches.
+ * Pure: no TMDB, no database. `@/lib/saga/store` fetches and caches.
  */
 
 export type TmdbCollectionRef = { id?: number | null; name?: string | null } | null | undefined;
@@ -141,3 +141,6 @@ export const collectionIdOf = (ref: TmdbCollectionRef) => {
   const id = ref?.id;
   return typeof id === "number" && Number.isInteger(id) && id > 0 ? id : null;
 };
+
+/** Anchor of the ficha's «La saga» section: the hero pill scrolls here. */
+export const SAGA_SECTION_ID = "la-saga";

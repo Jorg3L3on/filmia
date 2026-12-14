@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { collectionIdOf, parseSaga, sagaDisplayName } from "./saga";
+import { collectionIdOf, parseSaga, sagaDisplayName } from "./index";
 import {
   SAMPLE_ALIEN_COLLECTION,
   SAMPLE_BEFORE_COLLECTION,
   SAMPLE_HANNIBAL_COLLECTION,
-} from "./saga-fixtures";
+} from "./fixtures";
 
 describe("parseSaga", () => {
   it("orders Alien by release date and marks the open film", () => {

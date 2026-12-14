@@ -22,7 +22,6 @@ import { titleListMemberships } from "@/lib/list-membership";
 import { formatRuntime, imdbTitleUrl, TITLE_KIND_LABEL } from "@/lib/labels";
 import { getTmdbTrailer, isTmdbConfigured, tmdbBackdropUrl, type TmdbTitleExtras } from "@/lib/tmdb";
 import type { AffinityCatalogRow, FichaAffinity } from "@/lib/affinity-store";
-import type { Saga } from "@/lib/saga";
 import type { DiaryLog } from "@/lib/title-preview";
 import { peopleRailItems, type TmdbPerson } from "@/lib/tmdb-people";
 import type { WatchProvidersResult } from "@/lib/watch-providers-cache";
@@ -429,50 +428,6 @@ export const TitleRelatedBlock = async ({
       titles={related}
     />
   );
-};
-
-/**
- * La saga (FIL-IDEA38), hero pill: «Saga <nombre> · parte X de Y» under the
- * ratings, which scrolls to the section. Streamed on its own; nothing while it
- * loads, without a saga, or on an error. Skeleton: the slot is wired, empty.
- */
-export const SagaPillSlot = ({ sagaPromise }: { sagaPromise: Promise<Saga | null> }) => (
-  <Suspense fallback={null}>
-    <SagaPillBlock sagaPromise={sagaPromise} />
-  </Suspense>
-);
-
-const SagaPillBlock = async ({ sagaPromise }: { sagaPromise: Promise<Saga | null> }) => {
-  const saga = await sagaPromise;
-  if (!saga) {
-    return null;
-  }
-  // The pill itself lands with its own step.
-  return null;
-};
-
-/** Anchor of the saga section: the hero pill scrolls here. */
-export const SAGA_SECTION_ID = "la-saga";
-
-/**
- * La saga (FIL-IDEA38), section between «Disponible en MX» (and your review)
- * and «Si te gustó»: every part in release order. Streamed behind its own
- * Suspense with no placeholder, so a ficha without a saga looks as it does
- * today and never waits. Skeleton: the slot is wired, empty.
- */
-export const TitleSagaSlot = ({ sagaPromise }: { sagaPromise: Promise<Saga | null> }) => (
-  <Suspense fallback={null}>
-    <TitleSagaBlock sagaPromise={sagaPromise} />
-  </Suspense>
-);
-
-const TitleSagaBlock = async ({ sagaPromise }: { sagaPromise: Promise<Saga | null> }) => {
-  const saga = await sagaPromise;
-  if (!saga) {
-    return null;
-  }
-  // The row of posters lands with its own step.
-  return null;
 };
 
 export const isSeriesTitle = (title: TitleDetail) => title.kind === TitleKind.SERIES;

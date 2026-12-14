@@ -39,15 +39,14 @@ import {
 import { getCinemaRelease } from "@/lib/cine";
 import { isPrerelease, mxToday } from "@/lib/cine-core";
 import { getWatchProvidersForTitle } from "@/lib/watch-providers-cache";
-import { getFichaSaga } from "@/lib/saga-store";
+import { getFichaSaga } from "@/lib/saga/store";
+import { SagaPillSlot, SagaSection } from "@/components/ficha/saga/SagaSection";
 import {
   AffinitySlot,
   affinityRowOf,
   CinemaSlot,
   heroProps,
-  SagaPillSlot,
   TitlePeopleBlock,
-  TitleSagaSlot,
   TitleProvidersBlock,
   TitleRelatedBlock,
   TrailerSlot,
@@ -156,7 +155,7 @@ const TitlePreview = async ({
   );
   // Cine (FIL-I23-3): a preview is never in Quiero ver (an owned film redirects to its ficha).
   const cinema = <CinemaSlot cinemaPromise={cinemaPromise} providersPromise={providersPromise} inWatchlist={false} titleName={title.name} />;
-  // La saga (FIL-IDEA38): one cached TMDB read shared by the pill and the section.
+  // La saga (FIL-I77): one cached TMDB read shared by the pill and the section.
   const sagaPromise = getFichaSaga(tmdbId, kind);
   const saga = <SagaPillSlot sagaPromise={sagaPromise} />;
   const relatedPromise = fullPromise.then((full) =>
@@ -212,7 +211,7 @@ const TitlePreview = async ({
         />
       </Suspense>
 
-      <TitleSagaSlot sagaPromise={sagaPromise} />
+      <SagaSection sagaPromise={sagaPromise} userIdPromise={Promise.resolve(userId)} />
 
       <Suspense fallback={null}>
         <TitleRelatedBlock relatedPromise={relatedPromise} />

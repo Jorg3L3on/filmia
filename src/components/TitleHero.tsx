@@ -41,7 +41,7 @@ type TitleHeroProps = {
   trailer?: ReactNode;
   /** «● En cines · Horarios ›» / «Llega el jue 22 oct» (FIL-I23-3): streamed, right after the trailer. */
   cinema?: ReactNode;
-  /** «Saga Alien · parte 2 de 5» (FIL-IDEA38): streamed, under the ratings; nothing without a saga. */
+  /** «Saga Alien · parte 2 de 5» (FIL-I77): streamed, under the ratings; nothing without a saga. */
   saga?: ReactNode;
 };
 

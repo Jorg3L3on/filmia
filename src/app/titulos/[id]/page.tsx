@@ -33,7 +33,8 @@ import { resolveTitlePeople } from "@/lib/title-people";
 import { parseDiaryLog } from "@/lib/title-preview";
 import { getCinemaRelease } from "@/lib/cine";
 import { getWatchProvidersForTitle } from "@/lib/watch-providers-cache";
-import { getFichaSaga } from "@/lib/saga-store";
+import { getFichaSaga } from "@/lib/saga/store";
+import { SagaPillSlot, SagaSection } from "@/components/ficha/saga/SagaSection";
 import TitleLoading from "./loading";
 import {
   AffinitySlot,
@@ -48,8 +49,6 @@ import {
   TitlePeopleBlock,
   TitleSynopsisBlock,
   TrailerSlot,
-  SagaPillSlot,
-  TitleSagaSlot,
   isSeriesTitle,
 } from "./title-sections";
 
@@ -167,7 +166,7 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
       titleName={title.name}
     />
   );
-  // La saga (FIL-IDEA38): one cached TMDB read shared by the pill and the section.
+  // La saga (FIL-I77): one cached TMDB read shared by the pill and the section.
   const sagaPromise = getFichaSaga(title.tmdbId, title.kind);
   const saga = <SagaPillSlot sagaPromise={sagaPromise} />;
   const relatedPromise = getRelatedTitles(
@@ -260,7 +259,7 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
         />
       ) : null}
 
-      <TitleSagaSlot sagaPromise={sagaPromise} />
+      <SagaSection sagaPromise={sagaPromise} userIdPromise={requireUserId()} />
 
       <Suspense fallback={null}>
         <TitleRelatedBlock relatedPromise={relatedPromise} />
