@@ -39,3 +39,9 @@ export const SAMPLE_BEFORE_COLLECTION: TmdbCollectionPayload = {
     { id: 80, title: "Antes del atardecer", original_title: "Before Sunset", release_date: "2004-02-10", poster_path: "/sample-before-sunset.jpg", media_type: "movie" },
   ],
 };
+
+/** The same saga as TMDB names it in Jorge's capture (FIL-IDEA39): «Antes de...». */
+export const SAMPLE_BEFORE_DOTS_COLLECTION: TmdbCollectionPayload = {
+  ...SAMPLE_BEFORE_COLLECTION,
+  name: "Antes de... - Colección",
+};
