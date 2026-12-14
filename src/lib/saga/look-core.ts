@@ -93,7 +93,7 @@ const STORE_WORD = /^(Renta|Compra) en\s+/;
  * logo instead of its name, with «TUYA», «Renta» or «Compra» still in a word.
  * Null when the part cannot be seen in Mexico: that stays written.
  */
-export const sagaLogoChip = (where: SagaPartWhere): SagaLogoChip | null => {
+export const sagaLogoChip = (where: Pick<SagaPartWhere, "kind" | "label">): SagaLogoChip | null => {
   if (where.kind === "none") {
     return null;
   }
