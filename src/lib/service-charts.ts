@@ -322,6 +322,12 @@ export const actTwoOrder = (signals: number): ActTwoSection[] =>
       ? ["ranking", "seed", "arrivals", "afina", "gems"]
       : ["arrivals", "seed", "ranking", "gems"];
 
+/** The sections that live on Inicio since FIL-I85-3, in the order Inicio draws them: the ranking, then the arrivals. */
+export const INICIO_SECTIONS: readonly ActTwoSection[] = ["ranking", "arrivals"];
+
+/** What stays under the deck in Qué ver: the act's order without the sections that moved to Inicio. */
+export const queVerActTwoOrder = (signals: number): ActTwoSection[] => actTwoOrder(signals).filter((section) => !INICIO_SECTIONS.includes(section));
+
 /** Room (px) the peek's full line needs between the sala and the dock; under it, the chevron alone. */
 export const PEEK_FULL_ROOM = 20;
 /** Under this there is no room at all: nothing shows, and the act is found by scrolling. */

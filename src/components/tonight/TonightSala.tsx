@@ -18,6 +18,7 @@ import { TonightProvider, type TonightHandlers } from "@/components/tonight/Toni
 import { pickDoubleFeature } from "@/lib/tonight/double-feature";
 import { TonightEyebrow } from "@/components/tonight/TonightEyebrow";
 import { TonightFilters } from "@/components/tonight/TonightFilters";
+import { QUE_VER_PATH } from "@/lib/nav";
 import { WhySheet } from "@/components/tonight/WhySheet";
 import { useImpressions } from "@/components/tonight/useImpressions";
 import { useRecoActions } from "@/components/tonight/useRecoActions";
@@ -87,11 +88,9 @@ type TonightSalaProps = {
   initialSlug?: string | null;
   /** `?carta=`: the card the user left for a ficha; the deck reopens on it. */
   initialCardId?: string | null;
-  /** Juegos' «nuevo» dot (FIL-I50-2); null hides the door (the cartel failed to load). */
-  juegosFresh?: boolean | null;
 };
 
-export const TonightSala = ({ decks, initialSlug = null, initialCardId = null, juegosFresh = null }: TonightSalaProps) => {
+export const TonightSala = ({ decks, initialSlug = null, initialCardId = null }: TonightSalaProps) => {
   const now = useTonightClock(decks.nightEnds);
   const dayPart = now ? dayPartOf(now, decks.nightEnds) : "noche";
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
@@ -506,7 +505,7 @@ export const TonightSala = ({ decks, initialSlug = null, initialCardId = null, j
         filtersRef.current,
       );
       // Shallow URL sync: router.replace would refetch the server page mid-swipe.
-      replaceUrlAtRest(`/?${params}`);
+      replaceUrlAtRest(`${QUE_VER_PATH}?${params}`);
       if (slug === activeSlugRef.current) {
         return;
       }
@@ -554,7 +553,7 @@ export const TonightSala = ({ decks, initialSlug = null, initialCardId = null, j
     setFilters(merged);
     setReturnCard(heroIdRef.current);
     const query = writeFilters(new URLSearchParams(window.location.search), merged).toString();
-    window.history.replaceState(null, "", query ? `/?${query}` : "/");
+    window.history.replaceState(null, "", query ? `${QUE_VER_PATH}?${query}` : QUE_VER_PATH);
   };
   const chooseBudget = (budgetId: string) => applyFilters({ budgetId });
   const chooseMood = (moodId: string | null) => applyFilters({ moodId });
@@ -602,7 +601,7 @@ export const TonightSala = ({ decks, initialSlug = null, initialCardId = null, j
             <TonightFilters
               moodId={mood?.id ?? null}
               onMood={chooseMood}
-              juegos={juegosFresh == null ? null : { fresh: juegosFresh }}
+              home
               trailing={dayPart === "noche" ? <TonightEyebrow now={now} nightEnds={decks.nightEnds} compact /> : null}
               className="shrink-0 px-1"
             />

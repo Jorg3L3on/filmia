@@ -119,10 +119,10 @@ const run = () => {
   assert(recoCss.includes(".reco-eyebrow") && !/backdrop-filter|filter:\s*blur/.test(recoCss), "Recommended styles use no blur (the sala must stay light)");
 
   // Hoy en dos actos (FIL-I47-1): act two reads the database only; TMDB is called by the cron.
-  const hoyPage = read("src/app/(diario)/page.tsx");
+  const hoyPage = read("src/app/(diario)/que-ver/page.tsx");
   assert(hoyPage.includes('className="hoy-act-one"') && hoyPage.includes("<HoyActTwoServer"), "Hoy renders the sala as act one and the second act in its own Suspense");
   const actTwoFiles = [
-    "src/app/(diario)/page.tsx",
+    "src/app/(diario)/que-ver/page.tsx",
     "src/components/tonight/act-two/HoyActTwoServer.tsx",
     "src/components/tonight/act-two/HoyActTwo.tsx",
     "src/components/tonight/act-two/ActTwoActions.tsx",

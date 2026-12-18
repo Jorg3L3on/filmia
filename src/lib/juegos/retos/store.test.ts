@@ -13,6 +13,7 @@ import { openMayorRetoSide, retoFromFreeMayor } from "@/lib/juegos/retos/mayor";
 import {
   connectedUserIds,
   listMyRetos,
+  listLeToca,
   listRetables,
   listTeToca,
   loadHeadToHead,
@@ -121,6 +122,21 @@ describeWithDb("Retos (FIL-I53-1)", () => {
     assert.equal((await readReto(reto.id))!.status, "vencido");
     // An expired reto is not a defeat: it is not in the history.
     assert.equal((await loadHeadToHead(caro, ana)).played, 0);
+  });
+
+  it("«le toca» lists the retos one sent that the other has not finished, with one's own score, until 48 hours", async () => {
+    const day = new Date(t0.getTime() + 10 * RETO_MS);
+    const mine = await finishedStreak(ana, 4, day);
+    const reto = await retoFromFreeMayor({ userId: ana, partidaId: mine, toUserId: beto, now: day });
+    retoIds.push(reto.id);
+    const waiting = await listLeToca(ana, new Date(day.getTime() + 60_000));
+    const item = waiting.find((entry) => entry.retoId === reto.id);
+    assert.ok(item);
+    assert.equal(item.fromScore, 4);
+    assert.equal(item.juego, "mayor");
+    assert.equal(item.toName, "Beto");
+    assert.ok(!(await listLeToca(beto, new Date(day.getTime() + 60_000))).some((entry) => entry.retoId === reto.id));
+    assert.ok(!(await listLeToca(ana, new Date(day.getTime() + RETO_MS))).some((entry) => entry.retoId === reto.id));
   });
 
   it(`a fourth open reto toward the same account is refused (cap ${RETO_MAX_OPEN_TO_SAME})`, async () => {

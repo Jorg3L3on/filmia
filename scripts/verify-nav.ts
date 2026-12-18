@@ -64,8 +64,8 @@ assert(isMobileNavCurrent("/cine", "/cine/cartelera"), "Cine lights up on /cine/
 
 assert(mobileNavItems.length === 4, "Mobile tab bar has 4 tabs around the center Buscar disc");
 assert(
-  mobileNavItems.map((item) => item.label).join("|") === "Hoy|Para ti|Listas|Cine",
-  "Mobile nav order must be Hoy, Para ti, (Buscar), Listas, Cine (FIL-I60-1)",
+  mobileNavItems.map((item) => item.label).join("|") === "Inicio|Para ti|Listas|Cine",
+  "Mobile nav order must be Inicio, Para ti, (Buscar), Listas, Cine (FIL-I60-1, FIL-I85-1)",
 );
 assert(mobileNavSearchSlot === 2, "Buscar disc must sit in the middle (3rd) dock column");
 assert(mobileNavItems[3]?.href === "/cine", "Cine must be the last mobile nav item (FIL-I60-1)");
@@ -100,10 +100,10 @@ assert(
   assert(desktopNavItems.some((item) => item.href === "/buscar"), "Desktop header nav keeps Buscar");
 }
 
-assert(desktopNavItems[0]?.label === "Hoy", "Desktop nav leads with Hoy");
+assert(desktopNavItems[0]?.label === "Inicio", "Desktop nav leads with Inicio (FIL-I85-1)");
 assert(
-  desktopNavItems.map((item) => item.label).join("|") === "Hoy|Para ti|Buscar|Listas|Cine",
-  "Desktop nav is Hoy · Para ti · Buscar · Listas · Cine (FIL-I60-1)",
+  desktopNavItems.map((item) => item.label).join("|") === "Inicio|Para ti|Buscar|Listas|Cine",
+  "Desktop nav is Inicio · Para ti · Buscar · Listas · Cine (FIL-I60-1, FIL-I85-1)",
 );
 assert(isDesktopNavCurrent("/perfil", "/diario"), "Perfil's avatar lights up on /diario");
 {
@@ -112,7 +112,9 @@ assert(isDesktopNavCurrent("/perfil", "/diario"), "Perfil's avatar lights up on 
   assert(!headerNav.includes("LogoutButton"), "Header has no Salir");
   assert(header.includes("ProfileAvatarLink"), "Header ends with Perfil's avatar (FIL-I60-1)");
 }
-assert(mobileNavItems[0]?.icon === "today", "Hoy tab uses the dated calendar glyph");
+assert(mobileNavItems[0]?.icon === "today", "Inicio tab uses the dated calendar glyph");
+assert(isMobileNavCurrent("/", "/que-ver"), "Inicio stays lit on Qué ver (FIL-I85-1)");
+assert(isMobileNavCurrent("/", "/extras"), "Inicio stays lit on Extras (FIL-I85-1)");
 assert(!isCurrentPath("/", "/diario"), "Hoy stays inactive on Tu diario");
 assert(isMobileNavCurrent("/perfil", "/diario"), "Perfil lights up on /diario (Tu diario lives there)");
 assert(isMobileNavCurrent("/perfil", "/diario?view=grid"), "Perfil lights up on /diario with params");

@@ -156,6 +156,24 @@ The clock lives in the store, so it does not restart when auth chrome swaps. It 
 
 Position: 12 px above the mobile dock (`4rem` dock + `0.75rem` air + the dock's own bottom pad / home indicator), 32 px bottom-center from `sm` (width 420). `/buscar` (dock at the top) uses `1.5rem` + the safe area. An open sheet (`html[data-sheet-open]`) or the keyboard (`data-keyboard="open"`) pins the stack 12 px under the top safe area so it does not cover the sheet's primary button. The stack grows upward from the dock. A burst of the same non-error collapses into one toast; errors are never evicted to make room for something else. Swipe dismisses at ≥ 0.11 px/ms or ≥ 45 px; otherwise it springs back. `Esc` dismisses the newest toast when a sheet is not open.
 
+## Inicio (FIL-I85-1)
+
+Canvas https://claude.ai/artifact/5ZLnCxnLj9noDUGDiLeJcG (page «Movimiento»).
+
+| Piece | Token | Notes |
+| --- | --- | --- |
+| Entrada `.inicio-enter` | `--duration-stagger` · `--ease-out` · texto con `--cascade-2` | Extras first, then «Qué ver» with its line and buttons. Reuses `fade-up`. |
+| Abanico `.inicio-deck-card.is-left` / `.is-right` | `--duration-fan` · `--spring` · `--cascade-1` | The two posters beside the opener open from behind it. The far ones do not move. |
+| Flota `.inicio-deck-card.is-center` | `--duration-float` · ease-in-out | The opener rises 4 px and comes back. Transform only. |
+| Pulso `.inicio-anillo.is-lit::before` | `--duration-pulse` · `--ease-out` | A ring of light leaves the rival's avatar while it is your move (FIL-I85-2). Transform and opacity. |
+| Reparto `.inicio-boleto-carta` | `--duration-pop` · `--spring` · cascade | The posters of a «Hoy» ticket are dealt into their fan once. |
+| Movimiento reducido `.inicio-enter` | `--duration-reduced` · linear | With reduced motion everything on Inicio only fades in; nothing fans, shines, floats or pulses (FIL-I85-6). |
+| Brillo `.is-center::after` | `--duration-sheen` · `--ease-out` · `--delay-sheen` | One pass of light across the opener; a gradient moved by transform, never a blur. |
+| Luz `.inicio-light` | `--duration-ambient-fast` · ease-in-out | Radial washes in the opener's colour (`--inicio-glow`, Catalog.posterAmbient; the accent without one). Opacity only, no `filter`. |
+| Cristal encendido `.btn-cristal` · vidrio `.btn-vidrio` | `--duration-press` · `--spring` (press) · `--duration-hover` (rim) | «Abrir el mazo», Extras and the way back in Qué ver. Solid fills without `backdrop-filter` and with `prefers-reduced-transparency`. |
+
+Reduced motion: no entrance, fan, float, sheen or breath; everything is in place from the first frame.
+
 ## Reduced motion
 
 `prefers-reduced-motion: reduce` zeroes animations, transitions, and view-transition image pairs. The crystal confirm dialog is opacity-only (no translate), so the collapse stays a fade.

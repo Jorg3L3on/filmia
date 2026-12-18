@@ -72,6 +72,14 @@ export const isWatchlistPath = (pathname: string) => {
   return path === "/watchlist" || path.startsWith("/watchlist/");
 };
 
+export const QUE_VER_PATH = "/que-ver";
+
+/** Qué ver (FIL-IDEA47-1): the deck that used to be Inicio; it lights the Inicio tab. */
+export const isQueVerPath = (pathname: string) => {
+  const path = pathOnly(pathname);
+  return path === "/que-ver" || path.startsWith("/que-ver/");
+};
+
 /** Extras (FIL-I50, code name «juegos») belongs to Hoy: its only doors are there, and the dock keeps Hoy lit. */
 export const isJuegosPath = (pathname: string) => {
   const path = pathOnly(pathname);
@@ -92,7 +100,7 @@ export const isJuegoPlayPath = (pathname: string) =>
  */
 export const isMobileNavCurrent = (href: string, pathname: string) => {
   if (href === "/") {
-    return isCurrentPath("/", pathname) || isJuegosPath(pathname);
+    return isCurrentPath("/", pathname) || isQueVerPath(pathname) || isJuegosPath(pathname);
   }
   if (href === "/para-ti") {
     return isParaTiPath(pathname);
@@ -110,7 +118,7 @@ export const isMobileNavCurrent = (href: string, pathname: string) => {
 };
 
 export const desktopNavItems = [
-  { href: "/", label: "Hoy" },
+  { href: "/", label: "Inicio" },
   { href: "/para-ti", label: "Para ti" },
   { href: "/buscar", label: "Buscar" },
   { href: "/listas", label: "Listas" },
@@ -129,7 +137,7 @@ export const navTabMatcher = (originTab: string | null) => (href: string, pathna
 
 /** Bottom tab bar: four tabs around the center Buscar disc (Hoy · Para ti · [Buscar] · Listas · Cine). */
 export const mobileNavItems = [
-  { href: "/", label: "Hoy", icon: "today" },
+  { href: "/", label: "Inicio", icon: "today" },
   { href: "/para-ti", label: "Para ti", icon: "para-ti" },
   { href: "/listas", label: "Listas", icon: "lists" },
   { href: "/cine", label: "Cine", icon: "ticket" },
@@ -147,6 +155,7 @@ export const showsFloatingAvatar = (pathname: string) => {
   const path = pathOnly(pathname).replace(/\/$/, "") || "/";
   return (
     path === "/" ||
+    path === "/que-ver" ||
     path === "/para-ti" ||
     path === "/listas" ||
     path === "/watchlist" ||

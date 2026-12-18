@@ -85,6 +85,10 @@
   --duration-thread: 900ms;
   --duration-twinkle: 3.2s;
   --duration-stamp: 1.4s;
+  /* Inicio (FIL-I85-1): the opener floats; its sheen waits before the first pass. */
+  --duration-float: 6s;
+  --duration-pulse: 2.4s;
+  --delay-sheen: 1.2s;
   /* Glass surfaces (ported from MiCasa, retinted to the Filmia accent). */
   --glass-fill: rgb(16 20 28 / 0.52);
   --glass-fill-solid: rgb(16 20 28 / 0.88);
@@ -7510,6 +7514,880 @@ li:nth-child(3n) > .universo-node::after {
   .universo-node::after,
   .visto-stamp-drop {
     display: none;
+  }
+}
+
+/* ── Inicio (FIL-I85-1) ────────────────────────────────────────────────────────────────
+ * The marquee: Extras on top, tonight's deck in small and «Qué ver». The opener's poster
+ * lights the page (`--inicio-glow`, «r g b» from Catalog.posterAmbient; the accent without one).
+ * No blur on the light: radial washes only, like the sala (FIL-14).
+ */
+.inicio-marquesina {
+  --inicio-glow: var(--accent-rgb);
+  position: relative;
+  isolation: isolate;
+  margin-inline: auto;
+  width: 100%;
+  max-width: 32rem;
+}
+
+.inicio-light {
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1.5rem - env(safe-area-inset-top)) -1rem 4.5rem;
+  background:
+    radial-gradient(62% 54% at 50% 38%, rgb(var(--inicio-glow) / 0.5), rgb(var(--inicio-glow) / 0.16) 48%, transparent 78%),
+    radial-gradient(40% 30% at 12% 0%, rgb(var(--inicio-glow) / 0.22), transparent 70%);
+  -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent);
+  mask-image: linear-gradient(180deg, #000 62%, transparent);
+  animation: inicio-breath var(--duration-ambient-fast) ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Wider screens: the light is a soft oval behind the deck, with no edge of its own. */
+@media (min-width: 40rem) {
+  .inicio-light {
+    inset: -2rem -6rem 3rem;
+    -webkit-mask-image: radial-gradient(ellipse 58% 62% at 50% 42%, #000 35%, transparent 78%);
+    mask-image: radial-gradient(ellipse 58% 62% at 50% 42%, #000 35%, transparent 78%);
+  }
+}
+
+.inicio-deck {
+  position: relative;
+  height: 13.25rem;
+  margin: 0.25rem -1rem 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.inicio-deck-card {
+  position: absolute;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--well);
+  box-shadow:
+    0 14px 28px -12px #000,
+    inset 0 0 0 1px rgb(255 255 255 / 0.12);
+}
+
+.inicio-deck-card.is-center {
+  z-index: 3;
+  top: 0;
+  left: calc(50% - 4.25rem);
+  width: 8.5rem;
+  border-radius: 10px;
+  box-shadow:
+    0 28px 50px -18px #000,
+    0 0 50px -12px rgb(var(--inicio-glow) / 0.55),
+    inset 0 0 0 1px rgb(255 255 255 / 0.16);
+  animation: inicio-float var(--duration-float) ease-in-out infinite;
+}
+
+.inicio-deck-card.is-left,
+.inicio-deck-card.is-right {
+  z-index: 2;
+  top: 1.625rem;
+  width: 7rem;
+  filter: brightness(0.82);
+}
+
+.inicio-deck-card.is-left {
+  left: calc(50% - 10.5rem);
+  transform: rotate(-5deg);
+  animation: inicio-fan-left var(--duration-fan) var(--spring) backwards var(--cascade-1);
+}
+
+.inicio-deck-card.is-right {
+  left: calc(50% + 3.5rem);
+  transform: rotate(5deg);
+  animation: inicio-fan-right var(--duration-fan) var(--spring) backwards var(--cascade-1);
+}
+
+.inicio-deck-card.is-far-left,
+.inicio-deck-card.is-far-right {
+  z-index: 1;
+  top: 2.75rem;
+  width: 5.375rem;
+  opacity: 0.5;
+  filter: brightness(0.7);
+}
+
+.inicio-deck-card.is-far-left {
+  left: calc(50% - 15.25rem);
+  transform: rotate(-9deg);
+}
+
+.inicio-deck-card.is-far-right {
+  left: calc(50% + 9.875rem);
+  transform: rotate(9deg);
+}
+
+/* One pass of light across the opener every few seconds; never a blur. */
+.inicio-deck-card.is-center::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.24) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: inicio-sheen var(--duration-sheen) var(--ease-out) var(--delay-sheen) infinite;
+}
+
+.inicio-deck-card.is-ghost {
+  border: 1.5px dashed rgb(255 255 255 / 0.22);
+  background: rgb(255 255 255 / 0.03);
+  box-shadow: none;
+  filter: none;
+}
+
+.inicio-deck-card.is-ghost::after {
+  content: none;
+}
+
+.inicio-deck-card.is-ask {
+  display: grid;
+  place-items: center;
+  border-color: rgb(var(--accent-rgb) / 0.7);
+  background: rgb(var(--accent-rgb) / 0.08);
+  color: var(--accent);
+}
+
+.inicio-text {
+  margin-top: 0.875rem;
+}
+
+/* Top 10 en México and «Recién llegó» under the marquee (FIL-I85-3): the act's own blocks, no curtain. */
+.inicio-act-two {
+  display: flex;
+  flex-direction: column;
+  gap: 2.25rem;
+  margin-top: 2.25rem;
+  margin-inline: calc(-1 * max(1rem, env(safe-area-inset-left)));
+}
+
+/* Wider screens: the blocks take the page's width, as they did under the deck (two arrivals side by side). */
+@media (min-width: 640px) {
+  .inicio-act-two {
+    margin-inline: 0;
+  }
+}
+
+.inicio-enter {
+  animation: fade-up var(--duration-stagger) var(--ease-out) backwards;
+}
+
+.inicio-text.inicio-enter {
+  animation-delay: var(--cascade-2);
+}
+
+/*
+ * «Cristal encendido» (FIL-I85-1, Jorge's pick): the primary button as glass that takes the
+ * room's light, the accent as a glow inside and on the rim. `.btn-vidrio` is the plain glass
+ * beside it. Solid fallback where backdrop-filter is missing.
+ */
+.btn-cristal {
+  position: relative;
+  border: 1px solid rgb(255 185 150 / 0.62);
+  background:
+    radial-gradient(120% 180% at 50% -20%, rgb(255 150 100 / 0.72), rgb(var(--accent-rgb) / 0.24) 60%, rgb(var(--accent-rgb) / 0.12)),
+    rgb(52 34 28 / 0.92);
+  color: var(--paper);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.4),
+    inset 0 -1px 0 rgb(0 0 0 / 0.3),
+    0 0 0 1px rgb(var(--accent-rgb) / 0.22),
+    0 12px 32px -10px rgb(var(--accent-rgb) / 0.7);
+  transition:
+    transform var(--duration-press) var(--spring),
+    border-color var(--duration-hover) var(--ease-out);
+}
+
+.btn-cristal svg {
+  color: var(--accent-tint);
+}
+
+.btn-vidrio {
+  border: 1px solid rgb(255 255 255 / 0.2);
+  background: rgb(36 42 50 / 0.92);
+  transition:
+    transform var(--duration-press) var(--spring),
+    border-color var(--duration-hover) var(--ease-out);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .btn-cristal {
+    background:
+      radial-gradient(120% 180% at 50% -20%, rgb(255 150 100 / 0.72), rgb(var(--accent-rgb) / 0.24) 60%, rgb(var(--accent-rgb) / 0.12)),
+      rgb(255 255 255 / 0.12);
+    -webkit-backdrop-filter: blur(24px) saturate(170%);
+    backdrop-filter: blur(24px) saturate(170%);
+  }
+
+  .btn-vidrio {
+    background: rgb(255 255 255 / 0.1);
+    -webkit-backdrop-filter: blur(24px) saturate(150%);
+    backdrop-filter: blur(24px) saturate(150%);
+  }
+}
+
+@media (hover: hover) {
+  .btn-cristal:hover {
+    border-color: rgb(255 210 185 / 0.85);
+  }
+
+  .btn-vidrio:hover {
+    border-color: rgb(255 255 255 / 0.32);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .btn-cristal {
+    background: rgb(92 52 36);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .btn-vidrio {
+    background: rgb(36 42 50);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@keyframes inicio-breath {
+  50% {
+    opacity: 0.72;
+  }
+}
+
+@keyframes inicio-float {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes inicio-fan-left {
+  from {
+    transform: translate(2.5rem, 0.5rem) rotate(0);
+  }
+}
+
+@keyframes inicio-fan-right {
+  from {
+    transform: translate(-2.5rem, 0.5rem) rotate(0);
+  }
+}
+
+@keyframes inicio-sheen {
+  0% {
+    transform: translateX(-120%);
+  }
+  35%,
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inicio-light,
+  .inicio-deck-card,
+  .inicio-deck-card.is-center::after {
+    animation: none;
+  }
+
+  .inicio-deck-card.is-center::after {
+    content: none;
+  }
+}
+
+/*
+ * Inicio: the notice and the «Hoy» tickets (FIL-I85-2). The notice is a glass capsule that takes
+ * the accent when it is your move; a ticket is an image over a stub, with two notches cut by a
+ * mask so whatever is behind shows through.
+ */
+.inicio-aviso {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6875rem 0.6875rem 0.6875rem 0.75rem;
+  border-radius: 1.625rem;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  background: rgb(16 20 28 / 0.52);
+  -webkit-backdrop-filter: blur(28px) saturate(120%);
+  backdrop-filter: blur(28px) saturate(120%);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.04),
+    0 18px 40px -22px rgb(0 0 0 / 0.72),
+    inset 0 1px 0 rgb(255 255 255 / 0.08);
+  animation-delay: var(--cascade-3);
+}
+
+.inicio-aviso.is-lit {
+  border-color: rgb(var(--accent-rgb) / 0.5);
+  background: linear-gradient(120deg, rgb(var(--accent-rgb) / 0.2), rgb(16 20 28 / 0.52) 58%);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.04),
+    0 18px 40px -22px rgb(0 0 0 / 0.72),
+    0 32px 80px -36px rgb(var(--accent-rgb) / 0.3),
+    inset 0 1px 0 rgb(255 255 255 / 0.1);
+}
+
+.inicio-anillo {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: conic-gradient(var(--fog) 0 var(--pct, 0%), rgb(255 255 255 / 0.14) 0);
+}
+
+.inicio-anillo.is-lit {
+  background: conic-gradient(var(--accent) 0 var(--pct, 0%), rgb(255 255 255 / 0.14) 0);
+}
+
+/* A slow ring of light leaving the avatar: it is your move. Transform and opacity only. */
+.inicio-anillo.is-lit::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgb(var(--accent-rgb) / 0.7);
+  animation: inicio-pulse var(--duration-pulse) var(--ease-out) infinite;
+}
+
+.inicio-anillo-inicial {
+  display: grid;
+  place-items: center;
+  width: 2.625rem;
+  height: 2.625rem;
+  border-radius: 50%;
+  border: 2.5px solid #14181e;
+  background: linear-gradient(135deg, #7a6cff, #4aa8d8);
+  color: #fff;
+  font-family: var(--font-serif);
+  font-size: 1.1875rem;
+  font-weight: 600;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+}
+
+.inicio-anillo-marca {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  display: grid;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 50%;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  background: #14181e;
+  color: var(--fog);
+}
+
+.inicio-anillo.is-lit .inicio-anillo-marca {
+  color: var(--accent);
+}
+
+/* The one ivory button of Inicio: the answer to a notice. */
+.btn-marfil {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding: 0 0.875rem;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fff, #e6e9ec);
+  color: #0e1114;
+  font-size: 0.875rem;
+  font-weight: 600;
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 12px 28px -12px rgb(0 0 0 / 0.8);
+}
+
+.inicio-hoy-rail {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+}
+
+.inicio-boleto-link {
+  position: relative;
+  flex: none;
+  display: block;
+  width: 190px;
+  border-radius: 18px;
+  scroll-snap-align: start;
+  animation-delay: calc(var(--cascade-3) + var(--i, 0) * var(--cascade-step));
+  filter: drop-shadow(0 14px 18px rgb(0 0 0 / 0.45));
+}
+
+.inicio-boleto {
+  position: relative;
+  display: block;
+  height: 192px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #161b21;
+  -webkit-mask:
+    radial-gradient(circle 7px at 0 120px, transparent 97%, #000),
+    radial-gradient(circle 7px at 100% 120px, transparent 97%, #000);
+  -webkit-mask-composite: source-in;
+  mask:
+    radial-gradient(circle 7px at 0 120px, transparent 97%, #000),
+    radial-gradient(circle 7px at 100% 120px, transparent 97%, #000);
+  mask-composite: intersect;
+}
+
+.inicio-boleto-art {
+  position: absolute;
+  inset: 0 0 auto 0;
+  display: grid;
+  place-items: center;
+  height: 120px;
+  overflow: hidden;
+}
+
+.inicio-boleto-art.is-dibujo {
+  background:
+    radial-gradient(90% 100% at 50% 0%, rgb(var(--accent-rgb) / 0.42), transparent 70%),
+    linear-gradient(160deg, #2a2024, #14181e);
+}
+
+/* The hand's own light: its middle poster, blurred wide behind the cards. */
+.inicio-boleto-luz {
+  position: absolute;
+  inset: -12%;
+  filter: blur(20px) saturate(1.5) brightness(0.55);
+}
+
+.inicio-boleto-carta {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 6px;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  box-shadow: 0 10px 20px -8px #000;
+  transform: rotate(var(--tilt, 0deg));
+  animation: inicio-deal var(--duration-pop) var(--spring) backwards;
+  animation-delay: calc(var(--cascade-3) + var(--i, 0) * var(--cascade-step));
+}
+
+.inicio-boleto-velo {
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 auto 0;
+  height: 120px;
+  background: linear-gradient(180deg, rgb(10 12 15 / 0.82) 0%, rgb(10 12 15 / 0.5) 22%, transparent 44%, transparent 72%, rgb(22 27 33 / 0.9) 100%);
+  pointer-events: none;
+}
+
+.inicio-boleto-cat {
+  position: absolute;
+  z-index: 4;
+  left: 10px;
+  top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--boleto-color, var(--accent));
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 14px;
+  text-transform: uppercase;
+}
+
+.inicio-boleto-cat::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+}
+
+.inicio-boleto-estado {
+  position: absolute;
+  z-index: 4;
+  right: 8px;
+  top: 7px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgb(10 12 15 / 0.72);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: var(--fog);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+[data-tono="fresh"] .inicio-boleto-estado {
+  color: var(--accent);
+}
+
+[data-tono="ok"] .inicio-boleto-estado {
+  color: var(--success);
+}
+
+[data-boleto="diaria"] {
+  --boleto-color: var(--star);
+}
+
+[data-boleto="estreno"] {
+  --boleto-color: var(--cine);
+}
+
+.inicio-boleto-perf {
+  position: absolute;
+  left: 11px;
+  right: 11px;
+  top: 120px;
+  border-top: 1.5px dashed rgb(255 255 255 / 0.3);
+}
+
+/* Wide screens have no thumb to drag the row: the tickets share the column instead. */
+@media (min-width: 40rem) {
+  .inicio-hoy-rail {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  [data-inicio="boletos"] .inicio-boleto-link {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    max-width: 190px;
+  }
+
+  .inicio-boleto-mano {
+    transform: scale(0.84);
+  }
+}
+
+@keyframes inicio-pulse {
+  0% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+}
+
+@keyframes inicio-deal {
+  from {
+    opacity: 0;
+    transform: translateY(14px) rotate(0deg) scale(0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inicio-anillo.is-lit::before,
+  .inicio-boleto-carta {
+    animation: none;
+  }
+
+  .inicio-anillo.is-lit::before {
+    content: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .inicio-aviso {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: #171c22;
+  }
+
+  .inicio-aviso.is-lit {
+    background: linear-gradient(120deg, #3a2a24, #171c22 58%);
+  }
+
+  .inicio-boleto-estado {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: #0e1114;
+  }
+}
+
+/*
+ * «Lo mejor de {año}» (FIL-I85-4): the card on Inicio and the open list with its podium. Cine's
+ * magenta, the number one's own poster as the light, places still free dashed.
+ */
+.mejor-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px;
+  border: 1px solid rgb(255 79 158 / 0.3);
+  background: #14181e;
+  box-shadow: 0 24px 50px -28px rgb(255 79 158 / 0.5);
+}
+
+.mejor-card-luz {
+  position: absolute;
+  inset: -10%;
+  filter: blur(36px) saturate(1.4) brightness(0.5);
+}
+
+.mejor-card-velo {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(110% 80% at 100% 0%, rgb(255 79 158 / 0.34), transparent 62%),
+    linear-gradient(180deg, rgb(14 17 20 / 0.1), rgb(14 17 20 / 0.78) 78%);
+}
+
+.mejor-uno {
+  flex: none;
+  margin: 0 -14px 0 -4px;
+  color: rgb(255 79 158 / 0.2);
+  font-family: var(--font-serif);
+  font-size: 150px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 0.74;
+  -webkit-text-stroke: 2px var(--cine);
+  text-shadow: 0 0 30px rgb(255 79 158 / 0.45);
+}
+
+.mejor-uno.is-hueco {
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgb(255 79 158 / 0.6);
+  text-shadow: none;
+}
+
+.mejor-poster {
+  box-shadow:
+    0 22px 40px -16px #000,
+    inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+
+.mejor-hueco {
+  border: 1.5px dashed rgb(255 79 158 / 0.55);
+  background: rgb(255 79 158 / 0.07);
+}
+
+.year-top {
+  position: relative;
+  padding-bottom: 1.5rem;
+}
+
+.year-top-luz {
+  position: absolute;
+  left: -1rem;
+  right: -1rem;
+  top: -5rem;
+  height: 460px;
+  overflow: hidden;
+  filter: blur(44px) saturate(1.3) brightness(0.48);
+  pointer-events: none;
+}
+
+.year-top-velo {
+  position: absolute;
+  left: -1rem;
+  right: -1rem;
+  top: -5rem;
+  height: 462px;
+  background:
+    radial-gradient(90% 70% at 90% 0%, rgb(255 79 158 / 0.3), transparent 65%),
+    linear-gradient(180deg, rgb(14 17 20 / 0.25), rgb(14 17 20 / 0.35) 50%, var(--canvas) 96%);
+  pointer-events: none;
+}
+
+/* The light never ends on an edge: it fades down on a phone and to every side on a wide screen. */
+.year-top-luz,
+.year-top-velo {
+  -webkit-mask-image: linear-gradient(180deg, #000 60%, transparent);
+  mask-image: linear-gradient(180deg, #000 60%, transparent);
+}
+
+@media (min-width: 40rem) {
+  .year-top-luz,
+  .year-top-velo {
+    left: -6rem;
+    right: -6rem;
+    -webkit-mask-image: radial-gradient(ellipse 50% 62% at 50% 34%, #000 30%, transparent 100%);
+    mask-image: radial-gradient(ellipse 50% 62% at 50% 34%, #000 30%, transparent 100%);
+  }
+}
+
+.podio {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 14px;
+  margin: 0;
+  padding: 18px 0 0;
+  list-style: none;
+}
+
+.podio-luz {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  width: 220px;
+  height: 200px;
+  margin-left: -110px;
+  background: radial-gradient(closest-side, rgb(255 79 158 / 0.3), transparent);
+  pointer-events: none;
+}
+
+.podio-escalon {
+  position: relative;
+  display: flex;
+  flex: 0 1 98px;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  margin-top: 26px;
+  border-radius: 10px;
+  text-align: center;
+  animation-delay: calc(var(--i, 0) * var(--cascade-step));
+}
+
+.podio-escalon.is-first {
+  flex-basis: 118px;
+  margin-top: 0;
+}
+
+.podio-poster {
+  box-shadow: 0 22px 40px -16px #000;
+}
+
+.podio-poster.is-first {
+  outline: 1.5px solid rgb(255 79 158 / 0.7);
+  outline-offset: 3px;
+}
+
+.podio-numero {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: -15px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: -14px;
+  border-radius: 50%;
+  border: 1.5px solid rgb(255 255 255 / 0.25);
+  background: #14181e;
+  box-shadow: 0 6px 14px -4px #000;
+  color: var(--paper);
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.podio-numero.is-first {
+  width: 34px;
+  height: 34px;
+  margin-left: -17px;
+  border-color: #ffd0e4;
+  background: var(--cine);
+  color: #1c0410;
+  font-size: 18px;
+}
+
+/*
+ * Inicio: the dailies, the first steps and the end (FIL-I85-6).
+ */
+.inicio-ring {
+  flex: none;
+  display: block;
+  width: 46px;
+  height: 46px;
+  padding: 4px;
+  border-radius: 50%;
+  background: conic-gradient(var(--success) 0 var(--pct, 0%), rgb(255 255 255 / 0.14) 0);
+}
+
+.inicio-ring-centro {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--canvas);
+  color: var(--paper);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.inicio-diaria {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 112px;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background: rgb(255 255 255 / 0.04);
+  scroll-snap-align: start;
+  animation-delay: calc(var(--i, 0) * var(--cascade-step));
+}
+
+.inicio-diaria.is-half {
+  border-color: transparent;
+  box-shadow:
+    0 0 0 1px rgb(var(--accent-rgb) / 0.5),
+    0 12px 26px -14px rgb(var(--accent-rgb) / 0.6);
+}
+
+.inicio-diaria-art {
+  display: grid;
+  place-items: center;
+  height: 78px;
+  background: radial-gradient(90% 90% at 50% 0%, rgb(255 255 255 / 0.08), transparent);
+}
+
+.inicio-diaria.is-half .inicio-diaria-art {
+  background: radial-gradient(90% 90% at 50% 0%, rgb(var(--accent-rgb) / 0.3), transparent);
+}
+
+.inicio-empezar {
+  padding: 0.5rem 0.25rem;
+  border-radius: 1.5rem;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background: rgb(255 255 255 / 0.04);
+}
+
+@media (min-width: 40rem) {
+  .inicio-diaria {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
+}
+
+/*
+ * Reduced motion, all of Inicio (FIL-I85-6): nothing fans, shines, floats or pulses; what would
+ * have entered moving only fades in, quickly.
+ */
+@keyframes inicio-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inicio-enter {
+    animation: inicio-fade var(--duration-reduced) linear backwards;
+    animation-delay: var(--cascade-0);
   }
 }
 

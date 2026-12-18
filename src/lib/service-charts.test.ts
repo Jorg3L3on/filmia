@@ -9,6 +9,8 @@ import {
   shouldBounce,
   fitPeek,
   actTwoOrder,
+  INICIO_SECTIONS,
+  queVerActTwoOrder,
   isGem,
   pickGems,
   pickSeedRail,
@@ -302,5 +304,23 @@ describe("asomo (one-time bounce)", () => {
     assert.deepEqual(parseAsomo('{"seen":true}'), { bounces: 0, seen: true });
     assert.deepEqual(parseAsomo("not json"), { bounces: 0, seen: false });
     assert.deepEqual(parseAsomo(null), { bounces: 0, seen: false });
+  });
+});
+
+describe("the act split between Inicio and Qué ver (FIL-I85-3)", () => {
+  it("draws the ranking and then the arrivals on Inicio", () => {
+    assert.deepEqual([...INICIO_SECTIONS], ["ranking", "arrivals"]);
+  });
+
+  it("keeps everything else under the deck, in the act's own order, at every level of signals", () => {
+    for (const signals of [0, 9, 10, 40, 41, 500]) {
+      const order = queVerActTwoOrder(signals);
+      assert.ok(!order.includes("ranking") && !order.includes("arrivals"), `signals ${signals}`);
+      assert.deepEqual(
+        order,
+        actTwoOrder(signals).filter((section) => section !== "ranking" && section !== "arrivals"),
+      );
+      assert.ok(order.includes("gems"));
+    }
   });
 });
