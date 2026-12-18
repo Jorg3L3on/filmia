@@ -19,6 +19,7 @@
     "db:seed": "tsx scripts/seed.ts",
     "db:seed:tutorial": "tsx scripts/seed-demo-tutorial.ts",
     "db:seed:audit": "tsx scripts/seed-audit.ts",
+    "db:seed:admin": "tsx scripts/seed-admin.ts",
     "db:backfill-metadata": "tsx scripts/backfill-metadata.ts",
     "db:backfill-titles": "tsx scripts/backfill-alternate-titles.ts",
     "db:set-password": "tsx scripts/set-password.ts",
