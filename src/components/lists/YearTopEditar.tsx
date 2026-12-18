@@ -242,7 +242,7 @@ const Ordenar = ({ year, titleId, order, byId, onSaved, onCancel }: { year: numb
         </h2>
         <p className="mt-1 text-[0.8125rem] text-fog">Arrastra o usa las flechas. Los tres primeros son tu podio.</p>
       </header>
-      <p className="mt-2 min-h-5 text-[0.8125rem] font-semibold text-accent-tint" aria-live="polite" data-lista="aviso">
+      <p className="mt-2 min-h-5 text-[0.8125rem] font-semibold text-[var(--accent-tint)]" aria-live="polite" data-lista="aviso">
         {aviso}
       </p>
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
