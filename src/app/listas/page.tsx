@@ -18,6 +18,7 @@ import { focusRing } from "@/lib/ui";
 import { getLists } from "@/lib/queries";
 import { AvatarStack } from "@/components/lists/PersonAvatar";
 import { QuieroVerPinnedCard } from "@/components/lists/QuieroVerPinnedCard";
+import { FilmiaShelf } from "@/components/lists/FilmiaShelf";
 import { OwnerRequestsNotice, SharedWithMeSection } from "@/components/lists/SharedWithMe";
 import { getPendingRequestsForOwner, getSharedWithMe } from "@/lib/list-invites";
 import { requireUserId } from "@/lib/session";
@@ -97,6 +98,8 @@ const ListsBody = async () => {
         seriesCount={watchlist?._count.series}
         posters={watchlist?.items.map((item) => item.title) ?? []}
       />
+      {/* FIL-IDEA45 · «De Filmia»: the published Filmia lists. */}
+      <FilmiaShelf />
       <OwnerRequestsNotice requests={requests} />
       <section className="space-y-4">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-paper">

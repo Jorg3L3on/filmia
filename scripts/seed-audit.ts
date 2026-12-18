@@ -295,6 +295,21 @@ const NUEVA: Account = {
   queue: [],
 };
 
+/**
+ * FIL-I82-4 · the admin test account, for photos of /admin in the test copy. It is admin only where
+ * the copy's ADMIN_EMAILS names it (local env file), never in production.
+ */
+const ADMIN: Account = {
+  id: "cmaudit0admin00000000001",
+  email: "admin@auditoria.test",
+  password: "auditoria-admin-2026",
+  name: "Admin Auditoría",
+  onboarded: true,
+  platforms: ["NETFLIX", "PRIME"],
+  entries: [],
+  queue: [],
+};
+
 /** FIL-I65-1 · El laboratorio's fake accounts: watched films go to the diary, saved ones to Quiero ver. */
 const LAB: Account[] = LAB_ACCOUNTS.map((account) => {
   const asFilm = (film: (typeof account.films)[number]): Film => ({
@@ -740,6 +755,7 @@ const main = async () => {
   const normalLists = await seedAccount(NORMAL);
   const parejaLists = await seedAccount(PAREJA);
   await seedAccount(NUEVA);
+  await seedAccount(ADMIN);
   for (const account of LAB) await seedAccount(account);
   if (!normalLists || !parejaLists) throw new Error("Normal o Pareja no tiene listas.");
 
@@ -853,6 +869,25 @@ const main = async () => {
     wrote("Catalog arrival");
   }
 
+  // 4b · Listas de Filmia (FIL-IDEA45): the two example lists, published, with their titles.
+  const { FILMIA_SAMPLE_LISTS } = await import("../src/lib/filmia-lists/sample");
+  const { upsertFilmiaList } = await import("../src/lib/filmia-lists/store");
+  const { filmiaListItems, filmiaLists } = await import("../src/db/index");
+  const filmiaSampleFilms: Record<string, Film[]> = {
+    "fil-idea45-dijo": [F.parasite, F.anatomy, F.poorThings, F.everything, F.yTuMama, F.fauno],
+    "fil-idea45-seleccion": [F.fightClub, F.silence, F.prestige, F.departed, F.getOut],
+  };
+  for (const list of FILMIA_SAMPLE_LISTS) {
+    const films = filmiaSampleFilms[list.id] ?? [];
+    const catalogIds: string[] = [];
+    for (const film of films) catalogIds.push(await catalogFor(film));
+    const existing = await db.query.filmiaLists.findFirst({ where: eq(filmiaLists.id, list.id) });
+    const [items] = await db.select({ n: count() }).from(filmiaListItems).where(eq(filmiaListItems.listId, list.id));
+    if (existing?.publishedAt && existing.name === list.name && items.n === catalogIds.length) continue;
+    await upsertFilmiaList({ ...list, publishedAt: new Date("2026-12-01T12:00:00-06:00"), catalogIds });
+    wrote("FilmiaList");
+  }
+
   // 4d · Screens with a token or id in their address (FIL-84), so the test copy has one of each.
   const linked = await seedLinkedScreens({ catalogFor, wrote, inviteListId: parejaLists.favoritasId });
 
@@ -883,7 +918,7 @@ const main = async () => {
   }
 
   // 5 · Counts and logins.
-  const accounts = [NORMAL, PAREJA, NUEVA, ...LAB];
+  const accounts = [NORMAL, PAREJA, NUEVA, ADMIN, ...LAB];
   const ids = accounts.map((account) => account.id);
   const titleCounts = new Map(
     (await db.select({ userId: titles.userId, n: count() }).from(titles).where(inArray(titles.userId, ids)).groupBy(titles.userId)).map(
@@ -936,6 +971,7 @@ const main = async () => {
         ` · listas ${listCounts.get(account.id) ?? 0}`,
     );
   }
+  console.log(`Listas de Filmia de ejemplo: ${FILMIA_SAMPLE_LISTS.map((list) => list.name).join(" · ")}.`);
   console.log(`Normal: vistas guardadas ${views.n} · avisos de Cine ${reminders.n}. Pareja: miembro de ${shared.n} lista compartida (Qué vemos juntos).`);
   // Emails only: the passwords stay in this file, out of logs and evidence.
   console.log(`Entradas: ${accounts.map((account) => account.email).join(", ")} (contraseñas en scripts/seed-audit.ts).`);
