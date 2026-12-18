@@ -22,7 +22,7 @@ export const PeopleRail = ({ items }: { items: readonly PeopleRailItem[] }) => {
   }
 
   return (
-    <section className="space-y-3.5" aria-label="Reparto y equipo">
+    <section className="relative space-y-3.5" aria-label="Reparto y equipo">
       <h2 className="text-lg font-semibold tracking-tight text-paper sm:text-xl">Reparto y equipo</h2>
       <ul className="rail rail-fade -mx-4 flex gap-4 overflow-x-auto px-4 pb-1.5 sm:mx-0 sm:gap-6 sm:px-0">
         {items.map((person, index) => (
