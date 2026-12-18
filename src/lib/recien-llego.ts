@@ -174,3 +174,75 @@ export const pageNotice = <T extends Pick<RecentArrival, "platform" | "kind">>(
   if (rows.length === 0) return "vacio";
   return filterArrivals(rows, filters).length === 0 ? "filtro-vacio" : null;
 };
+
+/** Columns of the day grid on the phone, from 640 px and from 1024 px (see `.rlp-days`). */
+export const RECIEN_LLEGO_DAY_COLUMNS = [3, 4, 6] as const;
+
+export type DayColumns = (typeof RECIEN_LLEGO_DAY_COLUMNS)[number];
+
+/** The grid widths at which a day of `total` titles takes more than two rows (FIL-I84-4). */
+export const dayOverflows = (total: number): DayColumns[] =>
+  RECIEN_LLEGO_DAY_COLUMNS.filter((columns) => total > columns * 2);
+
+export type PageDay<T> = ArrivalGroup<T> & {
+  /** Every title of that day under the current filters, not only the ones on this page. */
+  total: number;
+  /** Opened with «Ver los N de este día»: all of its titles are shown. */
+  open: boolean;
+  /** Grid widths where the closed day hides titles past its second row and shows the button. */
+  overflows: DayColumns[];
+};
+
+/** A closed day shows at most this many titles: two rows of the widest grid. */
+export const RECIEN_LLEGO_DAY_PREVIEW = RECIEN_LLEGO_DAY_COLUMNS[RECIEN_LLEGO_DAY_COLUMNS.length - 1] * 2;
+
+/**
+ * The full page's sections (FIL-I84-4). Titles are taken in order, 12 per page as before, but a
+ * day is taken as a whole: an opened day with every title, a closed one with its first
+ * `RECIEN_LLEGO_DAY_PREVIEW` (CSS trims them to two rows and shows «Ver los N de este día").
+ * What a closed day hides is not paged: only its button opens it. Premieres page one by one.
+ */
+export const pageDays = <T extends Pick<RecentArrival, "premiere" | "availableSince">>(
+  rows: readonly T[],
+  page: number,
+  now: Date,
+  openDays: ReadonlySet<string>,
+) => {
+  const pages = Number.isInteger(page) && page > 0 ? page : 1;
+  const full = groupArrivals(rows, now);
+  const keyOf = new Map<T, string>();
+  for (const group of full) for (const row of group.items) keyOf.set(row, group.key);
+  const fullByKey = new Map(full.map((group) => [group.key, group]));
+  const take = (group: ArrivalGroup<T>) =>
+    group.key === "estrenos" || openDays.has(group.key) ? group.items : group.items.slice(0, RECIEN_LLEGO_DAY_PREVIEW);
+
+  const visibleSet = new Set<T>();
+  let budget = pages * RECIEN_LLEGO_PAGE_SIZE;
+  for (const row of rows) {
+    if (budget <= 0) break;
+    if (visibleSet.has(row)) continue;
+    const key = keyOf.get(row) ?? "";
+    if (key === "estrenos") {
+      visibleSet.add(row);
+      budget -= 1;
+      continue;
+    }
+    const group = fullByKey.get(key);
+    if (!group) continue;
+    const taken = take(group);
+    if (!taken.includes(row)) continue;
+    for (const item of taken) visibleSet.add(item);
+    budget -= taken.length;
+  }
+  const reachable = full.flatMap(take);
+  const visibleRows = rows.filter((row) => visibleSet.has(row));
+  const groups = groupArrivals(visibleRows, now);
+  const estrenos = groups.find((group) => group.key === "estrenos");
+  const days: PageDay<T>[] = groups
+    .filter((group) => group.key !== "estrenos")
+    .map((group) => {
+      const total = fullByKey.get(group.key)?.items.length ?? group.items.length;
+      return { ...group, total, open: openDays.has(group.key), overflows: dayOverflows(total) };
+    });
+  return { estrenos, days, visible: visibleRows.length, remaining: reachable.length - visibleRows.length };
+};

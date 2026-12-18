@@ -3,7 +3,7 @@ import { after, before, it } from "node:test";
 import { eq } from "drizzle-orm";
 import { catalog, db } from "@/db";
 import { closeLocalPg } from "@/db/local-pg";
-import { loadWeekArrivals } from "@/lib/admin-stats";
+import { loadWeekArrivals } from "@/lib/recien-llego/admin-arrivals";
 import { describeWithDb } from "@/lib/test-support/local-db";
 import { seeder } from "@/lib/test-support/seed";
 import {

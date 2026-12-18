@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  RECIEN_LLEGO_DAY_COLUMNS,
   RECIEN_LLEGO_HOY_LIMIT,
   RECIEN_LLEGO_PAGE_SIZE,
   RECIEN_LLEGO_WINDOW_DAYS,
   arrivalDayLabel,
   countByPlatform,
+  dayOverflows,
+  pageDays,
   hoyCartelera,
   filterArrivals,
   isPremiere,
@@ -217,5 +220,76 @@ describe("pageNotice (FIL-I75-3)", () => {
     assert.equal(pageNotice(["NETFLIX", "MAX"], rows, { platform: "MAX" }), "filtro-vacio");
     assert.equal(pageNotice(["NETFLIX"], rows, { kind: "SERIES" }), "filtro-vacio");
     assert.equal(pageNotice(["NETFLIX"], rows, { platform: "NETFLIX", kind: "MOVIE" }), null);
+  });
+});
+
+describe("pageDays (FIL-I84-4)", () => {
+  const bigDay = Array.from({ length: 30 }, (_, index) =>
+    arrival(`big-${index}`, { availableSince: `2026-12-09T${String(10 + (index % 10)).padStart(2, "0")}:00:00.000Z` }),
+  );
+  const rows = orderArrivals([
+    arrival("hoy-1", { availableSince: "2026-12-12T15:00:00.000Z" }),
+    arrival("hoy-2", { availableSince: "2026-12-12T14:00:00.000Z" }),
+    ...bigDay,
+    arrival("old-1", { availableSince: "2026-12-05T15:00:00.000Z" }),
+  ]);
+  const bigKey = "dia-2026-12-09";
+
+  it("knows how many columns of each size two rows of a day overflow", () => {
+    assert.deepEqual(RECIEN_LLEGO_DAY_COLUMNS, [3, 4, 6]);
+    assert.deepEqual(dayOverflows(6), []);
+    assert.deepEqual(dayOverflows(7), [3]);
+    assert.deepEqual(dayOverflows(9), [3, 4]);
+    assert.deepEqual(dayOverflows(12), [3, 4]);
+    assert.deepEqual(dayOverflows(13), [3, 4, 6]);
+  });
+
+  it("gives each day its full total even when the page shows only part of it", () => {
+    const { days, remaining, visible } = pageDays(rows, 1, NOW, new Set());
+    const big = days.find((day) => day.key === bigKey);
+    assert.ok(big);
+    assert.equal(big.total, 30);
+    assert.equal(big.items.length, 12, "a closed day fills its two widest rows, past the page");
+    assert.equal(big.open, false);
+    assert.deepEqual(big.overflows, [3, 4, 6]);
+    assert.equal(days.find((day) => day.label === "Hoy")?.overflows.length, 0);
+    assert.equal(visible, 14);
+    assert.equal(remaining, 1, "titles behind «Ver los 30» are not paged");
+  });
+
+  it("opens a day whole; what follows waits for «Ver más»", () => {
+    const { days, remaining, visible } = pageDays(rows, 1, NOW, new Set([bigKey]));
+    const big = days.find((day) => day.key === bigKey);
+    assert.equal(big?.items.length, 30);
+    assert.equal(big?.open, true);
+    assert.deepEqual(
+      days.map((day) => day.key),
+      ["dia-2026-12-12", bigKey],
+    );
+    assert.equal(visible, 32);
+    assert.equal(remaining, 1);
+  });
+
+  it("pages small days as before", () => {
+    const small = orderArrivals(
+      Array.from({ length: 20 }, (_, index) =>
+        arrival(`s-${index}`, { availableSince: `2026-12-${String(12 - (index % 10)).padStart(2, "0")}T15:00:00.000Z` }),
+      ),
+    );
+    const first = pageDays(small, 1, NOW, new Set());
+    assert.equal(first.visible, 12);
+    assert.equal(first.remaining, 8);
+    assert.equal(pageDays(small, 2, NOW, new Set()).remaining, 0);
+  });
+
+  it("keeps premieres apart, outside the days", () => {
+    const { estrenos, days } = pageDays(
+      [arrival("p", { premiere: true }), ...rows],
+      1,
+      NOW,
+      new Set(),
+    );
+    assert.deepEqual(estrenos?.items.map((row) => row.catalogId), ["p"]);
+    assert.ok(days.every((day) => day.key !== "estrenos"));
   });
 });

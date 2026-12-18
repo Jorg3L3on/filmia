@@ -23,6 +23,7 @@ import { config as loadEnv } from "dotenv";
  */
 
 import { LAB_ACCOUNTS, labGenres, labWatchedAt } from "./fixtures/lab-accounts";
+import type { ArrivalOrigin } from "../src/lib/recien-llego/origins";
 
 loadEnv({ path: ".env.local" });
 loadEnv();
@@ -174,7 +175,7 @@ const RECIEN_LLEGO_SAMPLE: Array<{ film: Film; platform: "NETFLIX" | "PRIME" | "
   { film: F.poorThings, platform: "DISNEY", daysAgo: 1 },
   { film: F.barbie, platform: "MAX", daysAgo: 1 },
   { film: F.bladeRunner, platform: "NETFLIX", daysAgo: 2 },
-  { film: F.northman, platform: "PRIME", daysAgo: 3 },
+  { film: F.northman, platform: "PRIME", daysAgo: 2 },
   { film: F.dark, platform: "NETFLIX", daysAgo: 4 },
   { film: F.departed, platform: "MAX", daysAgo: 5 },
   { film: F.saul, platform: "NETFLIX", daysAgo: 6 },
@@ -186,6 +187,24 @@ const RECIEN_LLEGO_SAMPLE: Array<{ film: Film; platform: "NETFLIX" | "PRIME" | "
   { film: F.stranger, platform: "NETFLIX", daysAgo: 12 },
   { film: F.prestige, platform: "PRIME", daysAgo: 13 },
 ];
+
+/**
+ * FIL-IDEA42 · a big day: 30 arrivals on day 3, as the daily platform crawl will find them, so
+ * Recién llegó's «Ver los 30 de este día» has something to open. Cinéfila's films (real TMDB ids),
+ * spread over the four sample platforms; none is in Normal's library.
+ */
+const RECIEN_LLEGO_BIG_DAY = 3;
+const RECIEN_LLEGO_BIG_DAY_SAMPLE: Array<{ film: Film; platform: "NETFLIX" | "PRIME" | "MAX" | "DISNEY" }> = (() => {
+  const taken = new Set([...Object.values(F), ...RECIEN_LLEGO_SAMPLE.map((sample) => sample.film)].map((film) => film.tmdbId));
+  const cinefila = LAB_ACCOUNTS[LAB_ACCOUNTS.length - 1];
+  const platforms = ["NETFLIX", "PRIME", "MAX", "DISNEY"] as const;
+  const films = cinefila.films.filter((film) => !taken.has(film.tmdbId)).slice(0, 30);
+  if (films.length < 30) throw new Error(`Recién llegó: solo hay ${films.length} películas para el día grande.`);
+  return films.map((film, index) => ({
+    film: { tmdbId: film.tmdbId, kind: "MOVIE", name: film.name, originalName: film.originalName, year: film.year, posterPath: film.posterPath, genres: labGenres(film) },
+    platform: platforms[index % platforms.length],
+  }));
+})();
 
 /** TMDB provider ids the app matches for each sample platform (`STREAMING_PLATFORM_TMDB`). */
 const SAMPLE_PROVIDER = {
@@ -589,8 +608,10 @@ const main = async () => {
   const { and, count, eq, inArray } = await import("drizzle-orm");
   const { createId } = await import("@paralleldrive/cuid2");
   const {
-    catalog, cinemaReleases, db, listItems, listMembers, lists, openedFichas, openedPeople, pickEvents, savedViews, titles, users,
+    catalog, cinemaReleases, db, listItems, listMembers, lists, openedFichas, openedPeople, pickEvents, platformCatalogDays,
+    platformCrawlRuns, savedViews, titles, users,
   } = await import("../src/db/index");
+  const { crawlDay } = await import("../src/lib/recien-llego/crawl");
   const { hashPassword, verifyPassword } = await import("../src/lib/auth/password");
   const { findOrCreateCatalog } = await import("../src/lib/catalog");
   const { DEFAULT_LISTS, FAVORITAS_SLUG, WATCHLIST_SLUG } = await import("../src/lib/lists");
@@ -849,7 +870,12 @@ const main = async () => {
   }
 
   // 4b · Recién llegó (FIL-IDEA36): flatrate offers that appeared in the last 14 days.
-  for (const sample of RECIEN_LLEGO_SAMPLE) {
+  // FIL-IDEA42: each arrival names its origin; the premiere is «estreno», day 3's 30 come from the crawl.
+  const arrivalSamples: Array<{ film: Film; platform: keyof typeof SAMPLE_PROVIDER; daysAgo: number; origin: ArrivalOrigin }> = [
+    ...RECIEN_LLEGO_SAMPLE.map((sample, index) => ({ ...sample, origin: (index === 0 ? "estreno" : "revision") as ArrivalOrigin })),
+    ...RECIEN_LLEGO_BIG_DAY_SAMPLE.map((sample) => ({ ...sample, daysAgo: RECIEN_LLEGO_BIG_DAY, origin: "recorrido" as const })),
+  ];
+  for (const sample of arrivalSamples) {
     const catalogId = await catalogFor(sample.film);
     const arrivedAt = new Date(Date.now() - sample.daysAgo * 24 * 60 * 60 * 1000);
     arrivedAt.setUTCHours(15, 0, 0, 0);
@@ -857,6 +883,7 @@ const main = async () => {
       .update(catalog)
       .set({
         availableSince: arrivedAt,
+        arrivalOrigin: sample.origin,
         watchProvidersMx: {
           link: null,
           flatrate: [{ ...SAMPLE_PROVIDER[sample.platform], logoPath: null, logoUrl: null }],
@@ -916,6 +943,37 @@ const main = async () => {
       .returning({ tmdbPersonId: openedPeople.tmdbPersonId });
     if (inserted.length > 0) wrote("OpenedPerson");
   }
+
+  // 4c · FIL-IDEA42: today's platform crawl, complete. Each sample title is on its platform today.
+  const today = crawlDay();
+  const crawlRows: Array<typeof platformCatalogDays.$inferInsert> = [];
+  for (const sample of arrivalSamples) {
+    crawlRows.push({
+      day: today,
+      providerId: SAMPLE_PROVIDER[sample.platform].providerId,
+      kind: sample.film.kind,
+      tmdbId: sample.film.tmdbId,
+      catalogId: await catalogFor(sample.film),
+    });
+  }
+  await db.insert(platformCatalogDays).values(crawlRows).onConflictDoNothing();
+  const startedAt = new Date(Date.now() - 4 * 60 * 1000);
+  const crawlRun = {
+    status: "complete" as const,
+    cursor: null,
+    pagesFetched: Object.keys(SAMPLE_PROVIDER).length * 2,
+    titlesSeen: crawlRows.length,
+    arrivals: 0,
+    catalogAdded: 0,
+    error: null,
+    startedAt,
+    finishedAt: new Date(startedAt.getTime() + 3 * 60 * 1000),
+  };
+  await db
+    .insert(platformCrawlRuns)
+    .values({ day: today, ...crawlRun })
+    .onConflictDoUpdate({ target: platformCrawlRuns.day, set: crawlRun });
+  wrote("PlatformCrawlRun");
 
   // 5 · Counts and logins.
   const accounts = [NORMAL, PAREJA, NUEVA, ADMIN, ...LAB];

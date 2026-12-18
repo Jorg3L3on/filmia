@@ -25,6 +25,7 @@ import {
   SERIES_STATUS_VALUES,
   TITLE_KIND_VALUES,
 } from "@/db/enums";
+import type { ArrivalOrigin, CrawlStatus } from "@/lib/recien-llego/origins";
 
 export const titleKindEnum = pgEnum("TitleKind", TITLE_KIND_VALUES);
 export const seriesStatusEnum = pgEnum("SeriesStatus", SERIES_STATUS_VALUES);
@@ -150,6 +151,11 @@ export const catalog = pgTable(
     }),
     /** When a flatrate MX offer appeared after a look without one — drives «Acaba de llegar». */
     availableSince: timestamp("availableSince", { precision: 3, mode: "date" }),
+    /**
+     * FIL-IDEA42 · what stamped `availableSince` (`ArrivalOrigin`: revision, estreno, recorrido).
+     * Set once with the stamp; null on arrivals stamped before the column existed.
+     */
+    arrivalOrigin: text("arrivalOrigin").$type<ArrivalOrigin>(),
     /** Space-separated RGB (`"122 146 172"`) sampled server-side for the sala glow. */
     posterAmbient: text("posterAmbient"),
     createdAt: timestamp("createdAt", { precision: 3, mode: "date" })
@@ -1271,6 +1277,52 @@ export const grupoActors = pgTable("GrupoActor", {
   profilePath: text("profilePath"),
   movieCount: integer("movieCount").notNull(),
   fetchedAt: timestamp("fetchedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+});
+
+/**
+ * FIL-IDEA42 · what each platform carries in Mexico, included in the subscription (TMDB discover,
+ * `with_watch_providers` + `watch_region=MX` + `with_watch_monetization_types=flatrate`), one row
+ * per title per platform per crawl day. A title here today and absent on the last complete day is an
+ * arrival. Only the last complete day and the day being crawled are needed; older days are pruned.
+ */
+export const platformCatalogDays = pgTable(
+  "PlatformCatalogDay",
+  {
+    /** Crawl day, `YYYY-MM-DD` in Mexico City time. */
+    day: date("day", { mode: "string" }).notNull(),
+    /** TMDB watch provider id (`STREAMING_PLATFORM_TMDB`), e.g. 8 for Netflix. */
+    providerId: integer("providerId").notNull(),
+    kind: titleKindEnum("kind").notNull(),
+    tmdbId: integer("tmdbId").notNull(),
+    /** The Catalog row once the title is in Filmia; null until the crawl adds it. */
+    catalogId: text("catalogId").references(() => catalog.id, { onDelete: "set null" }),
+    createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.day, table.providerId, table.kind, table.tmdbId] }),
+    index("PlatformCatalogDay_providerId_day_idx").on(table.providerId, table.day),
+  ],
+);
+
+/**
+ * FIL-IDEA42 · how one day's crawl went (`CrawlStatus`), read by the /admin card. The crawl runs in
+ * slices under Vercel's time limit: `cursor` says where the next call goes on.
+ */
+export const platformCrawlRuns = pgTable("PlatformCrawlRun", {
+  /** Crawl day, `YYYY-MM-DD` in Mexico City time. */
+  day: date("day", { mode: "string" }).primaryKey(),
+  status: text("status").$type<CrawlStatus>().notNull().default("running"),
+  /** `{ providerId, kind, page }` of the next page to fetch; null once every platform is walked. */
+  cursor: jsonb("cursor"),
+  pagesFetched: integer("pagesFetched").notNull().default(0),
+  titlesSeen: integer("titlesSeen").notNull().default(0),
+  /** Titles stamped as arrivals (origin `recorrido`) by this day's crawl. */
+  arrivals: integer("arrivals").notNull().default(0),
+  /** Titles this crawl added to Catalog because nobody had saved them yet. */
+  catalogAdded: integer("catalogAdded").notNull().default(0),
+  error: text("error"),
+  startedAt: timestamp("startedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  finishedAt: timestamp("finishedAt", { precision: 3, mode: "date" }),
 });
 
 /**
