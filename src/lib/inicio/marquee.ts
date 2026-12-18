@@ -56,3 +56,21 @@ export const marqueeEyebrow = (now: Date | null, nightEnds: NightEnds) => {
   }
   return "Para esta noche";
 };
+
+/** Params that used to open the deck at «/»: links carrying any of them land in Qué ver, unchanged. */
+export const DECK_PARAMS = [
+  "lente", "categoria", "carta", "tengo", "animo", "mode", "view", "month", "day", "kind",
+  "platform", "sort", "minePlatforms", "seriesStatus",
+] as const;
+
+/** Where an old «/?lente=…&carta=…» link goes: the same query on Qué ver; null when none of it is deck's. */
+export const deckRedirectTarget = (params: Record<string, string | string[] | undefined>, queVerPath: string) => {
+  const query = new URLSearchParams();
+  for (const key of DECK_PARAMS) {
+    const value = params[key];
+    for (const item of Array.isArray(value) ? value : value ? [value] : []) {
+      query.append(key, item);
+    }
+  }
+  return query.size > 0 ? `${queVerPath}?${query.toString()}` : null;
+};

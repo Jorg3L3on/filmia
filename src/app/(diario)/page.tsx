@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { InicioEmpty, InicioMarqueeView } from "@/components/inicio/InicioMarqueeView";
 import { InicioTop } from "@/components/inicio/InicioTop";
 import { loadJuegosNovedad } from "@/lib/juegos/store";
-import { buildMarquee } from "@/lib/inicio/marquee";
+import { buildMarquee, deckRedirectTarget } from "@/lib/inicio/marquee";
 import { QUE_VER_PATH } from "@/lib/nav";
 import { requireUserId } from "@/lib/session";
 import { formatUserPlatformsList } from "@/lib/streaming-platforms";
@@ -12,21 +12,12 @@ export const dynamic = "force-dynamic";
 
 type InicioSearchParams = Record<string, string | string[] | undefined>;
 
-/** Params that used to open the deck at «/»: those links now land in Qué ver unchanged. */
-const DECK_PARAMS = ["lente", "categoria", "carta", "tengo", "animo", "mode", "view", "month", "day", "kind", "platform", "sort", "minePlatforms", "seriesStatus"] as const;
-
 /** Inicio: Extras and the avatar on top, then Qué ver with three posters of today's deck (FIL-I85-1). */
 export default async function InicioPage({ searchParams }: { searchParams: Promise<InicioSearchParams> }) {
   const params = await searchParams;
-  const query = new URLSearchParams();
-  for (const key of DECK_PARAMS) {
-    const value = params[key];
-    for (const item of Array.isArray(value) ? value : value ? [value] : []) {
-      query.append(key, item);
-    }
-  }
-  if (query.size > 0) {
-    redirect(`${QUE_VER_PATH}?${query.toString()}`);
+  const target = deckRedirectTarget(params, QUE_VER_PATH);
+  if (target) {
+    redirect(target);
   }
 
   const userId = await requireUserId();
