@@ -7793,8 +7793,7 @@ li:nth-child(3n) > .universo-node::after {
 @media (prefers-reduced-motion: reduce) {
   .inicio-light,
   .inicio-deck-card,
-  .inicio-deck-card.is-center::after,
-  .inicio-enter {
+  .inicio-deck-card.is-center::after {
     animation: none;
   }
 
@@ -8301,6 +8300,95 @@ li:nth-child(3n) > .universo-node::after {
   background: var(--cine);
   color: #1c0410;
   font-size: 18px;
+}
+
+/*
+ * Inicio: the dailies, the first steps and the end (FIL-I85-6).
+ */
+.inicio-ring {
+  flex: none;
+  display: block;
+  width: 46px;
+  height: 46px;
+  padding: 4px;
+  border-radius: 50%;
+  background: conic-gradient(var(--success) 0 var(--pct, 0%), rgb(255 255 255 / 0.14) 0);
+}
+
+.inicio-ring-centro {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--canvas);
+  color: var(--paper);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.inicio-diaria {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 112px;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background: rgb(255 255 255 / 0.04);
+  scroll-snap-align: start;
+  animation-delay: calc(var(--i, 0) * var(--cascade-step));
+}
+
+.inicio-diaria.is-half {
+  border-color: transparent;
+  box-shadow:
+    0 0 0 1px rgb(var(--accent-rgb) / 0.5),
+    0 12px 26px -14px rgb(var(--accent-rgb) / 0.6);
+}
+
+.inicio-diaria-art {
+  display: grid;
+  place-items: center;
+  height: 78px;
+  background: radial-gradient(90% 90% at 50% 0%, rgb(255 255 255 / 0.08), transparent);
+}
+
+.inicio-diaria.is-half .inicio-diaria-art {
+  background: radial-gradient(90% 90% at 50% 0%, rgb(var(--accent-rgb) / 0.3), transparent);
+}
+
+.inicio-empezar {
+  padding: 0.5rem 0.25rem;
+  border-radius: 1.5rem;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background: rgb(255 255 255 / 0.04);
+}
+
+@media (min-width: 40rem) {
+  .inicio-diaria {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
+}
+
+/*
+ * Reduced motion, all of Inicio (FIL-I85-6): nothing fans, shines, floats or pulses; what would
+ * have entered moving only fades in, quickly.
+ */
+@keyframes inicio-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inicio-enter {
+    animation: inicio-fade var(--duration-reduced) linear backwards;
+    animation-delay: var(--cascade-0);
+  }
 }
 
 /* ----------------------------------------------------------------------

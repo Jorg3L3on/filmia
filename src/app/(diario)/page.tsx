@@ -1,6 +1,8 @@
 import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { AvisoTuTurno } from "@/components/inicio/AvisoTuTurno";
+import { DiariasHoy, FinDeInicio } from "@/components/inicio/Diarias";
+import { ParaEmpezar } from "@/components/inicio/Empezar";
 import { HoyBoletos } from "@/components/inicio/HoyBoletos";
 import { Marquesina, MarquesinaVacia } from "@/components/inicio/Marquesina";
 import { MejorDelAno } from "@/components/inicio/MejorDelAno";
@@ -12,7 +14,8 @@ import { defaultTopYear } from "@/lib/cine-top";
 import { getUserYearTop, getWatchedMoviesOfYear } from "@/lib/cine-top-store";
 import { deckRedirectTarget, marquesinaOf } from "@/lib/inicio/marquesina";
 import { mejorOf } from "@/lib/inicio/mejor";
-import { loadInicioHoy } from "@/lib/inicio/hoy-store";
+import { empezarOf } from "@/lib/inicio/hoy";
+import { loadEmpezar, loadInicioHoy, type InicioHoy } from "@/lib/inicio/hoy-store";
 import { QUE_VER_PATH } from "@/lib/nav";
 import { loadJuegosNovedad } from "@/lib/juegos/store";
 import { requireUserId } from "@/lib/session";
@@ -44,13 +47,17 @@ const InicioShell = async ({ searchParams }: { searchParams: Promise<InicioSearc
 
   const userId = await requireUserId();
   const now = new Date();
-  const [decks, juegosFresh, hoy] = await Promise.all([
+  const year = defaultTopYear(mxToday(now));
+  const [decks, juegosFresh, hoy, nuevo] = await Promise.all([
     getTonightDecks(userId),
     // Extras' door must never take Inicio down (FIL-I50-2): no dot is the fallback.
     loadJuegosNovedad(userId).catch(() => false),
     // The notice and «Hoy» never take Inicio down: a failure shows Reintentar in «Hoy» alone.
-    loadInicioHoy(userId, now).catch(() => ({ aviso: null, boletos: null })),
+    loadInicioHoy(userId, now).catch((): InicioHoy => ({ aviso: null, boletos: null, diarias: null })),
+    // «Para empezar» is extra: if it cannot be read, it is simply not shown.
+    loadEmpezar(userId, year).catch(() => null),
   ]);
+  const empezar = nuevo ? empezarOf({ platforms: decks.userPlatforms.length > 0 ? formatUserPlatformsList(decks.userPlatforms) : "", year, ...nuevo }) : null;
 
   const hasDeck = decks.userPlatforms.length > 0 && marquesinaOf(decks.lenses) !== null;
   const top = (): ReactNode => {
@@ -109,6 +116,9 @@ const InicioShell = async ({ searchParams }: { searchParams: Promise<InicioSearc
   return (
     <>
       {top()}
+      <div className="mx-auto w-full max-w-lg">
+        <ParaEmpezar empezar={empezar} />
+      </div>
       <div data-inicio="hoy" className="mx-auto mt-6 w-full max-w-lg">
         <AvisoTuTurno aviso={hoy.aviso} />
         <HoyBoletos boletos={hoy.boletos} />
@@ -121,8 +131,13 @@ const InicioShell = async ({ searchParams }: { searchParams: Promise<InicioSearc
       ) : null}
       {/* The one list Inicio shows (FIL-I85-4). Its own boundary: a slow or failed read never holds the rest. */}
       <Suspense fallback={null}>
-        <MejorDelAnoServer userId={userId} year={defaultTopYear(mxToday(now))} />
+        <MejorDelAnoServer userId={userId} year={year} />
       </Suspense>
+      {/* Listas públicas go here once Filmia's lists (FIL-I82) are on this branch. */}
+      <div className="mx-auto w-full max-w-lg">
+        <DiariasHoy diarias={hoy.diarias} />
+        <FinDeInicio />
+      </div>
     </>
   );
 };

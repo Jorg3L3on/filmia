@@ -165,6 +165,13 @@ export const InicioSkeleton = ({ label = "Cargando Inicio" }: SkeletonProps) => 
       <ShimmerBlock className="h-12 flex-1 rounded-full" />
       <ShimmerBlock className="h-12 w-32 rounded-full" />
     </div>
+    {/* The notice, then «Hoy» and its tickets (FIL-I85-6). */}
+    <ShimmerBlock className="mt-6 h-[4.5rem] w-full rounded-[1.625rem]" />
+    <ShimmerBlock className="mt-6 h-6 w-14 rounded-full" />
+    <div className="mt-3 flex gap-2.5 overflow-hidden">
+      <ShimmerBlock className="h-48 w-[190px] shrink-0 rounded-[18px]" />
+      <ShimmerBlock className="h-48 w-[190px] shrink-0 rounded-[18px]" />
+    </div>
   </div>
 );
 

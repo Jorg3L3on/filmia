@@ -16,8 +16,8 @@ const HAND: Record<number, [number, number, number, number][]> = {
 };
 
 /** The game's own drawing, large, for a ticket with no poster to show. */
-const Dibujo = ({ id }: { id: string }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" className="relative size-12 text-[var(--accent-tint)] drop-shadow-[0_6px_14px_rgb(0_0_0/0.5)]">
+export const Dibujo = ({ id, className = "size-12" }: { id: string; className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" className={cn("relative text-[var(--accent-tint)] drop-shadow-[0_6px_14px_rgb(0_0_0/0.5)]", className)} aria-hidden="true">
     {id === "mayor" ? (
       <path d="M7 10l5-5 5 5M7 14l5 5 5-5" />
     ) : id === "linea" ? (

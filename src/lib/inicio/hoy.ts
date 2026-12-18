@@ -216,3 +216,75 @@ export const boletosOf = ({ tanda, diaria, estreno }: BoletosInput): Boleto[] =>
   }
   return out;
 };
+
+// ---------------------------------------------------------------------------
+// «Las diarias de hoy» (FIL-I85-6)
+// ---------------------------------------------------------------------------
+
+/** A daily as Inicio reads it: its state for this person and, once played, the score to show. */
+export type DiariaHoy = AhoraDiaria & { resultado?: string };
+
+export type DiariaFicha = { id: string; name: string; href: string; tono: "half" | "ok" | "new"; estado: string; label: string };
+
+export type Diarias = {
+  /** «Te falta terminar una. Cierran en 9 h 12 min». */
+  line: string;
+  done: number;
+  total: number;
+  /** The one left half played first, then the new ones, then what is done. */
+  fichas: DiariaFicha[];
+};
+
+const ORDER = { half: 0, new: 1, played: 2 } as const;
+const NUMERO = ["cero", "una", "dos", "tres", "cuatro", "cinco", "seis", "siete"];
+const numero = (count: number) => NUMERO[count] ?? String(count);
+
+/** The day's dailies already launched, or null when there is none. `cierran` is the time left: «9 h 12 min». */
+export const diariasOf = (diarias: readonly DiariaHoy[], cierran: string): Diarias | null => {
+  if (diarias.length === 0) return null;
+  const done = diarias.filter((diaria) => diaria.state === "played").length;
+  const half = diarias.filter((diaria) => diaria.state === "half").length;
+  const left = diarias.length - done;
+  const line =
+    left === 0
+      ? `Jugaste ${diarias.length === 1 ? "la de hoy" : `las ${numero(diarias.length)}`}. Vuelven en ${cierran}`
+      : half > 0
+        ? `Te falta terminar ${numero(half)}. Cierran en ${cierran}`
+        : `${left === 1 ? "Te falta una" : `Te faltan ${numero(left)}`}. Cierran en ${cierran}`;
+  const fichas = [...diarias]
+    .sort((a, b) => ORDER[a.state] - ORDER[b.state])
+    .map((diaria): DiariaFicha => {
+      const estado = diaria.state === "played" ? (diaria.resultado ?? "Hecha") : diaria.state === "half" ? "A medias" : "Nueva";
+      return {
+        id: diaria.id,
+        name: diaria.name,
+        href: diaria.href,
+        tono: diaria.state === "played" ? "ok" : diaria.state,
+        estado,
+        label: `${diaria.name}. ${estado}. ${diaria.state === "played" ? "Ver resultado" : diaria.state === "half" ? "Seguir" : "Jugar"}`,
+      };
+    });
+  return { line, done, total: diarias.length, fichas };
+};
+
+// ---------------------------------------------------------------------------
+// «Para empezar» (FIL-I85-6): the three first steps of an account that has just arrived
+// ---------------------------------------------------------------------------
+
+export type Paso = { n: number; title: string; line: string; href: string; done: boolean };
+export type Empezar = { eyebrow: string; pasos: Paso[] };
+
+/**
+ * Shown while the account is new: no platforms yet, or neither a top of the year nor a tanda ever
+ * played. Once someone plays or builds a top they are no longer new and it goes away.
+ */
+export const empezarOf = ({ platforms, year, hasTop, tandaEver }: { platforms: string; year: number; hasTop: boolean; tandaEver: boolean }): Empezar | null => {
+  const hasPlatforms = platforms !== "";
+  if (hasPlatforms && (hasTop || tandaEver)) return null;
+  const pasos: Paso[] = [
+    { n: 1, title: "Elige tus plataformas", line: hasPlatforms ? `Listo: ${platforms}` : "Para mostrarte solo lo que puedes ver", href: "/perfil#plataformas", done: hasPlatforms },
+    { n: 2, title: `Marca lo mejor de ${year}`, line: hasTop ? "Listo: ya tienes tu top" : "Toca las que ya viste este año", href: `/cine/mejor/${year}`, done: hasTop },
+    { n: 3, title: "Juega tu primera tanda", line: tandaEver ? "Listo: ya jugaste" : "Cinco cartas: ¿la viste?, ¿te gustó?", href: TANDA_PATH, done: tandaEver },
+  ];
+  return { eyebrow: `Para empezar · ${pasos.filter((paso) => paso.done).length} de ${pasos.length}`, pasos };
+};

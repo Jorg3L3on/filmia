@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { avisoOf, boletosOf, puntosDeDiez, remainingFraction, remainingLabel, tandaChip, type EsperaItem } from "./hoy";
+import { avisoOf, boletosOf, diariasOf, empezarOf, puntosDeDiez, remainingFraction, remainingLabel, tandaChip, type EsperaItem } from "./hoy";
 
 const now = new Date("2031-05-10T18:00:00Z");
 const hours = (count: number) => new Date(now.getTime() + count * 3_600_000);
@@ -161,5 +161,53 @@ describe("boletos", () => {
     assert.equal(diaria!.estado, "Nueva");
     assert.equal(diaria!.linea, "Tu racha de hoy");
     assert.equal(diaria!.activo, true);
+  });
+});
+
+describe("las diarias de hoy (FIL-I85-6)", () => {
+  const diaria = (id: string, state: "new" | "half" | "played", resultado?: string) => ({ id, name: id, href: `/extras/${id}`, state, resultado });
+
+  it("is nothing when no daily is launched", () => {
+    assert.equal(diariasOf([], "9 h 12 min"), null);
+  });
+
+  it("puts the half-played one first, then the new ones, then what is done, each with its real state", () => {
+    const diarias = diariasOf([diaria("mayor", "played"), diaria("detalle", "new"), diaria("linea", "half"), diaria("reparto", "played", "4 de 6")], "9 h 12 min");
+    assert.deepEqual(diarias?.fichas.map((ficha) => [ficha.id, ficha.tono, ficha.estado]), [
+      ["linea", "half", "A medias"],
+      ["detalle", "new", "Nueva"],
+      ["mayor", "ok", "Hecha"],
+      ["reparto", "ok", "4 de 6"],
+    ]);
+    assert.deepEqual([diarias?.done, diarias?.total], [2, 4]);
+    assert.equal(diarias?.line, "Te falta terminar una. Cierran en 9 h 12 min");
+  });
+
+  it("says how many are left, or that the day is done", () => {
+    assert.equal(diariasOf([diaria("a", "new"), diaria("b", "new"), diaria("c", "played")], "40 min")?.line, "Te faltan dos. Cierran en 40 min");
+    assert.equal(diariasOf([diaria("a", "new"), diaria("c", "played")], "40 min")?.line, "Te falta una. Cierran en 40 min");
+    assert.equal(diariasOf([diaria("a", "played"), diaria("c", "played")], "3 h 1 min")?.line, "Jugaste las dos. Vuelven en 3 h 1 min");
+  });
+});
+
+describe("para empezar (FIL-I85-6)", () => {
+  it("shows three steps to an account with nothing, the done ones ticked and counted", () => {
+    const empezar = empezarOf({ platforms: "Netflix y Max", year: 2026, hasTop: false, tandaEver: false });
+    assert.equal(empezar?.eyebrow, "Para empezar · 1 de 3");
+    assert.deepEqual(empezar?.pasos.map((paso) => [paso.title, paso.done, paso.href]), [
+      ["Elige tus plataformas", true, "/perfil#plataformas"],
+      ["Marca lo mejor de 2026", false, "/cine/mejor/2026"],
+      ["Juega tu primera tanda", false, "/extras/tanda"],
+    ]);
+    assert.equal(empezar?.pasos[0]!.line, "Listo: Netflix y Max");
+  });
+
+  it("stays while there are no platforms, even after playing", () => {
+    assert.equal(empezarOf({ platforms: "", year: 2026, hasTop: false, tandaEver: true })?.eyebrow, "Para empezar · 1 de 3");
+  });
+
+  it("goes away once the account has platforms and has played or built its top", () => {
+    assert.equal(empezarOf({ platforms: "Netflix", year: 2026, hasTop: false, tandaEver: true }), null);
+    assert.equal(empezarOf({ platforms: "Netflix", year: 2026, hasTop: true, tandaEver: false }), null);
   });
 });
