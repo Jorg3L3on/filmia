@@ -1212,6 +1212,8 @@ export const verJuntosRooms = pgTable(
     /** Cookie key of a guest who has no account. */
     guestKey: text("guestKey"),
     tokenHash: text("tokenHash").notNull(),
+    /** FIL-IDEA46 · the room's link token, kept so the room screen can show the link again. Null on rooms made before it. */
+    token: text("token"),
     round: integer("round").notNull().default(1),
     joinedAt: timestamp("joinedAt", { precision: 3, mode: "date" }),
     expiresAt: timestamp("expiresAt", { precision: 3, mode: "date" }).notNull(),
@@ -1362,3 +1364,52 @@ export const filmiaListFollowsRelations = relations(filmiaListFollows, ({ one })
 
 export type FilmiaList = typeof filmiaLists.$inferSelect;
 export type FilmiaListItem = typeof filmiaListItems.$inferSelect;
+
+/**
+ * FIL-IDEA44 · «Tu historial al entrar a Buscar»: the last fichas a person opened, any ficha,
+ * also one of a title that is not in their library (so it keys on TMDB, not on Catalog, and keeps
+ * the name and poster it showed). One row per title: opening it again moves `openedAt`. Trimmed
+ * to the latest `HISTORY_KEEP` per user on write (`src/lib/history`).
+ */
+export const openedFichas = pgTable(
+  "OpenedFicha",
+  {
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: titleKindEnum("kind").notNull(),
+    tmdbId: integer("tmdbId").notNull(),
+    name: text("name").notNull(),
+    posterPath: text("posterPath"),
+    year: integer("year"),
+    openedAt: timestamp("openedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.kind, table.tmdbId] }),
+    index("OpenedFicha_userId_openedAt_idx").on(table.userId, table.openedAt),
+  ],
+);
+
+/**
+ * FIL-IDEA44 · the last people whose page a person opened, with the role they were opened as
+ * (`director`, `reparto`, `fotografia`…) and the label shown under the face («Dirección»,
+ * «Actriz»…). One row per person; trimmed like `OpenedFicha`.
+ */
+export const openedPeople = pgTable(
+  "OpenedPerson",
+  {
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tmdbPersonId: integer("tmdbPersonId").notNull(),
+    name: text("name").notNull(),
+    profilePath: text("profilePath"),
+    role: text("role").notNull(),
+    roleLabel: text("roleLabel"),
+    openedAt: timestamp("openedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.tmdbPersonId] }),
+    index("OpenedPerson_userId_openedAt_idx").on(table.userId, table.openedAt),
+  ],
+);

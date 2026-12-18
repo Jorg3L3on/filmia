@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { resolveRoomVoter } from "@/app/actions/ver-juntos";
 import { AutoRefresh } from "@/components/ver-juntos/AutoRefresh";
+import { Progress } from "@/components/ver-juntos/Progress";
 import { VER_JUNTOS_PATH } from "@/lib/ver-juntos/core";
 import { loadRoomStatus } from "@/lib/ver-juntos/match-store";
 
@@ -24,7 +25,6 @@ export default async function EsperaPage({ searchParams }: { searchParams: Promi
   if (status.state === "resultado") redirect(`${VER_JUNTOS_PATH}/resultado?sala=${sala}`);
   if (status.state === "votando") redirect(`${VER_JUNTOS_PATH}/deslizar?sala=${sala}`);
   const waitingGuest = status.state === "esperando-invitado";
-  const percent = status.total > 0 ? Math.round((status.theirs / status.total) * 100) : 0;
   return (
     <main className="flex flex-col gap-3">
       <AutoRefresh />
@@ -34,19 +34,7 @@ export default async function EsperaPage({ searchParams }: { searchParams: Promi
       ) : (
         <>
           <p className="text-sm opacity-70">Ya terminaste. Falta que la otra persona termine.</p>
-          <div
-            role="progressbar"
-            aria-label="Avance de la otra persona"
-            aria-valuemin={0}
-            aria-valuemax={status.total}
-            aria-valuenow={status.theirs}
-            className="h-2 w-full overflow-hidden rounded-full border"
-          >
-            <div className="h-full bg-current" style={{ width: `${percent}%` }} />
-          </div>
-          <p className="text-xs opacity-70" aria-live="polite">
-            La otra persona va en {status.theirs} de {status.total}
-          </p>
+          <Progress progress={{ total: status.total, mine: status.mine, theirs: status.theirs, joined: true }} />
         </>
       )}
       <p className="text-xs opacity-70">Esta pantalla se actualiza sola. También puedes volver más tarde.</p>

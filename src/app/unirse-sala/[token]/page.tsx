@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { joinRoomAction } from "@/app/actions/ver-juntos";
 import { getLiveSessionUser } from "@/lib/session";
-import { VER_JUNTOS_PATH } from "@/lib/ver-juntos/core";
+import { roomScreenPath, VER_JUNTOS_PATH } from "@/lib/ver-juntos/core";
 import { GUEST_COOKIE, isRoomMember, readInvite } from "@/lib/ver-juntos/invite";
 
 export const dynamic = "force-dynamic";
@@ -29,19 +30,12 @@ export default async function UnirseSalaPage({ params }: { params: Promise<{ tok
   const who = { userId: user?.id, guestKey: jar.get(GUEST_COOKIE)?.value };
   const member = invite.room ? isRoomMember(invite.room, who) : false;
 
+  // FIL-I83-2 · either of the two opening the link goes back in; the link is never spent here. A guest
+  // without an account cannot pass the session wall of the room screen, so they go to the cards.
+  if (member && invite.room) redirect(user ? roomScreenPath(invite.room.id) : `${VER_JUNTOS_PATH}/deslizar?sala=${invite.room.id}`);
+
   let content;
-  if (member) {
-    const isHost = !!user && user.id === invite.room?.hostUserId;
-    content = (
-      <>
-        <h1 className="text-2xl font-semibold">{isHost ? "Este es tu enlace" : "Ya estás en la sala"}</h1>
-        <p className="text-sm opacity-70">{isHost ? "Mándalo a una persona: sirve una sola vez." : "Sigue deslizando donde te quedaste."}</p>
-        <Link href={`${VER_JUNTOS_PATH}/deslizar`} className="rounded-full border px-4 py-3 text-center text-sm">
-          Ir a deslizar
-        </Link>
-      </>
-    );
-  } else if (invite.state === "abierto") {
+  if (invite.state === "abierto") {
     content = (
       <>
         <h1 className="text-2xl font-semibold">Te invitaron a ver juntos</h1>

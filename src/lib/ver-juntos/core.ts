@@ -76,7 +76,32 @@ export const swipeVerdict = (dx: number, width: number, velocityX = 0): boolean 
   return null;
 };
 
-export const roomPath = (token: string) => `${VER_JUNTOS_PATH}/sala/${token}`;
+/** FIL-IDEA46 · the room screen: one address per room that always leads to the step it is on. */
+export const roomScreenPath = (roomId: string) => `${VER_JUNTOS_PATH}/sala/${roomId}`;
+
+/** FIL-IDEA46 · one open room in «Tus salas»: who is in it and what step it is on. */
+export type OpenRoom = {
+  id: string;
+  /** The other person's name; «Tu invitado» for a guest without an account, `null` while nobody joined. */
+  partner: string | null;
+  state: RoomState;
+  round: number;
+  expiresAt: string;
+};
+
+/** FIL-IDEA46 · what each person has answered: counts only, never the other one's answers. */
+export type RoomProgress = { total: number; mine: number; theirs: number; joined: boolean };
+
+/** The name a guest without an account gets in the room (no step asks for one). */
+export const GUEST_NAME = "Tu invitado";
+
+/** What «Tus salas» says about the step a room is on. */
+export const ROOM_STATE_LABEL: Record<RoomState, string> = {
+  "esperando-invitado": "Esperando a que entre",
+  votando: "Deslizando",
+  "esperando-al-otro": "Esperando a la otra persona",
+  resultado: "Resultado listo",
+};
 
 /** The empty screens of the skeleton, in the order a pair walks them. */
 export const SCREENS = [
@@ -109,6 +134,14 @@ export const SAMPLE_CARDS: RoomCard[] = [
   { id: "fil-i68-1-card-1", catalogId: "fil-i68-1-cat-1", position: 1, source: "ambos", title: "Película de ejemplo", year: 2021, posterPath: null },
   { id: "fil-i68-1-card-2", catalogId: "fil-i68-1-cat-2", position: 2, source: "plataformas", title: "Serie de ejemplo", year: 2023, posterPath: null },
 ];
+
+/** FIL-IDEA46 · sample rows for the empty room screens; ids carry the idea key so they never collide. */
+export const SAMPLE_OPEN_ROOMS: OpenRoom[] = [
+  { id: "fil-idea46-sala-1", partner: null, state: "esperando-invitado", round: 1, expiresAt: "2026-12-20T12:00:00.000Z" },
+  { id: "fil-idea46-sala-2", partner: GUEST_NAME, state: "votando", round: 1, expiresAt: "2026-12-20T12:00:00.000Z" },
+];
+
+export const SAMPLE_PROGRESS: RoomProgress = { total: 24, mine: 9, theirs: 14, joined: true };
 
 export const SAMPLE_RESULT: RoomResult = {
   compatibility: 72,

@@ -310,12 +310,38 @@ export const SearchResultsSkeleton = ({ count = 6 }: { count?: number }) => (
   </div>
 );
 
+/** «Tu historial» on Buscar (FIL-I81-4): a titled poster row, a row of faces, a titled poster row. */
+export const SearchHistoryRowsSkeleton = () => (
+  <div className="space-y-8" aria-hidden="true" data-history="cargando">
+    {(["posters", "faces", "posters"] as const).map((shape, row) => (
+      <div key={row} className="space-y-3">
+        <ShimmerBlock className="h-3 w-32 rounded-full" />
+        <div className="flex gap-2 overflow-hidden">
+          {Array.from({ length: 7 }, (_, index) =>
+            shape === "faces" ? (
+              <div key={index} className="flex w-[5.5rem] shrink-0 flex-col items-center gap-2 py-1.5">
+                <ShimmerBlock className="size-16 rounded-full" />
+                <ShimmerBlock className="h-3 w-14 rounded-full" />
+              </div>
+            ) : (
+              <div key={index} className="w-[6.25rem] shrink-0 space-y-2 p-1">
+                <ShimmerBlock className="aspect-[2/3] w-full rounded-xl" />
+                <ShimmerBlock className="h-3 w-16 rounded-full" />
+              </div>
+            ),
+          )}
+        </div>
+      </div>
+    ))}
+  </div>
+);
+
 export const SearchBodySkeleton = ({ label = "Cargando búsqueda" }: SkeletonProps) => (
   <div className="space-y-5" aria-busy="true" aria-label={label}>
     {/* On phones the field lives in the dock: a second grey field under it would be a ghost (FIL-I22-7). */}
     <ShimmerBlock className="hidden h-12 rounded-xl sm:block" />
     <SearchKindChipsSkeleton />
-    <SearchResultsSkeleton />
+    <SearchHistoryRowsSkeleton />
   </div>
 );
 
