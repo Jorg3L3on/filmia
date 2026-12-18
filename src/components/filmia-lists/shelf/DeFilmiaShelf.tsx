@@ -2,8 +2,10 @@ import Link from "next/link";
 import { PosterImage } from "@/components/PosterImage";
 import { cn } from "@/lib/cn";
 import { attributionLabel, FILMIA_LISTS_HREF, FILMIA_SHELF_VISIBLE, filmiaListHref, initials } from "@/lib/filmia-lists/core";
+import { getFilmiaFollows, newTitlesLabel, orderFollowedFirst, type FilmiaFollow } from "@/lib/filmia-lists/follow";
 import { getFilmiaShelf } from "@/lib/filmia-lists/read";
 import type { FilmiaListSummary } from "@/lib/filmia-lists/store";
+import { requireUserId } from "@/lib/session";
 import { focusRing, glassRowClass } from "@/lib/ui";
 import { DeFilmiaShelfRetry } from "./DeFilmiaShelfRetry";
 
@@ -14,9 +16,12 @@ import { DeFilmiaShelfRetry } from "./DeFilmiaShelfRetry";
  */
 export const DeFilmiaShelf = async () => {
   if (!FILMIA_SHELF_VISIBLE) return null;
+  const userId = await requireUserId();
   let lists: FilmiaListSummary[];
+  let follows: Map<string, FilmiaFollow>;
   try {
     lists = await getFilmiaShelf();
+    follows = await getFilmiaFollows(userId, lists.map((list) => list.id));
   } catch (error) {
     console.error("[filmia-lists] shelf failed", error);
     return (
@@ -29,9 +34,9 @@ export const DeFilmiaShelf = async () => {
   return (
     <ShelfFrame showAll>
       <ul className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0 [scrollbar-width:none]">
-        {lists.map((list) => (
+        {orderFollowedFirst(lists, follows).map((list) => (
           <li key={list.id} className="w-[17rem] shrink-0 snap-start sm:w-[19rem]">
-            <FilmiaListCard list={list} />
+            <FilmiaListCard list={list} follow={follows.get(list.id)} />
           </li>
         ))}
       </ul>
@@ -58,13 +63,26 @@ const ShelfFrame = ({ children, showAll = false }: { children: React.ReactNode; 
   </section>
 );
 
-const FilmiaListCard = ({ list }: { list: FilmiaListSummary }) => {
+/** One Filmia list as a card; also used by «Ver todas». `follow`: the person follows it. */
+export const FilmiaListCard = ({ list, follow }: { list: FilmiaListSummary; follow?: FilmiaFollow }) => {
   const said = list.source === "DIJO" && list.saidBy;
   return (
     <Link
       href={filmiaListHref(list.slug)}
+      data-filmia-card={list.slug}
       className={cn(glassRowClass, "flex h-full min-h-40 flex-col gap-3 p-4 hover:bg-white/[0.06]", focusRing)}
     >
+      {follow ? (
+        <span className="flex flex-wrap items-center gap-2 text-xs" data-part="filmia-list-follow-state">
+          {follow.newCount > 0 ? (
+            <span className="rounded-full bg-accent px-2 py-0.5 font-semibold text-ink">
+              <span aria-hidden="true">Nuevos títulos · {follow.newCount}</span>
+              <span className="sr-only">Nuevos títulos: {newTitlesLabel(follow.newCount)}</span>
+            </span>
+          ) : null}
+          <span className="rounded-full border border-white/15 px-2 py-0.5 text-paper">Siguiendo</span>
+        </span>
+      ) : null}
       <span className="flex -space-x-5" aria-hidden="true">
         {list.posters.map((poster, index) => (
           <span

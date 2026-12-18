@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FilmiaListHeader } from "@/components/filmia-lists/detail/FilmiaListHeader";
 import { FilmiaListTitles } from "@/components/filmia-lists/detail/FilmiaListTitles";
+import { FollowButton } from "@/components/filmia-lists/follow/FollowButton";
 import { cn } from "@/lib/cn";
+import { isFollowingFilmiaList, markFilmiaListSeen } from "@/lib/filmia-lists/follow";
 import { getFilmiaListForUser } from "@/lib/filmia-lists/read";
 import { requireUserId } from "@/lib/session";
 import { focusRing } from "@/lib/ui";
@@ -11,19 +13,24 @@ export const dynamic = "force-dynamic";
 
 /**
  * FIL-I82-2 · one Filmia list: who said it with source and link (or «Selección de Filmia»),
- * «Has visto N de M», where to watch each title in Mexico and «Todas a Quiero ver».
+ * «Has visto N de M», where to watch each title in Mexico and «Todas a Quiero ver». «Seguir» since
+ * FIL-I82-3.
  */
 export default async function FilmiaListPage({ params }: { params: Promise<{ slug: string }> }) {
   const userId = await requireUserId();
   const { slug } = await params;
   const list = await getFilmiaListForUser(decodeURIComponent(slug), userId);
   if (!list) notFound();
+  // FIL-I82-3 · opening a followed list clears its «Nuevos títulos» in the shelf.
+  const following = await isFollowingFilmiaList(userId, list.id);
+  if (following) await markFilmiaListSeen(userId, list.id);
   return (
     <div className="space-y-8" data-filmia-list={list.slug}>
       <Link href="/listas" className={cn("inline-block text-sm text-fog hover:text-paper", focusRing)}>
         ‹ Volver a Listas
       </Link>
       <FilmiaListHeader list={list} />
+      <FollowButton slug={list.slug} following={following} />
       <FilmiaListTitles slug={list.slug} items={list.items} />
     </div>
   );
