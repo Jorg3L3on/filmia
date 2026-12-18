@@ -3,10 +3,15 @@ import { redirect } from "next/navigation";
 import { AvisoTuTurno } from "@/components/inicio/AvisoTuTurno";
 import { HoyBoletos } from "@/components/inicio/HoyBoletos";
 import { Marquesina, MarquesinaVacia } from "@/components/inicio/Marquesina";
+import { MejorDelAno } from "@/components/inicio/MejorDelAno";
 import { InicioSkeleton } from "@/components/PageSkeletons";
 import { RecosRefresher } from "@/components/tonight/RecosWarming";
 import { HoyActTwoServer } from "@/components/tonight/act-two/HoyActTwoServer";
+import { mxToday } from "@/lib/cine-core";
+import { defaultTopYear } from "@/lib/cine-top";
+import { getUserYearTop, getWatchedMoviesOfYear } from "@/lib/cine-top-store";
 import { deckRedirectTarget, marquesinaOf } from "@/lib/inicio/marquesina";
+import { mejorOf } from "@/lib/inicio/mejor";
 import { loadInicioHoy } from "@/lib/inicio/hoy-store";
 import { QUE_VER_PATH } from "@/lib/nav";
 import { loadJuegosNovedad } from "@/lib/juegos/store";
@@ -114,6 +119,21 @@ const InicioShell = async ({ searchParams }: { searchParams: Promise<InicioSearc
           <HoyActTwoServer userId={userId} userPlatforms={decks.userPlatforms} place="inicio" />
         </Suspense>
       ) : null}
+      {/* The one list Inicio shows (FIL-I85-4). Its own boundary: a slow or failed read never holds the rest. */}
+      <Suspense fallback={null}>
+        <MejorDelAnoServer userId={userId} year={defaultTopYear(mxToday(now))} />
+      </Suspense>
     </>
+  );
+};
+
+const MejorDelAnoServer = async ({ userId, year }: { userId: string; year: number }) => {
+  const data = await Promise.all([getUserYearTop(userId, year), getWatchedMoviesOfYear(userId, year)]).catch(() => null);
+  if (!data) return null;
+  const [top, watched] = data;
+  return (
+    <div className="mx-auto mt-8 w-full max-w-lg">
+      <MejorDelAno mejor={mejorOf({ year, top, watchedCount: watched.length })} />
+    </div>
   );
 };
