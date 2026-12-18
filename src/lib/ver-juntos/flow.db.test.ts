@@ -15,6 +15,13 @@ import { castVote, loadDeckFor } from "@/lib/ver-juntos/votes";
 const seed = seeder("fil-i83-5");
 
 /**
+ * A platform no other database suite uses: decks here hold only this suite's titles, and other
+ * suites running at the same time never draw these (each suite deletes its titles when it ends,
+ * which would take the cards away from a deck that borrowed them).
+ */
+const ONLY_HERE = "CURIOSITY" as const;
+
+/**
  * FIL-I83-5 · the whole walk of a room for two, end to end on a local database: create the room,
  * the host goes in, the guest opens the link (with and without an account), both swipe, one waits
  * for the other, the result, another round; and the links that must not let anyone in.
@@ -105,12 +112,12 @@ describeWithDb("Ver juntos · the full walk of two people (FIL-I83-5)", () => {
   };
 
   before(async () => {
-    host = await seed.user("Normal", ["NETFLIX"]);
-    guest = await seed.user("Pareja", ["NETFLIX"]);
-    stranger = await seed.user("Otra", ["NETFLIX"]);
-    // Enough titles on the shared platform for two rounds (24 + 20), first in the catalog scan.
+    host = await seed.user("Normal", [ONLY_HERE]);
+    guest = await seed.user("Pareja", [ONLY_HERE]);
+    stranger = await seed.user("Otra", [ONLY_HERE]);
+    // Enough titles on the suite's own platform for two rounds (24 + 20), first in the catalog scan.
     for (let i = 0; i < 60; i += 1) {
-      const film = await seed.film({ name: `fil-i83-5 película ${i}`, platforms: ["NETFLIX"] });
+      const film = await seed.film({ name: `fil-i83-5 película ${i}`, platforms: [ONLY_HERE] });
       await db.update(catalog).set({ imdbVotes: 6_000_000 }).where(eq(catalog.id, film.catalogId));
     }
   });
