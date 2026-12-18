@@ -456,6 +456,8 @@ export type TandaCorte = {
   added: number;
   /** People new to the person's universe through this tanda's films (directors, writers, music). */
   newPeople: string[];
+  /** Days of this week with at least one answer, oldest first: the seven boxes (FIL-I80-2). */
+  daysPlayed: string[];
 };
 
 /** Corte: the score, the library count and who joined the person's universe. */
@@ -463,10 +465,11 @@ export const tandaCorte = async (userId: string, now = new Date()): Promise<Tand
   const state = await readTanda(userId, now);
   const seenCards = state.cards.filter((card) => card.answer && isSeenAnswer(card.answer));
   const seenIds = seenCards.map((card) => card.catalogId);
-  const [library, films, others] = await Promise.all([
+  const [library, films, others, daysPlayed] = await Promise.all([
     db.$count(titles, and(eq(titles.userId, userId), isNotNull(titles.watchedAt))),
     seenIds.length ? db.query.catalog.findMany({ where: inArray(catalog.id, seenIds), columns: { tmdbPeople: true } }) : [],
     loadWatchedFilms(userId, seenIds),
+    tandaDaysPlayed(userId, now),
   ]);
   const known = new Set(others.flatMap(({ film }) => parseThreadPeople(film.tmdbPeople).map((person) => person.id)));
   const newPeople: string[] = [];
@@ -483,5 +486,6 @@ export const tandaCorte = async (userId: string, now = new Date()): Promise<Tand
     library,
     added: seenCards.length,
     newPeople: newPeople.slice(0, 3),
+    daysPlayed,
   };
 };
