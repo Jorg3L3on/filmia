@@ -13,15 +13,15 @@ import {
   arrivalDayLabel,
   countByPlatform,
   filterArrivals,
-  groupArrivals,
+  pageDays,
   pageNotice,
-  pageOf,
   type RecentArrival,
   type RecienLlegoFilters,
 } from "@/lib/recien-llego";
 import { SERVICE_TINT } from "@/lib/service-charts";
 import { previewFichaHref } from "@/lib/title-preview";
 import { focusRing } from "@/lib/ui";
+import styles from "./RecienLlegoDia.module.css";
 
 const KIND_CHOICES: { value: TitleKind | null; label: string }[] = [
   { value: null, label: "Todo" },
@@ -120,11 +120,13 @@ export const RecienLlegoFull = ({
   );
   const [kind, setKind] = useState<TitleKind | null>(initial.kind ?? null);
   const [page, setPage] = useState(initial.page);
+  const [openDays, setOpenDays] = useState<ReadonlySet<string>>(() => new Set());
 
   const choose = (nextPlatform: Platform | null, nextKind: TitleKind | null) => {
     setPlatform(nextPlatform);
     setKind(nextKind);
     setPage(1);
+    setOpenDays(new Set());
     writeUrl(nextPlatform, nextKind, 1);
   };
   const more = () => {
@@ -162,10 +164,8 @@ export const RecienLlegoFull = ({
   const matching = filterArrivals(arrivals, filters);
   const counts = new Map(countByPlatform(filterArrivals(arrivals, kind ? { kind } : {}), userPlatforms).map((c) => [c.platform, c.count]));
   const kindTotal = filterArrivals(arrivals, kind ? { kind } : {}).length;
-  const { shown, remaining } = pageOf(matching, page);
-  const groups = groupArrivals(shown, now);
-  const estrenos = groups.find((group) => group.key === "estrenos");
-  const days = groups.filter((group) => group.key !== "estrenos");
+  const { estrenos, days, visible, remaining } = pageDays(matching, page, now, openDays);
+  const openDay = (key: string) => setOpenDays(new Set([...openDays, key]));
   const nextBatch = Math.min(remaining, RECIEN_LLEGO_PAGE_SIZE);
 
   return (
@@ -222,7 +222,7 @@ export const RecienLlegoFull = ({
       ) : (
         <>
           <p className="rlp-summary" aria-live="polite">
-            {shown.length} de {matching.length} {matching.length === 1 ? "título" : "títulos"}
+            {visible} de {matching.length} {matching.length === 1 ? "título" : "títulos"}
           </p>
           {estrenos ? (
             <section className="rlp-group" aria-labelledby="rlp-estrenos" data-recien-llego-group="estrenos">
@@ -241,18 +241,31 @@ export const RecienLlegoFull = ({
               {days.map((group) => (
                 <section
                   key={group.key}
-                  className="rlp-day"
+                  className={cn("rlp-day", styles.day, !group.open && styles.closed)}
                   aria-labelledby={`rlp-${group.key}`}
                   data-recien-llego-group="dia"
+                  {...Object.fromEntries(group.overflows.map((columns) => [`data-sobra-${columns}`, ""]))}
                 >
                   <h2 id={`rlp-${group.key}`} className="rlp-day-title font-serif">
-                    {group.label} <span className="rl-count">{group.items.length}</span>
+                    {group.label} <span className="rl-count">{group.total}</span>
                   </h2>
-                  <ul className="rlp-grid">
+                  <ul className="rlp-grid" id={`rlp-${group.key}-titulos`}>
                     {group.items.map((title) => (
                       <Cartel key={title.catalogId} title={title} />
                     ))}
                   </ul>
+                  {!group.open && group.overflows.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => openDay(group.key)}
+                      aria-expanded={false}
+                      aria-controls={`rlp-${group.key}-titulos`}
+                      className={cn("rl-more press-scale", styles.more, focusRing)}
+                      data-recien-llego="dia-completo"
+                    >
+                      Ver los {group.total} de este día
+                    </button>
+                  ) : null}
                 </section>
               ))}
             </div>

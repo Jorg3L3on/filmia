@@ -8,11 +8,13 @@ import {
 } from "@/lib/admin-stats";
 import { AiLimitsForm } from "@/components/admin/AiLimitsForm";
 import { AiSwitch } from "@/components/admin/AiSwitch";
+import { ArrivalsSection } from "@/components/admin/ArrivalsSection";
 import { ExtrasUsage } from "@/components/admin/ExtrasUsage";
 import { DEFAULT_AI_LIMITS, type AiLimits } from "@/lib/ai/limits";
 import { cn } from "@/lib/cn";
 import { relativeTimeEs } from "@/lib/relative-time";
 import type { AiStatus } from "@/lib/ai/store";
+import type { ArrivalsReport } from "@/lib/recien-llego/admin-arrivals";
 import type { ExtrasUsageRow } from "@/lib/juegos/metrics";
 import type { PortraitStatus } from "@/lib/gusto/jobs-store";
 
@@ -54,8 +56,8 @@ export function AdminPanel({
   gusto?: PortraitStatus | null;
   /** Per-job limits (FIL-56). */
   limits?: AiLimits | null;
-  /** Arrivals the daily check noticed in the last seven days (FIL-I75-4); null = unreadable. */
-  arrivals?: number | null;
+  /** «Recién llegó»: 14 days by platform and origin, today's crawl (FIL-I84-5); undefined = not shown. */
+  arrivals?: ArrivalsReport;
   /** Uso de Extras (FIL-82); null = unreadable, undefined = not shown. */
   extras?: { weeks: string[]; current: string; rows: ExtrasUsageRow[] } | null;
 }) {
@@ -78,7 +80,7 @@ export function AdminPanel({
       </header>
 
       <ApiUsageSection usage={usage} />
-      {arrivals !== undefined ? <ArrivalsSection arrivals={arrivals} /> : null}
+      {arrivals !== undefined ? <ArrivalsSection report={arrivals} /> : null}
       {extras !== undefined ? <ExtrasUsage usage={extras} /> : null}
       <AiSection status={ai} now={now} gusto={gusto ?? null} limits={limits ?? DEFAULT_AI_LIMITS} />
       <UsersSection users={users} now={now} />
@@ -139,33 +141,6 @@ function AiSection({
           <span className="font-semibold">Límites por noche</span>
           <AiLimitsForm limits={limits} />
         </div>
-      </div>
-    </section>
-  );
-}
-
-/** FIL-I75-4 · how many arrivals «Recién llegó» got from the daily availability check this week. */
-function ArrivalsSection({ arrivals }: { arrivals: number | null }) {
-  return (
-    <section aria-labelledby="admin-llegadas" className="flex flex-col gap-3">
-      <h2 id="admin-llegadas" className={sectionTitle}>
-        Recién llegó
-      </h2>
-      <div className={cn(card, "md:max-w-sm")}>
-        <span className="font-semibold text-paper">Llegadas notadas esta semana</span>
-        {arrivals == null ? (
-          <p className="text-[13px] text-fog">No se pudo leer el catálogo.</p>
-        ) : (
-          <>
-            <p className="text-[1.75rem] font-semibold tabular-nums text-paper">
-              {numberFormat.format(arrivals)}{" "}
-              <span className="text-base font-normal text-fog">{arrivals === 1 ? "título" : "títulos"}</span>
-            </p>
-            <p className="text-[13px] text-fog">
-              Títulos que llegaron a una plataforma en México en los últimos 7 días, según la revisión diaria.
-            </p>
-          </>
-        )}
       </div>
     </section>
   );

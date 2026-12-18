@@ -1,0 +1,37 @@
+/* FIL-I84-4 · a big day shows two rows and «Ver los N de este día»; the grid has 3, 4 or 6 columns. */
+.day .more {
+  display: none;
+  align-self: flex-start;
+  margin: 0.25rem 0 0;
+  padding-inline: 1.25rem;
+}
+
+@media (max-width: 639.98px) {
+  .closed[data-sobra-3] :global(.rlp-grid) > li:nth-child(n + 7) {
+    display: none;
+  }
+
+  .closed[data-sobra-3] .more {
+    display: inline-flex;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  .closed[data-sobra-4] :global(.rlp-grid) > li:nth-child(n + 9) {
+    display: none;
+  }
+
+  .closed[data-sobra-4] .more {
+    display: inline-flex;
+  }
+}
+
+@media (min-width: 1024px) {
+  .closed[data-sobra-6] :global(.rlp-grid) > li:nth-child(n + 13) {
+    display: none;
+  }
+
+  .closed[data-sobra-6] .more {
+    display: inline-flex;
+  }
+}
