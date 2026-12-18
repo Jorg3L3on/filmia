@@ -26,9 +26,9 @@ describe("FIL-IDEA42 · platform crawl skeleton", () => {
     assert.equal(crawlDay(new Date("2026-12-18T06:00:00Z")), "2026-12-18");
   });
 
-  it("knows the three origins and four crawl states", () => {
+  it("knows the three origins and five crawl states", () => {
     assert.deepEqual([...ARRIVAL_ORIGIN_VALUES], ["revision", "estreno", "recorrido"]);
-    assert.deepEqual([...CRAWL_STATUS_VALUES], ["running", "complete", "partial", "baseline"]);
+    assert.deepEqual([...CRAWL_STATUS_VALUES], ["running", "complete", "partial", "baseline", "failed"]);
     assert.ok(isArrivalOrigin("estreno") && !isArrivalOrigin("otro") && !isArrivalOrigin(null));
     assert.ok(isCrawlStatus("partial") && !isCrawlStatus("done"));
   });

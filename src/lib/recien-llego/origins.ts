@@ -25,8 +25,9 @@ export const ARRIVAL_ORIGIN_LABEL: Record<ArrivalOrigin, string> = {
  * - `complete`: every supported platform walked to its last page; its arrivals were stamped.
  * - `partial`: stopped at the page cap or the time budget; stamps nothing.
  * - `baseline`: the first complete day ever; it only stores the snapshot, stamps nothing.
+ * - `failed`: stopped by an error (`PlatformCrawlRun.error`); stamps nothing.
  */
-export const CRAWL_STATUS_VALUES = ["running", "complete", "partial", "baseline"] as const;
+export const CRAWL_STATUS_VALUES = ["running", "complete", "partial", "baseline", "failed"] as const;
 export type CrawlStatus = (typeof CRAWL_STATUS_VALUES)[number];
 
 export const isArrivalOrigin = (value: unknown): value is ArrivalOrigin =>

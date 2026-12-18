@@ -395,8 +395,10 @@ const main = async () => {
   const { and, count, eq, inArray } = await import("drizzle-orm");
   const { createId } = await import("@paralleldrive/cuid2");
   const {
-    catalog, cinemaReleases, db, listItems, listMembers, lists, pickEvents, savedViews, titles, users,
+    catalog, cinemaReleases, db, listItems, listMembers, lists, pickEvents, platformCatalogDays, platformCrawlRuns, savedViews, titles,
+    users,
   } = await import("../src/db/index");
+  const { crawlDay } = await import("../src/lib/recien-llego/crawl");
   const { hashPassword, verifyPassword } = await import("../src/lib/auth/password");
   const { findOrCreateCatalog } = await import("../src/lib/catalog");
   const { DEFAULT_LISTS, FAVORITAS_SLUG, WATCHLIST_SLUG } = await import("../src/lib/lists");
@@ -676,6 +678,37 @@ const main = async () => {
       .where(eq(catalog.id, catalogId));
     wrote("Catalog arrival");
   }
+
+  // 4c · FIL-IDEA42: today's platform crawl, complete. Each sample title is on its platform today.
+  const today = crawlDay();
+  const crawlRows: Array<typeof platformCatalogDays.$inferInsert> = [];
+  for (const sample of arrivalSamples) {
+    crawlRows.push({
+      day: today,
+      providerId: SAMPLE_PROVIDER[sample.platform].providerId,
+      kind: sample.film.kind,
+      tmdbId: sample.film.tmdbId,
+      catalogId: await catalogFor(sample.film),
+    });
+  }
+  await db.insert(platformCatalogDays).values(crawlRows).onConflictDoNothing();
+  const startedAt = new Date(Date.now() - 4 * 60 * 1000);
+  const crawlRun = {
+    status: "complete" as const,
+    cursor: null,
+    pagesFetched: Object.keys(SAMPLE_PROVIDER).length * 2,
+    titlesSeen: crawlRows.length,
+    arrivals: 0,
+    catalogAdded: 0,
+    error: null,
+    startedAt,
+    finishedAt: new Date(startedAt.getTime() + 3 * 60 * 1000),
+  };
+  await db
+    .insert(platformCrawlRuns)
+    .values({ day: today, ...crawlRun })
+    .onConflictDoUpdate({ target: platformCrawlRuns.day, set: crawlRun });
+  wrote("PlatformCrawlRun");
 
   // 5 · Counts and logins.
   const accounts = [NORMAL, PAREJA, NUEVA, ...LAB];
