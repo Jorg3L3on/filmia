@@ -10,8 +10,8 @@ export type FilmiaListSource = (typeof FILMIA_LIST_SOURCE_VALUES)[number];
 export const FILMIA_LISTS_HREF = "/listas/filmia";
 export const FILMIA_LISTS_ADMIN_HREF = "/admin/listas-filmia";
 
-/** The «De Filmia» shelf in Listas is wired but hidden until its step ships (plan step 2). */
-export const FILMIA_SHELF_VISIBLE = false;
+/** The «De Filmia» shelf in Listas shows since FIL-I82-2 (only when a list is published). */
+export const FILMIA_SHELF_VISIBLE = true;
 
 export const filmiaListHref = (slug: string) => `${FILMIA_LISTS_HREF}/${encodeURIComponent(slug)}`;
 

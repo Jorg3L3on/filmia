@@ -51,7 +51,7 @@ describe("Listas de Filmia · core", () => {
     }
   });
 
-  it("keeps the Listas shelf hidden in this step", () => {
-    assert.equal(FILMIA_SHELF_VISIBLE, false);
+  it("shows the Listas shelf", () => {
+    assert.equal(FILMIA_SHELF_VISIBLE, true);
   });
 });
