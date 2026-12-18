@@ -32,7 +32,7 @@ const Anillo = ({ initial, fraction, juego, lit }: { initial: string; fraction: 
 const Puntos = ({ puntos, lit }: { puntos: number; lit: boolean }) => (
   <span className="flex shrink-0 gap-[3px]" aria-hidden="true">
     {Array.from({ length: 10 }, (_, index) => (
-      <span key={index} className={cn("size-1.5 rounded-full", index < puntos ? (lit ? "bg-accent" : "bg-reco") : "bg-white/[0.18]")} />
+      <span key={index} className={cn("size-1.5 rounded-full", index < puntos ? (lit ? "bg-accent" : "bg-[var(--reco)]") : "bg-white/[0.18]")} />
     ))}
   </span>
 );
