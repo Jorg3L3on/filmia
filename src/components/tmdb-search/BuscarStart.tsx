@@ -71,11 +71,8 @@ export const BuscarStart = ({ recents, directors = [], arrivals = [], decades = 
         description="Escribe el título y toca el check de la fila: la vista se registra ese día en tu Diario."
       />
     ) : (
-      <EmptyState
-        variant="buscar"
-        title="Busca un título"
-        description="Escribe un título o un director. Lo que añadas se guarda en Quiero ver, como vista o en tus listas."
-      />
+      // A new account (FIL-I81-4): one card that says what «Tu historial» will hold.
+      <BuscarHistory history={history} />
     );
   }
 
