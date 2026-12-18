@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Marquesina, MarquesinaVacia } from "@/components/inicio/Marquesina";
 import { InicioSkeleton } from "@/components/PageSkeletons";
 import { RecosRefresher } from "@/components/tonight/RecosWarming";
+import { HoyActTwoServer } from "@/components/tonight/act-two/HoyActTwoServer";
 import { deckRedirectTarget, marquesinaOf } from "@/lib/inicio/marquesina";
 import { QUE_VER_PATH } from "@/lib/nav";
 import { loadJuegosNovedad } from "@/lib/juegos/store";
@@ -88,6 +89,10 @@ const InicioShell = async ({ searchParams }: { searchParams: Promise<InicioSearc
     <>
       <Marquesina data={data} nightEnds={decks.nightEnds} juegosFresh={juegosFresh} />
       {decks.recosWarming ? <RecosRefresher /> : null}
+      {/* Top 10 en México and «Recién llegó» (FIL-I85-3): their own boundary, so the marquee never waits. */}
+      <Suspense fallback={null}>
+        <HoyActTwoServer userId={userId} userPlatforms={decks.userPlatforms} place="inicio" />
+      </Suspense>
     </>
   );
 };
