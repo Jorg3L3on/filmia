@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { runPlatformCrawl } from "@/lib/recien-llego/crawl";
+import { isTmdbConfigured } from "@/lib/tmdb";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,12 +22,18 @@ const isAuthorizedCron = (request: Request) => {
 };
 
 /**
- * Vercel Cron (08:30 UTC, before watch-providers): FIL-IDEA42's daily crawl of each platform's
- * catalog in Mexico. Skeleton for now: it answers `ran: false` and touches nothing.
+ * Vercel Cron (08:30 UTC, before watch-providers; again at 11:30 UTC): FIL-IDEA42's daily crawl of
+ * each platform's catalog in Mexico. Each call walks under the budget and saves its cursor; the
+ * second call of the day goes on where the first stopped and answers `ran: false` once the day is
+ * settled (complete, baseline or partial).
  */
 export const GET = async (request: Request) => {
   if (!isAuthorizedCron(request)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+
+  if (!isTmdbConfigured()) {
+    return NextResponse.json({ error: "tmdb_not_configured" }, { status: 503 });
   }
 
   return NextResponse.json(await runPlatformCrawl({ budgetMs: BUDGET_MS }));
