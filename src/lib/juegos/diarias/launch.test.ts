@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { addDays } from "@/lib/cine-core";
-import { JUEGOS, weekKeyOf } from "@/lib/juegos/core";
+import { JUEGOS } from "@/lib/juegos/core";
 import { DIARIA_IDS, DIARIAS } from "@/lib/juegos/diarias/core";
 import { juegosPushPlan, LAUNCH_PUSH_DAYS, launchPushLens, tandaPushLens } from "@/lib/juegos/push";
 
@@ -33,15 +33,15 @@ describe("Las diarias: staggered launches (FIL-I54-5)", () => {
     let day = "2026-11-12";
     while (day <= "2027-02-15") {
       const plan = juegosPushPlan(
-        { juegosPush: true, hasSubscription: true, openedTandaThisWeek: false, sent },
-        { week: weekKeyOf(new Date(`${day}T18:00:00Z`)), today: day, juegos: JUEGOS },
+        { juegosPush: true, hasSubscription: true, openedTandaToday: false, sent },
+        { today: day, juegos: JUEGOS },
       );
       // The cron runs once a day: one plan, at most one push.
       if (plan?.kind === "launch") {
         sent.add(launchPushLens(plan.juego.id));
         launchDay.set(plan.juego.id, day);
       } else if (plan?.kind === "tanda") {
-        sent.add(tandaPushLens(weekKeyOf(new Date(`${day}T18:00:00Z`))));
+        sent.add(tandaPushLens(day));
       }
       day = addDays(day, 1);
     }

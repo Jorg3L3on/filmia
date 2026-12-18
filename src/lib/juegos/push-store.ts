@@ -2,7 +2,7 @@ import { createId } from "@paralleldrive/cuid2";
 import { and, eq, inArray, like } from "drizzle-orm";
 import { db, pickEvents, pushSubscriptions, users } from "@/db";
 import { mxToday } from "@/lib/cine-core";
-import { JUEGOS, mxDayStart, weekKeyOf, type Juego } from "@/lib/juegos/core";
+import { JUEGOS, mxDayStart, type Juego } from "@/lib/juegos/core";
 import {
   JUEGOS_PUSH_KIND,
   juegosPushPayload,
@@ -11,12 +11,12 @@ import {
   tandaPushLens,
   type JuegosPushPlan,
 } from "@/lib/juegos/push";
-import { epochLabel, epochsOfWeek, TANDA_DEALT_KIND } from "@/lib/juegos/tanda/core";
+import { epochLabel, epochsOfDay, TANDA_DEALT_KIND, tandaDayPattern } from "@/lib/juegos/tanda/core";
 import { sendPush, type PushSendOutcome } from "@/lib/push/web-push";
 
 /**
  * Avisos de Juegos on the database (FIL-I50-5): the daily cron's selection and send. A push sent
- * is a `juegos_push` event (lens `tanda|<week>` or `launch|<id>`), so a rerun never repeats it.
+ * is a `juegos_push` event (lens `tanda|d:<day>` or `launch|<id>`), so a rerun never repeats it.
  */
 
 export type JuegosPushTarget = { userId: string; plan: Exclude<JuegosPushPlan, null> };
@@ -24,7 +24,6 @@ export type JuegosPushTarget = { userId: string; plan: Exclude<JuegosPushPlan, n
 /** Who would get a push today, and which one. Reads only. */
 export const selectJuegosPushTargets = async (now = new Date(), juegos: readonly Juego[] = JUEGOS): Promise<JuegosPushTarget[]> => {
   const today = mxToday(now);
-  const week = weekKeyOf(now);
   const subscribed = await db
     .selectDistinct({ userId: pushSubscriptions.userId, juegosPush: users.juegosPush })
     .from(pushSubscriptions)
@@ -41,7 +40,7 @@ export const selectJuegosPushTargets = async (now = new Date(), juegos: readonly
     db
       .selectDistinct({ userId: pickEvents.userId })
       .from(pickEvents)
-      .where(and(inArray(pickEvents.userId, userIds), eq(pickEvents.kind, TANDA_DEALT_KIND), like(pickEvents.lens, `${week}|%`))),
+      .where(and(inArray(pickEvents.userId, userIds), eq(pickEvents.kind, TANDA_DEALT_KIND), like(pickEvents.lens, tandaDayPattern(today)))),
   ]);
   const openedSet = new Set(opened.map((row) => row.userId));
   const todayStart = mxDayStart(today);
@@ -56,10 +55,10 @@ export const selectJuegosPushTargets = async (now = new Date(), juegos: readonly
       {
         juegosPush: true,
         hasSubscription: true,
-        openedTandaThisWeek: openedSet.has(userId),
+        openedTandaToday: openedSet.has(userId),
         sent: new Set(mine.flatMap((row) => (row.lens ? [row.lens] : []))),
       },
-      { week, today, juegos },
+      { today, juegos },
     );
     if (plan) {
       targets.push({ userId, plan });
@@ -70,17 +69,24 @@ export const selectJuegosPushTargets = async (now = new Date(), juegos: readonly
 
 export type JuegosPushSummary = { targets: number; sent: number; failed: number; gone: number; dryRun: boolean };
 
-/** The daily run: claims each push with its event first, then sends to every device of the person. */
-export const sendJuegosPushes = async (now = new Date(), options: { dryRun?: boolean } = {}): Promise<JuegosPushSummary> => {
+/**
+ * The daily run: claims each push with its event first, then sends to every device of the person.
+ * `send` is the Web Push sender (tests pass a fake one).
+ */
+export const sendJuegosPushes = async (
+  now = new Date(),
+  options: { dryRun?: boolean; send?: typeof sendPush } = {},
+): Promise<JuegosPushSummary> => {
+  const send = options.send ?? sendPush;
   const targets = await selectJuegosPushTargets(now);
   const summary: JuegosPushSummary = { targets: targets.length, sent: 0, failed: 0, gone: 0, dryRun: Boolean(options.dryRun) };
   if (options.dryRun || targets.length === 0) {
     return summary;
   }
-  const week = weekKeyOf(now);
-  const epoch = epochLabel(epochsOfWeek(week).main);
+  const today = mxToday(now);
+  const epoch = epochLabel(epochsOfDay(today).main);
   for (const { userId, plan } of targets) {
-    const lens = plan.kind === "launch" ? launchPushLens(plan.juego.id) : tandaPushLens(week);
+    const lens = plan.kind === "launch" ? launchPushLens(plan.juego.id) : tandaPushLens(today);
     const eventId = createId();
     await db.insert(pickEvents).values({ id: eventId, userId, titleId: null, catalogId: null, kind: JUEGOS_PUSH_KIND, lens, createdAt: now });
     const subscriptions = await db
@@ -90,7 +96,7 @@ export const sendJuegosPushes = async (now = new Date(), options: { dryRun?: boo
     const outcomes: PushSendOutcome[] = [];
     const goneIds: string[] = [];
     for (const subscription of subscriptions) {
-      const outcome = await sendPush(subscription, juegosPushPayload(plan, epoch));
+      const outcome = await send(subscription, juegosPushPayload(plan, epoch));
       outcomes.push(outcome);
       if (outcome === "gone") goneIds.push(subscription.id);
     }

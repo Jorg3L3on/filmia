@@ -116,6 +116,33 @@ describe("Uso de Extras en /admin (FIL-82)", () => {
     ]);
   });
 
+  it("the daily tanda still counts people per week, beside the weekly tandas stored before it (FIL-I80)", () => {
+    const rows = extrasUsage(
+      {
+        ...empty,
+        tanda: [
+          // Ana plays three days of the week of 7 Dec, Sunday included: one person that week.
+          { userId: "ana", kind: "tanda_answered", lens: "d:2026-12-07|liked|new", createdAt: at("2026-12-07T18:00:00Z") },
+          { userId: "ana", kind: "tanda_answered", lens: "d:2026-12-09|no|old", createdAt: at("2026-12-09T18:00:00Z") },
+          { userId: "ana", kind: "tanda_answered", lens: "d:2026-12-13|meh|new", createdAt: at("2026-12-14T03:00:00Z") },
+          // Beto's old weekly tanda of 30 Nov, and a daily one on its Sunday.
+          { userId: "beto", kind: "tanda_answered", lens: "2026-11-30|liked|new", createdAt: at("2026-12-01T18:00:00Z") },
+          { userId: "caro", kind: "tanda_answered", lens: "d:2026-12-06|want|new", createdAt: at("2026-12-07T03:00:00Z") },
+          // Dealt but never answered: not a person who played.
+          { userId: "dani", kind: "tanda_dealt", lens: "d:2026-12-08|p", createdAt: at("2026-12-08T18:00:00Z") },
+          // The next week's Monday is not this week's.
+          { userId: "eva", kind: "tanda_answered", lens: "d:2026-12-14|no|old", createdAt: at("2026-12-14T18:00:00Z") },
+        ],
+      },
+      WEEKS,
+      JUEGOS,
+    );
+    assert.deepEqual(row(rows, "tanda").cells, [
+      { partidas: 2, personas: 2 },
+      { partidas: 1, personas: 1 },
+    ]);
+  });
+
   it("games without a record of their own say «sin dato» and go last; the rest by recent partidas", () => {
     const rows = extrasUsage({ ...empty, pronosticos: [{ userId: "ana", createdAt: at("2026-12-08T18:00:00Z") }] }, WEEKS, JUEGOS);
     assert.equal(row(rows, "bingo").cells, null);

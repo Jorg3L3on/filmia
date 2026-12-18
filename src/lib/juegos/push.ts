@@ -3,8 +3,8 @@ import { TANDA_PATH, type Juego } from "@/lib/juegos/core";
 import type { PushPayload } from "@/lib/push/web-push";
 
 /**
- * Avisos de Extras (FIL-I50-5). Pure: who gets what. At most one tanda push a week (only to whom
- * has not opened that week's tanda) and one per game launch, never two on the same day, never to
+ * Avisos de Extras (FIL-I50-5). Pure: who gets what. At most one tanda push a day (FIL-I80-4:
+ * only to whom has not opened today's tanda) and one per game launch, never two on the same day, never to
  * whom turned «Avisos de Extras» off. The copy has no guilt and no urgency.
  */
 
@@ -12,14 +12,15 @@ import type { PushPayload } from "@/lib/push/web-push";
 export const LAUNCH_PUSH_DAYS = 7;
 
 export const JUEGOS_PUSH_KIND = "juegos_push";
-export const tandaPushLens = (week: string) => `tanda|${week}`;
+/** Daily since FIL-I80-4: `tanda|d:<YYYY-MM-DD>`, so it never reads a weekly `tanda|<monday>`. */
+export const tandaPushLens = (day: string) => `tanda|d:${day}`;
 export const launchPushLens = (juegoId: string) => `launch|${juegoId}`;
 
 export type JuegosPushPerson = {
   juegosPush: boolean;
   hasSubscription: boolean;
-  /** A `tanda_dealt` this week: the person already opened it. */
-  openedTandaThisWeek: boolean;
+  /** A `tanda_dealt` today: the person already opened today's tanda. */
+  openedTandaToday: boolean;
   /** `juegos_push` lenses already sent to this person. */
   sent: ReadonlySet<string>;
 };
@@ -38,7 +39,7 @@ export const recentLaunches = (juegos: readonly Juego[], today: string) =>
 
 export const juegosPushPlan = (
   person: JuegosPushPerson,
-  input: { week: string; today: string; juegos: readonly Juego[] },
+  input: { today: string; juegos: readonly Juego[] },
 ): JuegosPushPlan => {
   if (!person.juegosPush || !person.hasSubscription) {
     return null;
@@ -47,7 +48,7 @@ export const juegosPushPlan = (
   if (launch) {
     return { kind: "launch", juego: launch };
   }
-  if (!person.openedTandaThisWeek && !person.sent.has(tandaPushLens(input.week))) {
+  if (!person.openedTandaToday && !person.sent.has(tandaPushLens(input.today))) {
     return { kind: "tanda" };
   }
   return null;
@@ -62,14 +63,14 @@ export const juegosPushPayload = (plan: Exclude<JuegosPushPlan, null>, epoch: st
         tag: `juegos-launch-${plan.juego.id}`,
       }
     : {
-        title: "Tu tanda de la semana ya está",
-        body: `Diez películas de ${epoch}. ¿Cuántas viste?`,
+        title: "Tu tanda de hoy ya está",
+        body: `Cinco películas de ${epoch}. ¿Cuántas viste?`,
         url: TANDA_PATH,
         tag: "juegos-tanda",
       };
 
 // ---------------------------------------------------------------------------
-// «Te retaron» (FIL-I53-3): its own switch, outside the weekly cap above
+// «Te retaron» (FIL-I53-3): its own switch, outside the daily cap above
 // ---------------------------------------------------------------------------
 
 /** `PickEvent.kind` of a «te retaron» push; `lens` is `reto|<YYYY-MM-DD>` (Mexico City). */

@@ -3,13 +3,14 @@ import "@/lib/test-support/node-async-local-storage";
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { createId } from "@paralleldrive/cuid2";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db, pickEvents, pushSubscriptions, users } from "@/db";
 import { closeLocalPg } from "@/db/local-pg";
 import { JUEGOS, type Juego } from "@/lib/juegos/core";
 import { juegosPushPayload, juegosPushPlan, launchPushLens, recentLaunches, tandaPushLens, JUEGOS_PUSH_KIND } from "@/lib/juegos/push";
 import { selectJuegosPushTargets, sendJuegosPushes, setJuegosPushFor } from "@/lib/juegos/push-store";
 import { juegosMetrics, partidasMetrics } from "@/lib/juegos/metrics";
+import { dealtLens, epochLabel, epochsOfDay } from "@/lib/juegos/tanda/core";
 import { describeWithDb } from "@/lib/test-support/local-db";
 import { seeder } from "@/lib/test-support/seed";
 
@@ -25,29 +26,32 @@ const tanda: Juego = {
 const person = (overrides: Partial<Parameters<typeof juegosPushPlan>[0]> = {}) => ({
   juegosPush: true,
   hasSubscription: true,
-  openedTandaThisWeek: false,
+  openedTandaToday: false,
   sent: new Set<string>(),
   ...overrides,
 });
-const week = "2026-11-23";
 const today = "2026-11-24";
 
 describe("Avisos de Juegos: who gets what (FIL-I50-5)", () => {
   it("respects the switch and needs a device", () => {
-    assert.equal(juegosPushPlan(person({ juegosPush: false }), { week, today, juegos: [tanda] }), null);
-    assert.equal(juegosPushPlan(person({ hasSubscription: false }), { week, today, juegos: [tanda] }), null);
+    assert.equal(juegosPushPlan(person({ juegosPush: false }), { today, juegos: [tanda] }), null);
+    assert.equal(juegosPushPlan(person({ hasSubscription: false }), { today, juegos: [tanda] }), null);
   });
 
-  it("one tanda push a week, skipped by whom already opened it", () => {
-    assert.deepEqual(juegosPushPlan(person(), { week, today, juegos: [tanda] }), { kind: "tanda" });
-    assert.equal(juegosPushPlan(person({ openedTandaThisWeek: true }), { week, today, juegos: [tanda] }), null);
-    assert.equal(juegosPushPlan(person({ sent: new Set([tandaPushLens(week)]) }), { week, today, juegos: [tanda] }), null);
+  it("one tanda push a day, skipped by whom already opened today's (FIL-I80-4)", () => {
+    assert.deepEqual(juegosPushPlan(person(), { today, juegos: [tanda] }), { kind: "tanda" });
+    assert.equal(juegosPushPlan(person({ openedTandaToday: true }), { today, juegos: [tanda] }), null);
+    assert.equal(juegosPushPlan(person({ sent: new Set([tandaPushLens(today)]) }), { today, juegos: [tanda] }), null);
+    // Yesterday's push does not hold today's back, and the weekly lens of before never reads as a day.
+    const yesterday = person({ sent: new Set([tandaPushLens("2026-11-23"), "tanda|2026-11-24"]) });
+    assert.deepEqual(juegosPushPlan(yesterday, { today, juegos: [tanda] }), { kind: "tanda" });
+    assert.equal(tandaPushLens(today), "tanda|d:2026-11-24");
   });
 
   it("Quinielas de premios launches for whoever has the push on and has not got it, 2026-12-08 to 2026-12-14 (FIL-73)", () => {
     const quiniela = JUEGOS.find((item) => item.id === "quiniela")!;
-    const input = (day: string) => ({ week: "2026-12-07", today: day, juegos: [tanda, quiniela] });
-    const plan = (day: string, overrides = {}) => juegosPushPlan(person({ openedTandaThisWeek: true, ...overrides }), input(day));
+    const input = (day: string) => ({ today: day, juegos: [tanda, quiniela] });
+    const plan = (day: string, overrides = {}) => juegosPushPlan(person({ openedTandaToday: true, ...overrides }), input(day));
     assert.equal(plan("2026-12-07"), null);
     assert.deepEqual(plan("2026-12-08"), { kind: "launch", juego: quiniela });
     assert.deepEqual(plan("2026-12-14"), { kind: "launch", juego: quiniela });
@@ -59,15 +63,15 @@ describe("Avisos de Juegos: who gets what (FIL-I50-5)", () => {
 
   it("one push per launch, while the launch is news, before the tanda", () => {
     const muro: Juego = { ...tanda, id: "muro", name: "El muro", href: "/extras/muro", launchedOn: "2026-11-24" };
-    assert.deepEqual(juegosPushPlan(person(), { week, today, juegos: [tanda, muro] }), { kind: "launch", juego: muro });
-    assert.deepEqual(juegosPushPlan(person({ sent: new Set([launchPushLens("muro")]) }), { week, today, juegos: [tanda, muro] }), {
+    assert.deepEqual(juegosPushPlan(person(), { today, juegos: [tanda, muro] }), { kind: "launch", juego: muro });
+    assert.deepEqual(juegosPushPlan(person({ sent: new Set([launchPushLens("muro")]) }), { today, juegos: [tanda, muro] }), {
       kind: "tanda",
     });
     assert.deepEqual(recentLaunches([muro], "2026-12-01"), []);
   });
 
   it("Mayor o menor's launch goes once per person, after La tanda's (FIL-I52-6)", () => {
-    const input = { week: "2026-11-09", today: "2026-11-14", juegos: JUEGOS };
+    const input = { today: "2026-11-14", juegos: JUEGOS };
     const mayor = JUEGOS.find((item) => item.id === "mayor")!;
     const afterTanda = person({ sent: new Set([launchPushLens("tanda")]) });
     assert.deepEqual(juegosPushPlan(afterTanda, input), { kind: "launch", juego: mayor });
@@ -75,14 +79,15 @@ describe("Avisos de Juegos: who gets what (FIL-I50-5)", () => {
     assert.equal(payload.title, "Nuevo en Extras: Mayor o menor");
     assert.equal(payload.url, "/extras/mayor-o-menor");
     // Once sent, never again; a week later the launch is no longer news.
-    const both = person({ sent: new Set([launchPushLens("tanda"), launchPushLens("mayor"), tandaPushLens("2026-11-09")]) });
+    const both = person({ sent: new Set([launchPushLens("tanda"), launchPushLens("mayor"), tandaPushLens("2026-11-14")]) });
     assert.equal(juegosPushPlan(both, input), null);
     assert.ok(!recentLaunches(JUEGOS, "2026-11-20").some((item) => item.id === "mayor"));
   });
 
-  it("says it without guilt or urgency", () => {
+  it("says today's tanda and its epoch, without guilt or urgency", () => {
     const payload = juegosPushPayload({ kind: "tanda" }, "2001–2015");
-    assert.equal(payload.title, "Tu tanda de la semana ya está");
+    assert.equal(payload.title, "Tu tanda de hoy ya está");
+    assert.equal(payload.body, "Cinco películas de 2001–2015. ¿Cuántas viste?");
     assert.equal(payload.url, "/extras/tanda");
     assert.doesNotMatch(`${payload.title} ${payload.body}`, /no te pierdas|última|rápido|ya casi|racha|!/i);
   });
@@ -143,9 +148,11 @@ describeWithDb("Avisos de Juegos on the database (FIL-I50-5)", () => {
     off = await seed.user("Apagó");
     bare = await seed.user("SinDispositivo");
     for (const userId of [fresh, opened, off]) await subscribe(userId);
-    await db.insert(pickEvents).values({ id: createId(), userId: opened, kind: "tanda_dealt", lens: "2026-11-23|p", createdAt: now });
+    // Opened today's tanda; `fresh` only opened yesterday's, which does not count today.
+    await db.insert(pickEvents).values({ id: createId(), userId: opened, kind: "tanda_dealt", lens: dealtLens("2026-11-24", "p"), createdAt: now });
+    await db.insert(pickEvents).values({ id: createId(), userId: fresh, kind: "tanda_dealt", lens: dealtLens("2026-11-23", "p"), createdAt: new Date("2026-11-23T15:00:00Z") });
     // Launch pushes (La tanda's, and any game launching that week, e.g. FIL-I54's Detalle) already
-    // went out: this test is about the weekly one.
+    // went out: this test is about the daily one.
     for (const userId of [fresh, opened, off]) {
       for (const juego of JUEGOS.filter((item) => item.launchedOn != null)) {
         await db.insert(pickEvents).values({ id: createId(), userId, kind: JUEGOS_PUSH_KIND, lens: launchPushLens(juego.id), createdAt: new Date("2026-11-12T16:00:00Z") });
@@ -159,7 +166,7 @@ describeWithDb("Avisos de Juegos on the database (FIL-I50-5)", () => {
     await closeLocalPg();
   });
 
-  it("selects only who has it on, a device, and has not opened the week's tanda", async () => {
+  it("selects only who has it on, a device, and has not opened today's tanda", async () => {
     const targets = (await selectJuegosPushTargets(now)).filter((target) => [fresh, opened, off, bare].includes(target.userId));
     assert.deepEqual(targets, [{ userId: fresh, plan: { kind: "tanda" } }]);
   });
@@ -179,9 +186,34 @@ describeWithDb("Avisos de Juegos on the database (FIL-I50-5)", () => {
     assert.equal(await db.$count(pickEvents, eq(pickEvents.kind, JUEGOS_PUSH_KIND)), before);
   });
 
-  it("the cap: once sent this week (or today), nobody is selected again", async () => {
-    await db.insert(pickEvents).values({ id: createId(), userId: fresh, kind: JUEGOS_PUSH_KIND, lens: tandaPushLens("2026-11-23"), createdAt: now });
-    const targets = (await selectJuegosPushTargets(new Date("2026-11-26T15:00:00Z"))).filter((target) => target.userId === fresh);
-    assert.deepEqual(targets, []);
+  it("sends one push with today's epoch, and a rerun the same day sends no other (FIL-I80-4)", async () => {
+    const sentBody: string[] = [];
+    const summary = await sendJuegosPushes(now, {
+      send: async (_subscription, payload) => {
+        sentBody.push(payload.body);
+        return "sent";
+      },
+    });
+    assert.ok(summary.sent >= 1);
+    const mine = await db.query.pickEvents.findMany({ where: and(eq(pickEvents.userId, fresh), eq(pickEvents.kind, JUEGOS_PUSH_KIND)) });
+    assert.deepEqual(mine.filter((row) => row.lens?.startsWith("tanda|")).map((row) => row.lens), [tandaPushLens("2026-11-24")]);
+    assert.ok(sentBody.includes(`Cinco películas de ${epochLabel(epochsOfDay("2026-11-24").main)}. ¿Cuántas viste?`));
+    // The same day again, later: `fresh` is not selected and gets nothing more.
+    const later = new Date("2026-11-24T22:00:00Z");
+    assert.equal((await selectJuegosPushTargets(later)).some((target) => target.userId === fresh), false);
+    await sendJuegosPushes(later, { send: async () => "sent" });
+    const again = await db.$count(pickEvents, and(eq(pickEvents.userId, fresh), eq(pickEvents.kind, JUEGOS_PUSH_KIND)));
+    assert.equal(again, mine.length);
+  });
+
+  it("the next day brings a new one, unless another Extras push already went out that day", async () => {
+    const tomorrow = new Date("2026-11-25T15:00:00Z");
+    assert.deepEqual(
+      (await selectJuegosPushTargets(tomorrow)).filter((target) => target.userId === fresh),
+      [{ userId: fresh, plan: { kind: "tanda" } }],
+    );
+    // A launch push already reached `fresh` on the 25th: never two Extras pushes the same day.
+    await db.insert(pickEvents).values({ id: createId(), userId: fresh, kind: JUEGOS_PUSH_KIND, lens: launchPushLens("t-juegos-push-otro"), createdAt: new Date("2026-11-25T14:00:00Z") });
+    assert.deepEqual((await selectJuegosPushTargets(tomorrow)).filter((target) => target.userId === fresh), []);
   });
 });
