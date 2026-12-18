@@ -27,7 +27,7 @@ export const GameGlyph = ({ id, posters = [], large = false }: { id: string; pos
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className={large ? "size-11" : "size-6"}>
         {id === "tanda" ? (
           <text x="12" y="16.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="12" fontStyle="italic" style={{ fontFamily: "var(--font-serif)" }}>
-            10
+            5
           </text>
         ) : id === "mayor" ? (
           <path d="M7 10l5-5 5 5M7 14l5 5 5-5" />
