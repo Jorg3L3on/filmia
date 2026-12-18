@@ -77,7 +77,7 @@ const InicioShell = async ({ searchParams }: { searchParams: Promise<InicioSearc
       );
     }
 
-    const data = marquesinaOf(decks.lenses);
+    const data = marquesinaOf(decks.lenses, decks.userPlatforms);
     if (!data) {
       // FIL-26: while the pool is being built the deck has nothing yet; say so and look again.
       if (decks.recosWarming) {

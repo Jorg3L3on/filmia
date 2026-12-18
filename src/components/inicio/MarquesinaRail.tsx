@@ -1,0 +1,347 @@
+"use client";
+
+import Link from "next/link";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
+import { PlatformLogo } from "@/components/PlatformLogo";
+import { PosterImage } from "@/components/PosterImage";
+import { cn } from "@/lib/cn";
+import { marquesinaLine, platformList, type MarquesinaSlide } from "@/lib/inicio/marquesina";
+import { usePrefersReducedMotion } from "@/lib/motion";
+import { QUE_VER_PATH } from "@/lib/nav";
+import { withDeckCard } from "@/lib/nav-origin";
+import { focusRing } from "@/lib/ui";
+
+/**
+ * Inicio's small deck you can swipe (FIL-I86-1): the same cards the marquee showed, in a row
+ * that snaps one card at a time and goes round. The card in the middle lights the page and
+ * names itself in the line under «Qué ver»; tapping it opens Qué ver on that card.
+ */
+
+type Shared = { cards: MarquesinaSlide[]; count: number; active: number; setActive: (index: number) => void };
+
+const MarquesinaContext = createContext<Shared | null>(null);
+
+const NO_CARDS: MarquesinaSlide[] = [];
+const subscribeNothing = () => () => {};
+
+/** Holds which card is in the middle, for the row and the line under the title. */
+export const MarquesinaVivo = ({ cards, count, children }: { cards: MarquesinaSlide[]; count: number; children: ReactNode }) => {
+  const [active, setActive] = useState(0);
+  const value = useMemo(() => ({ cards, count, active, setActive }), [cards, count, active]);
+  return <MarquesinaContext.Provider value={value}>{children}</MarquesinaContext.Provider>;
+};
+
+/** «24 en tu mazo. Abre con Dune, en Netflix.»; after a swipe, the card in the middle. */
+export const MarquesinaLinea = ({ fallback }: { fallback: string }) => {
+  const shared = useContext(MarquesinaContext);
+  const card = shared?.cards[shared.active];
+  const line = shared && card ? marquesinaLine(shared.count, card, shared.active === 0) : fallback;
+  return (
+    // Two lines kept: a swipe to a shorter name must not move the buttons under it.
+    <p className="mt-1 min-h-10 text-pretty text-sm text-paper/90" data-inicio="linea">
+      {line}
+    </p>
+  );
+};
+
+/** Card width in rem: the row's step. Today's fan: 7rem cards, the middle one 8.5rem. */
+const SLOT_REM = 7;
+const CENTER_SCALE = 8.5 / SLOT_REM;
+const FAR_SCALE = 5.375 / SLOT_REM;
+
+/** Where a card sits `distance` cards from the middle: the fan of the old marquee, in between too. */
+const placeAt = (distance: number, reduce: boolean) => {
+  const side = Math.sign(distance);
+  const near = Math.min(Math.abs(distance), 1);
+  const far = Math.max(0, Math.min(Math.abs(distance), 2) - 1);
+  const past = Math.max(0, Math.min(Math.abs(distance) - 2, 0.5)) / 0.5;
+  const scale = CENTER_SCALE - (CENTER_SCALE - 1) * near - (1 - FAR_SCALE) * far;
+  const rotate = reduce ? 0 : side * (5 * near + 4 * far);
+  const y = 1.625 * near + 1.125 * far;
+  const x = -side * 1.44 * far;
+  const opacity = (1 - 0.5 * far) * (1 - past);
+  const brightness = 1 - 0.18 * near - 0.12 * far;
+  return {
+    transform: `translate(${x.toFixed(3)}rem, ${y.toFixed(3)}rem) rotate(${rotate.toFixed(2)}deg) scale(${scale.toFixed(4)})`,
+    opacity: opacity.toFixed(3),
+    filter: `brightness(${brightness.toFixed(3)})`,
+    zIndex: String(10 - Math.round(Math.min(Math.abs(distance), 3) * 2)),
+  };
+};
+
+const cardHref = (card: MarquesinaSlide) => withDeckCard(`${QUE_VER_PATH}?lente=${encodeURIComponent(card.lens)}`, card.id);
+
+/** Where it streams, floating on the corner: two logos and «+n»; a side card keeps the first. */
+const Plataformas = ({ platforms }: { platforms: MarquesinaSlide["platforms"] }) =>
+  platforms.length === 0 ? null : (
+    <span className="inicio-slot-plats" aria-hidden="true">
+      {platforms.slice(0, 2).map((platform) => (
+        <PlatformLogo key={platform} platform={platform} size={22} className="inicio-slot-plat" />
+      ))}
+      {platforms.length > 2 ? <span className="inicio-slot-plat is-more">+{platforms.length - 2}</span> : null}
+    </span>
+  );
+
+export const MarquesinaRail = () => {
+  const shared = useContext(MarquesinaContext);
+  const cards = shared?.cards ?? NO_CARDS;
+  const setActive = shared?.setActive;
+  const count = cards.length;
+  // Round only with company: one card has nowhere to go.
+  const copies = count > 1 ? 3 : 1;
+  const home = count > 1 ? count : 0;
+  const reduce = usePrefersReducedMotion();
+  const railRef = useRef<HTMLDivElement>(null);
+  const slotRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const touching = useRef(false);
+  const settleTimer = useRef<number | null>(null);
+  const focusAfterSettle = useRef(false);
+  // False on the server and while hydrating, true after: the scroll takes over from the picture.
+  const mounted = useSyncExternalStore(subscribeNothing, () => true, () => false);
+  const [center, setCenter] = useState(home);
+
+  const slides = useMemo(
+    () => Array.from({ length: count * copies }, (_, slot) => ({ card: cards[slot % count], slot, real: Math.floor(slot / count) === (copies === 3 ? 1 : 0) })),
+    [cards, count, copies],
+  );
+  // The server's picture: the row at rest on its first card. The scroll takes over after hydration.
+  // The tilt lives on the card's body: the snap reads the outer box, which must stay upright.
+  const resting = useMemo(
+    () =>
+      slides.map(({ slot }) => {
+        const { zIndex, ...body } = placeAt(slot - home, false);
+        return { slot: { zIndex } as CSSProperties, body: body as CSSProperties };
+      }),
+    [slides, home],
+  );
+
+  const step = () => slotRefs.current[0]?.offsetWidth ?? 0;
+  /** The scroll that puts `slot` in the middle of the row, measured, so padding never skews it. */
+  const scrollFor = (slot: number) => {
+    const first = slotRefs.current[0];
+    const rail = railRef.current;
+    return first && rail ? first.offsetLeft + (slot + 0.5) * first.offsetWidth - rail.clientWidth / 2 : 0;
+  };
+
+  const paint = useCallback(() => {
+    const rail = railRef.current;
+    const first = slotRefs.current[0];
+    const width = first?.offsetWidth ?? 0;
+    if (!rail || !first || width === 0) {
+      return;
+    }
+    const pos = (rail.scrollLeft + rail.clientWidth / 2 - first.offsetLeft) / width - 0.5;
+    slotRefs.current.forEach((element, slot) => {
+      if (!element) {
+        return;
+      }
+      const place = placeAt(slot - pos, reduce);
+      const body = element.firstElementChild as HTMLElement | null;
+      element.style.zIndex = place.zIndex;
+      // A side card's platforms float on its outer corner, clear of the middle card.
+      element.dataset.side = slot - pos < -0.5 ? "left" : "right";
+      if (body) {
+        body.style.transform = place.transform;
+        body.style.opacity = place.opacity;
+        body.style.filter = place.filter;
+      }
+    });
+    const nearest = Math.max(0, Math.min(slides.length - 1, Math.round(pos)));
+    setCenter((current) => (current === nearest ? current : nearest));
+  }, [reduce, slides.length]);
+
+  // Back to the middle copy once the row is still, so it never runs out on either side.
+  const recenter = useCallback(() => {
+    const rail = railRef.current;
+    const width = step();
+    if (!rail || width === 0) {
+      return;
+    }
+    const slotNow = () => Math.round((rail.scrollLeft - scrollFor(0)) / width);
+    if (copies === 3) {
+      const slot = slotNow();
+      if (slot < count) {
+        rail.scrollLeft += count * width;
+      } else if (slot >= 2 * count) {
+        rail.scrollLeft -= count * width;
+      }
+    }
+    paint();
+    if (focusAfterSettle.current) {
+      focusAfterSettle.current = false;
+      slotRefs.current[slotNow()]?.focus({ preventScroll: true });
+    }
+  }, [copies, count, paint]);
+
+  const scheduleSettle = useCallback(() => {
+    if (settleTimer.current !== null) {
+      window.clearTimeout(settleTimer.current);
+    }
+    settleTimer.current = window.setTimeout(() => {
+      settleTimer.current = null;
+      if (!touching.current) {
+        recenter();
+      }
+    }, 140);
+  }, [recenter]);
+
+  useLayoutEffect(() => {
+    const rail = railRef.current;
+    if (!mounted || !rail) {
+      return;
+    }
+    rail.scrollLeft = scrollFor(home);
+    paint();
+  }, [mounted, home, paint]);
+
+  useEffect(() => {
+    const rail = railRef.current;
+    if (!rail) {
+      return;
+    }
+    const down = () => {
+      touching.current = true;
+    };
+    const up = () => {
+      touching.current = false;
+      scheduleSettle();
+    };
+    const resize = () => {
+      rail.scrollLeft = scrollFor(Math.round((rail.scrollLeft - scrollFor(0)) / Math.max(step(), 1)));
+      paint();
+    };
+    rail.addEventListener("touchstart", down, { passive: true });
+    rail.addEventListener("touchend", up, { passive: true });
+    rail.addEventListener("touchcancel", up, { passive: true });
+    rail.addEventListener("scrollend", recenter);
+    window.addEventListener("resize", resize);
+    return () => {
+      rail.removeEventListener("touchstart", down);
+      rail.removeEventListener("touchend", up);
+      rail.removeEventListener("touchcancel", up);
+      rail.removeEventListener("scrollend", recenter);
+      window.removeEventListener("resize", resize);
+      if (settleTimer.current !== null) {
+        window.clearTimeout(settleTimer.current);
+      }
+    };
+  }, [paint, recenter, scheduleSettle]);
+
+  const realIndex = count > 0 ? center % count : 0;
+  const lit = cards[realIndex];
+
+  useEffect(() => {
+    setActive?.(realIndex);
+  }, [realIndex, setActive]);
+
+  // The middle card lights the page; one without its own light takes the accent.
+  useEffect(() => {
+    const section = railRef.current?.closest<HTMLElement>(".inicio-marquesina");
+    if (!mounted || !section || !lit) {
+      return;
+    }
+    section.style.setProperty("--inicio-glow", lit.posterAmbient ?? "var(--accent-rgb)");
+  }, [lit, mounted]);
+
+  const goTo = (slot: number) => {
+    railRef.current?.scrollTo({ left: scrollFor(slot), behavior: reduce ? "auto" : "smooth" });
+  };
+
+  const onSlotClick = (event: MouseEvent<HTMLAnchorElement>, slot: number) => {
+    if (slot === center) {
+      return;
+    }
+    event.preventDefault();
+    goTo(slot);
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {
+      return;
+    }
+    event.preventDefault();
+    focusAfterSettle.current = true;
+    goTo(center + (event.key === "ArrowRight" ? 1 : -1));
+  };
+
+  if (count === 0) {
+    return null;
+  }
+
+  return (
+    <div className="inicio-deck is-rail">
+      <div
+        ref={railRef}
+        className="inicio-rail"
+        role="group"
+        aria-roledescription="carrusel"
+        aria-label="Tu mazo de esta noche. Usa las flechas para pasar de carta."
+        onScroll={() => {
+          paint();
+          scheduleSettle();
+        }}
+        onKeyDown={onKeyDown}
+      >
+        <div className="inicio-rail-track" style={mounted || home === 0 ? undefined : { transform: `translateX(-${home * SLOT_REM}rem)` }}>
+          {slides.map(({ card, slot, real }) => {
+            const isCenter = mounted ? slot === center : slot === home;
+            const where = card.platforms.length > 0 ? `, en ${platformList(card.platforms)}` : "";
+            return (
+              <Link
+                key={`${slot}-${card.id}`}
+                ref={(element) => {
+                  slotRefs.current[slot] = element;
+                }}
+                href={cardHref(card)}
+                className={cn("inicio-slot", isCenter && "is-center", focusRing)}
+                style={resting[slot].slot}
+                aria-hidden={real ? undefined : true}
+                tabIndex={real ? undefined : -1}
+                aria-label={`${card.name}${where}. ${isCenter ? "Abrir en Qué ver" : "Traer al centro"}`}
+                aria-current={real && isCenter ? "true" : undefined}
+                onClick={(event) => onSlotClick(event, slot)}
+                onFocus={() => {
+                  if (real && slot !== center) {
+                    goTo(slot);
+                  }
+                }}
+                data-inicio="carta"
+                data-side={slot < home ? "left" : "right"}
+              >
+                <span className="inicio-slot-body" style={resting[slot].body}>
+                  <span className="inicio-slot-float">
+                    <span className="inicio-slot-face">
+                      <PosterImage name={card.name} posterPath={card.posterPath} ratio="fill" sizes="144px" priority={slot === home} tmdbSize="w342" />
+                    </span>
+                    <Plataformas platforms={card.platforms} />
+                  </span>
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+      {count > 1 ? (
+        <div className="inicio-rail-dots" aria-hidden="true">
+          {cards.map((card, index) => (
+            <span key={card.id} className={cn("inicio-rail-dot", index === realIndex && "is-on")} />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+};

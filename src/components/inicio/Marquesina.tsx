@@ -1,27 +1,14 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
-import { PosterImage } from "@/components/PosterImage";
 import { ExtrasButton } from "@/components/juegos/ExtrasButton";
 import { MarquesinaEyebrow } from "@/components/inicio/MarquesinaEyebrow";
+import { MarquesinaLinea, MarquesinaRail, MarquesinaVivo } from "@/components/inicio/MarquesinaRail";
 import { cn } from "@/lib/cn";
-import type { Marquesina as MarquesinaData, MarquesinaCard } from "@/lib/inicio/marquesina";
+import type { Marquesina as MarquesinaData } from "@/lib/inicio/marquesina";
 import type { NightEnds } from "@/lib/tonight";
 import { QUE_VER_PATH } from "@/lib/nav";
 import { focusRing } from "@/lib/ui";
 import { VER_JUNTOS_PATH } from "@/lib/ver-juntos/core";
-
-/** Where each poster of the small deck sits: the opener in the middle, the next ones fanned out. */
-const SLOTS = ["is-center", "is-left", "is-right", "is-far-left", "is-far-right"] as const;
-
-const Deck = ({ cards }: { cards: MarquesinaCard[] }) => (
-  <div className="inicio-deck" aria-hidden="true">
-    {cards.map((card, index) => (
-      <div key={card.id} className={cn("inicio-deck-card", SLOTS[index])}>
-        <PosterImage name={card.name} posterPath={card.posterPath} ratio="fill" sizes="144px" priority={index === 0} tmdbSize="w342" />
-      </div>
-    ))}
-  </div>
-);
 
 /** The deck's place when tonight has no film yet: three dashed cards, the middle one asks for a title. */
 const GhostDeck = () => (
@@ -73,33 +60,34 @@ const Frame = ({ ambient, juegosFresh, deck, children }: { ambient: string | nul
 );
 
 /**
- * Inicio's top (FIL-I85-1): Extras and, under it, «Qué ver» with tonight's deck in small. The
- * opener's poster lights the page. «Abrir el mazo» opens the deck in its own page, unchanged.
+ * Inicio's top (FIL-I85-1): Extras and, under it, «Qué ver» with tonight's deck in small. Since
+ * FIL-I86-1 the small deck swipes round and the card in the middle lights the page and names
+ * itself in the line. «Abrir el mazo» opens the deck in its own page, unchanged.
  */
 export const Marquesina = ({ data, nightEnds, juegosFresh }: { data: MarquesinaData; nightEnds: NightEnds; juegosFresh: boolean }) => (
-  <Frame ambient={data.ambient} juegosFresh={juegosFresh} deck={<Deck cards={data.cards} />}>
-    <MarquesinaEyebrow nightEnds={nightEnds} />
-    <h1 id="inicio-que-ver" className="font-serif text-[3.125rem] font-semibold leading-[0.98] tracking-[-0.03em] text-paper">
-      Qué ver
-    </h1>
-    <p className="mt-1 text-pretty text-sm text-paper/90" data-inicio="linea">
-      {data.line}
-    </p>
-    <div className="mt-3.5 flex gap-2.5">
-      <Link href={QUE_VER_PATH} className={primaryClass} data-inicio="abrir-mazo">
-        <PlayIcon />
-        Abrir el mazo
-      </Link>
-      <Link
-        href={VER_JUNTOS_PATH}
-        className={cn("btn-vidrio press-scale inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full px-4 text-base font-semibold text-paper", focusRing)}
-        data-ver-juntos-entry="inicio"
-      >
-        <PeopleIcon />
-        Ver juntos
-      </Link>
-    </div>
-  </Frame>
+  <MarquesinaVivo cards={data.cards} count={data.count}>
+    <Frame ambient={data.ambient} juegosFresh={juegosFresh} deck={<MarquesinaRail />}>
+      <MarquesinaEyebrow nightEnds={nightEnds} />
+      <h1 id="inicio-que-ver" className="font-serif text-[3.125rem] font-semibold leading-[0.98] tracking-[-0.03em] text-paper">
+        Qué ver
+      </h1>
+      <MarquesinaLinea fallback={data.line} />
+      <div className="mt-3.5 flex gap-2.5">
+        <Link href={QUE_VER_PATH} className={primaryClass} data-inicio="abrir-mazo">
+          <PlayIcon />
+          Abrir el mazo
+        </Link>
+        <Link
+          href={VER_JUNTOS_PATH}
+          className={cn("btn-vidrio press-scale inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full px-4 text-base font-semibold text-paper", focusRing)}
+          data-ver-juntos-entry="inicio"
+        >
+          <PeopleIcon />
+          Ver juntos
+        </Link>
+      </div>
+    </Frame>
+  </MarquesinaVivo>
 );
 
 /** The same top when tonight has no film: it says why and offers the one thing that fixes it. */

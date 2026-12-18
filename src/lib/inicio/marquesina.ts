@@ -1,6 +1,6 @@
 import type { Platform } from "@/db";
 import { PLATFORM_SERVICE_LABEL } from "@/lib/labels";
-import { deckAvailabilityPlatform } from "@/lib/streaming-platforms";
+import { deckAvailabilityPlatform, matchWatchProviderPlatform } from "@/lib/streaming-platforms";
 
 /**
  * Inicio's marquee (FIL-I85-1): what «Qué ver» shows of tonight's deck before the person opens
@@ -16,6 +16,17 @@ export type MarquesinaCard = {
   posterAmbient: string | null;
 };
 
+/** A marquee card as Inicio draws it (FIL-I86-1): every platform it streams on, and the lens it opens in. */
+export type MarquesinaSlide = MarquesinaCard & {
+  /** Where it streams today, the person's platforms first; the first one is `platform`. */
+  platforms: Platform[];
+  /** The deck lens it comes from, so a tap opens Qué ver on that card. */
+  lens: string;
+};
+
+/** How many cards the swipeable marquee carries (FIL-I86-1); the deck has the rest. */
+export const MARQUESINA_MAX = 10;
+
 /** What the deck's cards carry besides: where it streams now, and whether it is a film at all. */
 type DeckCard = MarquesinaCard & {
   flatrateProviders?: Parameters<typeof deckAvailabilityPlatform>[0]["flatrateProviders"];
@@ -24,11 +35,11 @@ type DeckCard = MarquesinaCard & {
   portal?: unknown;
 };
 
-type LensLike = { kind: string; titles: readonly DeckCard[] };
+type LensLike = { kind: string; slug?: string; titles: readonly DeckCard[] };
 
 export type Marquesina = {
-  /** The deck's first films, the one that opens it first: at most five, never the same film twice. */
-  cards: MarquesinaCard[];
+  /** The deck's first films, the one that opens it first: at most ten, never the same film twice. */
+  cards: MarquesinaSlide[];
   /** Films in tonight's deck across every lens. */
   count: number;
   /** «12 en tu mazo. Abre con Blade Runner 2049, en Max.» */
@@ -39,21 +50,53 @@ export type Marquesina = {
 
 const AMBIENT = /^\d{1,3} \d{1,3} \d{1,3}$/;
 
+/** A poster light goes into CSS: only a clean «r g b» does. */
+const cleanAmbient = (value: string | null) => (value && AMBIENT.test(value) ? value : null);
+
 /** `piezas` are «¿Las viste?» cards, not films to watch tonight. */
 const isFilmLens = (lens: LensLike) => lens.kind !== "pieza";
 
-export const marquesinaLine = (count: number, lead: MarquesinaCard | null) => {
+/** «Netflix», «Netflix y Max», «Netflix, Max y Disney+». */
+export const platformList = (platforms: readonly Platform[]) => {
+  const names = platforms.map((platform) => PLATFORM_SERVICE_LABEL[platform]);
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} y ${names[names.length - 1]}` : (names[0] ?? "");
+};
+
+/**
+ * The line under «Qué ver»: the deck's size and the card in the middle, with where it streams.
+ * The opener says «Abre con»; a card the person swiped to is named alone.
+ */
+export const marquesinaLine = (count: number, lead: (MarquesinaCard & { platforms?: readonly Platform[] }) | null, opener = true) => {
   if (!lead || count === 0) {
     return "";
   }
-  const where = lead.platform ? `, en ${PLATFORM_SERVICE_LABEL[lead.platform]}` : "";
-  return `${count} en tu mazo. Abre con ${lead.name}${where}.`;
+  const platforms = lead.platforms ?? (lead.platform ? [lead.platform] : []);
+  const where = platforms.length > 0 ? `, en ${platformList(platforms)}` : "";
+  return `${count} en tu mazo. ${opener ? "Abre con " : ""}${lead.name}${where}.`;
 };
 
-export const marquesinaOf = (lenses: readonly LensLike[]): Marquesina | null => {
+/**
+ * Every platform a card streams on today, the deck's own pick first, then the person's other
+ * platforms in their order. Only theirs: what they can't watch tonight is not on the card.
+ */
+export const marquesinaPlatformsOf = (title: Pick<DeckCard, "flatrateProviders" | "platform">, userPlatforms: readonly Platform[] = []) => {
+  const primary = deckAvailabilityPlatform({ flatrateProviders: title.flatrateProviders, platform: title.platform });
+  const matched = new Set<Platform>();
+  for (const provider of title.flatrateProviders ?? []) {
+    const platform = matchWatchProviderPlatform(provider);
+    if (platform) {
+      matched.add(platform);
+    }
+  }
+  const mine = userPlatforms.length > 0 ? userPlatforms.filter((platform) => matched.has(platform)) : [...matched];
+  const ordered = primary && (mine.includes(primary) || mine.length === 0) ? [primary, ...mine.filter((platform) => platform !== primary)] : mine;
+  return ordered;
+};
+
+export const marquesinaOf = (lenses: readonly LensLike[], userPlatforms: readonly Platform[] = []): Marquesina | null => {
   const films = lenses.filter(isFilmLens);
   const seen = new Set<string>();
-  const ordered: MarquesinaCard[] = [];
+  const ordered: MarquesinaSlide[] = [];
   for (const lens of films) {
     for (const title of lens.titles) {
       if (title.closing || title.portal || seen.has(title.id)) {
@@ -61,7 +104,16 @@ export const marquesinaOf = (lenses: readonly LensLike[]): Marquesina | null => 
       }
       seen.add(title.id);
       // Where it streams today wins over the platform saved with the title, as in the deck.
-      ordered.push({ ...title, platform: deckAvailabilityPlatform({ flatrateProviders: title.flatrateProviders, platform: title.platform }) });
+      const platforms = marquesinaPlatformsOf(title, userPlatforms);
+      ordered.push({
+        id: title.id,
+        name: title.name,
+        posterPath: title.posterPath,
+        posterAmbient: title.posterAmbient,
+        platform: platforms[0] ?? null,
+        platforms,
+        lens: lens.slug ?? lens.kind,
+      });
     }
   }
   const lead = ordered[0] ?? null;
@@ -71,10 +123,10 @@ export const marquesinaOf = (lenses: readonly LensLike[]): Marquesina | null => 
   // Posters carry the marquee: a card without one waits in the deck, unless it is the opener.
   const withPoster = ordered.filter((title, index) => index === 0 || title.posterPath);
   return {
-    cards: withPoster.slice(0, 5).map(({ id, name, posterPath, platform, posterAmbient }) => ({ id, name, posterPath, platform, posterAmbient })),
+    cards: withPoster.slice(0, MARQUESINA_MAX).map((card) => ({ ...card, posterAmbient: cleanAmbient(card.posterAmbient) })),
     count: ordered.length,
     line: marquesinaLine(ordered.length, lead),
-    ambient: lead.posterAmbient && AMBIENT.test(lead.posterAmbient) ? lead.posterAmbient : null,
+    ambient: cleanAmbient(lead.posterAmbient),
   };
 };
 

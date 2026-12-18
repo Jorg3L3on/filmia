@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { deckRedirectTarget, marquesinaLine, marquesinaOf, sinPlataformasLine, type MarquesinaCard } from "./marquesina";
+import { deckRedirectTarget, MARQUESINA_MAX, marquesinaLine, marquesinaOf, marquesinaPlatformsOf, sinPlataformasLine, type MarquesinaCard } from "./marquesina";
 
 const card = (id: string, extra: Partial<MarquesinaCard> = {}): MarquesinaCard => ({
   id,
@@ -30,14 +30,39 @@ describe("marquesinaOf", () => {
     assert.match(result?.line ?? "", /^3 en tu mazo\. Abre con Película a, en /);
   });
 
-  it("shows at most five posters and skips cards without one, except the opener", () => {
-    const titles = [card("a", { posterPath: null }), card("b", { posterPath: null }), ...["c", "d", "e", "f", "g"].map((id) => card(id))];
+  it("shows at most ten posters and skips cards without one, except the opener", () => {
+    const rest = "cdefghijklmn".split("");
+    const titles = [card("a", { posterPath: null }), card("b", { posterPath: null }), ...rest.map((id) => card(id))];
     const result = marquesinaOf([{ kind: "para-ti", titles }]);
-    assert.equal(result?.count, 7);
+    assert.equal(MARQUESINA_MAX, 10);
+    assert.equal(result?.count, 14);
     assert.deepEqual(
       result?.cards.map((item) => item.id),
-      ["a", "c", "d", "e", "f"],
+      ["a", "c", "d", "e", "f", "g", "h", "i", "j", "k"],
     );
+  });
+
+  it("keeps the lens each card comes from, so a tap opens Qué ver on it", () => {
+    const result = marquesinaOf([
+      { kind: "para-ti", slug: "para-ti", titles: [card("a")] },
+      { kind: "genre", slug: "terror", titles: [card("a"), card("b")] },
+    ]);
+    assert.deepEqual(
+      result?.cards.map((item) => [item.id, item.lens]),
+      [["a", "para-ti"], ["b", "terror"]],
+    );
+  });
+
+  it("gives every card all the person's platforms it streams on", () => {
+    const providers = [
+      { providerId: 8, name: "Netflix" },
+      { providerId: 119, name: "Amazon Prime Video" },
+      { providerId: 337, name: "Disney Plus" },
+    ];
+    const result = marquesinaOf([{ kind: "para-ti", titles: [{ ...card("a"), flatrateProviders: providers }] }], ["PRIME", "NETFLIX"]);
+    assert.deepEqual(result?.cards[0]?.platforms, ["NETFLIX", "PRIME"]);
+    assert.equal(result?.cards[0]?.platform, "NETFLIX");
+    assert.equal(result?.line, "1 en tu mazo. Abre con Película a, en Netflix y Prime Video.");
   });
 
   it("takes the opener's light only when it is a clean «r g b»", () => {
@@ -46,7 +71,29 @@ describe("marquesinaOf", () => {
   });
 });
 
+describe("marquesinaPlatformsOf", () => {
+  it("falls back to the saved platform when the title was never checked", () => {
+    assert.deepEqual(marquesinaPlatformsOf({ platform: "MAX" }, ["NETFLIX"]), ["MAX"]);
+  });
+
+  it("leaves out platforms the person does not have", () => {
+    const flatrateProviders = [{ providerId: 8, name: "Netflix" }, { providerId: 337, name: "Disney Plus" }];
+    assert.deepEqual(marquesinaPlatformsOf({ platform: null, flatrateProviders }, ["DISNEY"]), ["DISNEY"]);
+  });
+
+  it("is empty when it streams nowhere", () => {
+    assert.deepEqual(marquesinaPlatformsOf({ platform: null, flatrateProviders: [] }, ["NETFLIX"]), []);
+  });
+});
+
 describe("marquesinaLine", () => {
+  it("names a swiped-to card alone, with every platform", () => {
+    assert.equal(
+      marquesinaLine(24, { ...card("a", { name: "Dune" }), platforms: ["NETFLIX", "MAX", "DISNEY"] }, false),
+      "24 en tu mazo. Dune, en Netflix, HBO Max y Disney+.",
+    );
+  });
+
   it("leaves the platform out when the film has none", () => {
     assert.equal(marquesinaLine(1, card("a", { name: "Roma" })), "1 en tu mazo. Abre con Roma.");
   });

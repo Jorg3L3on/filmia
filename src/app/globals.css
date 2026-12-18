@@ -7657,6 +7657,155 @@ li:nth-child(3n) > .universo-node::after {
   margin-top: 0.875rem;
 }
 
+/*
+ * The small deck you swipe (FIL-I86-1): a row that snaps one 7rem card at a time and goes
+ * round. The script places each card by its distance to the middle, so at rest it is the fan
+ * above; the middle card floats and catches the light, platforms float on each corner.
+ */
+.inicio-deck.is-rail {
+  height: 14.75rem;
+  pointer-events: auto;
+}
+
+.inicio-rail {
+  position: absolute;
+  inset: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding-top: 0.75rem;
+  outline: none;
+}
+
+.inicio-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.inicio-rail-track {
+  display: flex;
+  width: max-content;
+  padding-inline: calc(50% - 3.5rem);
+}
+
+.inicio-slot {
+  position: relative;
+  display: block;
+  flex: 0 0 7rem;
+  aspect-ratio: 2 / 3;
+  scroll-snap-align: center;
+  border-radius: 8px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.inicio-slot-body {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transform-origin: 50% 0;
+}
+
+.inicio-slot-float {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.inicio-slot-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--well);
+  box-shadow:
+    0 14px 28px -12px #000,
+    inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  transition: box-shadow var(--duration-fan) var(--ease-out);
+}
+
+.inicio-slot.is-center .inicio-slot-float {
+  animation: inicio-float var(--duration-float) ease-in-out infinite;
+}
+
+.inicio-slot.is-center .inicio-slot-face {
+  box-shadow:
+    0 24px 42px -16px #000,
+    0 0 42px -10px rgb(var(--inicio-glow) / 0.55),
+    inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+
+.inicio-slot.is-center .inicio-slot-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.24) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: inicio-sheen var(--duration-sheen) var(--ease-out) var(--delay-sheen) infinite;
+}
+
+.inicio-slot-plats {
+  position: absolute;
+  top: -0.45rem;
+  right: -0.45rem;
+  display: flex;
+}
+
+.inicio-slot[data-side="left"]:not(.is-center) .inicio-slot-plats {
+  right: auto;
+  left: -0.45rem;
+}
+
+.inicio-slot-plat {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  box-shadow:
+    0 0 0 1.5px rgb(14 17 20 / 0.9),
+    0 6px 14px -4px rgb(0 0 0 / 0.8);
+}
+
+.inicio-slot-plat + .inicio-slot-plat {
+  margin-left: -6px;
+}
+
+.inicio-slot-plat.is-more {
+  display: grid;
+  place-items: center;
+  background: rgb(40 46 54 / 0.95);
+  color: var(--paper);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+/* A side card keeps its first platform; the middle one shows them all. */
+.inicio-slot:not(.is-center) .inicio-slot-plat:not(:first-child) {
+  display: none;
+}
+
+.inicio-rail-dots {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0.25rem;
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  pointer-events: none;
+}
+
+.inicio-rail-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.28);
+  transition: width var(--duration-tab) var(--ease-out), background-color var(--duration-tab) var(--ease-out);
+}
+
+.inicio-rail-dot.is-on {
+  width: 18px;
+  background: var(--accent);
+}
+
 /* Top 10 en México and «Recién llegó» under the marquee (FIL-I85-3): the act's own blocks, no curtain. */
 .inicio-act-two {
   display: flex;
@@ -7793,8 +7942,14 @@ li:nth-child(3n) > .universo-node::after {
 @media (prefers-reduced-motion: reduce) {
   .inicio-light,
   .inicio-deck-card,
-  .inicio-deck-card.is-center::after {
+  .inicio-deck-card.is-center::after,
+  .inicio-slot.is-center .inicio-slot-float,
+  .inicio-slot.is-center .inicio-slot-face::after {
     animation: none;
+  }
+
+  .inicio-slot.is-center .inicio-slot-face::after {
+    content: none;
   }
 
   .inicio-deck-card.is-center::after {
