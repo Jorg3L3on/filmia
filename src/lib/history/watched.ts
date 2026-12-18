@@ -1,4 +1,4 @@
-import type { RecentWatch } from "@/lib/buscar-history/types";
+import type { RecentWatch } from "@/lib/history/types";
 
 /**
  * «Lo último que viste» (FIL-IDEA44 step 4): the newest Diario entries of the person.

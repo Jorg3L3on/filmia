@@ -1,7 +1,7 @@
-import { getRecentFichas } from "@/lib/buscar-history/fichas";
-import { getRecentPeople } from "@/lib/buscar-history/people";
-import { getRecentWatched } from "@/lib/buscar-history/watched";
-import { EMPTY_BUSCAR_HISTORY, type BuscarHistory } from "@/lib/buscar-history/types";
+import { getRecentFichas } from "@/lib/history/fichas";
+import { getRecentPeople } from "@/lib/history/people";
+import { getRecentWatched } from "@/lib/history/watched";
+import { EMPTY_BUSCAR_HISTORY, type BuscarHistory } from "@/lib/history/types";
 
 /**
  * Buscar's three history rows (FIL-IDEA44), loaded together. A row that fails to load is left

@@ -1,4 +1,4 @@
-import type { RecentFicha } from "@/lib/buscar-history/types";
+import type { RecentFicha } from "@/lib/history/types";
 
 /**
  * «Abriste hace poco» (FIL-IDEA44 step 2): the person's last opened fichas from `OpenedFicha`.

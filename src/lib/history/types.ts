@@ -20,12 +20,18 @@ export type RecentFicha = {
   openedAt: string;
 };
 
+/**
+ * The role a person was opened as: one of the person view's roles, or «guion» for a writer
+ * opened from a ficha's credits.
+ */
+export type HistoryPersonRole = PersonRole | "guion";
+
 /** «Personas que viste»: a person page that was opened, with the role it was opened as. */
 export type RecentPerson = {
   tmdbPersonId: number;
   name: string;
   profilePath: string | null;
-  role: PersonRole;
+  role: HistoryPersonRole;
   /** «Dirección», «Actriz», «Guion»…; null falls back to the role's label. */
   roleLabel: string | null;
   openedAt: string;

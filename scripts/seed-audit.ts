@@ -371,11 +371,13 @@ const NORMAL_OPENED_FICHAS: Array<{ film: Film; hoursAgo: number }> = [
   { film: F.breakingBad, hoursAgo: 50 },
   { film: F.oppenheimer, hoursAgo: 75 },
 ];
-const NORMAL_OPENED_PEOPLE: Array<{ id: number; name: string; role: "director" | "reparto"; roleLabel: string; hoursAgo: number }> = [
+const NORMAL_OPENED_PEOPLE: Array<{ id: number; name: string; role: "director" | "reparto" | "guion"; roleLabel: string; hoursAgo: number }> = [
   { id: 137427, name: "Denis Villeneuve", role: "director", roleLabel: "Dirección", hoursAgo: 2 },
   { id: 505710, name: "Zendaya", role: "reparto", roleLabel: "Actriz", hoursAgo: 4 },
   { id: 21684, name: "Bong Joon-ho", role: "director", roleLabel: "Dirección", hoursAgo: 31 },
+  { id: 45400, name: "Greta Gerwig", role: "director", roleLabel: "Dirección", hoursAgo: 52 },
   { id: 2037, name: "Cillian Murphy", role: "reparto", roleLabel: "Actor", hoursAgo: 76 },
+  { id: 13520, name: "Aaron Sorkin", role: "guion", roleLabel: "Guion", hoursAgo: 98 },
 ];
 
 /** Normal's Favoritas (fixed list). */

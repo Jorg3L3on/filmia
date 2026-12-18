@@ -1273,7 +1273,7 @@ export const grupoActors = pgTable("GrupoActor", {
  * FIL-IDEA44 · «Tu historial al entrar a Buscar»: the last fichas a person opened, any ficha,
  * also one of a title that is not in their library (so it keys on TMDB, not on Catalog, and keeps
  * the name and poster it showed). One row per title: opening it again moves `openedAt`. Trimmed
- * to the latest `HISTORY_KEEP` per user on write (`src/lib/buscar-history`).
+ * to the latest `HISTORY_KEEP` per user on write (`src/lib/history`).
  */
 export const openedFichas = pgTable(
   "OpenedFicha",

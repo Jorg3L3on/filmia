@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { PlatformLogo } from "@/components/PlatformLogo";
 import { PosterImage } from "@/components/PosterImage";
 import type { StartArrival, StartDirector } from "@/lib/buscar-start";
-import { EMPTY_BUSCAR_HISTORY, hasBuscarHistory, type BuscarHistory as BuscarHistoryData } from "@/lib/buscar-history/types";
+import { EMPTY_BUSCAR_HISTORY, hasBuscarHistory, type BuscarHistory as BuscarHistoryData } from "@/lib/history/types";
 import { groupByDecade, type DecadeTitle } from "@/lib/decades";
 import { BuscarHistory } from "@/components/tmdb-search/history/BuscarHistory";
 import { ARRIVAL_POSTER, DecadeExplorer, PosterWall, useNewArrivals } from "@/components/tmdb-search/BuscarStartExtras";
@@ -85,7 +85,7 @@ export const BuscarStart = ({ recents, directors = [], arrivals = [], decades = 
       {logging ? (
         <p className="font-serif text-xl text-paper">Busca lo que viste el {diaryDayLabel(logDate)}</p>
       ) : null}
-      {showHistory ? <BuscarHistory history={history} /> : null}
+      {logging ? null : <BuscarHistory history={history} />}
       {recents.length > 0 ? (
         <section aria-labelledby="buscar-recientes" className="space-y-3">
           <div className="flex items-baseline justify-between">

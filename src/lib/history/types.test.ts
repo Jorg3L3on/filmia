@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { getBuscarHistory } from "@/lib/buscar-history";
-import { EMPTY_BUSCAR_HISTORY, HISTORY_ROW_SIZE, hasBuscarHistory } from "@/lib/buscar-history/types";
+import { getBuscarHistory } from "@/lib/history";
+import { EMPTY_BUSCAR_HISTORY, HISTORY_ROW_SIZE, hasBuscarHistory } from "@/lib/history/types";
 
 describe("buscar history (FIL-IDEA44)", () => {
   it("keeps 15 per row", () => {

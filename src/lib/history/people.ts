@@ -1,4 +1,4 @@
-import type { RecentPerson } from "@/lib/buscar-history/types";
+import type { RecentPerson } from "@/lib/history/types";
 
 /**
  * «Personas que viste» (FIL-IDEA44 step 3): the person's last opened people from `OpenedPerson`.
