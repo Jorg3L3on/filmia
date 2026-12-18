@@ -34,7 +34,7 @@ export const FollowButton = ({ slug, following: initial }: { slug: string; follo
         disabled={pending}
         aria-pressed={following}
         aria-label={following ? "Dejar de seguir esta lista" : "Seguir esta lista"}
-        className={buttonClass({ variant: following ? "secondary" : "primary", size: "sm", pending })}
+        className={buttonClass({ variant: following ? "ghost" : "secondary", size: "sm", pending })}
       >
         {following ? "Siguiendo ✓" : "Seguir"}
       </button>
