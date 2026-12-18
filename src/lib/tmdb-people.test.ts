@@ -8,6 +8,8 @@ import {
   parseStoredTmdbPeople,
   parseTmdbPeople,
   peopleRailItems,
+  peopleSheetGroups,
+  railOverflows,
   personInitials,
   tmdbPeopleNeedUpgrade,
   tmdbPeopleUpgrade,
@@ -264,5 +266,28 @@ describe("tmdb-people/personInitials", () => {
     assert.equal(personInitials("Zendaya"), "Z");
     assert.equal(personInitials("Ángela  Molina "), "ÁM");
     assert.equal(personInitials("  "), "");
+  });
+});
+
+describe("tmdb-people/peopleSheetGroups (FIL-I79-2)", () => {
+  it("puts the crew first and keeps the cast in billing order", () => {
+    const items = peopleRailItems(
+      [
+        { id: 3, name: "Ana Uno", role: "cast", character: "Jane", order: 1 },
+        { id: 1, name: "Wim Wenders", role: "director" },
+        { id: 2, name: "Ana Dos", role: "cast", character: "Travis", order: 0 },
+        { id: 4, name: "Robby Müller", role: "dp" },
+      ],
+      "MOVIE",
+    );
+    const groups = peopleSheetGroups(items);
+    assert.deepEqual(groups.crew.map((item) => item.detail), ["Dirección", "Fotografía"]);
+    assert.deepEqual(groups.cast.map((item) => item.id), [2, 3]);
+  });
+
+  it("shows the arrow only when the faces do not fit", () => {
+    assert.equal(railOverflows(1200, 800), true);
+    assert.equal(railOverflows(800, 800), false);
+    assert.equal(railOverflows(801, 800), false);
   });
 });

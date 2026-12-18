@@ -296,3 +296,15 @@ export const personInitials = (name: string): string => {
   const last = words.length > 1 ? ([...words[words.length - 1]][0] ?? "") : "";
   return `${first}${last}`.toLocaleUpperCase("es");
 };
+
+/**
+ * The «Reparto y equipo ›» sheet (FIL-I79-2): crew first (Dirección/Creación,
+ * Fotografía) in the rail's order, then the cast in billing order.
+ */
+export const peopleSheetGroups = (items: readonly PeopleRailItem[]) => ({
+  crew: items.filter((item) => item.crew),
+  cast: items.filter((item) => !item.crew),
+});
+
+/** The rail shows «›» only when its faces do not all fit (a pixel of rounding is not overflow). */
+export const railOverflows = (scrollWidth: number, clientWidth: number) => scrollWidth > clientWidth + 1;

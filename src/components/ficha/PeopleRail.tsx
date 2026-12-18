@@ -1,13 +1,14 @@
-import Image from "next/image";
+"use client";
+
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { PeopleSheet } from "@/components/ficha/PeopleSheet";
+import { PersonFaceCircle } from "@/components/ficha/PersonFace";
 import { cn } from "@/lib/cn";
 import { staggerStyle } from "@/lib/motion-style";
 import { buildPersonSearchHref } from "@/lib/person-filmography";
-import { personInitials, type PeopleRailItem } from "@/lib/tmdb-people";
+import { railOverflows, type PeopleRailItem } from "@/lib/tmdb-people";
 import { focusRing } from "@/lib/ui";
-
-/** w342 keeps a 100 px face sharp on a 3x screen (w185 blurred, FIL-I79-1). */
-const profileUrl = (path: string) => `https://image.tmdb.org/t/p/w342${path}`;
 
 /**
  * «Reparto y equipo» in the Apple TV style (FIL-I79-1): Dirección · Fotografía ·
@@ -15,16 +16,61 @@ const profileUrl = (path: string) => `https://image.tmdb.org/t/p/w342${path}`;
  * the character (or the crew job, in accent) under it. A face without a TMDB photo
  * gets its initials in a circle of the same size, so the row never breaks. Each
  * face opens the person's filmography in that role (`/buscar?persona=…&rol=…`).
+ *
+ * When the faces do not all fit (FIL-I79-2), the title becomes «Reparto y equipo ›»
+ * and opens a sheet with everyone, crew first.
  */
 export const PeopleRail = ({ items }: { items: readonly PeopleRailItem[] }) => {
+  const railRef = useRef<HTMLUListElement>(null);
+  const [overflows, setOverflows] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const rail = railRef.current;
+    if (!rail) {
+      return;
+    }
+    const measure = () => setOverflows(railOverflows(rail.scrollWidth, rail.clientWidth));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(rail);
+    return () => observer.disconnect();
+  }, [items]);
+
   if (items.length === 0) {
     return null;
   }
 
   return (
     <section className="relative space-y-3.5" aria-label="Reparto y equipo">
-      <h2 className="text-lg font-semibold tracking-tight text-paper sm:text-xl">Reparto y equipo</h2>
-      <ul className="rail rail-fade -mx-4 flex gap-4 overflow-x-auto px-4 pb-1.5 sm:mx-0 sm:gap-6 sm:px-0">
+      {overflows ? (
+        <h2 className="text-lg font-semibold tracking-tight text-paper sm:text-xl">
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-haspopup="dialog"
+            className={cn(
+              "people-rail-more group -mx-1 inline-flex items-center gap-1.5 rounded-lg px-1 transition-colors hover:text-accent",
+              focusRing,
+            )}
+          >
+            Reparto y equipo
+            <svg
+              viewBox="0 0 24 24"
+              className="size-5 text-fog transition-transform group-hover:translate-x-0.5 group-hover:text-accent"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.25}
+              aria-hidden="true"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" d="m9 6 6 6-6 6" />
+            </svg>
+          </button>
+        </h2>
+      ) : (
+        <h2 className="text-lg font-semibold tracking-tight text-paper sm:text-xl">Reparto y equipo</h2>
+      )}
+      <ul ref={railRef} className="rail rail-fade -mx-4 flex gap-4 overflow-x-auto px-4 pb-1.5 sm:mx-0 sm:gap-6 sm:px-0">
         {items.map((person, index) => (
           <li key={`${person.role}-${person.id}`} className="stagger-in shrink-0" style={staggerStyle(index)}>
             <Link
@@ -35,25 +81,13 @@ export const PeopleRail = ({ items }: { items: readonly PeopleRailItem[] }) => {
                 focusRing,
               )}
             >
-              <span className="person-face-circle relative block size-[4.75rem] shrink-0 overflow-hidden rounded-full sm:size-[6.25rem]">
-                {person.profilePath ? (
-                  <Image
-                    src={profileUrl(person.profilePath)}
-                    alt=""
-                    fill
-                    sizes="(max-width: 640px) 76px, 100px"
-                    unoptimized
-                    className="person-photo object-cover"
-                  />
-                ) : (
-                  <span
-                    aria-hidden
-                    className="person-initials flex size-full items-center justify-center text-xl font-semibold tracking-wide text-paper sm:text-2xl"
-                  >
-                    {personInitials(person.name)}
-                  </span>
-                )}
-              </span>
+              <PersonFaceCircle
+                name={person.name}
+                profilePath={person.profilePath}
+                className="size-[4.75rem] sm:size-[6.25rem]"
+                sizes="(max-width: 640px) 76px, 100px"
+                initialsClassName="text-xl sm:text-2xl"
+              />
               <span className="line-clamp-2 text-[13px] font-medium leading-tight text-paper sm:text-sm">
                 {person.name}
               </span>
@@ -71,6 +105,7 @@ export const PeopleRail = ({ items }: { items: readonly PeopleRailItem[] }) => {
           </li>
         ))}
       </ul>
+      {overflows ? <PeopleSheet open={open} onClose={() => setOpen(false)} items={items} /> : null}
     </section>
   );
 };
