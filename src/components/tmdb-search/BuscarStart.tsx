@@ -6,7 +6,9 @@ import { EmptyState } from "@/components/EmptyState";
 import { PlatformLogo } from "@/components/PlatformLogo";
 import { PosterImage } from "@/components/PosterImage";
 import type { StartArrival, StartDirector } from "@/lib/buscar-start";
+import { EMPTY_BUSCAR_HISTORY, hasBuscarHistory, type BuscarHistory as BuscarHistoryData } from "@/lib/history/types";
 import { groupByDecade, type DecadeTitle } from "@/lib/decades";
+import { BuscarHistory } from "@/components/tmdb-search/history/BuscarHistory";
 import { ARRIVAL_POSTER, DecadeExplorer, PosterWall, useNewArrivals } from "@/components/tmdb-search/BuscarStartExtras";
 import { PLATFORM_SERVICE_LABEL } from "@/lib/labels";
 import { cn } from "@/lib/cn";
@@ -23,6 +25,8 @@ type BuscarStartProps = {
   arrivals?: StartArrival[];
   /** «Explora por década» (FIL-I46-4). */
   decades?: DecadeTitle[];
+  /** «Tu historial» (FIL-IDEA44): three rows on top of the start rows; not in Diario mode. */
+  history?: BuscarHistoryData;
   onPickRecent: (query: string) => void;
   onClearRecents: () => void;
   /** Diario mode (FIL-I22-3): the day being logged (null = today); undefined outside Diario. */
@@ -56,9 +60,10 @@ const DirectorFace = ({ director, priority = false }: { director: StartDirector;
  * favoritas» and «Llegó a tu plataforma» as start rows (FIL-I21-8). The empty card only when
  * none of the three has anything to show.
  */
-export const BuscarStart = ({ recents, directors = [], arrivals = [], decades = [], onPickRecent, onClearRecents, logDate }: BuscarStartProps) => {
+export const BuscarStart = ({ recents, directors = [], arrivals = [], decades = [], history = EMPTY_BUSCAR_HISTORY, onPickRecent, onClearRecents, logDate }: BuscarStartProps) => {
   const logging = logDate !== undefined;
-  if (recents.length === 0 && directors.length === 0 && arrivals.length === 0 && (logging || decades.length === 0)) {
+  const showHistory = !logging && hasBuscarHistory(history);
+  if (!showHistory && recents.length === 0 && directors.length === 0 && arrivals.length === 0 && (logging || decades.length === 0)) {
     return logging ? (
       <EmptyState
         variant="buscar"
@@ -66,11 +71,8 @@ export const BuscarStart = ({ recents, directors = [], arrivals = [], decades = 
         description="Escribe el título y toca el check de la fila: la vista se registra ese día en tu Diario."
       />
     ) : (
-      <EmptyState
-        variant="buscar"
-        title="Busca un título"
-        description="Escribe un título o un director. Lo que añadas se guarda en Quiero ver, como vista o en tus listas."
-      />
+      // A new account (FIL-I81-4): one card that says what «Tu historial» will hold.
+      <BuscarHistory history={history} />
     );
   }
 
@@ -80,6 +82,7 @@ export const BuscarStart = ({ recents, directors = [], arrivals = [], decades = 
       {logging ? (
         <p className="font-serif text-xl text-paper">Busca lo que viste el {diaryDayLabel(logDate)}</p>
       ) : null}
+      {logging ? null : <BuscarHistory history={history} />}
       {recents.length > 0 ? (
         <section aria-labelledby="buscar-recientes" className="space-y-3">
           <div className="flex items-baseline justify-between">

@@ -6,9 +6,10 @@ import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { db, verJuntosRooms } from "@/db";
 import { getLiveSessionUser, requireUserId } from "@/lib/session";
-import { createRoomInvite, joinRoomByToken, newGuestKey } from "@/lib/ver-juntos/invite";
-import { GUEST_COOKIE, ROOM_TTL_HOURS, VER_JUNTOS_PATH, voterOf, type Voter } from "@/lib/ver-juntos/core";
+import { newGuestKey } from "@/lib/ver-juntos/invite";
+import { GUEST_COOKIE, ROOM_TTL_HOURS, roomScreenPath, VER_JUNTOS_PATH, voterOf, type Voter } from "@/lib/ver-juntos/core";
 import { notifyAfterYes } from "@/lib/ver-juntos/notify";
+import { createRoom, joinRoom } from "@/lib/ver-juntos/rooms-store";
 import { startNextRound } from "@/lib/ver-juntos/round-store";
 import { castVote, undoLastVote } from "@/lib/ver-juntos/votes";
 
@@ -48,11 +49,12 @@ export const otraRonda = async (roomId: string): Promise<{ ok: boolean; started:
   return { ok: true, started };
 };
 
-/** FIL-I68-2 · «Crear sala»: the link is returned once; only its hash is stored. */
-export const createRoomAction = async (): Promise<{ path: string; expiresAt: string }> => {
+/** FIL-I68-2 · «Crear sala»: returns the link and the room; FIL-IDEA46 keeps the link for the room screen. */
+export const createRoomAction = async (): Promise<{ roomId: string; path: string; roomPath: string; expiresAt: string }> => {
   const userId = await requireUserId();
-  const made = await createRoomInvite(userId);
-  return { path: made.path, expiresAt: made.expiresAt.toISOString() };
+  // FIL-I83-1 · the 24 cards are ready from the start.
+  const made = await createRoom(userId);
+  return { roomId: made.roomId, path: made.path, roomPath: roomScreenPath(made.roomId), expiresAt: made.expiresAt.toISOString() };
 };
 
 /** «Empezar»: whoever opened the link, with or without an account, takes the one place. */
@@ -60,7 +62,8 @@ export const joinRoomAction = async (token: string) => {
   const user = await getLiveSessionUser();
   const jar = await cookies();
   const guestKey = user ? null : (jar.get(GUEST_COOKIE)?.value ?? newGuestKey());
-  const result = await joinRoomByToken(token, { userId: user?.id, guestKey });
+  // FIL-I83-1 · joining redoes the cards with the taste of both, unless the host already voted.
+  const result = await joinRoom(token, { userId: user?.id, guestKey });
   if (!result.ok) {
     redirect(`/unirse-sala/${token}`);
   }

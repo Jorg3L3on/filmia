@@ -4,18 +4,23 @@ import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { undoVote, voteCard } from "@/app/actions/ver-juntos";
 import { PosterImage } from "@/components/PosterImage";
-import { swipeVerdict, VER_JUNTOS_PATH, type RoomCard } from "@/lib/ver-juntos/core";
+import { NoticeBox } from "@/app/ver-juntos/deslizar/NoticeBox";
+import { voteFailureNotice, type Notice } from "@/app/ver-juntos/deslizar/notices";
+import { Progress } from "@/components/ver-juntos/Progress";
+import { swipeVerdict, VER_JUNTOS_PATH, type RoomCard, type RoomProgress } from "@/lib/ver-juntos/core";
 
-type Props = { roomId: string; cards: RoomCard[]; initialVoted: string[] };
+type Props = { roomId: string; cards: RoomCard[]; initialVoted: string[]; progress?: RoomProgress | null };
+
+const isOnline = () => typeof navigator === "undefined" || navigator.onLine;
 
 const prefersReduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** FIL-I68-4 · the deck: swipe or tap Sí/No, undo the last answer; every answer is saved on the server. */
-export function DeslizarDeck({ roomId, cards, initialVoted }: Props) {
+export function DeslizarDeck({ roomId, cards, initialVoted, progress = null }: Props) {
   const [voted, setVoted] = useState<string[]>(initialVoted);
   const [dx, setDx] = useState(0);
   const [leaving, setLeaving] = useState<null | "yes" | "no">(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<Notice | null>(null);
   const [dragging, setDragging] = useState(false);
   const [, startTransition] = useTransition();
   const drag = useRef<{ x: number; t: number; id: number } | null>(null);
@@ -28,16 +33,24 @@ export function DeslizarDeck({ roomId, cards, initialVoted }: Props) {
   const answer = (yes: boolean) => {
     if (!current || leaving) return;
     const card = current;
-    setError(false);
+    setError(null);
     const finish = () => {
       setVoted((v) => [...v, card.id]);
       setLeaving(null);
       setDx(0);
     };
     startTransition(async () => {
-      const res = await voteCard(roomId, card.id, yes);
+      let res: { ok: boolean };
+      try {
+        if (!isOnline()) throw new Error("offline");
+        res = await voteCard(roomId, card.id, yes);
+      } catch {
+        setError(voteFailureNotice({ online: isOnline(), threw: true }));
+        setDx(0);
+        return;
+      }
       if (!res.ok) {
-        setError(true);
+        setError(voteFailureNotice({ online: isOnline(), threw: false }));
         setDx(0);
         return;
       }
@@ -49,10 +62,16 @@ export function DeslizarDeck({ roomId, cards, initialVoted }: Props) {
 
   const undo = () => {
     if (leaving || answered === 0) return;
+    setError(null);
     startTransition(async () => {
-      const { cardId } = await undoVote(roomId);
-      if (cardId) setVoted((v) => v.filter((id) => id !== cardId));
-      else setError(true);
+      try {
+        if (!isOnline()) throw new Error("offline");
+        const { cardId } = await undoVote(roomId);
+        if (cardId) setVoted((v) => v.filter((id) => id !== cardId));
+        else setError(voteFailureNotice({ online: isOnline(), threw: false }));
+      } catch {
+        setError(voteFailureNotice({ online: isOnline(), threw: true }));
+      }
     });
   };
 
@@ -96,8 +115,9 @@ export function DeslizarDeck({ roomId, cards, initialVoted }: Props) {
 
   return (
     <section aria-label="Tarjetas para votar" className="flex flex-col gap-4" onKeyDown={onKeyDown}>
+      {progress ? <Progress progress={{ ...progress, total: cards.length, mine: answered }} /> : null}
       <p className="text-xs opacity-70" aria-live="polite">
-        {Math.min(answered + (current ? 1 : 0), cards.length)} de {cards.length}
+        Tarjeta {Math.min(answered + (current ? 1 : 0), cards.length)} de {cards.length}
       </p>
       {current ? (
         <div
@@ -129,7 +149,7 @@ export function DeslizarDeck({ roomId, cards, initialVoted }: Props) {
           </Link>
         </div>
       )}
-      {error ? <p role="alert" className="text-xs">No se pudo guardar. Intenta de nuevo.</p> : null}
+      {error ? <NoticeBox notice={error} /> : null}
       <div className="flex gap-3">
         <button type="button" onClick={() => answer(false)} disabled={!current} className="flex-1 rounded-full border px-4 py-3 text-sm">
           No
