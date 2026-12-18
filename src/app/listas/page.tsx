@@ -98,7 +98,7 @@ const ListsBody = async () => {
         seriesCount={watchlist?._count.series}
         posters={watchlist?.items.map((item) => item.title) ?? []}
       />
-      {/* FIL-IDEA45 · «De Filmia»: hidden until its step ships. */}
+      {/* FIL-IDEA45 · «De Filmia»: the published Filmia lists. */}
       <FilmiaShelf />
       <OwnerRequestsNotice requests={requests} />
       <section className="space-y-4">
