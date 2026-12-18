@@ -53,7 +53,7 @@ const BoletoCard = ({ boleto }: { boleto: Boleto }) => (
     </span>
     <span className="flex items-center gap-2 p-3">
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold text-paper">{boleto.name}</span>
+        <span className="line-clamp-2 text-sm font-semibold leading-tight text-paper">{boleto.name}</span>
         <span className={cn("block truncate text-xs", boleto.activo ? "text-accent" : "text-fog")}>{boleto.estado}</span>
       </span>
       <Flecha activo={boleto.activo} />
@@ -72,7 +72,7 @@ export const HoyBoletos = ({ boletos }: { boletos: Boleto[] | null }) => (
     ) : (
       <div
         className={cn(
-          "-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+          "-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
           boletos.length > 2 && "[mask-image:linear-gradient(to_right,#000_82%,transparent)]",
         )}
         data-inicio="boletos"

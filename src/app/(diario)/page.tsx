@@ -104,7 +104,7 @@ const InicioShell = async ({ searchParams }: { searchParams: Promise<InicioSearc
   return (
     <>
       {top()}
-      <div data-inicio="hoy" className="mx-auto mt-6 w-full max-w-lg px-4">
+      <div data-inicio="hoy" className="mx-auto mt-6 w-full max-w-lg">
         <AvisoTuTurno aviso={hoy.aviso} />
         <HoyBoletos boletos={hoy.boletos} />
       </div>
