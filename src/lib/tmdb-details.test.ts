@@ -86,7 +86,7 @@ describe("parseTmdbDetails", () => {
   });
 
   it("parses a series with aggregate credits and creators", () => {
-    const details = parseTmdbDetails(longSeries(12));
+    const details = parseTmdbDetails(longSeries(20));
 
     assert.equal(details.name, "La ley y el orden: UVE");
     assert.equal(details.year, 1999);

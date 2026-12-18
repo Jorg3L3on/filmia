@@ -8,13 +8,14 @@ import {
   parseStoredTmdbPeople,
   parseTmdbPeople,
   peopleRailItems,
+  personInitials,
   tmdbPeopleNeedUpgrade,
   tmdbPeopleUpgrade,
   type TmdbCreditsPayload,
 } from "./tmdb-people";
 
 const movieCredits: TmdbCreditsPayload = {
-  cast: Array.from({ length: 10 }, (_, index) => ({
+  cast: Array.from({ length: 18 }, (_, index) => ({
     id: 100 + index,
     name: `Actor ${index}`,
     order: index,
@@ -87,7 +88,7 @@ const tonightTitle = (people: unknown): TonightTitle => ({
 } as unknown as TonightTitle);
 
 describe("tmdb-people/parseTmdbPeople", () => {
-  it("returns director, DP and up to eight cast with photo and character (movie)", () => {
+  it("returns director, DP and up to fourteen cast with photo and character (movie)", () => {
     const people = parseTmdbPeople(movieCredits, undefined);
     const director = people.find((person) => person.role === "director");
     const dp = people.find((person) => person.role === "dp");
@@ -96,7 +97,8 @@ describe("tmdb-people/parseTmdbPeople", () => {
     assert.deepEqual(director, { id: 1, name: "Curry Barker", role: "director", profilePath: "/curry.jpg" });
     assert.deepEqual(dp, { id: 2, name: "Taylor Clemons", role: "dp", profilePath: "/taylor.jpg" });
     assert.equal(cast.length, TMDB_CAST_LIMIT);
-    assert.deepEqual(cast.map((person) => person.order), [0, 1, 2, 3, 4, 5, 6, 7]);
+    assert.equal(TMDB_CAST_LIMIT, 14);
+    assert.deepEqual(cast.map((person) => person.order), Array.from({ length: 14 }, (_, index) => index));
     assert.equal(cast[1].character, "Nikki");
     assert.equal(cast[3].profilePath, null, "no photo stays null, never a placeholder");
     assert.equal(people.filter((person) => person.id === 1).length, 1, "director listed once");
@@ -217,7 +219,7 @@ describe("tmdb-people/peopleRailItems", () => {
       ["Taylor Clemons", "Fotografía", "fotografia", true],
       ["Actor 0", "como Papel 0", "reparto", false],
     ]);
-    assert.equal(items.filter((item) => item.role === "reparto").length, 8);
+    assert.equal(items.filter((item) => item.role === "reparto").length, 14);
     assert.equal(items.find((item) => item.name === "Actor 3")?.profilePath, null, "no photo stays null");
   });
 
@@ -249,5 +251,18 @@ describe("tmdb-people/peopleRailItems", () => {
       { id: 2, name: "Toshiro Mifune", detail: null, crew: false, role: "reparto", profilePath: null },
     ]);
     assert.deepEqual(peopleRailItems([], "MOVIE"), []);
+  });
+});
+
+describe("tmdb-people/personInitials", () => {
+  it("takes the first and last name's initials, upper-cased", () => {
+    assert.equal(personInitials("Harry Dean Stanton"), "HS");
+    assert.equal(personInitials("nastassja kinski"), "NK");
+  });
+
+  it("one word gives one letter; accents and particles survive", () => {
+    assert.equal(personInitials("Zendaya"), "Z");
+    assert.equal(personInitials("Ángela  Molina "), "ÁM");
+    assert.equal(personInitials("  "), "");
   });
 });

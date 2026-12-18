@@ -4970,24 +4970,27 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   }
 }
 
-/* People rail (FIL-I4-5): glass cards; photos fade in over --duration-enter. */
-.person-card {
-  border: 1px solid var(--glass-border);
-  background-color: rgb(255 255 255 / 0.04);
+/* People rail (FIL-I79-1): Apple TV faces, no card; photos fade in over --duration-enter. */
+.person-face-circle {
+  background-color: var(--well);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.08),
-    inset 0 0 6px -3px rgb(255 255 255 / 0.3),
-    var(--glass-shadow-card);
-  transition:
-    transform var(--duration-press) var(--spring),
-    background-color var(--duration-hover) var(--ease-out),
-    border-color var(--duration-hover) var(--ease-out);
+    inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    0 8px 20px -8px rgb(0 0 0 / 0.6);
+  transition: transform var(--duration-hover) var(--ease-out), box-shadow var(--duration-hover) var(--ease-out);
+}
+
+.person-initials {
+  background:
+    radial-gradient(120% 90% at 30% 20%, color-mix(in oklab, var(--accent) 34%, transparent), transparent 70%),
+    linear-gradient(160deg, color-mix(in oklab, var(--paper) 14%, var(--well)), var(--well));
 }
 
 @media (hover: hover) {
-  .person-card:hover {
-    border-color: rgb(255 255 255 / 0.22);
-    background-color: rgb(255 255 255 / 0.07);
+  .person-face:hover .person-face-circle {
+    transform: scale(1.04);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.22),
+      0 12px 26px -8px rgb(0 0 0 / 0.7);
   }
 }
 
@@ -5204,6 +5207,14 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   .ficha-backdrop-a-img,
   .person-photo {
     animation: none;
+  }
+
+  .person-face-circle {
+    transition: none;
+  }
+
+  .person-face:hover .person-face-circle {
+    transform: none;
   }
 
   .ficha-tonight::after {
