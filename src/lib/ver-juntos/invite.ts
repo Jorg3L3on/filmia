@@ -8,7 +8,7 @@ export { GUEST_COOKIE };
 
 /**
  * FIL-I68-2 · the one-use link of a room for two. The token is 32 random bytes; the table keeps
- * its sha256 only. It works for 48 hours and for one person: the first to join consumes it.
+ * its sha256 to find the room and, since FIL-IDEA46, the token itself so the room screen shows the link again. It works for 48 hours and for one person: the first to join consumes it.
  */
 
 export const INVITE_PATH = "/unirse-sala";
@@ -29,7 +29,7 @@ export const createRoomInvite = async (hostUserId: string, now = new Date()) => 
   const token = newInviteToken();
   const roomId = createId();
   const expiresAt = expiresAtOf(now);
-  await db.insert(verJuntosRooms).values({ id: roomId, hostUserId, tokenHash: hashInviteToken(token), expiresAt, createdAt: now });
+  await db.insert(verJuntosRooms).values({ id: roomId, hostUserId, tokenHash: hashInviteToken(token), token, expiresAt, createdAt: now });
   return { roomId, token, path: inviteLinkPath(token), expiresAt };
 };
 

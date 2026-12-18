@@ -1,0 +1,1 @@
+ALTER TABLE "VerJuntosRoom" ADD COLUMN "token" text;
