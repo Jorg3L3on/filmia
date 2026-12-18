@@ -22,6 +22,7 @@ describe("remaining time", () => {
     assert.equal(remainingLabel(hours(9), now), "9 h");
     assert.equal(remainingLabel(new Date(now.getTime() + 47 * 60_000), now), "47 min");
     assert.equal(remainingLabel(now, now), "1 min");
+    assert.equal(remainingLabel(hours(26_632), now), "48 h");
   });
 
   it("fills the ring by the share of the 48 hours that is left", () => {

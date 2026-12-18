@@ -15,7 +15,8 @@ import type { LeTocaItem, TeTocaItem } from "@/lib/juegos/retos/store";
 
 /** «9 h», «47 min». */
 export const remainingLabel = (expiresAt: Date, now: Date) => {
-  const ms = Math.max(0, expiresAt.getTime() - now.getTime());
+  // A reto lives 48 hours: a later date is bad data, never «26632 h» on screen.
+  const ms = Math.min(RETO_MS, Math.max(0, expiresAt.getTime() - now.getTime()));
   const hours = Math.floor(ms / 3_600_000);
   return hours >= 1 ? `${hours} h` : `${Math.max(1, Math.ceil(ms / 60_000))} min`;
 };
