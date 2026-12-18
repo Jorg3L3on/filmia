@@ -5,6 +5,7 @@ import { HoyBoletos } from "@/components/inicio/HoyBoletos";
 import { Marquesina, MarquesinaVacia } from "@/components/inicio/Marquesina";
 import { InicioSkeleton } from "@/components/PageSkeletons";
 import { RecosRefresher } from "@/components/tonight/RecosWarming";
+import { HoyActTwoServer } from "@/components/tonight/act-two/HoyActTwoServer";
 import { deckRedirectTarget, marquesinaOf } from "@/lib/inicio/marquesina";
 import { loadInicioHoy } from "@/lib/inicio/hoy-store";
 import { QUE_VER_PATH } from "@/lib/nav";
@@ -46,6 +47,7 @@ const InicioShell = async ({ searchParams }: { searchParams: Promise<InicioSearc
     loadInicioHoy(userId, now).catch(() => ({ aviso: null, boletos: null })),
   ]);
 
+  const hasDeck = decks.userPlatforms.length > 0 && marquesinaOf(decks.lenses) !== null;
   const top = (): ReactNode => {
     if (decks.userPlatforms.length === 0) {
       return (
@@ -106,6 +108,12 @@ const InicioShell = async ({ searchParams }: { searchParams: Promise<InicioSearc
         <AvisoTuTurno aviso={hoy.aviso} />
         <HoyBoletos boletos={hoy.boletos} />
       </div>
+      {/* Top 10 en México and «Recién llegó» (FIL-I85-3): their own boundary, so the marquee never waits. */}
+      {hasDeck ? (
+        <Suspense fallback={null}>
+          <HoyActTwoServer userId={userId} userPlatforms={decks.userPlatforms} place="inicio" />
+        </Suspense>
+      ) : null}
     </>
   );
 };

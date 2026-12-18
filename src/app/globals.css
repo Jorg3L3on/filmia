@@ -7656,6 +7656,23 @@ li:nth-child(3n) > .universo-node::after {
   margin-top: 0.875rem;
 }
 
+/* Top 10 en México and «Recién llegó» under the marquee (FIL-I85-3): the act's own blocks, no curtain. */
+.inicio-act-two {
+  display: flex;
+  flex-direction: column;
+  gap: 2.25rem;
+  margin-top: 2.25rem;
+  margin-inline: calc(-1 * max(1rem, env(safe-area-inset-left)));
+}
+
+@media (min-width: 640px) {
+  .inicio-act-two {
+    margin-inline: auto;
+    width: 100%;
+    max-width: 32rem;
+  }
+}
+
 .inicio-enter {
   animation: fade-up var(--duration-stagger) var(--ease-out) backwards;
 }
