@@ -243,6 +243,16 @@ describe("one door per thing (FIL-88)", () => {
     assert.deepEqual(hoy?.map((boleto) => boleto.id), ["tanda", "diaria"]);
   });
 
+  it("drops today's daily from «Hoy» while «Las diarias de hoy» lists them all (FIL-89)", () => {
+    const diarias = diariasOf([{ id: "mayor", name: "Mayor o menor", href: "/extras/mayor-o-menor", state: "new" }], "9 h");
+    assert.deepEqual(sinRepetir({ empezar: null, aviso: null, boletos, diarias }).boletos?.map((boleto) => boleto.id), ["tanda"]);
+    assert.deepEqual(sinRepetir({ empezar: nueva, aviso: avisoTanda, boletos, diarias }).boletos, []);
+  });
+
+  it("keeps today's daily in «Hoy» when «Las diarias de hoy» could not be read", () => {
+    assert.deepEqual(sinRepetir({ empezar: null, aviso: null, boletos, diarias: null }).boletos?.map((boleto) => boleto.id), ["tanda", "diaria"]);
+  });
+
   it("keeps «Hoy» unread (null) as it is, so Reintentar still shows", () => {
     assert.equal(sinRepetir({ empezar: nueva, aviso: null, boletos: null }).boletos, null);
   });

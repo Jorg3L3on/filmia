@@ -61,7 +61,7 @@ const InicioShell = async ({ searchParams }: { searchParams: Promise<InicioSearc
   ]);
   const empezar = nuevo ? empezarOf({ platforms: decks.userPlatforms.length > 0 ? formatUserPlatformsList(decks.userPlatforms).replace(/ o (?!.* o )/, " y ") : "", year, ...nuevo }) : null;
   // Each thing is offered once (FIL-88): what «Para empezar» asks for is not repeated below it.
-  const { aviso, boletos } = sinRepetir({ empezar, aviso: hoy.aviso, boletos: hoy.boletos });
+  const { aviso, boletos } = sinRepetir({ empezar, aviso: hoy.aviso, boletos: hoy.boletos, diarias: hoy.diarias });
   const mejorEnEmpezar = empezarPide(empezar, mejorEditHref(year));
 
   const top = (): ReactNode => {
