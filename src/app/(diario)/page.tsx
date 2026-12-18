@@ -1,133 +1,66 @@
-import { Suspense } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { EmptyState } from "@/components/EmptyState";
-import { HoySkeleton } from "@/components/PageSkeletons";
-import { RecosRefresher, RecosWarming } from "@/components/tonight/RecosWarming";
-import { HoyActTwoServer } from "@/components/tonight/act-two/HoyActTwoServer";
-import { TonightSala } from "@/components/tonight/TonightSala";
-import { loadJuegosNovedad } from "@/lib/juegos/store";
-import { parseDeckCard } from "@/lib/nav-origin";
-import { TONIGHT_LENS_PARAM } from "@/lib/tonight/serve";
-import {
-  DIARY_HISTORIAL_PATH,
-  parseCategorySlug,
-  parseDiaryMode,
-} from "@/lib/diary-picks";
-import { requireUserId } from "@/lib/session";
-import { formatUserPlatformsList } from "@/lib/streaming-platforms";
-import { getTonightDecks } from "@/lib/tonight-store";
+import { requireUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
-type HoySearchParams = Record<string, string | string[] | undefined>;
+type InicioSearchParams = Record<string, string | string[] | undefined>;
 
-const HISTORIAL_PARAMS = [
-  "view",
-  "month",
-  "day",
-  "kind",
-  "platform",
-  "sort",
-  "minePlatforms",
-  "seriesStatus",
+/** Params that used to open the deck at «/»: those links now land in Qué ver unchanged. */
+const DECK_PARAMS = ["lente", "categoria", "carta", "mode", "view", "month", "day", "kind", "platform", "sort", "minePlatforms", "seriesStatus"] as const;
+
+const DOORS = [
+  { href: "/que-ver", label: "Qué ver", hint: "El mazo de hoy" },
+  { href: "/extras", label: "Retos", hint: "Lo que te espera" },
+  { href: "/ver-juntos", label: "Ver juntos", hint: "Una sala con alguien" },
+  { href: "/para-ti", label: "Para ti", hint: "Descubre algo nuevo" },
 ] as const;
 
-/** Hoy — «Esta mañana / tarde / noche»: your queue ranked; at night, for the night that is left. */
-export default function HomePage({
-  searchParams,
-}: {
-  searchParams: Promise<HoySearchParams>;
-}) {
+const SLOTS = [
+  { id: "tarjeta", label: "Lo que te toca hoy" },
+  { id: "tus-listas", label: "Tus listas" },
+  { id: "listas-filmia", label: "Listas de Filmia" },
+  { id: "cines", label: "Estrenos en cines" },
+] as const;
+
+/** Inicio (FIL-IDEA47-1): greeting, the four doors and empty slots the next steps fill. */
+export default async function InicioPage({ searchParams }: { searchParams: Promise<InicioSearchParams> }) {
+  const params = await searchParams;
+  const query = new URLSearchParams();
+  for (const key of DECK_PARAMS) {
+    const value = params[key];
+    for (const item of Array.isArray(value) ? value : value ? [value] : []) {
+      query.append(key, item);
+    }
+  }
+  if (query.size > 0) {
+    redirect(`/que-ver?${query.toString()}`);
+  }
+
+  const user = await requireUser();
+  const name = (user as { name?: string | null }).name?.split(" ")[0];
+
   return (
-    <Suspense fallback={<HoySkeleton />}>
-      <HoyShell searchParams={searchParams} />
-    </Suspense>
+    <div className="mx-auto w-full max-w-5xl px-4 pb-28 pt-6 lg:grid lg:grid-cols-2 lg:gap-8">
+      <section className="lg:col-span-2">
+        <h1 className="text-2xl font-semibold">{name ? `Hola, ${name}` : "Hola"}</h1>
+      </section>
+      <div className="mt-4 space-y-4">
+        <section data-slot={SLOTS[0].id} aria-label={SLOTS[0].label} className="min-h-40 rounded-2xl border border-white/10" />
+        <nav aria-label="Puertas" className="grid grid-cols-2 gap-3">
+          {DOORS.map((door) => (
+            <Link key={door.href} href={door.href} className="rounded-2xl border border-white/10 p-4">
+              <span className="block font-medium">{door.label}</span>
+              <span className="block text-sm opacity-70">{door.hint}</span>
+            </Link>
+          ))}
+        </nav>
+      </div>
+      <div className="mt-4 space-y-4">
+        {SLOTS.slice(1).map((slot) => (
+          <section key={slot.id} data-slot={slot.id} aria-label={slot.label} className="min-h-24 rounded-2xl border border-white/10" />
+        ))}
+      </div>
+    </div>
   );
 }
-
-const HoyShell = async ({
-  searchParams,
-}: {
-  searchParams: Promise<HoySearchParams>;
-}) => {
-  const params = await searchParams;
-
-  // Tu diario moved under Perfil; keep old Historial links working.
-  if (parseDiaryMode(params.mode) === "historial") {
-    const query = new URLSearchParams();
-    for (const key of HISTORIAL_PARAMS) {
-      const value = params[key];
-      for (const item of Array.isArray(value) ? value : value ? [value] : []) {
-        query.append(key, item);
-      }
-    }
-    const suffix = query.toString();
-    redirect(suffix ? `${DIARY_HISTORIAL_PATH}?${suffix}` : DIARY_HISTORIAL_PATH);
-  }
-
-  const userId = await requireUserId();
-  const [decks, juegosFresh] = await Promise.all([
-    getTonightDecks(userId),
-    // Juegos' door must never take Hoy down (FIL-I50-2): no dot is the fallback.
-    loadJuegosNovedad(userId).catch(() => false),
-  ]);
-
-  if (decks.userPlatforms.length === 0) {
-    return (
-      <EmptyState
-        title="Elige tus plataformas"
-        description="Hoy solo muestra lo incluido en tus suscripciones de México. Elígelas en Perfil."
-        actionHref="/perfil#plataformas"
-        actionLabel="Elegir plataformas"
-      />
-    );
-  }
-
-  // FIL-26: a deck with no film yet (only «¿Las viste?») while the pool is built says so.
-  const hasFilms = decks.lenses.some((lens) => lens.kind !== "pieza");
-  if (decks.recosWarming && !hasFilms) {
-    return <RecosWarming />;
-  }
-
-  if (decks.lenses.length === 0) {
-    if (decks.queueSize === 0) {
-      return (
-        <EmptyState
-          variant="watchlist"
-          title="Aún no hay nada en Quiero ver"
-          description="Añade títulos desde Buscar o desde una ficha y Hoy elegirá por ti."
-          actionHref="/buscar"
-          actionLabel="Ir a Buscar"
-        />
-      );
-    }
-    return (
-      <EmptyState
-        title="Tu mazo está vacío"
-        description={`Hoy solo cuenta lo incluido en ${formatUserPlatformsList(decks.userPlatforms)}. Renta y compra no cuentan.`}
-        actionHref="/buscar"
-        actionLabel="Buscar un título"
-      />
-    );
-  }
-
-  const initialSlug = parseCategorySlug(params[TONIGHT_LENS_PARAM] ?? params.categoria);
-
-  return (
-    <>
-      {/* Act one: the sala, the first screen. Act two slides over it (FIL-I47). */}
-      <div className="hoy-act-one">
-        <TonightSala
-          decks={decks}
-          initialSlug={initialSlug}
-          initialCardId={parseDeckCard(params.carta)}
-          juegosFresh={juegosFresh}
-        />
-      </div>
-      {decks.recosWarming ? <RecosRefresher /> : null}
-      <Suspense fallback={null}>
-        <HoyActTwoServer userId={userId} userPlatforms={decks.userPlatforms} />
-      </Suspense>
-    </>
-  );
-};

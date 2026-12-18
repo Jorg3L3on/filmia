@@ -61,7 +61,7 @@ describe("dock order (FIL-I60-1)", () => {
   it("is Hoy · Para ti · [Buscar] · Listas · Cine on the phone; Perfil is no tab", () => {
     assert.deepEqual(
       mobileNavItems.map((item) => item.label),
-      ["Hoy", "Para ti", "Listas", "Cine"],
+      ["Inicio", "Para ti", "Listas", "Cine"],
     );
     assert.equal(mobileNavSearchSlot, 2);
     assert.equal(mobileNavItems.some((item) => (item.href as string) === "/perfil"), false);
@@ -70,7 +70,7 @@ describe("dock order (FIL-I60-1)", () => {
   it("is Hoy · Para ti · Buscar · Listas · Cine on desktop; Perfil is no tab", () => {
     assert.deepEqual(
       desktopNavItems.map((item) => item.label),
-      ["Hoy", "Para ti", "Buscar", "Listas", "Cine"],
+      ["Inicio", "Para ti", "Buscar", "Listas", "Cine"],
     );
     assert.equal(desktopNavItems.some((item) => (item.href as string) === "/perfil"), false);
   });
@@ -188,5 +188,12 @@ describe("isImmersiveFichaPath", () => {
     assert.equal(isImmersiveFichaPath("/titulos/tmdb/otro/1"), false);
     assert.equal(isImmersiveFichaPath("/titulos"), false);
     assert.equal(isImmersiveFichaPath("/watchlist"), false);
+  });
+});
+
+describe("Qué ver", () => {
+  it("lights the Inicio tab", () => {
+    assert.equal(isMobileNavCurrent("/", "/que-ver"), true);
+    assert.equal(isMobileNavCurrent("/para-ti", "/que-ver"), false);
   });
 });
