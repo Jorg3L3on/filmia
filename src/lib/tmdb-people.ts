@@ -23,7 +23,7 @@ export type TmdbPerson = {
   order?: number;
 };
 
-export const TMDB_CAST_LIMIT = 8;
+export const TMDB_CAST_LIMIT = 14;
 export const TMDB_DP_LIMIT = 2;
 export const TMDB_COMPOSER_LIMIT = 1;
 
@@ -81,7 +81,7 @@ const characterOf = (member: TmdbCastMember) => {
 };
 
 /**
- * Creators, directors, up to eight cast and the cinematographer(s).
+ * Creators, directors, up to fourteen cast and the cinematographer(s).
  * Order of the pushes matters for Esta noche: cast is deduplicated only
  * against creators and directors (as before), so its first five never change;
  * a DP who is already listed keeps their first role.
@@ -243,7 +243,7 @@ const isLatinName = (name: string) => /^[\p{Script=Latin}\p{M}\p{N}\s.'’\-]+$/
 
 /**
  * The ficha's people rail (FIL-I4-5): Dirección (series: Creación), then
- * Fotografía, then up to eight cast in billing order. One card per director.
+ * Fotografía, then up to fourteen cast in billing order. One card per director.
  */
 export const peopleRailItems = (people: readonly TmdbPerson[], kind: "MOVIE" | "SERIES"): PeopleRailItem[] => {
   const usable = people.filter((person) => isLatinName(person.name));
@@ -285,3 +285,26 @@ export const peopleRailItems = (people: readonly TmdbPerson[], kind: "MOVIE" | "
     })),
   ];
 };
+
+/** The round placeholder of a face without a photo (FIL-I79-1): first and last name's initials. */
+export const personInitials = (name: string): string => {
+  const words = name.trim().split(/\s+/u).filter(Boolean);
+  if (words.length === 0) {
+    return "";
+  }
+  const first = [...words[0]][0] ?? "";
+  const last = words.length > 1 ? ([...words[words.length - 1]][0] ?? "") : "";
+  return `${first}${last}`.toLocaleUpperCase("es");
+};
+
+/**
+ * The «Reparto y equipo ›» sheet (FIL-I79-2): crew first (Dirección/Creación,
+ * Fotografía) in the rail's order, then the cast in billing order.
+ */
+export const peopleSheetGroups = (items: readonly PeopleRailItem[]) => ({
+  crew: items.filter((item) => item.crew),
+  cast: items.filter((item) => !item.crew),
+});
+
+/** The rail shows «›» only when its faces do not all fit (a pixel of rounding is not overflow). */
+export const railOverflows = (scrollWidth: number, clientWidth: number) => scrollWidth > clientWidth + 1;
