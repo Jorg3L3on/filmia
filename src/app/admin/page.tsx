@@ -1,7 +1,7 @@
 import { AdminPanel } from "@/components/admin/AdminPanel";
 import { requireAdmin } from "@/lib/admin";
 import { loadAdminUsers, loadApiUsage } from "@/lib/admin-stats";
-import { loadWeekArrivals } from "@/lib/recien-llego/admin-arrivals";
+import { loadArrivalsReport } from "@/lib/recien-llego/admin-arrivals";
 import { portraitStatus } from "@/lib/gusto/jobs-store";
 import { aiStatus, readAiLimits } from "@/lib/ai/store";
 import { loadExtrasUsage } from "@/lib/juegos/metrics";
@@ -24,7 +24,7 @@ export default async function AdminPage() {
     aiStatus().catch(() => null),
     portraitStatus().catch(() => null),
     readAiLimits().catch(() => null),
-    loadWeekArrivals(now),
+    loadArrivalsReport(now),
     loadExtrasUsage(now).catch(() => null),
   ]);
   return <AdminPanel usage={usage} users={users} now={now} ai={ai} gusto={gusto} limits={limits} arrivals={arrivals} extras={extras} />;
