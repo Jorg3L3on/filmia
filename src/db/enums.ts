@@ -51,3 +51,8 @@ export const ListInviteKind = enumObject(LIST_INVITE_KIND_VALUES);
 
 export type ListJoinRequestStatus = (typeof LIST_JOIN_REQUEST_STATUS_VALUES)[number];
 export const ListJoinRequestStatus = enumObject(LIST_JOIN_REQUEST_STATUS_VALUES);
+/**
+ * FIL-IDEA45 · where a Filmia list comes from: «lo dijo» a named person (with source and link) or
+ * a «selección de Filmia». Never shown as these codes.
+ */
+export const FILMIA_LIST_SOURCE_VALUES = ["DIJO", "SELECCION"] as const;

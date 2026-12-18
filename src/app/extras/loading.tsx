@@ -24,7 +24,7 @@ export default function Loading() {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-3.5 pb-10 lg:max-w-5xl" aria-busy="true" aria-label="Cargando Extras" data-juegos="cargando">
       <div className="flex items-center gap-3">
-        <BackDisc href="/" label="Volver a Hoy" />
+        <BackDisc href="/" label="Volver a Inicio" />
         <div className="min-w-0 space-y-1.5">
           <ShimmerBlock className="h-3 w-40 rounded-full" />
           <h1 className="font-serif text-[1.9rem] font-semibold leading-none text-paper">Extras</h1>

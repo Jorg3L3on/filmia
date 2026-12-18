@@ -12,6 +12,13 @@ import { castVote } from "@/lib/ver-juntos/votes";
 const seed = seeder("fil-i68-6");
 const roomId = "fil-i68-6-room";
 
+/**
+ * A platform no other database suite uses: decks here hold only this suite's titles, and other
+ * suites running at the same time never draw these (each suite deletes its titles when it ends,
+ * which would take the cards away from a deck that borrowed them). FIL-87.
+ */
+const ONLY_HERE = "CLARO" as const;
+
 describeWithDb("Ver juntos · another round (FIL-I68-6)", () => {
   after(async () => {
     await db.delete(verJuntosRooms).where(eq(verJuntosRooms.id, roomId));
@@ -20,10 +27,10 @@ describeWithDb("Ver juntos · another round (FIL-I68-6)", () => {
   });
 
   it("opens 20 new cards only after the result, once, never repeating a card", async () => {
-    const host = await seed.user("Host", ["NETFLIX"]);
-    const guest = await seed.user("Guest", ["NETFLIX"]);
+    const host = await seed.user("Host", [ONLY_HERE]);
+    const guest = await seed.user("Guest", [ONLY_HERE]);
     for (let i = 0; i < 50; i += 1) {
-      const film = await seed.film({ name: `fil-i68-6 peli ${i}`, platforms: ["NETFLIX"] });
+      const film = await seed.film({ name: `fil-i68-6 peli ${i}`, platforms: [ONLY_HERE] });
       await db.update(catalog).set({ imdbVotes: 5_000_000 }).where(eq(catalog.id, film.catalogId));
     }
     await db.insert(verJuntosRooms).values({

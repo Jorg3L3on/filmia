@@ -3,9 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { catalogBarChipClass } from "@/components/catalog-filters/filter-ui";
-import { JuegosIcon } from "@/components/juegos/JuegosIcon";
 import { cn } from "@/lib/cn";
-import { JUEGOS_PATH } from "@/lib/juegos/core";
 import { VER_JUNTOS_PATH } from "@/lib/ver-juntos/core";
 import { MOODS } from "@/lib/tonight/budget";
 import { focusRing } from "@/lib/ui";
@@ -14,8 +12,8 @@ type TonightFiltersProps = {
   /** «Ánimo» (FIL-I31-2): one at a time; tapping the chosen one clears it. */
   moodId: string | null;
   onMood: (id: string | null) => void;
-  /** Extras' door (FIL-I50-2, entry A): takes the label's place; `fresh` lights the «nuevo» dot. */
-  juegos?: { fresh: boolean } | null;
+  /** Qué ver (FIL-I85-1): «Inicio» opens the row, where Extras' door used to be (it moved to Inicio). */
+  home?: boolean;
   /** Phone only: the bedtime chip, last in the row so the moods scroll under nothing. */
   trailing?: ReactNode;
   className?: string;
@@ -27,22 +25,18 @@ const rowLabelClass = "w-14 shrink-0 text-[11px] font-medium uppercase tracking-
  * 44 px tall for the finger, pulled back by 4 px above and below so the row keeps the chips' 36 px
  * and the deck under it does not move.
  */
-const juegosButtonClass = cn(
-  "press-scale relative -my-1 inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-accent pl-3 pr-3.5 text-sm font-semibold text-ink shadow-[inset_0_1px_0_rgba(255,255,255,.38),0_12px_24px_-12px_rgba(255,122,69,.85)] transition-colors hover:bg-accent-hover",
+const homeLinkClass = cn(
+  "btn-vidrio press-scale relative -my-1 inline-flex h-11 shrink-0 items-center gap-1 rounded-full pl-2.5 pr-4 text-sm font-semibold text-paper",
   focusRing,
 );
 
-/** Extras' door on Hoy: before the moods, never in the dock (FIL-I50-2). */
-const JuegosButton = ({ fresh }: { fresh: boolean }) => (
-  <Link href={`${JUEGOS_PATH}?desde=boton`} className={juegosButtonClass} data-juegos-entry="boton">
-    <JuegosIcon className="size-[1.15rem]" />
-    Extras
-    {fresh ? (
-      <>
-        <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 size-3 rounded-full border-[2.5px] border-canvas bg-star" />
-        <span className="sr-only">, hay algo nuevo</span>
-      </>
-    ) : null}
+/** The way back to Inicio from the deck (FIL-I85-1): before the moods, never in the dock. */
+const HomeLink = () => (
+  <Link href="/" className={homeLinkClass} data-que-ver="inicio">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m15 6-6 6 6 6" />
+    </svg>
+    Inicio
   </Link>
 );
 
@@ -58,13 +52,13 @@ const VerJuntosLink = () => (
 );
 
 /** «Ánimo» over the deck (FIL-I31-2): one tap narrows Hoy. */
-export const TonightFilters = ({ moodId, onMood, juegos = null, trailing = null, className }: TonightFiltersProps) => (
+export const TonightFilters = ({ moodId, onMood, home = false, trailing = null, className }: TonightFiltersProps) => (
   <div className={cn("flex flex-col gap-1", className)}>
     {/* `avatar-room`: the rail ends before Perfil's avatar on a phone (FIL-I60-1). */}
     <div className="avatar-room flex items-center gap-2">
-      {juegos ? (
+      {home ? (
         <>
-          <JuegosButton fresh={juegos.fresh} />
+          <HomeLink />
           <span aria-hidden="true" className="h-[22px] w-px shrink-0 bg-line" />
           <span id="tonight-mood-label" className="sr-only">
             Ánimo

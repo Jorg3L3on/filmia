@@ -35,6 +35,10 @@ import { getListPeople, getPeopleNames, getPendingRequests } from "@/lib/list-in
 import { personFirstName } from "@/lib/person-avatar";
 import { AvatarStack } from "@/components/lists/PersonAvatar";
 import { ListHeaderActions } from "@/components/lists/ListHeaderActions";
+import { YearTopEditar } from "@/components/lists/YearTopEditar";
+import { seenOn, YearTopLista } from "@/components/lists/YearTopLista";
+import { getWatchedMoviesOfYear } from "@/lib/cine-top-store";
+import { parseEditar } from "@/lib/inicio/mejor-editar";
 import { OwnerRequestsNotice } from "@/components/lists/SharedWithMe";
 import { metadataServicesConfigured } from "@/lib/metadata";
 import { listShareText } from "@/lib/share-card";
@@ -60,6 +64,7 @@ export default function ListDetailPage({
     platform?: string | string[];
     sort?: string | string[];
     carta?: string | string[];
+    editar?: string | string[];
   }>;
 }) {
   return (
@@ -81,6 +86,7 @@ const ListDetail = async ({
     platform?: string | string[];
     sort?: string | string[];
     carta?: string | string[];
+    editar?: string | string[];
   }>;
 }) => {
   const { id } = await params;
@@ -152,6 +158,54 @@ const ListDetail = async ({
   const empty = emptyStateForList(list.slug);
   const filteredEmpty = list.items.length > 0 && visibleItems.length === 0;
   const clearHref = catalogHref(`/listas/${list.id}`, {});
+
+  // The top of the year reads as a podium, not as a deck (FIL-I85-4), and is built right here (FIL-I85-5).
+  if (yearTop && list.year != null && list.items.length > 0) {
+    const year = list.year;
+    const watched = isOwner ? await getWatchedMoviesOfYear(list.userId, year) : [];
+    const top = list.items.map((item) => ({
+      id: item.title.id,
+      name: item.title.name,
+      posterPath: item.title.posterPath,
+      rating: item.title.rating,
+      watchedAt: item.title.watchedAt,
+    }));
+    // Short on purpose: the row also holds the arrows.
+    const meta = (rating: number | null, seen: string) => (rating != null ? `${seen} · nota ${rating}` : seen);
+    return (
+      <>
+        <NavLabel label={`Listas · ${list.name}`} />
+        <YearTopLista
+          year={year}
+          items={top}
+          editor={
+            isOwner ? (
+              <YearTopEditar
+                year={year}
+                initial={parseEditar(query.editar)}
+                top={top.map((film) => ({ titleId: film.id, name: film.name, posterPath: film.posterPath, rating: film.rating, meta: meta(film.rating, seenOn(film.watchedAt).replace("Vista el ", "")) }))}
+                watched={watched.map((film) => ({ titleId: film.titleId, name: film.name, posterPath: film.posterPath, rating: film.rating, meta: meta(film.rating, "Vista") }))}
+              />
+            ) : null
+          }
+          actions={
+            isOwner ? (
+              <ShareButton
+                path={sharePath("lista", list.id)}
+                title={list.name}
+                text={listShareText(list.name, list.items.length)}
+                fileName={`${slugify(list.name) || "lista"}.png`}
+                ariaLabel="Compartir tu top"
+                className="btn-vidrio press-scale inline-flex min-h-10 shrink-0 items-center rounded-full px-4 text-sm font-semibold text-paper"
+              >
+                Compartir
+              </ShareButton>
+            ) : null
+          }
+        />
+      </>
+    );
+  }
 
   return (
     // Shell = Hoy's room: the deck tints the page with the hero poster's colour.

@@ -22,7 +22,8 @@ import { nextOfficialDay } from "@/lib/netflix-top10";
 import {
   ACT_TWO_SEEN_EVENT,
   ACT_TWO_SEEN_KEY,
-  actTwoOrder,
+  INICIO_SECTIONS,
+  queVerActTwoOrder,
   CHART_KIND_LABEL,
   CHART_KINDS,
   chartHeading,
@@ -339,7 +340,13 @@ export type HoyActTwoProps = {
   seedRail: SeedRail | null;
   /** Juegos' block (FIL-I50-2, entry B), first in the act; empty hides it. */
   juegos?: JuegoTile[];
+  /**
+   * Where the act is drawn (FIL-I85-3). `inicio`: the ranking and «Recién llegó» alone, right under
+   * «Hoy», with no curtain, intro or closing line. `que-ver` (default): what stays under the deck.
+   */
+  place?: "que-ver" | "inicio";
 };
+
 
 /**
  * Hoy's second act (FIL-I47-1): below the sala, what the user's services carry today. Computed
@@ -356,32 +363,53 @@ export const HoyActTwo = ({
   gems,
   seedRail,
   juegos = [],
+  place = "que-ver",
 }: HoyActTwoProps) => {
   const date = new Date(now);
-  // Seen on Hoy: the dock's dot clears (FIL-I47-2).
+  const onInicio = place === "inicio";
+  // Seen where the ranking lives, Inicio since FIL-I85-3: the dock's dot clears (FIL-I47-2).
   useEffect(() => {
+    if (!onInicio) {
+      return;
+    }
     try {
       window.localStorage.setItem(ACT_TWO_SEEN_KEY, stamp);
     } catch {
       // Private mode: no dot, nothing to clear.
     }
     window.dispatchEvent(new Event(ACT_TWO_SEEN_EVENT));
-  }, [stamp]);
+  }, [stamp, onInicio]);
   const hasRanking = chartPlatformsFor(userPlatforms, charts).length > 0;
   const netflixOfficial = charts.some((chart) => chart.platform === "NETFLIX" && chart.source === "official");
   const closingLine = netflixOfficial
     ? `El Top 10 de Netflix cambia el ${WEEKDAY_LONG.format(new Date(`${nextOfficialDay(mxDayOf(date))}T18:00:00Z`))}; lo demás, cada mañana. Aquí te esperamos.`
     : "El ranking se actualiza cada mañana. Aquí te esperamos.";
-  if (!hasRanking && recienLlego.arrivals.length === 0 && gems.length === 0 && !seedRail) {
+  if (onInicio ? !hasRanking && recienLlego.arrivals.length === 0 : !afina && gems.length === 0 && !seedRail && juegos.length === 0) {
     return null;
   }
   const sections: Record<ActTwoSection, ReactNode> = {
     ranking: <ServiceRanking key="ranking" charts={charts} userPlatforms={userPlatforms} />,
     afina: afina ? <AfinaTuGusto key="afina" initialCards={afina.cards} initialSignals={afina.signals} /> : null,
-    arrivals: <RecienLlego key="arrivals" arrivals={recienLlego.arrivals} platforms={recienLlego.platforms} now={date} />,
+    arrivals: <RecienLlego key="arrivals" arrivals={recienLlego.arrivals} platforms={recienLlego.platforms} now={date} bulbs={!onInicio} />,
     gems: <Gems key="gems" gems={gems} />,
     seed: <SeedRailSection key="seed" rail={seedRail} />,
   };
+  if (onInicio) {
+    return (
+      <div className="inicio-act-two" data-inicio="plataformas">
+        {INICIO_SECTIONS.map((section) => sections[section])}
+        {/* The availability is JustWatch's (via TMDB): credited wherever it is shown (FIL-88). */}
+        <small className="block px-4 text-center text-xs text-fog sm:px-0">
+          Disponibilidad: datos de{" "}
+          <a href="https://www.justwatch.com/mx" target="_blank" rel="noopener noreferrer" className="relative underline-offset-2 hover:underline">
+            JustWatch
+            <HitArea />
+          </a>{" "}
+          vía TMDB.
+        </small>
+      </div>
+    );
+  }
   return (
     <section id="en-tus-plataformas" className="hoy-act-two" aria-labelledby="act-two-title">
       <header className="act-two-intro">
@@ -391,7 +419,7 @@ export const HoyActTwo = ({
         </h2>
       </header>
       <JuegosBlock tiles={juegos} />
-      {actTwoOrder(signals ?? 0).map((section) => sections[section])}
+      {queVerActTwoOrder(signals ?? 0).map((section) => sections[section])}
       <footer className="act-two-end">
         <p className="font-serif">Eso es todo por hoy</p>
         <span>{closingLine}</span>

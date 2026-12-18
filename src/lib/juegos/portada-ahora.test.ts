@@ -5,7 +5,7 @@ import type { TeTocaItem } from "@/lib/juegos/retos/store";
 
 const diaria = (id: string, state: AhoraDiaria["state"]): AhoraDiaria => ({ id, name: id, href: `/extras/${id}`, state });
 const reto = (retoId: string, started = false) =>
-  ({ retoId, juego: "mayor", fromName: "Ana", initial: "A", line: "Mayor o menor · hizo 7", expiresAt: new Date("2026-12-14T00:00:00Z"), started }) satisfies TeTocaItem;
+  ({ retoId, juego: "mayor", fromName: "Ana", initial: "A", line: "Mayor o menor · hizo 7", fromScore: 7, expiresAt: new Date("2026-12-14T00:00:00Z"), started }) satisfies TeTocaItem;
 
 describe("juegaAhora: the four cases, in order", () => {
   it("offers the waiting reto first, even before a daily or the first-time invitation", () => {

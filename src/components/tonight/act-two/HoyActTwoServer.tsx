@@ -15,8 +15,21 @@ import { loadJuegosTiles } from "@/lib/juegos/store";
  * Loads Hoy's second act (FIL-I47-1) in its own Suspense boundary, so the sala never waits on it.
  * Database only: the rankings and arrival dates come from the nightly crons.
  */
-export const HoyActTwoServer = async ({ userId, userPlatforms }: { userId: string; userPlatforms: Platform[] }) => {
+export const HoyActTwoServer = async ({
+  userId,
+  userPlatforms,
+  place = "que-ver",
+}: {
+  userId: string;
+  userPlatforms: Platform[];
+  /** `inicio` (FIL-I85-3): only the ranking and «Recién llegó», which moved there from under the deck. */
+  place?: "que-ver" | "inicio";
+}) => {
   const now = new Date();
+  if (place === "inicio") {
+    // Extra on Inicio (FIL-88): a failed read hides the block, never the page (no error.tsx).
+    return inicioActTwo(userId, userPlatforms, now).catch(() => null);
+  }
   const [charts, recienLlego, seedRail, juegos] = await Promise.all([
     getServiceCharts(userPlatforms),
     getRecienLlego(userId, userPlatforms, now).catch(() => ({ arrivals: [], platforms: [] })),
@@ -25,8 +38,12 @@ export const HoyActTwoServer = async ({ userId, userPlatforms }: { userId: strin
     loadJuegosTiles(userId, now).catch(() => []),
   ]);
   const gems = await getGems(userId, userPlatforms, charts);
-  if (chartPlatformsFor(userPlatforms, charts).length === 0 && recienLlego.arrivals.length === 0 && gems.length === 0 && !seedRail) {
-    return null;
+  // The ranking and «Recién llegó» live on Inicio (FIL-I85-3): with nothing else to show, no act.
+  if (gems.length === 0 && !seedRail && juegos.length === 0) {
+    const known = await countUserSignals(userId).catch(() => null);
+    if (known == null || afinaMode(known) === "hidden") {
+      return null;
+    }
   }
   const [existing, lists, memberships, pinnedTitleId, signals] = await Promise.all([
     getUserTmdbIndex(),
@@ -57,6 +74,39 @@ export const HoyActTwoServer = async ({ userId, userPlatforms }: { userId: strin
         gems={gems}
         seedRail={seedRail}
         juegos={juegos}
+      />
+    </ActTwoActionsProvider>
+  );
+};
+
+/** Top 10 en México and «Recién llegó» on Inicio (FIL-I85-3). */
+const inicioActTwo = async (userId: string, userPlatforms: Platform[], now: Date) => {
+  const [charts, recienLlego] = await Promise.all([
+    getServiceCharts(userPlatforms),
+    getRecienLlego(userId, userPlatforms, now).catch(() => ({ arrivals: [], platforms: [] })),
+  ]);
+  if (chartPlatformsFor(userPlatforms, charts).length === 0 && recienLlego.arrivals.length === 0) {
+    return null;
+  }
+  const [existing, lists, memberships, pinnedTitleId] = await Promise.all([
+    getUserTmdbIndex(),
+    getAssignableLists(),
+    getUserListMembershipIndex(),
+    getPinnedTonightTitleId(userId),
+  ]);
+  return (
+    <ActTwoActionsProvider existing={existing} lists={lists.map(({ id, name, slug }) => ({ id, name, slug }))} memberships={memberships} pinnedTitleId={pinnedTitleId}>
+      <HoyActTwo
+        place="inicio"
+        userPlatforms={userPlatforms}
+        charts={charts}
+        recienLlego={recienLlego}
+        now={now.toISOString()}
+        stamp={actTwoStamp(charts, recienLlego.arrivals)}
+        afina={null}
+        signals={null}
+        gems={[]}
+        seedRail={null}
       />
     </ActTwoActionsProvider>
   );

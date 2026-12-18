@@ -70,6 +70,9 @@ export function AdminPanel({
           <Link href="/admin/quinielas" className="text-sm text-star underline-offset-2 hover:underline">
             Quinielas de premios →
           </Link>
+          <Link href="/admin/listas-filmia" className="text-sm text-star underline-offset-2 hover:underline">
+            Listas de Filmia →
+          </Link>
           <p className="text-sm text-fog">Hoy, {todayFormat.format(now).replace(".", "")} · días en UTC</p>
         </div>
       </header>
