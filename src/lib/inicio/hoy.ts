@@ -303,11 +303,13 @@ export const empezarPide = (empezar: Empezar | null, href: string) => empezar?.p
 /**
  * Inicio invites to each thing once (FIL-88): a new account saw the tanda three times in a row
  * (its step in «Para empezar», the notice and the ticket in «Hoy»). «Para empezar» wins, then the
- * notice, then «Hoy».
+ * notice, then «Hoy». Today's daily is not a ticket while «Las diarias de hoy» lists them all (FIL-89):
+ * when those could not be read, it stays in «Hoy».
  */
-export const sinRepetir = ({ empezar, aviso, boletos }: { empezar: Empezar | null; aviso: Aviso | null; boletos: Boleto[] | null }) => {
+export const sinRepetir = ({ empezar, aviso, boletos, diarias = null }: { empezar: Empezar | null; aviso: Aviso | null; boletos: Boleto[] | null; diarias?: Diarias | null }) => {
   const tandaEnEmpezar = empezarPide(empezar, TANDA_PATH);
   const avisoSolo = tandaEnEmpezar && aviso?.kind === "tanda" ? null : aviso;
   const tandaArriba = tandaEnEmpezar || avisoSolo?.kind === "tanda";
-  return { aviso: avisoSolo, boletos: boletos && tandaArriba ? boletos.filter((boleto) => boleto.id !== "tanda") : boletos };
+  const repetido = (boleto: Boleto) => (boleto.id === "tanda" && tandaArriba) || (boleto.id === "diaria" && diarias !== null);
+  return { aviso: avisoSolo, boletos: boletos ? boletos.filter((boleto) => !repetido(boleto)) : boletos };
 };
