@@ -279,7 +279,7 @@ const Ordenar = ({ year, titleId, order, byId, onSaved, onCancel }: { year: numb
   );
 };
 
-const arrow = "grid h-11 w-[42px] place-items-center text-paper disabled:text-white/25";
+const arrow = "grid size-11 place-items-center text-paper disabled:text-white/25";
 
 const Fila = ({ film, rank, lifted, podiumEnd, canUp, canDown, onMove }: { film: EditarFilm; rank: number; lifted: boolean; podiumEnd: boolean; canUp: boolean; canDown: boolean; onMove: (direction: "up" | "down") => void }) => {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: film.titleId });
