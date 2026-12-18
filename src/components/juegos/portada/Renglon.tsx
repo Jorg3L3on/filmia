@@ -14,6 +14,8 @@ export type FilaJuego = {
   fresh?: boolean;
   /** Real posters for the thumbnail, when the game has a film behind it. */
   posters?: string[];
+  /** A short line under the name, e.g. La tanda's «Época de hoy: 1985–1999» (FIL-I80-3). */
+  detalle?: string;
 };
 
 /**
@@ -33,8 +35,13 @@ export const Renglon = ({ fila }: { fila: FilaJuego }) => (
       data-juegos="renglon"
     >
       <GameGlyph id={fila.id} posters={fila.posters} />
-      <span className="min-w-0 flex-1 truncate font-serif text-[17px] font-semibold text-paper">
-        {fila.name}
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate font-serif text-[17px] font-semibold text-paper">{fila.name}</span>
+        {fila.detalle ? (
+          <span className="truncate text-xs text-fog tabular-nums" data-juegos="detalle">
+            {fila.detalle}
+          </span>
+        ) : null}
       </span>
       <span
         className={cn(

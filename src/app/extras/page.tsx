@@ -24,6 +24,7 @@ import { dailyLensOf, dayStreak, MAYOR_ID, MAYOR_LENSES, MAYOR_PATH } from "@/li
 import { readDailyMayor } from "@/lib/juegos/mayor/store";
 import { bestScoresByLens, countDailyPlayers, finishedDailyDays } from "@/lib/juegos/partidas";
 import { listTeToca } from "@/lib/juegos/retos/store";
+import { epochLabel, epochsOfDay, tandaDayOf } from "@/lib/juegos/tanda/core";
 import { readTanda } from "@/lib/juegos/tanda/store";
 import { requireUserId } from "@/lib/session";
 
@@ -55,7 +56,10 @@ export default async function JuegosPage({ searchParams }: { searchParams: Promi
   const playableIds = new Set(portada.playable.map((juego) => juego.id));
   const desde = typeof params.desde === "string" ? params.desde : null;
 
+  // FIL-I80-3: only today's tanda counts (yesterday's half stays there) and the row names today's
+  // epoch even before anything is dealt. Reading never deals: no TMDB call from the portada.
   const tanda = await readTanda(userId, now).catch(() => null);
+  const tandaEpoch = `Época de hoy: ${epochLabel(epochsOfDay(tandaDayOf(now)).main)}`;
   const answered = tanda?.cards.filter((card) => card.answer).length ?? 0;
   const total = tanda?.cards.length ?? 0;
   const tandaRow: TandaRowState = {
@@ -122,7 +126,16 @@ export default async function JuegosPage({ searchParams }: { searchParams: Promi
   const listas = portadaListas(portada, DAILY_JUEGO_IDS);
   const filaOf = (juego: Juego): FilaJuego => {
     const row = juego.id === TANDA_ID ? { chip: tandaRow.chip, fresh: tandaRow.fresh } : rows[juego.id];
-    return { id: juego.id, name: juego.name, href: juego.href!, estado: row?.chip, fresh: row?.fresh, posters: juego.id === TANDA_ID ? tandaRow.posters : undefined };
+    const isTanda = juego.id === TANDA_ID;
+    return {
+      id: juego.id,
+      name: juego.name,
+      href: juego.href!,
+      estado: row?.chip,
+      fresh: row?.fresh,
+      posters: isTanda ? tandaRow.posters : undefined,
+      detalle: isTanda ? tandaEpoch : undefined,
+    };
   };
   const libre: FilaJuego[] = playableIds.has(MAYOR_ID)
     ? [{ id: "libre", name: "Racha libre", href: MAYOR_PATH, estado: imdbBest > 0 ? `Récord ${imdbBest}` : "Sin límite", fresh: false }]
