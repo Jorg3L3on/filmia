@@ -652,6 +652,25 @@ const main = async () => {
     wrote("Catalog arrival");
   }
 
+  // 4b · Listas de Filmia (FIL-IDEA45): the two example lists, published, with their titles.
+  const { FILMIA_SAMPLE_LISTS } = await import("../src/lib/filmia-lists/sample");
+  const { upsertFilmiaList } = await import("../src/lib/filmia-lists/store");
+  const { filmiaListItems, filmiaLists } = await import("../src/db/index");
+  const filmiaSampleFilms: Record<string, Film[]> = {
+    "fil-idea45-dijo": [F.parasite, F.anatomy, F.poorThings, F.everything, F.yTuMama, F.fauno],
+    "fil-idea45-seleccion": [F.fightClub, F.silence, F.prestige, F.departed, F.getOut],
+  };
+  for (const list of FILMIA_SAMPLE_LISTS) {
+    const films = filmiaSampleFilms[list.id] ?? [];
+    const catalogIds: string[] = [];
+    for (const film of films) catalogIds.push(await catalogFor(film));
+    const existing = await db.query.filmiaLists.findFirst({ where: eq(filmiaLists.id, list.id) });
+    const [items] = await db.select({ n: count() }).from(filmiaListItems).where(eq(filmiaListItems.listId, list.id));
+    if (existing?.publishedAt && existing.name === list.name && items.n === catalogIds.length) continue;
+    await upsertFilmiaList({ ...list, publishedAt: new Date("2026-12-01T12:00:00-06:00"), catalogIds });
+    wrote("FilmiaList");
+  }
+
   // 5 · Counts and logins.
   const accounts = [NORMAL, PAREJA, NUEVA, ...LAB];
   const ids = accounts.map((account) => account.id);
@@ -706,6 +725,7 @@ const main = async () => {
         ` · listas ${listCounts.get(account.id) ?? 0}`,
     );
   }
+  console.log(`Listas de Filmia de ejemplo: ${FILMIA_SAMPLE_LISTS.map((list) => list.name).join(" · ")}.`);
   console.log(`Normal: vistas guardadas ${views.n} · avisos de Cine ${reminders.n}. Pareja: miembro de ${shared.n} lista compartida (Qué vemos juntos).`);
   // Emails only: the passwords stay in this file, out of logs and evidence.
   console.log(`Entradas: ${accounts.map((account) => account.email).join(", ")} (contraseñas en scripts/seed-audit.ts).`);
