@@ -50,7 +50,8 @@ describe("aviso", () => {
     assert.equal(aviso?.kind, "turno");
     if (aviso?.kind !== "turno") return;
     assert.equal(aviso.eyebrow, "Tu turno · 9 h");
-    assert.equal(aviso.title, "Dani · Duelo de gustos");
+    assert.equal(aviso.title, "Dani · Gustos");
+    assert.equal(aviso.label, "Dani te retó a Duelo de gustos. Hizo 10 de 10. Tu turno · 9 h. Responder");
     assert.equal(aviso.puntos, 10);
     assert.equal(aviso.puntosLabel, "10 de 10");
     assert.equal(aviso.boton, "Responder");
@@ -69,13 +70,15 @@ describe("aviso", () => {
     assert.equal(aviso?.kind === "turno" ? aviso.boton : null, "Seguir");
   });
 
-  it("is gray and without a button when the rival is the one who has to play", () => {
+  it("is gray, without a button and opens your reto when the rival is the one who has to play", () => {
     const aviso = avisoOf({ teToca: [], espera: [espera("r9")], tanda: null, now });
     assert.equal(aviso?.kind, "espera");
     if (aviso?.kind !== "espera") return;
-    assert.equal(aviso.title, "Le toca a Dani");
-    assert.equal(aviso.puntosLabel, "8 de 10");
-    assert.equal(aviso.eyebrow, "Esperando · 31 h");
+    assert.equal(aviso.eyebrow, "Le toca a Dani");
+    assert.equal(aviso.title, "Tu reto · Trivia");
+    assert.equal(aviso.puntosLabel, "8 de 10 · 31 h");
+    assert.equal(aviso.href, "/extras/retos/r9");
+    assert.equal(avisoOf({ teToca: [], espera: [espera("r9"), espera("r8")], tanda: null, now })?.eyebrow, "Esperando 2 retos");
     assert.equal("boton" in aviso, false);
   });
 
@@ -91,6 +94,9 @@ describe("aviso", () => {
     assert.equal(aviso.title, "Cinco cartas nuevas");
     assert.equal(aviso.line, "De 1985 a 1999");
     assert.equal(aviso.boton, "Jugar");
+    assert.deepEqual(aviso.posters, []);
+    const dealt = avisoOf({ teToca: [], espera: [], tanda: { ...tanda, total: 5, posters: ["/a.jpg", "/b.jpg", "/c.jpg", "/d.jpg"] }, now });
+    assert.deepEqual(dealt?.kind === "tanda" ? dealt.posters : null, ["/a.jpg", "/b.jpg", "/c.jpg"]);
     assert.equal(avisoOf({ teToca: [], espera: [espera("r9")], tanda, now })?.kind, "espera");
     assert.equal(avisoOf({ teToca: [], espera: [], tanda: { ...tanda, answered: 2, total: 5 }, now }), null);
   });
@@ -114,20 +120,36 @@ describe("boletos", () => {
       estreno: { tmdbId: 7, name: "Dune", posterPath: "/d.jpg" },
     });
     assert.deepEqual(
-      boletos.map((boleto) => [boleto.id, boleto.name, boleto.estado, boleto.href, boleto.activo]),
+      boletos.map((boleto) => [boleto.id, boleto.categoria, boleto.name, boleto.linea, boleto.estado, boleto.tono, boleto.href, boleto.activo]),
       [
-        ["tanda", "La tanda", "3 de 5", "/extras/tanda", true],
-        ["diaria", "La línea", "A medias", "/extras/linea", true],
-        ["estreno", "Dune", "Estreno hoy", "/titulos/tmdb/pelicula/7", false],
+        ["tanda", "Diaria", "La tanda", "Te faltan 2", "3 de 5", "fresh", "/extras/tanda", true],
+        ["diaria", "Diaria", "La línea", "Sigue donde ibas", "A medias", "fresh", "/extras/linea", true],
+        ["estreno", "En cines", "Estreno de hoy", "Dune", "Hoy", "quiet", "/titulos/tmdb/pelicula/7", false],
       ],
     );
   });
 
-  it("lights no arrow on a finished tanda and skips a closed daily or a day without premiere", () => {
+  it("lights no arrow on a finished tanda and skips a missing daily or a day without premiere", () => {
     const boletos = boletosOf({ tanda: { answered: 5, total: 5, posters: [] }, diaria: null, estreno: null });
     assert.equal(boletos.length, 1);
     assert.equal(boletos[0]!.activo, false);
     assert.equal(boletos[0]!.estado, "Hecha");
+    assert.equal(boletos[0]!.tono, "ok");
+  });
+
+  it("keeps a played daily as «Hecha», in green and with no lit arrow", () => {
+    const [, diaria] = boletosOf({
+      tanda: { answered: 5, total: 5, posters: [] },
+      diaria: { id: "detalle", name: "Detalle", href: "/extras/detalle", state: "played", posters: ["/a.jpg"] },
+      estreno: null,
+    });
+    assert.deepEqual([diaria!.estado, diaria!.tono, diaria!.activo, diaria!.accion], ["Hecha", "ok", false, "Ver resultado"]);
+  });
+
+  it("says the tanda's years while it is new and what is left once started", () => {
+    const tanda = { total: 5, posters: [], epoch: { from: 1985, to: 1999 } };
+    assert.equal(boletosOf({ tanda: { ...tanda, answered: 0 }, diaria: null, estreno: null })[0]!.linea, "De 1985 a 1999");
+    assert.equal(boletosOf({ tanda: { ...tanda, answered: 4 }, diaria: null, estreno: null })[0]!.linea, "Te falta 1");
   });
 
   it("calls a daily not started yet «Nueva»", () => {
@@ -137,6 +159,7 @@ describe("boletos", () => {
       estreno: null,
     });
     assert.equal(diaria!.estado, "Nueva");
+    assert.equal(diaria!.linea, "¿Cuál tiene mejor nota?");
     assert.equal(diaria!.activo, true);
   });
 });

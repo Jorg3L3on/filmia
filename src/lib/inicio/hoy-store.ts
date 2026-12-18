@@ -50,16 +50,24 @@ export const loadInicioHoy = async (userId: string, now = new Date()): Promise<I
   const aviso = avisoOf({
     teToca,
     espera,
-    tanda: tanda ? { answered: tanda.cards.filter((card) => card.answer).length, total: tanda.cards.length, epoch } : null,
+    tanda: tanda
+      ? {
+          answered: tanda.cards.filter((card) => card.answer).length,
+          total: tanda.cards.length,
+          epoch,
+          posters: tanda.cards.flatMap((card) => (card.posterPath ? [card.posterPath] : [])),
+        }
+      : null,
     now,
   });
   if (!tanda) return { aviso, boletos: null };
   try {
     const diarias = await readDiarias(userId, today);
     const ahora = juegaAhora({ teToca: [], diarias, everPlayed: true });
-    const pending = ahora.kind === "diaria" ? ahora.diaria : null;
+    // The one still to play; once the day is closed, the first one stays as «Hecha».
+    const pending = ahora.kind === "diaria" ? diarias.find((diaria) => diaria.id === ahora.diaria.id)! : (diarias[0] ?? null);
     const [posters, estreno] = await Promise.all([
-      pending ? loadAhoraPosters(ahora, today).catch(() => [] as string[]) : [],
+      pending ? loadAhoraPosters({ kind: "diaria", diaria: pending }, today).catch(() => [] as string[]) : [],
       readEstreno(today).catch(() => null),
     ]);
     const boletos = boletosOf({
@@ -67,6 +75,7 @@ export const loadInicioHoy = async (userId: string, now = new Date()): Promise<I
         answered: tanda.cards.filter((card) => card.answer).length,
         total: tanda.cards.length,
         posters: tanda.cards.flatMap((card) => (card.posterPath ? [card.posterPath] : [])),
+        epoch,
       },
       diaria: pending ? { ...pending, posters } : null,
       estreno,

@@ -22,13 +22,15 @@ describe("Inicio: Hoy y el aviso (FIL-I85-2)", () => {
     const html = render(
       createElement(HoyBoletos, {
         boletos: [
-          { id: "tanda", name: "La tanda", estado: "3 de 5", href: "/extras/tanda", posters: [], glyph: "tanda", activo: true },
-          { id: "diaria", name: "La línea", estado: "A medias", href: "/extras/linea", posters: [], glyph: "linea", activo: true },
+          { id: "tanda", categoria: "Diaria", name: "La tanda", linea: "Te faltan 2", estado: "3 de 5", tono: "fresh", accion: "Seguir", href: "/extras/tanda", posters: [], glyph: "tanda", activo: true },
+          { id: "diaria", categoria: "Diaria", name: "La línea", linea: "Sigue donde ibas", estado: "A medias", tono: "fresh", accion: "Seguir", href: "/extras/linea", posters: [], glyph: "linea", activo: true },
         ],
       }),
     );
     assert.match(html, /href="\/extras\/tanda"/);
     assert.match(html, /3 de 5/);
+    assert.match(html, /Te faltan 2/);
+    assert.match(html, /aria-label="La tanda. Te faltan 2. 3 de 5. Seguir"/);
     assert.match(html, /href="\/extras\/linea"/);
     assert.doesNotMatch(html, /Reintentar/);
   });
@@ -37,7 +39,7 @@ describe("Inicio: Hoy y el aviso (FIL-I85-2)", () => {
     assert.equal(renderToStaticMarkup(createElement(AvisoTuTurno, { aviso: null })), "");
     const html = renderToStaticMarkup(
       createElement(AvisoTuTurno, {
-        aviso: { kind: "turno", initial: "D", juego: "trivia", eyebrow: "Tu turno · 9 h", title: "Dani · Duelo de trivia", puntos: 8, puntosLabel: "8 de 10", fraction: 0.2, boton: "Responder", href: "/extras/retos/r1" },
+        aviso: { kind: "turno", initial: "D", juego: "trivia", eyebrow: "Tu turno · 9 h", title: "Dani · Duelo de trivia", puntos: 8, puntosLabel: "8 de 10", fraction: 0.2, boton: "Responder", href: "/extras/retos/r1", label: "Dani te retó a Duelo de trivia. Hizo 8 de 10. Tu turno · 9 h. Responder" },
       }),
     );
     assert.match(html, /Responder/);

@@ -165,6 +165,8 @@ Canvas https://claude.ai/artifact/5ZLnCxnLj9noDUGDiLeJcG (page «Movimiento»).
 | Entrada `.inicio-enter` | `--duration-stagger` · `--ease-out` · texto con `--cascade-2` | Extras first, then «Qué ver» with its line and buttons. Reuses `fade-up`. |
 | Abanico `.inicio-deck-card.is-left` / `.is-right` | `--duration-fan` · `--spring` · `--cascade-1` | The two posters beside the opener open from behind it. The far ones do not move. |
 | Flota `.inicio-deck-card.is-center` | `--duration-float` · ease-in-out | The opener rises 4 px and comes back. Transform only. |
+| Pulso `.inicio-anillo.is-lit::before` | `--duration-pulse` · `--ease-out` | A ring of light leaves the rival's avatar while it is your move (FIL-I85-2). Transform and opacity. |
+| Reparto `.inicio-boleto-carta` | `--duration-pop` · `--spring` · cascade | The posters of a «Hoy» ticket are dealt into their fan once. |
 | Brillo `.is-center::after` | `--duration-sheen` · `--ease-out` · `--delay-sheen` | One pass of light across the opener; a gradient moved by transform, never a blur. |
 | Luz `.inicio-light` | `--duration-ambient-fast` · ease-in-out | Radial washes in the opener's colour (`--inicio-glow`, Catalog.posterAmbient; the accent without one). Opacity only, no `filter`. |
 | Cristal encendido `.btn-cristal` · vidrio `.btn-vidrio` | `--duration-press` · `--spring` (press) · `--duration-hover` (rim) | «Abrir el mazo», Extras and the way back in Qué ver. Solid fills without `backdrop-filter` and with `prefers-reduced-transparency`. |
