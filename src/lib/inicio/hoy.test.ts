@@ -124,7 +124,7 @@ describe("boletos", () => {
       [
         ["tanda", "Diaria", "La tanda", "Te faltan 2", "3 de 5", "fresh", "/extras/tanda", true],
         ["diaria", "Diaria", "La línea", "Sigue donde ibas", "A medias", "fresh", "/extras/linea", true],
-        ["estreno", "En cines", "Estreno de hoy", "Dune", "Hoy", "quiet", "/titulos/tmdb/pelicula/7", false],
+        ["estreno", "En cines", "Dune", "Se estrena hoy", "Hoy", "quiet", "/titulos/tmdb/pelicula/7", false],
       ],
     );
   });
@@ -159,7 +159,7 @@ describe("boletos", () => {
       estreno: null,
     });
     assert.equal(diaria!.estado, "Nueva");
-    assert.equal(diaria!.linea, "¿Cuál tiene mejor nota?");
+    assert.equal(diaria!.linea, "Tu racha de hoy");
     assert.equal(diaria!.activo, true);
   });
 });

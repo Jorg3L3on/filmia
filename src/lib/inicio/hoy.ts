@@ -129,7 +129,7 @@ export type Boleto = {
   /** «Diaria», «En cines»: the small label over the image. */
   categoria: string;
   name: string;
-  /** One line under the name: «De 1985 a 1999», «Te faltan 2», the film that opens today. */
+  /** One short line under the name: «De 1985 a 1999», «Te faltan 2», «Se estrena hoy». */
   linea: string;
   /** «Nueva», «3 de 5», «Hecha», «A medias», «Hoy». */
   estado: string;
@@ -146,10 +146,10 @@ export type Boleto = {
 
 /** What each daily asks, in the few words a ticket has room for. */
 const DIARIA_CORTA: Record<string, string> = {
-  mayor: "¿Cuál tiene mejor nota?",
-  detalle: "Un recorte, seis pasos",
-  linea: "Ocho películas a su año",
-  reparto: "Adivina por el reparto",
+  mayor: "Tu racha de hoy",
+  detalle: "Seis pasos",
+  linea: "Ocho películas",
+  reparto: "Por su reparto",
   cuadricula: "Nueve intentos",
 };
 
@@ -203,8 +203,8 @@ export const boletosOf = ({ tanda, diaria, estreno }: BoletosInput): Boleto[] =>
     out.push({
       id: "estreno",
       categoria: "En cines",
-      name: "Estreno de hoy",
-      linea: estreno.name,
+      name: estreno.name,
+      linea: "Se estrena hoy",
       estado: "Hoy",
       tono: "quiet",
       accion: "Ver la ficha",

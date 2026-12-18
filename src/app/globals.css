@@ -7922,7 +7922,7 @@ li:nth-child(3n) > .universo-node::after {
   position: relative;
   flex: none;
   display: block;
-  width: 166px;
+  width: 190px;
   border-radius: 18px;
   scroll-snap-align: start;
   animation-delay: calc(var(--cascade-3) + var(--i, 0) * var(--cascade-step));
@@ -7932,7 +7932,7 @@ li:nth-child(3n) > .universo-node::after {
 .inicio-boleto {
   position: relative;
   display: block;
-  height: 186px;
+  height: 192px;
   overflow: hidden;
   border-radius: 18px;
   background: #161b21;

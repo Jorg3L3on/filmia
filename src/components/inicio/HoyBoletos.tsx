@@ -48,7 +48,7 @@ const Imagen = ({ boleto }: { boleto: Boleto }) => {
   if (boleto.id === "estreno") {
     return (
       <span className="inicio-boleto-art" aria-hidden="true">
-        <PosterImage name="" posterPath={boleto.posters[0]!} sizes="166px" tmdbSize="w342" ratio="fill" className="object-[50%_18%]" />
+        <PosterImage name="" posterPath={boleto.posters[0]!} sizes="190px" tmdbSize="w342" ratio="fill" className="object-[50%_18%]" />
       </span>
     );
   }
@@ -57,7 +57,7 @@ const Imagen = ({ boleto }: { boleto: Boleto }) => {
   return (
     <span className="inicio-boleto-art" aria-hidden="true">
       <span className="inicio-boleto-luz">
-        <PosterImage name="" posterPath={boleto.posters[Math.floor(middle)]!} sizes="166px" tmdbSize="w185" ratio="fill" />
+        <PosterImage name="" posterPath={boleto.posters[Math.floor(middle)]!} sizes="190px" tmdbSize="w185" ratio="fill" />
       </span>
       <span className="absolute left-1/2 top-0 -ml-[93px] block h-[120px] w-[186px]">
         {boleto.posters.slice(0, hand.length).map((posterPath, index) => {
@@ -101,10 +101,10 @@ const BoletoCard = ({ boleto, index }: { boleto: Boleto; index: number }) => (
       <span className="inicio-boleto-cat">{boleto.categoria}</span>
       <span className="inicio-boleto-estado">{boleto.estado}</span>
       <span className="inicio-boleto-perf" aria-hidden="true" />
-      <span className="absolute inset-x-0 bottom-0 flex h-[66px] items-center gap-2 pl-3 pr-2.5">
+      <span className="absolute inset-x-0 bottom-0 flex h-[72px] items-center gap-2 pl-3 pr-2.5">
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate font-serif text-lg font-semibold leading-[1.2] text-paper">{boleto.name}</span>
-          <span className="truncate text-xs leading-4 text-[#aab1b9] tabular-nums">{boleto.linea}</span>
+          <span className="line-clamp-2 font-serif text-[1.0625rem] font-semibold leading-[1.15] text-paper [overflow-wrap:anywhere]">{boleto.name}</span>
+          <span className="mt-0.5 truncate text-xs leading-4 text-[#aab1b9] tabular-nums">{boleto.linea}</span>
         </span>
         <Flecha activo={boleto.activo} />
       </span>
