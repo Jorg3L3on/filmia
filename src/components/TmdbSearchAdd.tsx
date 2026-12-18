@@ -7,8 +7,8 @@ import { useNavLabel } from "@/components/NavOriginTracker";
 import { SearchResultsSkeleton } from "@/components/PageSkeletons";
 import { TmdbSearchUnavailable } from "@/components/TmdbSearchUnavailable";
 import { TmdbSearchResults } from "@/components/TmdbSearchResults";
-import { BuscarStart, FavoriteDirectors } from "@/components/tmdb-search/BuscarStart";
-import { PeopleRow } from "@/components/tmdb-search/history/PeopleRow";
+import { BuscarStart } from "@/components/tmdb-search/BuscarStart";
+import { DirectorStart } from "@/components/tmdb-search/history/DirectorStart";
 import {
   DirectorPicker,
   DirectorSuggestion,
@@ -376,19 +376,7 @@ export const TmdbSearchAdd = ({
           {/* The start screen leaves as soon as there is text: the skeleton takes its place (FIL-I22-4). */}
           {!hasSearched && !query.trim() ? (
             mode === "director" ? (
-              startDirectors.length > 0 || (startHistory?.people ?? []).some((person) => person.role === "director") ? (
-                <div className="space-y-8">
-                  {/* «Personas que viste», directors only (FIL-I81-3). */}
-                  {startHistory && !logMode ? <PeopleRow people={startHistory.people} directorsOnly /> : null}
-                  {startDirectors.length > 0 ? <FavoriteDirectors directors={startDirectors} /> : null}
-                </div>
-              ) : (
-                <EmptyState
-                  variant="buscar"
-                  title="Busca un director"
-                  description="Escribe su nombre y verás su filmografía, de lo más reciente a lo primero."
-                />
-              )
+              <DirectorStart directors={startDirectors} history={startHistory} showHistory={!logMode} />
             ) : (
               <BuscarStart
                 recents={recents}
