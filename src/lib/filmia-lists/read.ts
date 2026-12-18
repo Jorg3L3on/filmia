@@ -7,7 +7,8 @@ import { catalog, db, listItems, lists, titles, users } from "@/db";
 import { WATCHLIST_SLUG } from "@/lib/lists";
 import { resolveSagaWhere, type SagaWhereKind } from "@/lib/saga/where-core";
 import { parseStoredStreamingPlatforms } from "@/lib/streaming-platforms";
-import { parseStoredWatchProviders, type WatchProvidersMxData } from "@/lib/watch-providers";
+import type { WatchProvidersMxData } from "@/lib/watch-providers";
+import { getWatchProvidersForTitle } from "@/lib/watch-providers-cache";
 import { getFilmiaListBySlug, getPublishedFilmiaLists } from "@/lib/filmia-lists/store";
 import type { Platform } from "@/db/enums";
 
@@ -67,15 +68,25 @@ export const getFilmiaListForUser = async (slug: string, userId: string) => {
   const [providers, user, state] = await Promise.all([
     catalogIds.length
       ? db
-          .select({ id: catalog.id, watchProvidersMx: catalog.watchProvidersMx })
+          .select({
+            catalogId: catalog.id,
+            tmdbId: catalog.tmdbId,
+            kind: catalog.kind,
+            watchProvidersMx: catalog.watchProvidersMx,
+            watchProvidersFetchedAt: catalog.watchProvidersFetchedAt,
+          })
           .from(catalog)
           .where(inArray(catalog.id, catalogIds))
+          // Like the ficha: stored availability, refreshed when stale, looked up once when never checked.
+          .then((rows) =>
+            Promise.all(rows.map(async (row) => ({ id: row.catalogId, data: (await getWatchProvidersForTitle(row)).data }))),
+          )
       : Promise.resolve([]),
     db.query.users.findFirst({ where: eq(users.id, userId), columns: { streamingPlatforms: true } }),
     getUserStateFor(userId, catalogIds),
   ]);
   const platforms = parseStoredStreamingPlatforms(user?.streamingPlatforms);
-  const providersBy = new Map(providers.map((row) => [row.id, parseStoredWatchProviders(row.watchProvidersMx)]));
+  const providersBy = new Map(providers.map((row) => [row.id, row.data]));
   const items: FilmiaListTitle[] = list.items.map((item) => ({
     catalogId: item.catalogId,
     name: item.name,
