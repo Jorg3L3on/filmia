@@ -1,10 +1,13 @@
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
+import { AvisoTuTurno } from "@/components/inicio/AvisoTuTurno";
+import { HoyBoletos } from "@/components/inicio/HoyBoletos";
 import { Marquesina, MarquesinaVacia } from "@/components/inicio/Marquesina";
 import { InicioSkeleton } from "@/components/PageSkeletons";
 import { RecosRefresher } from "@/components/tonight/RecosWarming";
 import { HoyActTwoServer } from "@/components/tonight/act-two/HoyActTwoServer";
 import { deckRedirectTarget, marquesinaOf } from "@/lib/inicio/marquesina";
+import { loadInicioHoy } from "@/lib/inicio/hoy-store";
 import { QUE_VER_PATH } from "@/lib/nav";
 import { loadJuegosNovedad } from "@/lib/juegos/store";
 import { requireUserId } from "@/lib/session";
@@ -35,64 +38,82 @@ const InicioShell = async ({ searchParams }: { searchParams: Promise<InicioSearc
   }
 
   const userId = await requireUserId();
-  const [decks, juegosFresh] = await Promise.all([
+  const now = new Date();
+  const [decks, juegosFresh, hoy] = await Promise.all([
     getTonightDecks(userId),
     // Extras' door must never take Inicio down (FIL-I50-2): no dot is the fallback.
     loadJuegosNovedad(userId).catch(() => false),
+    // The notice and «Hoy» never take Inicio down: a failure shows Reintentar in «Hoy» alone.
+    loadInicioHoy(userId, now).catch(() => ({ aviso: null, boletos: null })),
   ]);
 
-  if (decks.userPlatforms.length === 0) {
-    return (
-      <MarquesinaVacia
-        juegosFresh={juegosFresh}
-        eyebrow="Falta un paso"
-        line="Qué ver solo muestra lo incluido en tus suscripciones de México. Elígelas en Perfil."
-        actionHref="/perfil#plataformas"
-        actionLabel="Elegir plataformas"
-      />
-    );
-  }
-
-  const data = marquesinaOf(decks.lenses);
-  if (!data) {
-    // FIL-26: while the pool is being built the deck has nothing yet; say so and look again.
-    if (decks.recosWarming) {
+  const hasDeck = decks.userPlatforms.length > 0 && marquesinaOf(decks.lenses) !== null;
+  const top = (): ReactNode => {
+    if (decks.userPlatforms.length === 0) {
       return (
-        <>
-          <MarquesinaVacia
-            juegosFresh={juegosFresh}
-            eyebrow="Armando tu mazo"
-            line="Estamos buscando qué recomendarte. En un momento aparece aquí."
-            actionHref="/buscar"
-            actionLabel="Buscar un título"
-          />
-          <RecosRefresher />
-        </>
+        <MarquesinaVacia
+          juegosFresh={juegosFresh}
+          eyebrow="Falta un paso"
+          line="Qué ver solo muestra lo incluido en tus suscripciones de México. Elígelas en Perfil."
+          actionHref="/perfil#plataformas"
+          actionLabel="Elegir plataformas"
+        />
       );
     }
+
+    const data = marquesinaOf(decks.lenses);
+    if (!data) {
+      // FIL-26: while the pool is being built the deck has nothing yet; say so and look again.
+      if (decks.recosWarming) {
+        return (
+          <>
+            <MarquesinaVacia
+              juegosFresh={juegosFresh}
+              eyebrow="Armando tu mazo"
+              line="Estamos buscando qué recomendarte. En un momento aparece aquí."
+              actionHref="/buscar"
+              actionLabel="Buscar un título"
+            />
+            <RecosRefresher />
+          </>
+        );
+      }
+      return (
+        <MarquesinaVacia
+          juegosFresh={juegosFresh}
+          eyebrow="Tu mazo está vacío"
+          line={
+            decks.queueSize === 0
+              ? "Guarda tres títulos y Filmia elige por ti cada noche."
+              : `Hoy solo cuenta lo incluido en ${formatUserPlatformsList(decks.userPlatforms)}. Renta y compra no cuentan.`
+          }
+          actionHref="/buscar"
+          actionLabel="Buscar un título"
+        />
+      );
+    }
+
     return (
-      <MarquesinaVacia
-        juegosFresh={juegosFresh}
-        eyebrow="Tu mazo está vacío"
-        line={
-          decks.queueSize === 0
-            ? "Guarda tres títulos y Filmia elige por ti cada noche."
-            : `Hoy solo cuenta lo incluido en ${formatUserPlatformsList(decks.userPlatforms)}. Renta y compra no cuentan.`
-        }
-        actionHref="/buscar"
-        actionLabel="Buscar un título"
-      />
+      <>
+        <Marquesina data={data} nightEnds={decks.nightEnds} juegosFresh={juegosFresh} />
+        {decks.recosWarming ? <RecosRefresher /> : null}
+      </>
     );
-  }
+  };
 
   return (
     <>
-      <Marquesina data={data} nightEnds={decks.nightEnds} juegosFresh={juegosFresh} />
-      {decks.recosWarming ? <RecosRefresher /> : null}
+      {top()}
+      <div data-inicio="hoy" className="mx-auto mt-6 w-full max-w-lg px-4">
+        <AvisoTuTurno aviso={hoy.aviso} />
+        <HoyBoletos boletos={hoy.boletos} />
+      </div>
       {/* Top 10 en México and «Recién llegó» (FIL-I85-3): their own boundary, so the marquee never waits. */}
-      <Suspense fallback={null}>
-        <HoyActTwoServer userId={userId} userPlatforms={decks.userPlatforms} place="inicio" />
-      </Suspense>
+      {hasDeck ? (
+        <Suspense fallback={null}>
+          <HoyActTwoServer userId={userId} userPlatforms={decks.userPlatforms} place="inicio" />
+        </Suspense>
+      ) : null}
     </>
   );
 };
