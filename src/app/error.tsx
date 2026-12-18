@@ -37,7 +37,7 @@ const ErrorPage = ({ error, retry, reset }: ErrorPageProps) => {
           Reintentar
         </Button>
         <Button href="/" variant="ghost">
-          Volver a Hoy
+          Volver a Inicio
         </Button>
       </div>
     </div>

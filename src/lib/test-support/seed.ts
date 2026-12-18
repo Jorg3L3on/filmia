@@ -35,10 +35,21 @@ const TMDB_GENRE_IDS: Record<string, number> = {
   "Western": 37,
 };
 
+/**
+ * FIL-87 · each seeder takes its own block of fake TMDB ids. Suites run in parallel processes and
+ * the catalog id is a hash of the TMDB id, so two suites whose ranges overlapped inserted the same
+ * catalog row («duplicate key»). Blocks never overlap; two suites share one only if they draw the
+ * same of 500 000. Ids stay at 9 digits, the most the app accepts in `tmdb:movie:<id>`.
+ */
+const TMDB_BLOCK = 200;
+const TMDB_BASE = 900_000_000;
+const TMDB_BLOCKS = (1_000_000_000 - TMDB_BASE) / TMDB_BLOCK;
+
 export const seeder = (tag: string) => {
   const userIds: string[] = [];
   const catalogIds: string[] = [];
-  let tmdbSeq = 900_000_000 + Math.floor(Math.random() * 1_000_000);
+  const tmdbStart = TMDB_BASE + Math.floor(Math.random() * TMDB_BLOCKS) * TMDB_BLOCK;
+  let tmdbSeq = tmdbStart;
 
   const user = async (name: string, platforms: Platform[] = []) => {
     const id = `${tag}-${name.toLowerCase()}-${createId().slice(0, 6)}`;
@@ -62,6 +73,7 @@ export const seeder = (tag: string) => {
     genres?: string[];
     year?: number;
   }) => {
+    if (tmdbSeq >= tmdbStart + TMDB_BLOCK) throw new Error(`seeder ${tag}: more than ${TMDB_BLOCK} films`);
     const tmdbId = tmdbSeq++;
     const kind = input.kind ?? "MOVIE";
     const id = catalogIdFor(kind, tmdbId);

@@ -16,6 +16,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import {
+  FILMIA_LIST_SOURCE_VALUES,
   LIST_INVITE_KIND_VALUES,
   LIST_JOIN_REQUEST_STATUS_VALUES,
   LIST_KIND_VALUES,
@@ -33,6 +34,7 @@ export const listKindEnum = pgEnum("ListKind", LIST_KIND_VALUES);
 /** A member's role on a shared list. The owner is `List.userId`, never a member row. */
 export const listRoleEnum = pgEnum("ListRole", LIST_ROLE_VALUES);
 export const listInviteKindEnum = pgEnum("ListInviteKind", LIST_INVITE_KIND_VALUES);
+export const filmiaListSourceEnum = pgEnum("FilmiaListSource", FILMIA_LIST_SOURCE_VALUES);
 export const listJoinRequestStatusEnum = pgEnum("ListJoinRequestStatus", LIST_JOIN_REQUEST_STATUS_VALUES);
 
 // FIL-54: the values and their `{ MOVIE: "MOVIE", … }` objects live in `@/db/enums` (client-safe).
@@ -1216,6 +1218,8 @@ export const verJuntosRooms = pgTable(
     /** Cookie key of a guest who has no account. */
     guestKey: text("guestKey"),
     tokenHash: text("tokenHash").notNull(),
+    /** FIL-IDEA46 · the room's link token, kept so the room screen can show the link again. Null on rooms made before it. */
+    token: text("token"),
     round: integer("round").notNull().default(1),
     joinedAt: timestamp("joinedAt", { precision: 3, mode: "date" }),
     expiresAt: timestamp("expiresAt", { precision: 3, mode: "date" }).notNull(),
@@ -1320,3 +1324,144 @@ export const platformCrawlRuns = pgTable("PlatformCrawlRun", {
   startedAt: timestamp("startedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
   finishedAt: timestamp("finishedAt", { precision: 3, mode: "date" }),
 });
+
+/**
+ * FIL-IDEA45 · «Listas de Filmia»: lists Filmia publishes for everyone, with no personal owner.
+ * `source` DIJO needs `saidBy`, `sourceName` and `sourceUrl` (the person said it, here is where);
+ * SELECCION is Filmia's own pick. A list is a draft until `publishedAt` is set in /admin.
+ */
+export const filmiaLists = pgTable(
+  "FilmiaList",
+  {
+    id: text("id").primaryKey(),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    description: text("description"),
+    source: filmiaListSourceEnum("source").notNull(),
+    /** DIJO only: who said it, shown as initials, never a photo. */
+    saidBy: text("saidBy"),
+    sourceName: text("sourceName"),
+    sourceUrl: text("sourceUrl"),
+    /** Optional year the list is about («Las favoritas de 2026 de …»). */
+    year: integer("year"),
+    /** Null while it is a draft; set when the admin publishes it. */
+    publishedAt: timestamp("publishedAt", { precision: 3, mode: "date" }),
+    createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [
+    uniqueIndex("FilmiaList_slug_key").on(table.slug),
+    index("FilmiaList_publishedAt_idx").on(table.publishedAt),
+  ],
+);
+
+/** A title in a Filmia list, keyed by the shared Catalog row. `pending`: a draft title still «por confirmar». */
+export const filmiaListItems = pgTable(
+  "FilmiaListItem",
+  {
+    listId: text("listId")
+      .notNull()
+      .references(() => filmiaLists.id, { onDelete: "cascade" }),
+    catalogId: text("catalogId")
+      .notNull()
+      .references(() => catalog.id, { onDelete: "cascade" }),
+    position: integer("position").notNull().default(0),
+    note: text("note"),
+    pending: boolean("pending").notNull().default(false),
+    addedAt: timestamp("addedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.listId, table.catalogId] }),
+    index("FilmiaListItem_listId_position_idx").on(table.listId, table.position),
+    index("FilmiaListItem_catalogId_idx").on(table.catalogId),
+  ],
+);
+
+/** Who follows a Filmia list. Items added after `seenAt` are the list's «Nuevos títulos». */
+export const filmiaListFollows = pgTable(
+  "FilmiaListFollow",
+  {
+    listId: text("listId")
+      .notNull()
+      .references(() => filmiaLists.id, { onDelete: "cascade" }),
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    followedAt: timestamp("followedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+    seenAt: timestamp("seenAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.listId, table.userId] }),
+    index("FilmiaListFollow_userId_idx").on(table.userId),
+  ],
+);
+
+export const filmiaListsRelations = relations(filmiaLists, ({ many }) => ({
+  items: many(filmiaListItems),
+  follows: many(filmiaListFollows),
+}));
+
+export const filmiaListItemsRelations = relations(filmiaListItems, ({ one }) => ({
+  list: one(filmiaLists, { fields: [filmiaListItems.listId], references: [filmiaLists.id] }),
+  catalog: one(catalog, { fields: [filmiaListItems.catalogId], references: [catalog.id] }),
+}));
+
+export const filmiaListFollowsRelations = relations(filmiaListFollows, ({ one }) => ({
+  list: one(filmiaLists, { fields: [filmiaListFollows.listId], references: [filmiaLists.id] }),
+  user: one(users, { fields: [filmiaListFollows.userId], references: [users.id] }),
+}));
+
+export type FilmiaList = typeof filmiaLists.$inferSelect;
+export type FilmiaListItem = typeof filmiaListItems.$inferSelect;
+
+/**
+ * FIL-IDEA44 · «Tu historial al entrar a Buscar»: the last fichas a person opened, any ficha,
+ * also one of a title that is not in their library (so it keys on TMDB, not on Catalog, and keeps
+ * the name and poster it showed). One row per title: opening it again moves `openedAt`. Trimmed
+ * to the latest `HISTORY_KEEP` per user on write (`src/lib/history`).
+ */
+export const openedFichas = pgTable(
+  "OpenedFicha",
+  {
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: titleKindEnum("kind").notNull(),
+    tmdbId: integer("tmdbId").notNull(),
+    name: text("name").notNull(),
+    posterPath: text("posterPath"),
+    year: integer("year"),
+    openedAt: timestamp("openedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.kind, table.tmdbId] }),
+    index("OpenedFicha_userId_openedAt_idx").on(table.userId, table.openedAt),
+  ],
+);
+
+/**
+ * FIL-IDEA44 · the last people whose page a person opened, with the role they were opened as
+ * (`director`, `reparto`, `fotografia`…) and the label shown under the face («Dirección»,
+ * «Actriz»…). One row per person; trimmed like `OpenedFicha`.
+ */
+export const openedPeople = pgTable(
+  "OpenedPerson",
+  {
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tmdbPersonId: integer("tmdbPersonId").notNull(),
+    name: text("name").notNull(),
+    profilePath: text("profilePath"),
+    role: text("role").notNull(),
+    roleLabel: text("roleLabel"),
+    openedAt: timestamp("openedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.tmdbPersonId] }),
+    index("OpenedPerson_userId_openedAt_idx").on(table.userId, table.openedAt),
+  ],
+);

@@ -251,6 +251,8 @@ export type TeTocaItem = {
   initial: string;
   /** «Duelo de trivia · hizo 410». */
   line: string;
+  /** The sender's score, in the game's own unit. */
+  fromScore: number;
   expiresAt: Date;
   /** The receiver already opened it and left it half played. */
   started: boolean;
@@ -274,10 +276,42 @@ export const listTeToca = async (userId: string, now = new Date()): Promise<TeTo
         fromName,
         initial: initialOf(fromName),
         line: `${RETO_JUEGOS[juego].name} · ${RETO_JUEGOS[juego].unit(row.fromScore ?? 0)}`,
+        fromScore: row.fromScore ?? 0,
         expiresAt: row.expiresAt,
         started: row.toStarted,
       },
     ];
+  });
+};
+
+export type LeTocaItem = {
+  retoId: string;
+  juego: RetoJuegoId;
+  toName: string;
+  initial: string;
+  /** The person's own score, in the game's unit. */
+  fromScore: number;
+  expiresAt: Date;
+};
+
+/** «Le toca»: retos the person sent, open, within their 48 hours, that the other account has not finished. Oldest first. */
+export const listLeToca = async (userId: string, now = new Date()): Promise<LeTocaItem[]> => {
+  await expireRetos(userId, now);
+  const rows = await retosWithScores(
+    and(
+      eq(juegoRetos.fromUserId, userId),
+      eq(juegoRetos.status, "abierto"),
+      isNotNull(juegoRetos.toUserId),
+      isNotNull(juegoRetos.sentAt),
+      gt(juegoRetos.expiresAt, now),
+    ),
+  ).orderBy(juegoRetos.sentAt);
+  const names = await namesOf(rows.flatMap((row) => (row.toUserId ? [row.toUserId] : [])));
+  return rows.flatMap((row) => {
+    const juego = parseRetoJuego(row.juego);
+    if (!juego || !row.toUserId || row.toScore !== null) return [];
+    const toName = names.get(row.toUserId) ?? "Alguien";
+    return [{ retoId: row.id, juego, toName, initial: initialOf(toName), fromScore: row.fromScore ?? 0, expiresAt: row.expiresAt }];
   });
 };
 

@@ -26,9 +26,18 @@ const toastBottomClass =
 /** /buscar parks the dock at the top, so the toast comes down to the safe area. */
 const toastBuscarClass = "bottom-[calc(1.5rem+env(safe-area-inset-bottom))] sm:bottom-8";
 
+/**
+ * /bienvenida has no dock but a sticky bar with «Atrás» and the main button (104 px measured: 5.5rem
+ * plus its max(1rem, home indicator) bottom padding): the toast floats 12 px above it, never over
+ * «Entrar a Filmia» (FIL-88).
+ */
+const toastBienvenidaClass = "bottom-[calc(5.5rem+0.75rem+max(env(safe-area-inset-bottom),1rem))]";
+
 export const ToastHost = () => {
   const toasts = useSyncExternalStore(subscribeToasts, getToasts, getToastsSnapshot);
-  const dockOnTop = usePathname()?.startsWith("/buscar") ?? false;
+  const pathname = usePathname();
+  const dockOnTop = pathname?.startsWith("/buscar") ?? false;
+  const overActions = pathname?.startsWith("/bienvenida") ?? false;
   const regionRef = useRef<HTMLElement>(null);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [ghosts, setGhosts] = useState<ToastItem[]>([]);
@@ -146,7 +155,7 @@ export const ToastHost = () => {
       className={cn(
         "toast-host pointer-events-none fixed inset-x-0 flex flex-col items-center gap-2 outline-none",
         safeAreaInsetXPadClass,
-        dockOnTop ? toastBuscarClass : toastBottomClass,
+        overActions ? toastBienvenidaClass : dockOnTop ? toastBuscarClass : toastBottomClass,
         toastLayerClass,
       )}
     >

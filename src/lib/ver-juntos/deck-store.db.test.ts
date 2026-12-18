@@ -6,7 +6,8 @@ import { eq, inArray } from "drizzle-orm";
 import { catalog, db, verJuntosRooms } from "@/db";
 import { closeLocalPg } from "@/db/local-pg";
 import { seeder } from "@/lib/test-support/seed";
-import { buildDeck } from "@/lib/ver-juntos/deck-store";
+import { buildDeck, rebuildDeckOnJoin } from "@/lib/ver-juntos/deck-store";
+import { castVote } from "@/lib/ver-juntos/votes";
 
 const seed = seeder("fil-i68-3");
 
@@ -114,15 +115,42 @@ describeWithDb("Ver juntos · fixed deck of 24 on a local database (FIL-I68-3)",
     assert.ok(next.every((card) => !used.has(card.catalogId)));
   });
 
-  it("refuses to build before the second person joins", async () => {
+  const hostAlone = async () => {
     const id = createId();
     await db.insert(verJuntosRooms).values({
       id,
       hostUserId: host,
-      tokenHash: `fil-i68-3-${id}`,
+      tokenHash: `fil-idea46-${id}`,
       expiresAt: new Date(Date.now() + 48 * 3_600_000),
     });
     roomIds.push(id);
-    await assert.rejects(() => buildDeck(id), /second person joins/);
+    return id;
+  };
+  const join = (id: string) => db.update(verJuntosRooms).set({ joinedAt: new Date(), guestUserId: guest }).where(eq(verJuntosRooms.id, id));
+
+  it("FIL-IDEA46 · has the 24 cards ready as soon as the room is created, before anyone joins", async () => {
+    const id = await hostAlone();
+    assert.equal((await buildDeck(id)).length, 24);
+    await assert.rejects(() => buildDeck(id, 2), /both people/);
+  });
+
+  it("FIL-IDEA46 · redoes the cards with the taste of both when the guest joins and the host has not voted", async () => {
+    const id = await hostAlone();
+    const before = await buildDeck(id);
+    assert.equal(before.filter((card) => card.source === "ambos").length, 0);
+    await join(id);
+    assert.equal(await rebuildDeckOnJoin(id), true);
+    const after = await buildDeck(id);
+    assert.equal(after.length, 24);
+    assert.deepEqual(new Set(after.filter((card) => card.source === "ambos").map((card) => card.catalogId)), new Set(sharedQueue));
+  });
+
+  it("FIL-IDEA46 · keeps the cards when the host already voted", async () => {
+    const id = await hostAlone();
+    const before = await buildDeck(id);
+    await castVote(before[0].id, "host", true);
+    await join(id);
+    assert.equal(await rebuildDeckOnJoin(id), false);
+    assert.deepEqual((await buildDeck(id)).map((card) => card.id), before.map((card) => card.id));
   });
 });

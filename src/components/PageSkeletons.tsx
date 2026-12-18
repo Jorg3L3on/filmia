@@ -149,6 +149,32 @@ export const HoySkeleton = ({ label = "Cargando Hoy" }: SkeletonProps) => (
   </div>
 );
 
+/** Inicio (FIL-I85-1): the Extras pill, the small deck, «Qué ver» and its two buttons. */
+export const InicioSkeleton = ({ label = "Cargando Inicio" }: SkeletonProps) => (
+  <div className="mx-auto flex w-full max-w-lg flex-col" aria-busy="true" aria-label={label}>
+    <ShimmerBlock className="h-11 w-28 rounded-full" />
+    <div className="mt-1 flex h-[13.25rem] items-start justify-center gap-2.5">
+      <ShimmerBlock className="mt-[1.625rem] h-[10.5rem] w-28 rounded-lg opacity-60" />
+      <ShimmerBlock className="h-[12.75rem] w-[8.5rem] rounded-[10px]" />
+      <ShimmerBlock className="mt-[1.625rem] h-[10.5rem] w-28 rounded-lg opacity-60" />
+    </div>
+    <ShimmerBlock className="mt-3.5 h-3 w-48 rounded-full" />
+    <ShimmerBlock className="mt-2 h-12 w-52 rounded-xl" />
+    <ShimmerBlock className="mt-2.5 h-3.5 w-72 max-w-full rounded-full" />
+    <div className="mt-3.5 flex gap-2.5">
+      <ShimmerBlock className="h-12 flex-1 rounded-full" />
+      <ShimmerBlock className="h-12 w-32 rounded-full" />
+    </div>
+    {/* The notice, then «Hoy» and its tickets (FIL-I85-6). */}
+    <ShimmerBlock className="mt-6 h-[4.5rem] w-full rounded-[1.625rem]" />
+    <ShimmerBlock className="mt-6 h-6 w-14 rounded-full" />
+    <div className="mt-3 flex gap-2.5 overflow-hidden">
+      <ShimmerBlock className="h-48 w-[190px] shrink-0 rounded-[18px]" />
+      <ShimmerBlock className="h-48 w-[190px] shrink-0 rounded-[18px]" />
+    </div>
+  </div>
+);
+
 export const DiaryFiltersSkeleton = () => (
   <div className="flex items-center gap-1.5" aria-hidden="true">
     <ShimmerBlock className="h-8 w-16 rounded-full" />
@@ -310,12 +336,38 @@ export const SearchResultsSkeleton = ({ count = 6 }: { count?: number }) => (
   </div>
 );
 
+/** «Tu historial» on Buscar (FIL-I81-4): a titled poster row, a row of faces, a titled poster row. */
+export const SearchHistoryRowsSkeleton = () => (
+  <div className="space-y-8" aria-hidden="true" data-history="cargando">
+    {(["posters", "faces", "posters"] as const).map((shape, row) => (
+      <div key={row} className="space-y-3">
+        <ShimmerBlock className="h-3 w-32 rounded-full" />
+        <div className="flex gap-2 overflow-hidden">
+          {Array.from({ length: 7 }, (_, index) =>
+            shape === "faces" ? (
+              <div key={index} className="flex w-[5.5rem] shrink-0 flex-col items-center gap-2 py-1.5">
+                <ShimmerBlock className="size-16 rounded-full" />
+                <ShimmerBlock className="h-3 w-14 rounded-full" />
+              </div>
+            ) : (
+              <div key={index} className="w-[6.25rem] shrink-0 space-y-2 p-1">
+                <ShimmerBlock className="aspect-[2/3] w-full rounded-xl" />
+                <ShimmerBlock className="h-3 w-16 rounded-full" />
+              </div>
+            ),
+          )}
+        </div>
+      </div>
+    ))}
+  </div>
+);
+
 export const SearchBodySkeleton = ({ label = "Cargando búsqueda" }: SkeletonProps) => (
   <div className="space-y-5" aria-busy="true" aria-label={label}>
     {/* On phones the field lives in the dock: a second grey field under it would be a ghost (FIL-I22-7). */}
     <ShimmerBlock className="hidden h-12 rounded-xl sm:block" />
     <SearchKindChipsSkeleton />
-    <SearchResultsSkeleton />
+    <SearchHistoryRowsSkeleton />
   </div>
 );
 
