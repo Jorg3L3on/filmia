@@ -8,6 +8,7 @@ import {
 } from "@/lib/admin-stats";
 import { AiLimitsForm } from "@/components/admin/AiLimitsForm";
 import { AiSwitch } from "@/components/admin/AiSwitch";
+import { ArrivalsSection } from "@/components/admin/ArrivalsSection";
 import { ExtrasUsage } from "@/components/admin/ExtrasUsage";
 import { DEFAULT_AI_LIMITS, type AiLimits } from "@/lib/ai/limits";
 import { cn } from "@/lib/cn";
@@ -136,33 +137,6 @@ function AiSection({
           <span className="font-semibold">Límites por noche</span>
           <AiLimitsForm limits={limits} />
         </div>
-      </div>
-    </section>
-  );
-}
-
-/** FIL-I75-4 · how many arrivals «Recién llegó» got from the daily availability check this week. */
-function ArrivalsSection({ arrivals }: { arrivals: number | null }) {
-  return (
-    <section aria-labelledby="admin-llegadas" className="flex flex-col gap-3">
-      <h2 id="admin-llegadas" className={sectionTitle}>
-        Recién llegó
-      </h2>
-      <div className={cn(card, "md:max-w-sm")}>
-        <span className="font-semibold text-paper">Llegadas notadas esta semana</span>
-        {arrivals == null ? (
-          <p className="text-[13px] text-fog">No se pudo leer el catálogo.</p>
-        ) : (
-          <>
-            <p className="text-[1.75rem] font-semibold tabular-nums text-paper">
-              {numberFormat.format(arrivals)}{" "}
-              <span className="text-base font-normal text-fog">{arrivals === 1 ? "título" : "títulos"}</span>
-            </p>
-            <p className="text-[13px] text-fog">
-              Títulos que llegaron a una plataforma en México en los últimos 7 días, según la revisión diaria.
-            </p>
-          </>
-        )}
       </div>
     </section>
   );

@@ -1,6 +1,7 @@
 import { AdminPanel } from "@/components/admin/AdminPanel";
 import { requireAdmin } from "@/lib/admin";
-import { loadAdminUsers, loadApiUsage, loadWeekArrivals } from "@/lib/admin-stats";
+import { loadAdminUsers, loadApiUsage } from "@/lib/admin-stats";
+import { loadWeekArrivals } from "@/lib/recien-llego/admin-arrivals";
 import { portraitStatus } from "@/lib/gusto/jobs-store";
 import { aiStatus, readAiLimits } from "@/lib/ai/store";
 import { loadExtrasUsage } from "@/lib/juegos/metrics";
