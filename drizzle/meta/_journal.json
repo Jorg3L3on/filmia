@@ -351,6 +351,13 @@
       "when": 1796947532805,
       "tag": "0050_grupo_actores",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797570666830,
+      "tag": "0051_buscar_historial",
+      "breakpoints": true
     }
   ]
 }

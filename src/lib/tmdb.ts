@@ -828,6 +828,15 @@ export const getTmdbPersonProfilePath = async (personId: number): Promise<string
   return person.profile_path ?? null;
 };
 
+/**
+ * TMDB's gender of a person (0 unknown, 1 woman, 2 man, 3 non-binary), from the same cached
+ * `/person/:id`: «Personas que viste» says Actor or Actriz (FIL-I81-3).
+ */
+export const getTmdbPersonGender = async (personId: number): Promise<number | null> => {
+  const person = await tmdbFetch<{ gender?: number | null }>(`/person/${personId}`);
+  return typeof person.gender === "number" ? person.gender : null;
+};
+
 /** One filmography per person and role (director | reparto | fotografia). */
 export const getTmdbPersonFilmography = async (
   personId: number,
