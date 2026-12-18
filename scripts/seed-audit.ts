@@ -295,6 +295,21 @@ const NUEVA: Account = {
   queue: [],
 };
 
+/**
+ * FIL-I82-4 · the admin test account, for photos of /admin in the test copy. It is admin only where
+ * the copy's ADMIN_EMAILS names it (local env file), never in production.
+ */
+const ADMIN: Account = {
+  id: "cmaudit0admin00000000001",
+  email: "admin@auditoria.test",
+  password: "auditoria-admin-2026",
+  name: "Admin Auditoría",
+  onboarded: true,
+  platforms: ["NETFLIX", "PRIME"],
+  entries: [],
+  queue: [],
+};
+
 /** FIL-I65-1 · El laboratorio's fake accounts: watched films go to the diary, saved ones to Quiero ver. */
 const LAB: Account[] = LAB_ACCOUNTS.map((account) => {
   const asFilm = (film: (typeof account.films)[number]): Film => ({
@@ -542,6 +557,7 @@ const main = async () => {
   const normalLists = await seedAccount(NORMAL);
   await seedAccount(PAREJA);
   await seedAccount(NUEVA);
+  await seedAccount(ADMIN);
   for (const account of LAB) await seedAccount(account);
   if (!normalLists) throw new Error("Normal no tiene listas.");
 
@@ -672,7 +688,7 @@ const main = async () => {
   }
 
   // 5 · Counts and logins.
-  const accounts = [NORMAL, PAREJA, NUEVA, ...LAB];
+  const accounts = [NORMAL, PAREJA, NUEVA, ADMIN, ...LAB];
   const ids = accounts.map((account) => account.id);
   const titleCounts = new Map(
     (await db.select({ userId: titles.userId, n: count() }).from(titles).where(inArray(titles.userId, ids)).groupBy(titles.userId)).map(
