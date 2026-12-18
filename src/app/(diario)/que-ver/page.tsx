@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { EmptyState } from "@/components/EmptyState";
-import { QueVerBack } from "@/components/inicio/QueVerBack";
 import { HoySkeleton } from "@/components/PageSkeletons";
 import { RecosRefresher, RecosWarming } from "@/components/tonight/RecosWarming";
 import { HoyActTwoServer } from "@/components/tonight/act-two/HoyActTwoServer";
@@ -39,12 +38,9 @@ export default function QueVerPage({
   searchParams: Promise<HoySearchParams>;
 }) {
   return (
-    <>
-      <QueVerBack />
-      <Suspense fallback={<HoySkeleton />}>
-        <HoyShell searchParams={searchParams} />
-      </Suspense>
-    </>
+    <Suspense fallback={<HoySkeleton />}>
+      <HoyShell searchParams={searchParams} />
+    </Suspense>
   );
 }
 
@@ -69,14 +65,13 @@ const HoyShell = async ({
   }
 
   const userId = await requireUserId();
-  // Extras' door moved to Inicio (FIL-I85-1): the sala keeps the top-left corner for «Inicio».
   const decks = await getTonightDecks(userId);
 
   if (decks.userPlatforms.length === 0) {
     return (
       <EmptyState
         title="Elige tus plataformas"
-        description="Hoy solo muestra lo incluido en tus suscripciones de México. Elígelas en Perfil."
+        description="Qué ver solo muestra lo incluido en tus suscripciones de México. Elígelas en Perfil."
         actionHref="/perfil#plataformas"
         actionLabel="Elegir plataformas"
       />
@@ -95,7 +90,7 @@ const HoyShell = async ({
         <EmptyState
           variant="watchlist"
           title="Aún no hay nada en Quiero ver"
-          description="Añade títulos desde Buscar o desde una ficha y Hoy elegirá por ti."
+          description="Añade títulos desde Buscar o desde una ficha y Filmia elegirá por ti."
           actionHref="/buscar"
           actionLabel="Ir a Buscar"
         />

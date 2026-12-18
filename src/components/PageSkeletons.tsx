@@ -149,6 +149,25 @@ export const HoySkeleton = ({ label = "Cargando Hoy" }: SkeletonProps) => (
   </div>
 );
 
+/** Inicio (FIL-I85-1): the Extras pill, the small deck, «Qué ver» and its two buttons. */
+export const InicioSkeleton = ({ label = "Cargando Inicio" }: SkeletonProps) => (
+  <div className="mx-auto flex w-full max-w-lg flex-col" aria-busy="true" aria-label={label}>
+    <ShimmerBlock className="h-11 w-28 rounded-full" />
+    <div className="mt-1 flex h-[13.25rem] items-start justify-center gap-2.5">
+      <ShimmerBlock className="mt-[1.625rem] h-[10.5rem] w-28 rounded-lg opacity-60" />
+      <ShimmerBlock className="h-[12.75rem] w-[8.5rem] rounded-[10px]" />
+      <ShimmerBlock className="mt-[1.625rem] h-[10.5rem] w-28 rounded-lg opacity-60" />
+    </div>
+    <ShimmerBlock className="mt-3.5 h-3 w-48 rounded-full" />
+    <ShimmerBlock className="mt-2 h-12 w-52 rounded-xl" />
+    <ShimmerBlock className="mt-2.5 h-3.5 w-72 max-w-full rounded-full" />
+    <div className="mt-3.5 flex gap-2.5">
+      <ShimmerBlock className="h-12 flex-1 rounded-full" />
+      <ShimmerBlock className="h-12 w-32 rounded-full" />
+    </div>
+  </div>
+);
+
 export const DiaryFiltersSkeleton = () => (
   <div className="flex items-center gap-1.5" aria-hidden="true">
     <ShimmerBlock className="h-8 w-16 rounded-full" />

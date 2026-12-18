@@ -90,7 +90,9 @@ describe("launch wiring", () => {
     assert.match(loading, /RootLoadingSkeleton/);
     // FIL-I46-2: a ficha keeps its own skeleton (with the tapped poster), the rest stays neutral.
     const rootSkeleton = read("src/components/RootLoadingSkeleton.tsx");
-    assert.match(rootSkeleton, /pathname === "\/"\) \{\n\s+return <HoySkeleton \/>/);
+    // FIL-I85-1: `/` is Inicio now; the deck's skeleton moved with the deck to /que-ver.
+    assert.match(rootSkeleton, /pathname === "\/"\) \{\n\s+return <InicioSkeleton \/>/);
+    assert.match(rootSkeleton, /pathname === "\/que-ver"\) \{\n\s+return <HoySkeleton /);
     assert.match(rootSkeleton, /return <PageChromeSkeleton \/>/);
     assert.match(rootSkeleton, /FichaBodySkeleton poster=/);
     // FIL-43: the loader sits in the root layout, outside Suspense, and leaves after its exit.

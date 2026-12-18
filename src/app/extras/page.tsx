@@ -152,7 +152,7 @@ export default async function JuegosPage({ searchParams }: { searchParams: Promi
       <NavLabel label="Extras" />
       <JuegosSeen entry={desde} />
       <div className="flex items-center gap-3">
-        <BackDisc href="/" label="Volver a Hoy" />
+        <BackDisc href="/" label="Volver a Inicio" />
         <div className="min-w-0">
           <p className="truncate text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">{dateLabelOf(today)}</p>
           <h1 className="font-serif text-[1.9rem] font-semibold leading-none text-paper">Extras</h1>

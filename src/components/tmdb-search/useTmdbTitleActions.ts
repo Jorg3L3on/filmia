@@ -24,8 +24,8 @@ import {
   toTmdbCatalogMap,
 } from "@/lib/tmdb-search-catalog";
 
-/** «Ver en Hoy»: Para ti, where the pinned card leads. */
-const TONIGHT_PIN_HREF = `/?${TONIGHT_LENS_PARAM}=${PARA_TI_SLUG}`;
+/** «Ver en Qué ver»: Para ti, where the pinned card leads. */
+const TONIGHT_PIN_HREF = `/que-ver?${TONIGHT_LENS_PARAM}=${PARA_TI_SLUG}`;
 
 /** A title new to the user's catalog says where it went (#104 ítem 9). */
 const savedInFilmiaCopy = (name: string, created: boolean) =>
@@ -207,7 +207,7 @@ export const useTmdbTitleActions = ({
         title: TOAST_COPY.reservedTonight,
         description: savedInFilmiaCopy(result.name, outcome.created),
         poster: toastPoster(result.posterPath),
-        action: { label: "Ver en Hoy", onClick: () => router.push(TONIGHT_PIN_HREF) },
+        action: { label: "Ver en Qué ver", onClick: () => router.push(TONIGHT_PIN_HREF) },
       });
     });
   };

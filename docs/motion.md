@@ -158,11 +158,18 @@ Position: 12 px above the mobile dock (`4rem` dock + `0.75rem` air + the dock's 
 
 ## Inicio (FIL-I85-1)
 
+Canvas https://claude.ai/artifact/5ZLnCxnLj9noDUGDiLeJcG (page «Movimiento»).
+
 | Piece | Token | Notes |
 | --- | --- | --- |
-| Cascada / abanico `.inicio-poster` | `--duration-stagger` · `--spring` · 90 ms/póster | The three posters rise and fan out (`--inicio-i`); the middle one lands first. |
-| Brillo `.inicio-glow` | `--duration-enter` in, then a 6 s breathe | Light from the middle poster's catalog ambient colour (`--que-ver-glow`). |
-| Cristal encendido `.btn-glass-lit` | `--duration-hover` | «Abrir el mazo»: accent glass; `.btn-glass` is its quiet partner. Reduced motion: posters and glow only fade (`inicio-fade`). |
+| Entrada `.inicio-enter` | `--duration-stagger` · `--ease-out` · texto con `--cascade-2` | Extras first, then «Qué ver» with its line and buttons. Reuses `fade-up`. |
+| Abanico `.inicio-deck-card.is-left` / `.is-right` | `--duration-fan` · `--spring` · `--cascade-1` | The two posters beside the opener open from behind it. The far ones do not move. |
+| Flota `.inicio-deck-card.is-center` | `--duration-float` · ease-in-out | The opener rises 4 px and comes back. Transform only. |
+| Brillo `.is-center::after` | `--duration-sheen` · `--ease-out` · `--delay-sheen` | One pass of light across the opener; a gradient moved by transform, never a blur. |
+| Luz `.inicio-light` | `--duration-ambient-fast` · ease-in-out | Radial washes in the opener's colour (`--inicio-glow`, Catalog.posterAmbient; the accent without one). Opacity only, no `filter`. |
+| Cristal encendido `.btn-cristal` · vidrio `.btn-vidrio` | `--duration-press` · `--spring` (press) · `--duration-hover` (rim) | «Abrir el mazo», Extras and the way back in Qué ver. Solid fills without `backdrop-filter` and with `prefers-reduced-transparency`. |
+
+Reduced motion: no entrance, fan, float, sheen or breath; everything is in place from the first frame.
 
 ## Reduced motion
 
