@@ -181,7 +181,7 @@ export const extrasUsage = (
 
   const cellsFor = (id: string): ExtrasUsageCell[] | null => {
     if (id === TANDA_ID) {
-      // One tanda per person and week: the week its lens names, once they answered a card.
+      // One tanda per person and week: the week its lens names (the Monday, or the daily key's week since FIL-I80), once they answered a card.
       return weeks.map((week) => {
         const people = new Set(
           input.tanda

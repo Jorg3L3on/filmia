@@ -1,5 +1,5 @@
 import { createId } from "@paralleldrive/cuid2";
-import { and, desc, eq, inArray, isNotNull, isNull, like } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, isNull, like } from "drizzle-orm";
 import { catalog, db, listItems, lists, pickEvents, titles, type CatalogRow } from "@/db";
 import { upsertTitleFromTmdbForUser } from "@/lib/add-title-from-tmdb";
 import { findOrCreateCatalog } from "@/lib/catalog";
@@ -9,21 +9,26 @@ import { WATCHLIST_SLUG } from "@/lib/lists";
 import { parseThreadPeople } from "@/lib/people/core";
 import { loadLibraryContext, loadWatchedFilms } from "@/lib/people/store";
 import { discoverTmdb, getTmdbRelated, isTmdbConfigured, type TmdbDiscoverResult } from "@/lib/tmdb";
-import { weekKeyOf } from "@/lib/juegos/core";
+import { mxDayStart } from "@/lib/juegos/core";
 import {
   answeredLens,
   dealtLens,
   epochLabel,
-  epochsOfWeek,
+  epochOfTomorrow,
+  epochsOfDay,
   isSeenAnswer,
+  mondayOf,
   parseTandaLens,
   pickTanda,
+  playedDaysOfWeek,
   TANDA_ANSWERED_KIND,
   TANDA_DEALT_KIND,
   TANDA_EPOCHS,
   TANDA_MIN_VOTES,
   TANDA_RATING,
   TANDA_SIZE,
+  tandaDayOf,
+  tandaDayPattern,
   type Epoch,
   type TandaAnswer,
   type TandaSlot,
@@ -31,9 +36,10 @@ import {
 import { scheduleTonightRecompute } from "@/lib/tonight-store";
 
 /**
- * La tanda (FIL-I50-3) on the database. The week's ten are dealt once (`tanda_dealt` events, one per
- * card, in order) and read back on every visit; each answer is a `tanda_answered` event. TMDB is
- * only called the first time a person opens the week's tanda, within a fixed budget.
+ * La tanda (FIL-I50-3, daily since FIL-I80) on the database. The day's five are dealt once
+ * (`tanda_dealt` events, one per card, in order) and read back on every visit; each answer is a
+ * `tanda_answered` event. TMDB is only called the first time a person opens the day's tanda,
+ * within a fixed budget. A new day starts clean: what was left unanswered yesterday stays there.
  */
 
 /** Afines come from the person's best seeds, one TMDB page each. */
@@ -51,22 +57,25 @@ export type TandaCard = {
 };
 
 export type TandaState = {
+  /** The Mexico City day (`YYYY-MM-DD`) the tanda belongs to (FIL-I80). */
+  day: string;
+  /** Monday of that day's week. */
   week: string;
-  /** 1 for the week's tanda, then one more for every «Otra tanda» (FIL-I50-7). */
+  /** 1 for the day's tanda, then one more for every «Otra tanda» (FIL-I50-7). */
   round: number;
   epoch: string;
-  /** The current round's ten. */
+  /** The current round's five. */
   cards: TandaCard[];
   /** TMDB could not be asked: the empty screen says «try later», not «nothing new» (FIL-80). */
   unavailable?: boolean;
 };
 
-const weekEvents = (userId: string, week: string) =>
+const dayEvents = (userId: string, day: string) =>
   db.query.pickEvents.findMany({
     where: and(
       eq(pickEvents.userId, userId),
       inArray(pickEvents.kind, [TANDA_DEALT_KIND, TANDA_ANSWERED_KIND]),
-      like(pickEvents.lens, `${week}|%`),
+      like(pickEvents.lens, tandaDayPattern(day)),
     ),
     columns: { id: true, kind: true, lens: true, catalogId: true, titleId: true, createdAt: true },
     orderBy: [pickEvents.createdAt],
@@ -83,7 +92,7 @@ const toCard = (film: CatalogRow, slot: TandaSlot, answer: TandaAnswer | null): 
   answer,
 });
 
-const stateOf = async (week: string, events: Awaited<ReturnType<typeof weekEvents>>): Promise<TandaState> => {
+const stateOf = async (day: string, events: Awaited<ReturnType<typeof dayEvents>>): Promise<TandaState> => {
   const allDealt = events.filter((event) => event.kind === TANDA_DEALT_KIND && event.catalogId);
   const round = allDealt.reduce((max, event) => Math.max(max, parseTandaLens(event.lens).round), 1);
   const dealt = allDealt.filter((event) => parseTandaLens(event.lens).round === round);
@@ -97,9 +106,10 @@ const stateOf = async (week: string, events: Awaited<ReturnType<typeof weekEvent
     : [];
   const byId = new Map(films.map((film) => [film.id, film]));
   return {
-    week,
+    day,
+    week: mondayOf(day),
     round,
-    epoch: epochLabel(epochsOfWeek(week, round).main),
+    epoch: epochLabel(epochsOfDay(day, round).main),
     cards: dealt.flatMap((event) => {
       const film = byId.get(event.catalogId!);
       return film ? [toCard(film, parseTandaLens(event.lens).slot ?? "p", answers.get(film.id) ?? null)] : [];
@@ -107,10 +117,36 @@ const stateOf = async (week: string, events: Awaited<ReturnType<typeof weekEvent
   };
 };
 
-/** This week's tanda without dealing (Hoy's block, the portada): no TMDB. */
+/** Today's tanda without dealing (Hoy's block, the portada): no TMDB. */
 export const readTanda = async (userId: string, now = new Date()) => {
-  const week = weekKeyOf(now);
-  return stateOf(week, await weekEvents(userId, week));
+  const day = tandaDayOf(now);
+  return stateOf(day, await dayEvents(userId, day));
+};
+
+/** Tomorrow's epoch label, «1985–1999», for the Corte (FIL-I80-2). */
+export const tandaTomorrowEpoch = (now = new Date()) => epochLabel(epochOfTomorrow(tandaDayOf(now)));
+
+/**
+ * The days (`YYYY-MM-DD`) of this Mexico City week on which the person answered at least one card,
+ * oldest first: the Corte's seven boxes (FIL-I80-2) and the portada (FIL-I80-3). No TMDB.
+ */
+export const tandaDaysPlayed = async (userId: string, now = new Date()) => {
+  const monday = mondayOf(tandaDayOf(now));
+  const rows = await db
+    .select({ lens: pickEvents.lens })
+    .from(pickEvents)
+    .where(
+      and(
+        eq(pickEvents.userId, userId),
+        eq(pickEvents.kind, TANDA_ANSWERED_KIND),
+        like(pickEvents.lens, "d:%"),
+        gte(pickEvents.createdAt, mxDayStart(monday)),
+      ),
+    );
+  return playedDaysOfWeek(
+    rows.map((row) => row.lens),
+    monday,
+  );
 };
 
 /** TMDB films in the library, or already asked in a game or in ¿Las viste?: never dealt again. */
@@ -143,7 +179,7 @@ const FIRST_PAGES = 2;
 const MAX_PAGE = 12;
 /** Extra pages asked per step while the ten are not there. */
 const PAGES_PER_STEP = 3;
-/** Other epochs tried when the week's runs out, each from its first page. */
+/** Other epochs tried when the day's runs out, each from its first page. */
 const SPARE_EPOCHS = 2;
 const TMDB_PAGE_SIZE = 20;
 
@@ -156,17 +192,17 @@ export class TandaUnavailableError extends Error {
 }
 
 /**
- * Deals the week's ten and stores them. It starts with 5 TMDB calls; a person whose library and
+ * Deals the day's five and stores them. It starts with 5 TMDB calls; a person whose library and
  * past tandas already hold those films gets deeper pages of the epoch, then the next epochs
- * (FIL-80), so a big library never leaves the week empty. Nothing stored when nothing is left;
+ * (FIL-80), so a big library never leaves the day empty. Same page caps as the weekly tanda. Nothing stored when nothing is left;
  * `TandaUnavailableError` when TMDB could not be asked at all.
  */
-const dealTanda = async (userId: string, week: string, now: Date, sources: TandaSources | null, round = 1): Promise<void> => {
+const dealTanda = async (userId: string, day: string, now: Date, sources: TandaSources | null, round = 1): Promise<void> => {
   if (!sources && !isTmdbConfigured()) {
     throw new TandaUnavailableError();
   }
   const { discover, related } = sources ?? TMDB_SOURCES;
-  const { main, wild } = epochsOfWeek(week, round);
+  const { main, wild } = epochsOfDay(day, round);
   const [ctx, exclude] = await Promise.all([loadLibraryContext(userId, now), excludedTmdbIds(userId)]);
   const year = Number(ctx.today.slice(0, 4));
   const ok = usable(year);
@@ -203,7 +239,7 @@ const dealTanda = async (userId: string, week: string, now: Date, sources: Tanda
     !films || films.length < TMDB_PAGE_SIZE || films.every((film) => film.voteCount < TANDA_MIN_VOTES);
 
   let picks = deal();
-  // Deeper into the week's epoch, a few pages at a time, until the ten are there.
+  // Deeper into the day's epoch, a few pages at a time, until the five are there.
   let mainSpent = popularPages.some(spent);
   for (let next = FIRST_PAGES + 1; picks.length < TANDA_SIZE && !mainSpent && next <= MAX_PAGE; next += PAGES_PER_STEP) {
     const numbers = Array.from({ length: Math.min(PAGES_PER_STEP, MAX_PAGE - next + 1) }, (_, index) => next + index);
@@ -249,52 +285,52 @@ const dealTanda = async (userId: string, week: string, now: Date, sources: Tanda
       titleId: null,
       catalogId: film.id,
       kind: TANDA_DEALT_KIND,
-      lens: dealtLens(week, slot, round),
+      lens: dealtLens(day, slot, round),
       // Keep the order they were dealt in.
       createdAt: new Date(now.getTime() + index),
     })),
   );
 };
 
-/** The week's tanda, dealing it on the first visit of the week. The same ten on every reopen. */
+/** Today's tanda, dealing it on the first visit of the day. The same five on every reopen. */
 export const openTanda = async (userId: string, now = new Date(), sources: TandaSources | null = null): Promise<TandaState> => {
-  const week = weekKeyOf(now);
-  const events = await weekEvents(userId, week);
+  const day = tandaDayOf(now);
+  const events = await dayEvents(userId, day);
   if (events.some((event) => event.kind === TANDA_DEALT_KIND)) {
-    return stateOf(week, events);
+    return stateOf(day, events);
   }
-  await dealTanda(userId, week, now, sources);
-  return stateOf(week, await weekEvents(userId, week));
+  await dealTanda(userId, day, now, sources);
+  return stateOf(day, await dayEvents(userId, day));
 };
 
 export type NextTandaOutcome = { ok: true; state: TandaState; exhausted: boolean } | { ok: false; error: string };
 
 /**
- * «Otra tanda» (FIL-I50-7): ten more once the current ten are answered, as many times as the person
- * wants. Each round moves one epoch on; `exhausted` when TMDB has nothing left to deal.
+ * «Otra tanda» (FIL-I50-7): five more once the current five are answered, as many times as the
+ * person wants. Each round moves one epoch on; `exhausted` when TMDB has nothing left to deal.
  */
 export const dealNextTanda = async (
   userId: string,
   now = new Date(),
   sources: TandaSources | null = null,
 ): Promise<NextTandaOutcome> => {
-  const week = weekKeyOf(now);
-  const current = await stateOf(week, await weekEvents(userId, week));
+  const day = tandaDayOf(now);
+  const current = await stateOf(day, await dayEvents(userId, day));
   if (current.cards.length === 0) {
     return { ok: true, state: await openTanda(userId, now, sources), exhausted: false };
   }
   if (current.cards.some((card) => !card.answer)) {
     return { ok: false, error: "Termina esta tanda primero." };
   }
-  await dealTanda(userId, week, now, sources, current.round + 1);
-  const state = await stateOf(week, await weekEvents(userId, week));
+  await dealTanda(userId, day, now, sources, current.round + 1);
+  const state = await stateOf(day, await dayEvents(userId, day));
   return { ok: true, state, exhausted: state.round === current.round };
 };
 
 export type TandaOutcome = { ok: true; titleId: string | null } | { ok: false; error: string };
 
 /**
- * One answer to a card of this week's tanda. Seen answers write an undated watched title with an
+ * One answer to a card of today's tanda. Seen answers write an undated watched title with an
  * implied rating (never stars); «no» writes only the event; «want» saves it in Quiero ver.
  */
 export const answerTanda = async (
@@ -303,10 +339,10 @@ export const answerTanda = async (
   answer: TandaAnswer,
   now = new Date(),
 ): Promise<TandaOutcome> => {
-  const week = weekKeyOf(now);
-  const events = await weekEvents(userId, week);
+  const day = tandaDayOf(now);
+  const events = await dayEvents(userId, day);
   if (!events.some((event) => event.kind === TANDA_DEALT_KIND && event.catalogId === catalogId)) {
-    return { ok: false, error: "Esa carta no es de esta semana." };
+    return { ok: false, error: "Esa carta no es de hoy." };
   }
   if (events.some((event) => event.kind === TANDA_ANSWERED_KIND && event.catalogId === catalogId)) {
     return { ok: false, error: "Ya respondiste esa." };
@@ -351,18 +387,18 @@ export const answerTanda = async (
     titleId,
     catalogId,
     kind: TANDA_ANSWERED_KIND,
-    lens: answeredLens(week, answer, created),
+    lens: answeredLens(day, answer, created),
     createdAt: now,
   });
   return { ok: true, titleId };
 };
 
 /**
- * Deshacer: the week's last answer goes away. A title that answer created is removed too (with
+ * Deshacer: the day's last answer goes away. A title that answer created is removed too (with
  * its Quiero ver entry); one the person already had keeps everything but the implied rating.
  */
 export const undoLastTanda = async (userId: string, now = new Date()): Promise<{ ok: true; catalogId: string } | { ok: false; error: string }> => {
-  const week = weekKeyOf(now);
+  const day = tandaDayOf(now);
   // Only within the current round: Deshacer never reopens a finished one.
   const { cards } = await readTanda(userId, now);
   const roundIds = cards.map((card) => card.catalogId);
@@ -371,7 +407,7 @@ export const undoLastTanda = async (userId: string, now = new Date()): Promise<{
         where: and(
           eq(pickEvents.userId, userId),
           eq(pickEvents.kind, TANDA_ANSWERED_KIND),
-          like(pickEvents.lens, `${week}|%`),
+          like(pickEvents.lens, tandaDayPattern(day)),
           inArray(pickEvents.catalogId, roundIds),
         ),
         orderBy: [desc(pickEvents.createdAt)],

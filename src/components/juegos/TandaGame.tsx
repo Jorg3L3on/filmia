@@ -376,7 +376,7 @@ export const TandaGame = ({ initialState, initialCorte }: { initialState: TandaS
       .finally(() => setBusyUndo(false));
   };
 
-  /** «Otra tanda»: ten more, the same screen from the first card (FIL-I50-7). */
+  /** «Otra tanda»: five more, the same screen from the first card (FIL-I50-7). */
   const more = () => {
     if (dealing) return;
     setDealing(true);
