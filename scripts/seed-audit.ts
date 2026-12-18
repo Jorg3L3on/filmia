@@ -359,6 +359,25 @@ const NORMAL_LISTS: Array<{
   },
 ];
 
+/**
+ * «Tu historial» en Buscar (FIL-IDEA44): fichas and people Normal opened, newest first
+ * (`hoursAgo`). One ficha is of a title outside the library (Shōgun is not saved).
+ */
+const NORMAL_OPENED_FICHAS: Array<{ film: Film; hoursAgo: number }> = [
+  { film: F.dune2, hoursAgo: 1 },
+  { film: F.shogun, hoursAgo: 3 },
+  { film: F.severance, hoursAgo: 20 },
+  { film: F.parasite, hoursAgo: 30 },
+  { film: F.breakingBad, hoursAgo: 50 },
+  { film: F.oppenheimer, hoursAgo: 75 },
+];
+const NORMAL_OPENED_PEOPLE: Array<{ id: number; name: string; role: "director" | "reparto"; roleLabel: string; hoursAgo: number }> = [
+  { id: 137427, name: "Denis Villeneuve", role: "director", roleLabel: "Dirección", hoursAgo: 2 },
+  { id: 505710, name: "Zendaya", role: "reparto", roleLabel: "Actriz", hoursAgo: 4 },
+  { id: 21684, name: "Bong Joon-ho", role: "director", roleLabel: "Dirección", hoursAgo: 31 },
+  { id: 2037, name: "Cillian Murphy", role: "reparto", roleLabel: "Actor", hoursAgo: 76 },
+];
+
 /** Normal's Favoritas (fixed list). */
 const NORMAL_FAVORITAS = [F.parasite, F.breakingBad, F.dune2];
 
@@ -376,7 +395,7 @@ const main = async () => {
   const { and, count, eq, inArray } = await import("drizzle-orm");
   const { createId } = await import("@paralleldrive/cuid2");
   const {
-    catalog, cinemaReleases, db, listItems, listMembers, lists, pickEvents, savedViews, titles, users,
+    catalog, cinemaReleases, db, listItems, listMembers, lists, openedFichas, openedPeople, pickEvents, savedViews, titles, users,
   } = await import("../src/db/index");
   const { hashPassword, verifyPassword } = await import("../src/lib/auth/password");
   const { findOrCreateCatalog } = await import("../src/lib/catalog");
@@ -650,6 +669,32 @@ const main = async () => {
       })
       .where(eq(catalog.id, catalogId));
     wrote("Catalog arrival");
+  }
+
+  // 4c · «Tu historial» en Buscar (FIL-IDEA44): opened fichas and people for Normal only (Nueva stays empty).
+  const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000);
+  for (const opened of NORMAL_OPENED_FICHAS) {
+    const { film } = opened;
+    const inserted = await db
+      .insert(openedFichas)
+      .values({
+        userId: NORMAL.id, kind: film.kind, tmdbId: film.tmdbId, name: film.name, posterPath: film.posterPath, year: film.year,
+        openedAt: hoursAgo(opened.hoursAgo),
+      })
+      .onConflictDoNothing()
+      .returning({ tmdbId: openedFichas.tmdbId });
+    if (inserted.length > 0) wrote("OpenedFicha");
+  }
+  for (const person of NORMAL_OPENED_PEOPLE) {
+    const inserted = await db
+      .insert(openedPeople)
+      .values({
+        userId: NORMAL.id, tmdbPersonId: person.id, name: person.name, profilePath: null, role: person.role, roleLabel: person.roleLabel,
+        openedAt: hoursAgo(person.hoursAgo),
+      })
+      .onConflictDoNothing()
+      .returning({ tmdbPersonId: openedPeople.tmdbPersonId });
+    if (inserted.length > 0) wrote("OpenedPerson");
   }
 
   // 5 · Counts and logins.

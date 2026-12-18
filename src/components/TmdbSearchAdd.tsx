@@ -31,6 +31,7 @@ import { useSearchFacts } from "@/components/tmdb-search/useSearchFacts";
 import { useSearchRecents } from "@/components/tmdb-search/useSearchRecents";
 import { useTmdbSearchAdd } from "@/components/tmdb-search/useTmdbSearchAdd";
 import type { StartArrival, StartDirector } from "@/lib/buscar-start";
+import type { BuscarHistory } from "@/lib/buscar-history/types";
 import type { DecadeTitle } from "@/lib/decades";
 import type { SelectableList } from "@/lib/list-selection";
 import { resolveDirectorQuery, type PersonFilmography } from "@/lib/person-filmography";
@@ -62,6 +63,7 @@ type TmdbSearchAddProps = {
   startArrivals?: StartArrival[];
   /** «Explora por década» (FIL-I46-4): the library with its years. */
   startDecades?: DecadeTitle[];
+  startHistory?: BuscarHistory; // «Tu historial» (FIL-IDEA44)
   /** Saved streaming platforms: a person's work can filter to them (FIL-I30-2). */
   hasPlatforms?: boolean;
 };
@@ -83,6 +85,7 @@ export const TmdbSearchAdd = ({
   startDirectors = [],
   startArrivals = [],
   startDecades = [],
+  startHistory,
   hasPlatforms = false,
 }: TmdbSearchAddProps) => {
   const router = useRouter();
@@ -387,6 +390,7 @@ export const TmdbSearchAdd = ({
                 directors={startDirectors}
                 arrivals={startArrivals}
                 decades={startDecades}
+                history={startHistory}
                 onPickRecent={onQueryChange}
                 onClearRecents={clearRecents}
                 logDate={logMode ? watchedDate : undefined}

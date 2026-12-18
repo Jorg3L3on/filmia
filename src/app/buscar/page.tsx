@@ -4,6 +4,8 @@ import { SearchBodySkeleton } from "@/components/PageSkeletons";
 import { TmdbSearchAdd } from "@/components/TmdbSearchAdd";
 import type { PersonViewState } from "@/components/tmdb-search/PersonSearch";
 import { loadPersonFilmography } from "@/app/actions/metadata";
+import { getBuscarHistory } from "@/lib/buscar-history";
+import { EMPTY_BUSCAR_HISTORY } from "@/lib/buscar-history/types";
 import { getDecadeTitles, getFavoriteDirectors, getStartArrivals } from "@/lib/buscar-start";
 import { isPersonRole } from "@/lib/person-filmography";
 import { TmdbSearchUnavailable } from "@/components/TmdbSearchUnavailable";
@@ -90,7 +92,7 @@ const SearchBody = async ({
     watchedDate != null ||
     (typeof params.destino === "string" && params.destino === "visto");
   const userId = await requireUserId();
-  const [existing, lists, memberships, pinnedTitleId, person, startDirectors, startArrivals, platforms, startDecades] = await Promise.all([
+  const [existing, lists, memberships, pinnedTitleId, person, startDirectors, startArrivals, platforms, startDecades, startHistory] = await Promise.all([
     getUserTmdbIndex(),
     getAssignableLists(),
     getUserListMembershipIndex(),
@@ -101,6 +103,8 @@ const SearchBody = async ({
     single(params.persona) ? [] : getStartArrivals(userId).catch(() => []),
     getUserStreamingPlatforms().catch(() => []),
     single(params.persona) ? [] : getDecadeTitles(userId).catch(() => []),
+    // «Tu historial» (FIL-IDEA44): skipped in Diario mode and while a person is open.
+    markWatched || single(params.persona) ? EMPTY_BUSCAR_HISTORY : getBuscarHistory(userId),
   ]);
 
   return (
@@ -119,6 +123,7 @@ const SearchBody = async ({
       startDirectors={startDirectors}
       startArrivals={startArrivals}
       startDecades={startDecades}
+      startHistory={startHistory}
       hasPlatforms={platforms.length > 0}
     />
   );
