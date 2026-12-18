@@ -16,6 +16,11 @@
       "path": "/api/cron/platform-crawl",
       "requestMethod": "GET"
     },
+    "platform-crawl-more": {
+      "schedule": "30 11 * * *",
+      "path": "/api/cron/platform-crawl?parte=2",
+      "requestMethod": "GET"
+    },
     "watch-providers": {
       "schedule": "0 9 * * *",
       "path": "/api/cron/watch-providers",
