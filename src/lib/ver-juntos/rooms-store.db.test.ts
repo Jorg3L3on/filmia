@@ -12,6 +12,13 @@ import { castVote, loadDeckFor } from "@/lib/ver-juntos/votes";
 
 const seed = seeder("fil-i83-1");
 
+/**
+ * A platform no other database suite uses: decks here hold only this suite's titles, and other
+ * suites running at the same time never draw these (each suite deletes its titles when it ends,
+ * which would take the cards away from a deck that borrowed them). FIL-87.
+ */
+const ONLY_HERE = "VIX" as const;
+
 describeWithDb("Ver juntos · the cards are ready and every room keeps its link (FIL-I83-1)", () => {
   const roomIds: string[] = [];
   let host = "";
@@ -26,10 +33,10 @@ describeWithDb("Ver juntos · the cards are ready and every room keeps its link 
     db.select({ id: verJuntosCards.id }).from(verJuntosCards).where(and(eq(verJuntosCards.roomId, roomId), eq(verJuntosCards.round, 1)));
 
   before(async () => {
-    host = await seed.user("Normal", ["NETFLIX"]);
-    guest = await seed.user("Pareja", ["NETFLIX"]);
+    host = await seed.user("Normal", [ONLY_HERE]);
+    guest = await seed.user("Pareja", [ONLY_HERE]);
     for (let i = 0; i < 40; i += 1) {
-      const film = await seed.film({ name: `fil-i83-1 película ${i}`, platforms: ["NETFLIX"] });
+      const film = await seed.film({ name: `fil-i83-1 película ${i}`, platforms: [ONLY_HERE] });
       await db.update(catalog).set({ imdbVotes: 5_000_000 }).where(eq(catalog.id, film.catalogId));
     }
   });
