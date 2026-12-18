@@ -92,3 +92,12 @@ export const deckRedirectTarget = (params: Record<string, string | string[] | un
   }
   return query.size > 0 ? `${queVerPath}?${query.toString()}` : null;
 };
+
+/**
+ * The empty marquee of an account without platforms (FIL-88). What it already saved (the three of
+ * Bienvenida, say) is counted, so it knows those titles wait for that one step.
+ */
+export const sinPlataformasLine = (queueSize: number) =>
+  queueSize > 0
+    ? `Ya guardaste ${queueSize === 1 ? "1 título" : `${queueSize} títulos`}. Elige tus plataformas y Qué ver te dice cuál puedes ver hoy.`
+    : "Qué ver solo muestra lo incluido en tus suscripciones de México. Elígelas en Perfil.";

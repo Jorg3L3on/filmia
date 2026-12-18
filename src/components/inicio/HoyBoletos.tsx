@@ -113,7 +113,8 @@ const BoletoCard = ({ boleto, index }: { boleto: Boleto; index: number }) => (
 );
 
 /** «Hoy» (FIL-I85-2): the day's tickets in a row that fades out on the right when it goes on. */
-export const HoyBoletos = ({ boletos }: { boletos: Boleto[] | null }) => (
+export const HoyBoletos = ({ boletos }: { boletos: Boleto[] | null }) =>
+  boletos?.length === 0 ? null : (
   <section aria-labelledby="inicio-hoy" className="mt-6">
     <h2 id="inicio-hoy" className="mb-3 text-xl font-semibold tracking-tight">
       Hoy

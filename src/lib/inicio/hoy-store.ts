@@ -42,7 +42,7 @@ const readDiarias = async (userId: string, today: string): Promise<DiariaHoy[]> 
 const cierranEn = (now: Date) => {
   const minutes = Math.max(1, Math.ceil((mxDayStart(addDays(mxToday(now), 1)).getTime() - now.getTime()) / 60_000));
   const hours = Math.floor(minutes / 60);
-  return hours === 0 ? `${minutes} min` : `${hours} h ${minutes % 60} min`;
+  return hours === 0 ? `${minutes} min` : minutes % 60 === 0 ? `${hours} h` : `${hours} h ${minutes % 60} min`;
 };
 
 /** Whether the account ever answered a card of a tanda, and whether it has a top of that year: what «Para empezar» asks. */
@@ -74,11 +74,13 @@ export const loadInicioHoy = async (userId: string, now = new Date()): Promise<I
     listLeToca(userId, now).catch(() => []),
     readTanda(userId, now).then((state) => state, () => null),
   ]);
-  const epoch = epochsOfDay(tandaDayOf(now)).main;
+  // The round actually dealt (FIL-88): after «Otra tanda» the cards are another round's eras.
+  const epoch = epochsOfDay(tandaDayOf(now), tanda?.round ?? 1).main;
   const aviso = avisoOf({
     teToca,
     espera,
-    tanda: tanda
+    // «La tanda de hoy» invites to the day's first round; after «Otra tanda» it is not new any more (FIL-88).
+    tanda: tanda && tanda.round <= 1
       ? {
           answered: tanda.cards.filter((card) => card.answer).length,
           total: tanda.cards.length,

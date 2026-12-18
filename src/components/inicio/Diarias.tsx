@@ -62,6 +62,6 @@ export const FinDeInicio = () => (
   <div className="inicio-enter mt-10 flex flex-col items-center gap-1.5 pb-2 text-center" data-inicio="fin">
     <span className="h-px w-9 bg-white/20" aria-hidden="true" />
     <p className="font-serif text-[1.1875rem] font-semibold text-paper">Eso es todo por hoy</p>
-    <p className="text-[0.8125rem] text-fog">El ranking y las diarias cambian mañana temprano.</p>
+    <p className="text-[0.8125rem] text-fog">Las diarias cambian a medianoche; el ranking, cada mañana.</p>
   </div>
 );

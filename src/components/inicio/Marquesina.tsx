@@ -82,7 +82,7 @@ export const Marquesina = ({ data, nightEnds, juegosFresh }: { data: MarquesinaD
     <h1 id="inicio-que-ver" className="font-serif text-[3.125rem] font-semibold leading-[0.98] tracking-[-0.03em] text-paper">
       Qué ver
     </h1>
-    <p className="mt-1 truncate text-sm text-paper/90" data-inicio="linea">
+    <p className="mt-1 text-pretty text-sm text-paper/90" data-inicio="linea">
       {data.line}
     </p>
     <div className="mt-3.5 flex gap-2.5">
