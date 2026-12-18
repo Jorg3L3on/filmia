@@ -170,7 +170,8 @@ const ListDetail = async ({
       rating: item.title.rating,
       watchedAt: item.title.watchedAt,
     }));
-    const meta = (rating: number | null, seen: string) => (rating != null ? `${seen} · tu nota ${rating}` : seen);
+    // Short on purpose: the row also holds the arrows.
+    const meta = (rating: number | null, seen: string) => (rating != null ? `${seen} · nota ${rating}` : seen);
     return (
       <>
         <NavLabel label={`Listas · ${list.name}`} />
@@ -182,7 +183,7 @@ const ListDetail = async ({
               <YearTopEditar
                 year={year}
                 initial={parseEditar(query.editar)}
-                top={top.map((film) => ({ titleId: film.id, name: film.name, posterPath: film.posterPath, rating: film.rating, meta: meta(film.rating, seenOn(film.watchedAt)) }))}
+                top={top.map((film) => ({ titleId: film.id, name: film.name, posterPath: film.posterPath, rating: film.rating, meta: meta(film.rating, seenOn(film.watchedAt).replace("Vista el ", "")) }))}
                 watched={watched.map((film) => ({ titleId: film.titleId, name: film.name, posterPath: film.posterPath, rating: film.rating, meta: meta(film.rating, "Vista") }))}
               />
             ) : null
