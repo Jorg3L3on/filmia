@@ -2,8 +2,7 @@ import { startTopLabel, watchedOfYearCopy, YEAR_TOP_SIZE } from "@/lib/cine-top"
 
 /**
  * «Lo mejor de {año}» on Inicio and on its list (FIL-I85-4), pure: what the card shows from the
- * person's own top of the year, and the words both screens share. The list is still edited in Cine
- * until FIL-I85-5.
+ * person's own top of the year, and the words both screens share.
  */
 
 export type MejorFilm = { titleId: string; name: string; posterPath: string | null };
@@ -23,13 +22,15 @@ export type Mejor =
       /** Places 2 to 10, in order. */
       lugares: MejorLugar[];
       listHref: string;
-      editHref: string;
+      /** The list, opened on its «Agregar película» sheet, and on «Ordenar». */
+      addHref: string;
+      orderHref: string;
     }
   | { kind: "invita"; year: number; title: string; line: string; boton: string; href: string };
 
 export const mejorTitle = (year: number) => `Lo mejor de ${year}`;
 
-/** Where the top is built and ordered today. */
+/** Where a top that does not exist yet is started. */
 export const mejorEditHref = (year: number) => `/cine/mejor/${year}`;
 
 export const mejorCount = (count: number) => `${Math.min(count, YEAR_TOP_SIZE)} de ${YEAR_TOP_SIZE}`;
@@ -76,7 +77,8 @@ export const mejorOf = ({
     first,
     lugares: Array.from({ length: YEAR_TOP_SIZE - 1 }, (_, index) => ({ rank: index + 2, film: films[index + 1] ?? null })),
     listHref: `/listas/${top.listId}`,
-    editHref: mejorEditHref(year),
+    addHref: `/listas/${top.listId}?editar=agregar`,
+    orderHref: `/listas/${top.listId}?editar=ordenar`,
   };
 };
 

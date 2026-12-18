@@ -4,7 +4,7 @@ import { BackDisc } from "@/components/PageHeader";
 import { PosterImage } from "@/components/PosterImage";
 import { cn } from "@/lib/cn";
 import { YEAR_TOP_SIZE } from "@/lib/cine-top";
-import { mejorCount, mejorEditHref, mejorLibre, mejorTitle, podioOrder } from "@/lib/inicio/mejor";
+import { mejorCount, mejorLibre, mejorTitle, podioOrder } from "@/lib/inicio/mejor";
 import { focusRing } from "@/lib/ui";
 
 const Trofeo = ({ className }: { className?: string }) => (
@@ -19,16 +19,11 @@ const Mas = ({ className }: { className?: string }) => (
   </svg>
 );
 
-const Ordenar = ({ className }: { className?: string }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
-    <path d="M8 5v14M5 8l3-3 3 3M16 19V5M13 16l3 3 3-3" />
-  </svg>
-);
 
 export type YearTopItem = { id: string; name: string; posterPath: string | null; rating: number | null; watchedAt: Date | null };
 
 const day = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", timeZone: "America/Mexico_City" });
-const seenOn = (watchedAt: Date | null) => (watchedAt ? `Vista el ${day.format(watchedAt).replace(".", "")}` : "Vista");
+export const seenOn = (watchedAt: Date | null) => (watchedAt ? `Vista el ${day.format(watchedAt).replace(".", "")}` : "Vista");
 
 const Estrella = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
@@ -77,14 +72,12 @@ const Escalon = ({ rank, item }: { rank: number; item: YearTopItem | null }) => 
 /**
  * The person's top of the year, open (FIL-I85-4): its light and count on top, the podium read
  * 2, 1, 3, places 4 on as rows with the day it was seen and the rating, and the first free place.
- * `actions` are the header's own (share); `canEdit` shows the two ways in to change the top.
+ * `actions` are the header's own (share); `editor` is the owner's «Agregar película» and «Ordenar».
  */
-export const YearTopLista = ({ year, items, canEdit, actions, backHref = "/listas", backLabel = "Todas las listas" }: { year: number; items: YearTopItem[]; canEdit: boolean; actions?: ReactNode; backHref?: string; backLabel?: string }) => {
+export const YearTopLista = ({ year, items, editor, actions, backHref = "/listas", backLabel = "Todas las listas" }: { year: number; items: YearTopItem[]; editor?: ReactNode; actions?: ReactNode; backHref?: string; backLabel?: string }) => {
   const top = items.slice(0, YEAR_TOP_SIZE);
   const libre = mejorLibre(top.length);
   const [count, of] = mejorCount(top.length).split(" de ");
-  const editHref = mejorEditHref(year);
-  const button = "press-scale inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-[18px] text-[0.9375rem] font-semibold text-paper";
   return (
     <div className="year-top mx-auto w-full max-w-lg" data-lista="year-top">
       {top[0]?.posterPath ? (
@@ -119,18 +112,7 @@ export const YearTopLista = ({ year, items, canEdit, actions, backHref = "/lista
         ))}
       </ol>
 
-      {canEdit ? (
-        <div className="inicio-enter relative mt-[18px] flex gap-2.5">
-          <Link href={editHref} className={cn(button, "btn-cristal flex-1", focusRing)}>
-            <Mas className="size-[18px]" />
-            Agregar película
-          </Link>
-          <Link href={editHref} className={cn(button, "btn-vidrio", focusRing)}>
-            <Ordenar className="size-[18px]" />
-            Ordenar
-          </Link>
-        </div>
-      ) : null}
+      {editor}
 
       {top.length > 3 || libre ? (
         <ol start={4} className="relative mt-3.5 flex flex-col" data-lista="filas">

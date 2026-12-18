@@ -103,11 +103,11 @@ export const MejorDelAno = ({ mejor }: { mejor: Mejor }) => {
         </span>
       </Link>
       <div className="relative flex gap-2.5 px-4 pb-4 pt-3.5">
-        <Link href={mejor.editHref} className={cn(buttonBase, "btn-cristal flex-1", focusRing)}>
+        <Link href={mejor.addHref} className={cn(buttonBase, "btn-cristal flex-1", focusRing)}>
           <Mas className="size-4" />
           Agregar película
         </Link>
-        <Link href={mejor.editHref} className={cn(buttonBase, "btn-vidrio", focusRing)}>
+        <Link href={mejor.orderHref} className={cn(buttonBase, "btn-vidrio", focusRing)}>
           <Ordenar className="size-4" />
           Ordenar
         </Link>

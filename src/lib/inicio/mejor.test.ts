@@ -17,7 +17,8 @@ describe("Lo mejor del año en Inicio (FIL-I85-4)", () => {
       [2, "t2"], [3, "t3"], [4, "t4"], [5, "t5"], [6, "t6"], [7, "t7"], [8, null], [9, null], [10, null],
     ]);
     assert.equal(mejor.listHref, "/listas/l1");
-    assert.equal(mejor.editHref, "/cine/mejor/2026");
+    assert.equal(mejor.addHref, "/listas/l1?editar=agregar");
+    assert.equal(mejor.orderHref, "/listas/l1?editar=ordenar");
   });
 
   it("never counts past ten", () => {
