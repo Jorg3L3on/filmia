@@ -59,7 +59,7 @@ const Imagen = ({ boleto }: { boleto: Boleto }) => {
       <span className="inicio-boleto-luz">
         <PosterImage name="" posterPath={boleto.posters[Math.floor(middle)]!} sizes="190px" tmdbSize="w185" ratio="fill" />
       </span>
-      <span className="absolute left-1/2 top-0 -ml-[93px] block h-[120px] w-[186px]">
+      <span className="inicio-boleto-mano absolute left-1/2 top-0 -ml-[93px] block h-[120px] w-[186px]">
         {boleto.posters.slice(0, hand.length).map((posterPath, index) => {
           const [left, top, width, tilt] = hand[index]!;
           return (

@@ -7984,7 +7984,7 @@ li:nth-child(3n) > .universo-node::after {
   z-index: 3;
   inset: 0 0 auto 0;
   height: 120px;
-  background: linear-gradient(180deg, rgb(10 12 15 / 0.62) 0%, transparent 34%, transparent 72%, rgb(22 27 33 / 0.9) 100%);
+  background: linear-gradient(180deg, rgb(10 12 15 / 0.82) 0%, rgb(10 12 15 / 0.5) 22%, transparent 44%, transparent 72%, rgb(22 27 33 / 0.9) 100%);
   pointer-events: none;
 }
 
@@ -8052,6 +8052,25 @@ li:nth-child(3n) > .universo-node::after {
   right: 11px;
   top: 120px;
   border-top: 1.5px dashed rgb(255 255 255 / 0.3);
+}
+
+/* Wide screens have no thumb to drag the row: the tickets share the column instead. */
+@media (min-width: 40rem) {
+  .inicio-hoy-rail {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  [data-inicio="boletos"] .inicio-boleto-link {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    max-width: 190px;
+  }
+
+  .inicio-boleto-mano {
+    transform: scale(0.84);
+  }
 }
 
 @keyframes inicio-pulse {
