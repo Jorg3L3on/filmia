@@ -359,14 +359,203 @@ const NORMAL_LISTS: Array<{
   },
 ];
 
+/**
+ * «Tu historial» en Buscar (FIL-IDEA44): fichas and people Normal opened, newest first
+ * (`hoursAgo`). One ficha is of a title outside the library (Shōgun is not saved).
+ */
+const NORMAL_OPENED_FICHAS: Array<{ film: Film; hoursAgo: number }> = [
+  { film: F.dune2, hoursAgo: 1 },
+  { film: F.shogun, hoursAgo: 3 },
+  { film: F.severance, hoursAgo: 20 },
+  { film: F.parasite, hoursAgo: 30 },
+  { film: F.breakingBad, hoursAgo: 50 },
+  { film: F.oppenheimer, hoursAgo: 75 },
+];
+const NORMAL_OPENED_PEOPLE: Array<{ id: number; name: string; role: "director" | "reparto" | "guion"; roleLabel: string; hoursAgo: number }> = [
+  { id: 137427, name: "Denis Villeneuve", role: "director", roleLabel: "Dirección", hoursAgo: 2 },
+  { id: 505710, name: "Zendaya", role: "reparto", roleLabel: "Actriz", hoursAgo: 4 },
+  { id: 21684, name: "Bong Joon-ho", role: "director", roleLabel: "Dirección", hoursAgo: 31 },
+  { id: 45400, name: "Greta Gerwig", role: "director", roleLabel: "Dirección", hoursAgo: 52 },
+  { id: 2037, name: "Cillian Murphy", role: "reparto", roleLabel: "Actor", hoursAgo: 76 },
+  { id: 13520, name: "Aaron Sorkin", role: "guion", roleLabel: "Guion", hoursAgo: 98 },
+];
+
 /** Normal's Favoritas (fixed list). */
 const NORMAL_FAVORITAS = [F.parasite, F.breakingBad, F.dune2];
+/** Pareja's Favoritas: the list behind the seeded invite link (FIL-84). */
+const PAREJA_FAVORITAS = [F.amelie, F.budapest, F.up, F.laLaLand];
 
 /** Normal's pinned saved view in Quiero ver. */
 const NORMAL_VIEW = { id: "cmaudit0vista0series0001", name: "Solo series", query: "kind=SERIES" };
 
 /** The app's convention for a diary day: noon UTC of that civil date (`isoDateToUtcNoon`). */
 const watchedAt = (day: string) => new Date(`2026-${day}T12:00:00.000Z`);
+
+/**
+ * FIL-84 · Fake rows behind the screens whose address holds a token or an id, so a walk (and
+ * Plania's Mapa) can open each one as Normal:
+ * - /extras/retos/<id>: an open Mayor o menor reto from Pareja to Normal (listed in Duelos, «Te toca»).
+ * - /reto/<token>: a link reto from Pareja (the page Normal sees as someone who got the link).
+ * - /extras/quinielas/grupo/<id> and /extras/quinielas/unirse/<token>: a group of Normal's for each
+ *   ceremony in season, with Pareja as member (listed on the ceremony; the owner sees the link).
+ * - /unirse/<token>: a group invite to Pareja's Favoritas (Normal is not a member: the preview).
+ * - /unirse-sala/<token> and /ver-juntos/sala/<token>: a «Ver juntos» room hosted by Normal.
+ * - /compartir/*: signed, never stored (`share-token.ts`); the rows already exist, and the paths are
+ *   printed when this environment has AUTH_SECRET (the app's must be the same for them to open).
+ *
+ * The app's tokens are random and shown once; these are derived from a fixed label (`auditToken`)
+ * so every run, and every copy of the database, has the same paths, stored as the app stores them
+ * (sha256). Retos and the room expire in 2030 instead of 48 hours: a copy made weeks later must
+ * still open them.
+ */
+const AUDIT_EXPIRES = new Date("2030-01-01T12:00:00.000Z");
+const AUDIT_IDS = {
+  reto: "cmaudit0reto0pareja00001",
+  retoLink: "cmaudit0reto0enlace00001",
+  invite: "cmaudit0invita0pareja001",
+  room: "cmaudit0sala0normal00001",
+} as const;
+/** Mayor o menor by year: consecutive films never share a year. */
+const AUDIT_RETO_FILMS: Film[] = [F.godfather, F.pulpFiction, F.matrix, F.chihiro, F.darkKnight, F.inception, F.budapest, F.parasite, F.dune2];
+
+const seedLinkedScreens = async ({
+  catalogFor,
+  wrote,
+  inviteListId,
+}: {
+  catalogFor: (film: Film) => Promise<string>;
+  wrote: (what: string) => void;
+  /** Pareja's Favoritas: a list Normal is not in, so the invite shows its preview. */
+  inviteListId: string;
+}): Promise<Array<[string, string]>> => {
+  const { createHash } = await import("node:crypto");
+  const { and, eq } = await import("drizzle-orm");
+  const { db, juegoRetos, listInvites, quinielaGroupMembers, quinielaGroups, titles, verJuntosRooms } = await import(
+    "../src/db/index"
+  );
+  const { resolveAuthSecret } = await import("../src/lib/auth/constants");
+  const { ceremoniesInSeason, quinielaToday } = await import("../src/lib/quinielas/ceremonies");
+  const { groupInvitePath, groupToken, hashGroupToken } = await import("../src/lib/quinielas/groups");
+  const { invitePath } = await import("../src/lib/invite-path");
+  const { retoLinkPath, retoPath } = await import("../src/lib/juegos/retos/core");
+  const { inviteLinkPath } = await import("../src/lib/ver-juntos/invite");
+  const { roomPath } = await import("../src/lib/ver-juntos/core");
+  const { compatShareId, signShareToken } = await import("../src/lib/share-token");
+
+  /** 43 base64url characters, the shape of the app's random tokens, fixed per label. */
+  const auditToken = (label: string) => createHash("sha256").update(`filmia-audit:fil-84:${label}`).digest("base64url");
+  const sha256 = (token: string) => createHash("sha256").update(token).digest("hex");
+  const paths: Array<[string, string]> = [];
+
+  // Retos: one to Normal, one by link. Both sent by Pareja, who has not played (no partida).
+  const sequence = await Promise.all(AUDIT_RETO_FILMS.map((film) => catalogFor(film)));
+  const retoLinkToken = auditToken("reto-enlace");
+  for (const reto of [
+    { id: AUDIT_IDS.reto, toUserId: NORMAL.id, linkTokenHash: null },
+    { id: AUDIT_IDS.retoLink, toUserId: null, linkTokenHash: sha256(retoLinkToken) },
+  ]) {
+    const existing = await db.query.juegoRetos.findFirst({ where: eq(juegoRetos.id, reto.id), columns: { id: true } });
+    if (existing) continue;
+    const sentAt = new Date("2026-11-20T12:00:00-06:00");
+    await db.insert(juegoRetos).values({
+      id: reto.id,
+      juego: "mayor",
+      lens: "year",
+      seed: reto.id,
+      content: { sequence },
+      fromUserId: PAREJA.id,
+      toUserId: reto.toUserId,
+      linkTokenHash: reto.linkTokenHash,
+      status: "abierto",
+      createdAt: sentAt,
+      sentAt,
+      expiresAt: AUDIT_EXPIRES,
+    });
+    wrote("JuegoReto");
+  }
+  paths.push(["Reto de Pareja", retoPath(AUDIT_IDS.reto)], ["Reto por enlace", retoLinkPath(retoLinkToken)]);
+
+  // Quinielas: a group of Normal's, with Pareja, for each ceremony in season.
+  const secret = resolveAuthSecret();
+  for (const ceremony of ceremoniesInSeason(quinielaToday())) {
+    const groupId = `cmaudit0quiniela0${ceremony.id.replace(/[^a-z0-9]/gi, "")}`;
+    const existing = await db.query.quinielaGroups.findFirst({ where: eq(quinielaGroups.id, groupId), columns: { id: true } });
+    // The app derives the link from AUTH_SECRET and heals a stale hash when the owner opens the group.
+    const token = secret ? groupToken(groupId, 1, secret) : null;
+    if (!existing) {
+      await db.insert(quinielaGroups).values({
+        id: groupId,
+        ceremonyId: ceremony.id,
+        ownerId: NORMAL.id,
+        name: "Quiniela de auditoría",
+        tokenHash: hashGroupToken(token ?? auditToken(`quiniela:${groupId}`)),
+        tokenVersion: 1,
+        createdAt: new Date("2026-12-08T12:00:00-06:00"),
+      });
+      wrote("QuinielaGroup");
+    }
+    for (const userId of [NORMAL.id, PAREJA.id]) {
+      const inserted = await db
+        .insert(quinielaGroupMembers)
+        .values({ groupId, userId, joinedAt: new Date("2026-12-08T12:00:00-06:00") })
+        .onConflictDoNothing()
+        .returning({ userId: quinielaGroupMembers.userId });
+      if (inserted.length > 0) wrote("QuinielaGroupMember");
+    }
+    paths.push([`Grupo ${ceremony.id}`, `/extras/quinielas/grupo/${groupId}`]);
+    if (token) paths.push([`Unirse ${ceremony.id}`, groupInvitePath(token)]);
+  }
+
+  // A group link to Pareja's Favoritas (never expires, 25 uses; Favoritas is shared to view only).
+  const listToken = auditToken("lista-favoritas-pareja");
+  const invite = await db.query.listInvites.findFirst({ where: eq(listInvites.id, AUDIT_IDS.invite), columns: { id: true } });
+  if (!invite) {
+    await db.insert(listInvites).values({
+      id: AUDIT_IDS.invite,
+      listId: inviteListId,
+      kind: "GROUP",
+      role: "VIEWER",
+      tokenHash: sha256(listToken),
+      createdByUserId: PAREJA.id,
+      expiresAt: null,
+      maxUses: 25,
+      createdAt: new Date("2026-10-01T12:00:00-06:00"),
+    });
+    wrote("ListInvite");
+  }
+  paths.push(["Invitación a lista", invitePath(listToken)]);
+
+  // «Ver juntos»: a room hosted by Normal, link not used yet.
+  const roomToken = auditToken("sala");
+  const room = await db.query.verJuntosRooms.findFirst({ where: eq(verJuntosRooms.id, AUDIT_IDS.room), columns: { id: true } });
+  if (!room) {
+    await db.insert(verJuntosRooms).values({
+      id: AUDIT_IDS.room,
+      hostUserId: NORMAL.id,
+      tokenHash: sha256(roomToken),
+      expiresAt: AUDIT_EXPIRES,
+      createdAt: new Date("2026-12-01T12:00:00-06:00"),
+    });
+    wrote("VerJuntosRoom");
+  }
+  paths.push(["Sala de ver juntos", inviteLinkPath(roomToken)], ["Sala (bienvenida)", roomPath(roomToken)]);
+
+  // Public share pages: signed with AUTH_SECRET, nothing stored.
+  if (secret) {
+    const review = await db.query.titles.findFirst({
+      where: and(eq(titles.userId, NORMAL.id), eq(titles.catalogId, await catalogFor(F.parasite))),
+      columns: { id: true },
+    });
+    const share = (kind: Parameters<typeof signShareToken>[0], id: string) => `/compartir/${kind}/${signShareToken(kind, id, secret)}`;
+    paths.push(
+      ["Compartir lista", share("lista", "cmaudit0lista0pareja0001")],
+      ["Compartir compat", share("compat", compatShareId("cmaudit0lista0pareja0001", NORMAL.id, PAREJA.id))],
+      ["Compartir título", share("titulo", await catalogFor(F.parasite))],
+    );
+    if (review) paths.push(["Compartir reseña", share("resena", review.id)]);
+  }
+  return paths;
+};
 
 const main = async () => {
   assertLocalDatabase();
@@ -376,7 +565,7 @@ const main = async () => {
   const { and, count, eq, inArray } = await import("drizzle-orm");
   const { createId } = await import("@paralleldrive/cuid2");
   const {
-    catalog, cinemaReleases, db, listItems, listMembers, lists, pickEvents, savedViews, titles, users,
+    catalog, cinemaReleases, db, listItems, listMembers, lists, openedFichas, openedPeople, pickEvents, savedViews, titles, users,
   } = await import("../src/db/index");
   const { hashPassword, verifyPassword } = await import("../src/lib/auth/password");
   const { findOrCreateCatalog } = await import("../src/lib/catalog");
@@ -540,14 +729,17 @@ const main = async () => {
 
   // 1 · Accounts, titles, Quiero ver.
   const normalLists = await seedAccount(NORMAL);
-  await seedAccount(PAREJA);
+  const parejaLists = await seedAccount(PAREJA);
   await seedAccount(NUEVA);
   for (const account of LAB) await seedAccount(account);
-  if (!normalLists) throw new Error("Normal no tiene listas.");
+  if (!normalLists || !parejaLists) throw new Error("Normal o Pareja no tiene listas.");
 
   // 2 · Normal's Favoritas and own lists; the shared one gets Pareja as editor.
   for (const [position, film] of NORMAL_FAVORITAS.entries()) {
     await ensureItem(normalLists.favoritasId, await catalogFor(film), position, NORMAL.id);
+  }
+  for (const [position, film] of PAREJA_FAVORITAS.entries()) {
+    await ensureItem(parejaLists.favoritasId, await catalogFor(film), position, PAREJA.id);
   }
   for (const list of NORMAL_LISTS) {
     const existing = await db.query.lists.findFirst({ where: eq(lists.id, list.id) });
@@ -652,6 +844,35 @@ const main = async () => {
     wrote("Catalog arrival");
   }
 
+  // 4d · Screens with a token or id in their address (FIL-84), so the test copy has one of each.
+  const linked = await seedLinkedScreens({ catalogFor, wrote, inviteListId: parejaLists.favoritasId });
+
+  // 4c · «Tu historial» en Buscar (FIL-IDEA44): opened fichas and people for Normal only (Nueva stays empty).
+  const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000);
+  for (const opened of NORMAL_OPENED_FICHAS) {
+    const { film } = opened;
+    const inserted = await db
+      .insert(openedFichas)
+      .values({
+        userId: NORMAL.id, kind: film.kind, tmdbId: film.tmdbId, name: film.name, posterPath: film.posterPath, year: film.year,
+        openedAt: hoursAgo(opened.hoursAgo),
+      })
+      .onConflictDoNothing()
+      .returning({ tmdbId: openedFichas.tmdbId });
+    if (inserted.length > 0) wrote("OpenedFicha");
+  }
+  for (const person of NORMAL_OPENED_PEOPLE) {
+    const inserted = await db
+      .insert(openedPeople)
+      .values({
+        userId: NORMAL.id, tmdbPersonId: person.id, name: person.name, profilePath: null, role: person.role, roleLabel: person.roleLabel,
+        openedAt: hoursAgo(person.hoursAgo),
+      })
+      .onConflictDoNothing()
+      .returning({ tmdbPersonId: openedPeople.tmdbPersonId });
+    if (inserted.length > 0) wrote("OpenedPerson");
+  }
+
   // 5 · Counts and logins.
   const accounts = [NORMAL, PAREJA, NUEVA, ...LAB];
   const ids = accounts.map((account) => account.id);
@@ -710,6 +931,8 @@ const main = async () => {
   // Emails only: the passwords stay in this file, out of logs and evidence.
   console.log(`Entradas: ${accounts.map((account) => account.email).join(", ")} (contraseñas en scripts/seed-audit.ts).`);
   console.log(`Registro desde cero: usa ${REGISTRO_EMAIL} (no se crea).`);
+  console.log("Pantallas con enlace (FIL-84):");
+  for (const [label, path] of linked) console.log(`  ${label.padEnd(26)} ${path}`);
 
   await closeLocalPg();
 };

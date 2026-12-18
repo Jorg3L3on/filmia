@@ -164,7 +164,11 @@ const TitlePreview = async ({
 
   return (
     <article className="space-y-8">
-      <FichaVisit titleId={null} name={title.name} />
+      <FichaVisit
+        titleId={null}
+        name={title.name}
+        preview={{ kind: row.kind, tmdbId: row.tmdbId, name: title.name, posterPath: title.posterPath, year: title.year }}
+      />
       <section className="ficha-head" aria-label={title.name}>
         <FichaTopBar
           trailing={fichaTrailing(row.id, title.name, title.year, diaryLog ? <DiaryDayChip log={diaryLog} /> : undefined)}

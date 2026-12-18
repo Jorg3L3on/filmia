@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { recordOpenedPerson } from "@/app/actions/history-people";
 import { characterInSpanish } from "@/lib/character-notes";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AffinityChip } from "@/components/affinity/AffinityChip";
@@ -235,6 +236,18 @@ export const PersonView = ({
         ) : null}
       </span>
     ) : null;
+
+  // «Personas que viste» (FIL-I81-3): the page that opened is noted with its role, once per person and role.
+  const openedId = data?.person.id ?? null;
+  const openedName = data?.person.name ?? "";
+  const openedPhoto = data?.person.profilePath ?? null;
+  const openedRole = data?.role ?? null;
+  useEffect(() => {
+    if (openedId === null || openedRole === null || !openedName) {
+      return;
+    }
+    void recordOpenedPerson({ tmdbPersonId: openedId, name: openedName, profilePath: openedPhoto, role: openedRole, roleLabel: null }).catch(() => undefined);
+  }, [openedId, openedName, openedPhoto, openedRole]);
 
   // Phones: the status-bar scrim comes back once the name is gone and the sticky bar takes the top (FIL-I45).
   useEffect(() => {
