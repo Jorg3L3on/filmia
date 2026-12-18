@@ -27,7 +27,6 @@ import { useNavLabel } from "@/components/NavOriginTracker";
 import { catalogBarButtonClass } from "@/components/catalog-filters/filter-ui";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
-import { QUE_VER_PATH } from "@/lib/nav";
 import { DECK_CARD_PARAM, deckCardFrom, deckIndexOf } from "@/lib/nav-origin";
 import { reportPickFailure, startWatchedUndo } from "@/lib/alert-retry";
 import { showToast } from "@/lib/toast";
@@ -252,7 +251,7 @@ export const TonightSala = ({ decks, initialSlug = null, initialCardId = null }:
   }
 
   const activeLens = lenses.find((lens) => lens.slug === activeSlug) ?? lenses[0] ?? null;
-  useNavLabel(activeLens ? `Qué ver · ${activeLens.name}` : "Qué ver");
+  useNavLabel(activeLens ? `Hoy · ${activeLens.name}` : "Hoy");
 
   const goToLens = (slug: string) => {
     const index = lensStarts.get(slug);

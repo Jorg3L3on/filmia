@@ -75,11 +75,9 @@ export const isWatchlistPath = (pathname: string) => {
 export const QUE_VER_PATH = "/que-ver";
 
 /** Qué ver (FIL-IDEA47-1): the deck that used to be Inicio; it lights the Inicio tab. */
-export const QUE_VER_PATH = "/que-ver";
-
 export const isQueVerPath = (pathname: string) => {
   const path = pathOnly(pathname);
-  return path === QUE_VER_PATH || path.startsWith(`${QUE_VER_PATH}/`);
+  return path === "/que-ver" || path.startsWith("/que-ver/");
 };
 
 /** Extras (FIL-I50, code name «juegos») belongs to Hoy: its only doors are there, and the dock keeps Hoy lit. */

@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { Marquesina, MarquesinaVacia } from "@/components/inicio/Marquesina";
 import { InicioSkeleton } from "@/components/PageSkeletons";
 import { RecosRefresher } from "@/components/tonight/RecosWarming";
-import { marquesinaOf } from "@/lib/inicio/marquesina";
+import { deckRedirectTarget, marquesinaOf } from "@/lib/inicio/marquesina";
+import { QUE_VER_PATH } from "@/lib/nav";
 import { loadJuegosNovedad } from "@/lib/juegos/store";
 import { requireUserId } from "@/lib/session";
 import { formatUserPlatformsList } from "@/lib/streaming-platforms";
@@ -12,9 +13,6 @@ import { getTonightDecks } from "@/lib/tonight-store";
 export const dynamic = "force-dynamic";
 
 type InicioSearchParams = Record<string, string | string[] | undefined>;
-
-/** Params that used to open the deck at «/»: those links now land in Qué ver unchanged. */
-const DECK_PARAMS = ["lente", "categoria", "carta", "animo", "tengo", "mode", "view", "month", "day", "kind", "platform", "sort", "minePlatforms", "seriesStatus"] as const;
 
 /**
  * Inicio (FIL-I85-1): where the phone starts. On top, Extras and «Qué ver» with tonight's deck in

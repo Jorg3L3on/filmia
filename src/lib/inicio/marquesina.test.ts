@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { marquesinaLine, marquesinaOf, type MarquesinaCard } from "./marquesina";
+import { deckRedirectTarget, marquesinaLine, marquesinaOf, type MarquesinaCard } from "./marquesina";
 
 const card = (id: string, extra: Partial<MarquesinaCard> = {}): MarquesinaCard => ({
   id,
@@ -53,5 +53,30 @@ describe("marquesinaLine", () => {
 
   it("is empty without a film", () => {
     assert.equal(marquesinaLine(0, null), "");
+  });
+});
+
+describe("marquesinaOf: what is not a film", () => {
+  it("leaves the closing card and the door cards out of the posters and the count", () => {
+    const result = marquesinaOf([
+      { kind: "para-ti", titles: [{ ...card("puerta"), portal: {} }, card("a"), card("b"), { ...card("cierre"), closing: true }] },
+    ]);
+    assert.equal(result?.count, 2);
+    assert.deepEqual(
+      result?.cards.map((item) => item.id),
+      ["a", "b"],
+    );
+  });
+});
+
+describe("deckRedirectTarget", () => {
+  it("sends an old deck link to Qué ver with the same card and lens", () => {
+    assert.equal(deckRedirectTarget({ lente: "para-ti", carta: "abc" }, "/que-ver"), "/que-ver?lente=para-ti&carta=abc");
+    assert.equal(deckRedirectTarget({ animo: "reir", tengo: "90" }, "/que-ver"), "/que-ver?tengo=90&animo=reir");
+  });
+
+  it("keeps Inicio when the link carries nothing of the deck", () => {
+    assert.equal(deckRedirectTarget({}, "/que-ver"), null);
+    assert.equal(deckRedirectTarget({ desde: "push" }, "/que-ver"), null);
   });
 });
