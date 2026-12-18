@@ -8206,6 +8206,23 @@ li:nth-child(3n) > .universo-node::after {
   pointer-events: none;
 }
 
+/* The light never ends on an edge: it fades down on a phone and to every side on a wide screen. */
+.year-top-luz,
+.year-top-velo {
+  -webkit-mask-image: linear-gradient(180deg, #000 60%, transparent);
+  mask-image: linear-gradient(180deg, #000 60%, transparent);
+}
+
+@media (min-width: 40rem) {
+  .year-top-luz,
+  .year-top-velo {
+    left: -6rem;
+    right: -6rem;
+    -webkit-mask-image: radial-gradient(ellipse 50% 62% at 50% 34%, #000 30%, transparent 100%);
+    mask-image: radial-gradient(ellipse 50% 62% at 50% 34%, #000 30%, transparent 100%);
+  }
+}
+
 .podio {
   position: relative;
   display: flex;
