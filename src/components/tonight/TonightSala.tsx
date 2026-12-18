@@ -26,6 +26,7 @@ import { useNavLabel } from "@/components/NavOriginTracker";
 import { catalogBarButtonClass } from "@/components/catalog-filters/filter-ui";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
+import { QUE_VER_PATH } from "@/lib/nav";
 import { DECK_CARD_PARAM, deckCardFrom, deckIndexOf } from "@/lib/nav-origin";
 import { reportPickFailure, startWatchedUndo } from "@/lib/alert-retry";
 import { showToast } from "@/lib/toast";
@@ -252,7 +253,7 @@ export const TonightSala = ({ decks, initialSlug = null, initialCardId = null, j
   }
 
   const activeLens = lenses.find((lens) => lens.slug === activeSlug) ?? lenses[0] ?? null;
-  useNavLabel(activeLens ? `Hoy · ${activeLens.name}` : "Hoy");
+  useNavLabel(activeLens ? `Qué ver · ${activeLens.name}` : "Qué ver");
 
   const goToLens = (slug: string) => {
     const index = lensStarts.get(slug);
@@ -506,7 +507,7 @@ export const TonightSala = ({ decks, initialSlug = null, initialCardId = null, j
         filtersRef.current,
       );
       // Shallow URL sync: router.replace would refetch the server page mid-swipe.
-      replaceUrlAtRest(`/?${params}`);
+      replaceUrlAtRest(`${QUE_VER_PATH}?${params}`);
       if (slug === activeSlugRef.current) {
         return;
       }
@@ -554,7 +555,7 @@ export const TonightSala = ({ decks, initialSlug = null, initialCardId = null, j
     setFilters(merged);
     setReturnCard(heroIdRef.current);
     const query = writeFilters(new URLSearchParams(window.location.search), merged).toString();
-    window.history.replaceState(null, "", query ? `/?${query}` : "/");
+    window.history.replaceState(null, "", query ? `${QUE_VER_PATH}?${query}` : QUE_VER_PATH);
   };
   const chooseBudget = (budgetId: string) => applyFilters({ budgetId });
   const chooseMood = (moodId: string | null) => applyFilters({ moodId });

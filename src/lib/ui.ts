@@ -6,7 +6,7 @@ export const focusRing =
 export const fieldClass =
   "w-full rounded-xl border border-chrome bg-well px-3 py-2 text-base text-paper placeholder:text-faint focus:border-accent focus:outline-none aria-invalid:border-danger sm:text-sm";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "success";
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "success" | "glass-lit" | "glass";
 export type ButtonSize = "sm" | "md" | "lg";
 export type SheetLayer = "preview" | "default" | "top";
 export type SheetAlign = "bottom" | "center";
@@ -23,6 +23,10 @@ export const buttonVariantClass: Record<ButtonVariant, string> = {
     "bg-danger text-ink hover:brightness-110 focus-visible:outline-danger",
   success:
     "bg-success text-ink hover:bg-success-hover",
+  /** Cristal encendido: the main button over a poster or glow (Inicio). Recipe in globals.css. */
+  "glass-lit": "btn-glass-lit text-paper",
+  /** Vidrio: the quiet partner of «glass-lit». */
+  glass: "btn-glass text-paper",
 };
 
 export const buttonSizeClass: Record<ButtonSize, string> = {

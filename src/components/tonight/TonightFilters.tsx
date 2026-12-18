@@ -61,7 +61,8 @@ const VerJuntosLink = () => (
 export const TonightFilters = ({ moodId, onMood, juegos = null, trailing = null, className }: TonightFiltersProps) => (
   <div className={cn("flex flex-col gap-1", className)}>
     {/* `avatar-room`: the rail ends before Perfil's avatar on a phone (FIL-I60-1). */}
-    <div className="avatar-room flex items-center gap-2">
+    {/* Without Extras the phone row leaves room for the «Inicio» pill (FIL-I85-1). */}
+    <div className={cn("avatar-room flex items-center gap-2", !juegos && "max-sm:pl-[6.25rem]")}>
       {juegos ? (
         <>
           <JuegosButton fresh={juegos.fresh} />

@@ -1,11 +1,11 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { EmptyState } from "@/components/EmptyState";
+import { QueVerBack } from "@/components/inicio/QueVerBack";
 import { HoySkeleton } from "@/components/PageSkeletons";
 import { RecosRefresher, RecosWarming } from "@/components/tonight/RecosWarming";
 import { HoyActTwoServer } from "@/components/tonight/act-two/HoyActTwoServer";
 import { TonightSala } from "@/components/tonight/TonightSala";
-import { loadJuegosNovedad } from "@/lib/juegos/store";
 import { parseDeckCard } from "@/lib/nav-origin";
 import { TONIGHT_LENS_PARAM } from "@/lib/tonight/serve";
 import {
@@ -39,9 +39,12 @@ export default function QueVerPage({
   searchParams: Promise<HoySearchParams>;
 }) {
   return (
-    <Suspense fallback={<HoySkeleton />}>
-      <HoyShell searchParams={searchParams} />
-    </Suspense>
+    <>
+      <QueVerBack />
+      <Suspense fallback={<HoySkeleton />}>
+        <HoyShell searchParams={searchParams} />
+      </Suspense>
+    </>
   );
 }
 
@@ -66,11 +69,8 @@ const HoyShell = async ({
   }
 
   const userId = await requireUserId();
-  const [decks, juegosFresh] = await Promise.all([
-    getTonightDecks(userId),
-    // Juegos' door must never take Hoy down (FIL-I50-2): no dot is the fallback.
-    loadJuegosNovedad(userId).catch(() => false),
-  ]);
+  // Extras' door moved to Inicio (FIL-I85-1): the sala keeps the top-left corner for «Inicio».
+  const decks = await getTonightDecks(userId);
 
   if (decks.userPlatforms.length === 0) {
     return (
@@ -121,7 +121,6 @@ const HoyShell = async ({
           decks={decks}
           initialSlug={initialSlug}
           initialCardId={parseDeckCard(params.carta)}
-          juegosFresh={juegosFresh}
         />
       </div>
       {decks.recosWarming ? <RecosRefresher /> : null}
