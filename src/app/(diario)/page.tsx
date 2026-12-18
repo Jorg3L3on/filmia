@@ -1,7 +1,10 @@
 import { redirect } from "next/navigation";
+import { AvisoTuTurno } from "@/components/inicio/AvisoTuTurno";
+import { HoyBoletos } from "@/components/inicio/HoyBoletos";
 import { InicioEmpty, InicioMarqueeView } from "@/components/inicio/InicioMarqueeView";
 import { InicioTop } from "@/components/inicio/InicioTop";
 import { loadJuegosNovedad } from "@/lib/juegos/store";
+import { loadInicioHoy } from "@/lib/inicio/hoy-store";
 import { buildMarquee, deckRedirectTarget } from "@/lib/inicio/marquee";
 import { QUE_VER_PATH } from "@/lib/nav";
 import { requireUserId } from "@/lib/session";
@@ -21,10 +24,13 @@ export default async function InicioPage({ searchParams }: { searchParams: Promi
   }
 
   const userId = await requireUserId();
-  const [decks, juegosFresh] = await Promise.all([
+  const now = new Date();
+  const [decks, juegosFresh, hoy] = await Promise.all([
     getTonightDecks(userId),
     // Extras' door must never take Inicio down: no dot is the fallback.
     loadJuegosNovedad(userId).catch(() => false),
+    // The notice and «Hoy» never take Inicio down: a failure shows Reintentar in «Hoy» alone.
+    loadInicioHoy(userId, now).catch(() => ({ aviso: null, boletos: null })),
   ]);
   const marquee = decks.userPlatforms.length > 0 ? buildMarquee(decks) : null;
 
@@ -56,6 +62,10 @@ export default async function InicioPage({ searchParams }: { searchParams: Promi
           label="Buscar un título"
         />
       )}
+      <div data-inicio="hoy" className="mt-6">
+        <AvisoTuTurno aviso={hoy.aviso} />
+        <HoyBoletos boletos={hoy.boletos} />
+      </div>
     </div>
   );
 }
