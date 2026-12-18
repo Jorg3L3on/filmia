@@ -60,6 +60,7 @@ export const getFilmiaListBySlug = async (slug: string, { includeDrafts = false 
       year: catalog.year,
       kind: catalog.kind,
       posterPath: catalog.posterPath,
+      watchProvidersMx: catalog.watchProvidersMx,
       position: filmiaListItems.position,
       note: filmiaListItems.note,
       pending: filmiaListItems.pending,
@@ -90,6 +91,8 @@ export const upsertFilmiaList = async (
     year?: number | null;
     publishedAt: Date | null;
     catalogIds: string[];
+    /** Titles still «por confirmar» (FIL-I82-5): saved, but never shown in Listas. */
+    pendingIds?: readonly string[];
   },
 ) => {
   const problems = validateFilmiaListMeta(input);
@@ -111,10 +114,11 @@ export const upsertFilmiaList = async (
     .onConflictDoUpdate({ target: filmiaLists.id, set: values });
   await db.delete(filmiaListItems).where(eq(filmiaListItems.listId, input.id));
   const unique = [...new Set(input.catalogIds)];
+  const pending = new Set(input.pendingIds ?? []);
   if (unique.length) {
     await db
       .insert(filmiaListItems)
-      .values(unique.map((catalogId, position) => ({ listId: input.id, catalogId, position })));
+      .values(unique.map((catalogId, position) => ({ listId: input.id, catalogId, position, pending: pending.has(catalogId) })));
   }
   return input.id;
 };

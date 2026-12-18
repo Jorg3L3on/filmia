@@ -120,4 +120,23 @@ describeWithDb("Listas de Filmia · editor de /admin", () => {
     assert.ok(!(await getPublishedFilmiaLists()).some((row) => row.id === list.id));
     assert.equal(await getFilmiaListBySlug(list.slug), null);
   });
+  it("keeps Claude's doubtful titles «por confirmar» and refuses to publish until they are confirmed (FIL-I82-5)", async () => {
+    const list = await saveFilmiaListAsAdmin(ADMIN, {
+      name: `Borrador ${TAG}`,
+      source: "SELECCION",
+      catalogIds: films,
+      pendingIds: [films[2]!],
+    });
+    assert.ok(list.ok);
+    created.push(list.id);
+    const draft = await getFilmiaListBySlug(list.slug, { includeDrafts: true });
+    assert.deepEqual(draft?.items.map((item) => item.pending), [false, false, true]);
+    const refused = await setFilmiaListPublishedAsAdmin(ADMIN, list.id, true);
+    assert.ok(!refused.ok && refused.problems.some((problem) => /por confirmar/.test(problem)));
+    assert.ok(!(await getPublishedFilmiaLists()).some((row) => row.id === list.id));
+
+    assert.ok((await saveFilmiaListAsAdmin(ADMIN, { id: list.id, name: `Borrador ${TAG}`, source: "SELECCION", catalogIds: films, pendingIds: [] })).ok);
+    assert.ok((await setFilmiaListPublishedAsAdmin(ADMIN, list.id, true)).ok);
+    assert.equal((await getFilmiaListBySlug(list.slug))?.items.length, 3);
+  });
 });

@@ -9,6 +9,7 @@ import { db, filmiaLists } from "@/db";
 import { isAdmin } from "@/lib/admin";
 import { searchStoredCatalog } from "@/lib/catalog-search-db";
 import { validateFilmiaListMeta, type FilmiaListSource } from "@/lib/filmia-lists/core";
+import { pendingPublishProblem } from "@/lib/filmia-lists/draft";
 import { upsertFilmiaList } from "@/lib/filmia-lists/store";
 
 export type FilmiaListAdminResult = { ok: true; id: string; slug: string } | { ok: false; problems: string[] };
@@ -24,6 +25,8 @@ export type FilmiaListDraft = {
   sourceUrl?: string | null;
   year?: number | null;
   catalogIds: string[];
+  /** Titles still «por confirmar» from Claude's draft (FIL-I82-5). */
+  pendingIds?: string[];
 };
 
 type AdminUser = { email?: string | null } | null | undefined;
@@ -77,6 +80,7 @@ export const saveFilmiaListAsAdmin = async (user: AdminUser, draft: FilmiaListDr
     year: draft.year ?? null,
     publishedAt: existing?.publishedAt ?? null,
     catalogIds: draft.catalogIds,
+    pendingIds: (draft.pendingIds ?? []).filter((catalogId) => draft.catalogIds.includes(catalogId)),
   });
   return { ok: true, id, slug };
 };
@@ -93,6 +97,8 @@ export const setFilmiaListPublishedAsAdmin = async (
   if (published) {
     const problems = validateFilmiaListMeta(list);
     if (list.items.filter((item) => !item.pending).length === 0) problems.push("Agrega al menos un título antes de publicar.");
+    const pendingProblem = pendingPublishProblem(list.items.filter((item) => item.pending).length);
+    if (pendingProblem) problems.push(pendingProblem);
     if (problems.length) return { ok: false, problems };
   }
   await db

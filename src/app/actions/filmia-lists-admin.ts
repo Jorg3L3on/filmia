@@ -33,6 +33,8 @@ export type FilmiaListEditorInput = {
   sourceUrl?: string | null;
   year?: number | null;
   catalogIds: string[];
+  /** Titles still «por confirmar» from Claude's draft (FIL-I82-5). */
+  pendingCatalogIds?: string[];
 };
 
 /** /admin/listas-filmia (FIL-I82-4): save a list and its titles in order. Admin only. */
@@ -49,6 +51,7 @@ export const saveFilmiaListAction = async (input: FilmiaListEditorInput) => {
       sourceUrl: cut(input.sourceUrl, 500) || null,
       year: Number.isInteger(year) && year > 1880 && year < 2200 ? year : null,
       catalogIds: Array.isArray(input.catalogIds) ? input.catalogIds.slice(0, 200).map((id) => cut(id, 80)).filter(Boolean) : [],
+      pendingIds: Array.isArray(input.pendingCatalogIds) ? input.pendingCatalogIds.slice(0, 200).map((id) => cut(id, 80)).filter(Boolean) : [],
     }),
   );
 };

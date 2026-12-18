@@ -7,6 +7,7 @@ import {
   searchFilmiaListTitlesAction,
   setFilmiaListPublishedAction,
 } from "@/app/actions/filmia-lists-admin";
+import { FilmiaListDraftPanel } from "@/components/filmia-lists/admin/draft/FilmiaListDraftPanel";
 import { ListItemOrderControls } from "@/components/ListItemOrderControls";
 import { PosterImage } from "@/components/PosterImage";
 import { cn } from "@/lib/cn";
@@ -24,6 +25,10 @@ export type FilmiaEditorTitle = {
   year: number | null;
   kind: "MOVIE" | "SERIES";
   posterPath: string | null;
+  /** «Por confirmar»: a doubtful title from Claude's draft (FIL-I82-5). */
+  pending?: boolean;
+  /** Where it can be seen in Mexico, when known. */
+  where?: string | null;
 };
 
 export type FilmiaEditorList = {
@@ -69,7 +74,7 @@ const toForm = (list: FilmiaEditorList): Form => ({
 const label = "flex flex-col gap-1 text-sm text-fog";
 
 /** /admin/listas-filmia (FIL-I82-4): pick or create a list, fill its source, add and order titles, publish. */
-export const FilmiaListsEditor = ({ lists }: { lists: FilmiaEditorList[] }) => {
+export const FilmiaListsEditor = ({ lists, aiOn = false }: { lists: FilmiaEditorList[]; aiOn?: boolean }) => {
   const router = useRouter();
   const [selected, setSelected] = useState<string | null>(lists[0]?.id ?? null);
   const current = lists.find((list) => list.id === selected) ?? null;
@@ -103,6 +108,17 @@ export const FilmiaListsEditor = ({ lists }: { lists: FilmiaEditorList[] }) => {
   }, [query]);
 
   const shownHits = query.trim().length >= 2 ? hits : [];
+  const pendingCount = form.items.filter((item) => item.pending).length;
+  const addDraft = (titles: FilmiaEditorTitle[]) =>
+    setForm((prev) => {
+      const have = new Set(prev.items.map((item) => item.catalogId));
+      return { ...prev, items: [...prev.items, ...titles.filter((title) => !have.has(title.catalogId))] };
+    });
+  const confirm = (catalogId: string) =>
+    setForm((prev) => ({
+      ...prev,
+      items: prev.items.map((item) => (item.catalogId === catalogId ? { ...item, pending: false } : item)),
+    }));
   const inList = useMemo(() => new Set(form.items.map((item) => item.catalogId)), [form.items]);
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((prev) => ({ ...prev, [key]: value }));
   const move = (index: number, direction: "up" | "down") =>
@@ -131,6 +147,7 @@ export const FilmiaListsEditor = ({ lists }: { lists: FilmiaEditorList[] }) => {
         sourceUrl: form.sourceUrl,
         year: form.year ? Number(form.year) : null,
         catalogIds: form.items.map((item) => item.catalogId),
+        pendingCatalogIds: form.items.filter((item) => item.pending).map((item) => item.catalogId),
       });
       if (!result.ok) {
         setProblems(result.problems);
@@ -159,6 +176,7 @@ export const FilmiaListsEditor = ({ lists }: { lists: FilmiaEditorList[] }) => {
   };
 
   const dirty = current ? JSON.stringify(toForm(current)) !== JSON.stringify(form) : true;
+  const publishBlocker = dirty ? "Guarda los cambios antes de publicar" : pendingCount > 0 ? "Confirma los títulos «por confirmar» antes de publicar" : undefined;
 
   return (
     <div className="flex flex-col gap-6" data-part="filmia-lists-admin">
@@ -295,6 +313,8 @@ export const FilmiaListsEditor = ({ lists }: { lists: FilmiaEditorList[] }) => {
           />
         </label>
 
+        <FilmiaListDraftPanel aiOn={aiOn} pendingCount={pendingCount} onDraft={addDraft} />
+
         <div className="flex flex-col gap-2">
           <h3 className="text-sm font-semibold text-paper">Títulos ({form.items.length})</h3>
           {form.items.length === 0 ? (
@@ -302,14 +322,41 @@ export const FilmiaListsEditor = ({ lists }: { lists: FilmiaEditorList[] }) => {
           ) : (
             <ol className="flex flex-col gap-2" data-filmia-list-items>
               {form.items.map((item, index) => (
-                <li key={item.catalogId} className="flex items-center gap-3 rounded-xl border border-line px-2 py-1.5">
+                <li
+                  key={item.catalogId}
+                  className={cn(
+                    "flex items-center gap-3 rounded-xl border px-2 py-1.5",
+                    item.pending ? "border-star/60 bg-star/5" : "border-line",
+                  )}
+                  data-filmia-list-item-pending={item.pending ? "true" : undefined}
+                >
                   <span className="w-5 text-right text-xs tabular-nums text-fog">{index + 1}</span>
                   <div className="w-9 shrink-0">
                     <PosterImage name={item.name} posterPath={item.posterPath} tmdbSize="w185" className="rounded-md" sizes="36px" />
                   </div>
-                  <span className="min-w-0 flex-1 truncate text-sm text-paper">
-                    {item.name}
-                    {item.year ? <span className="text-fog"> · {item.year}</span> : null}
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate text-sm text-paper">
+                      {item.name}
+                      {item.year ? <span className="text-fog"> · {item.year}</span> : null}
+                    </span>
+                    {item.pending || item.where ? (
+                      <span className="flex flex-wrap items-center gap-x-2 text-xs text-fog">
+                        {item.pending ? (
+                          <>
+                            <span className="font-semibold text-star">Por confirmar</span>
+                            <button
+                              type="button"
+                              onClick={() => confirm(item.catalogId)}
+                              className={cn("min-h-8 rounded-full font-semibold text-accent underline-offset-2 hover:underline", focusRing)}
+                              aria-label={`Confirmar ${item.name}`}
+                            >
+                              Confirmar
+                            </button>
+                          </>
+                        ) : null}
+                        {item.where ? <span className="truncate">{item.where}</span> : null}
+                      </span>
+                    ) : null}
                   </span>
                   <ListItemOrderControls
                     canMoveUp={index > 0}
@@ -395,8 +442,8 @@ export const FilmiaListsEditor = ({ lists }: { lists: FilmiaEditorList[] }) => {
               <button
                 type="button"
                 onClick={() => publish(true)}
-                disabled={pending || dirty}
-                title={dirty ? "Guarda los cambios antes de publicar" : undefined}
+                disabled={pending || publishBlocker !== undefined}
+                title={publishBlocker}
                 className={buttonClass({ variant: "success" })}
               >
                 Publicar

@@ -2,10 +2,15 @@ import Link from "next/link";
 import { FilmiaListsEditor, type FilmiaEditorList } from "@/components/filmia-lists/admin/FilmiaListsEditor";
 import { requireAdmin } from "@/lib/admin";
 import { cn } from "@/lib/cn";
+import { readAiGate } from "@/lib/ai/store";
+import { filmiaWhere } from "@/lib/filmia-lists/read";
 import { getAllFilmiaLists, getFilmiaListBySlug } from "@/lib/filmia-lists/store";
+import { parseStoredWatchProviders } from "@/lib/watch-providers";
 import { focusRing } from "@/lib/ui";
 
 export const dynamic = "force-dynamic";
+/** «Pedir borrador» waits for Claude and the catalog lookups (FIL-I82-5). */
+export const maxDuration = 120;
 
 export const generateMetadata = async () => {
   await requireAdmin();
@@ -19,7 +24,7 @@ export const generateMetadata = async () => {
  */
 export default async function AdminFilmiaListsPage() {
   await requireAdmin();
-  const rows = await getAllFilmiaLists();
+  const [rows, gate] = await Promise.all([getAllFilmiaLists(), readAiGate()]);
   const lists: FilmiaEditorList[] = (
     await Promise.all(rows.map((row) => getFilmiaListBySlug(row.slug, { includeDrafts: true })))
   )
@@ -41,6 +46,8 @@ export default async function AdminFilmiaListsPage() {
         year: item.year ?? null,
         kind: item.kind,
         posterPath: item.posterPath ?? null,
+        pending: item.pending,
+        where: filmiaWhere(parseStoredWatchProviders(item.watchProvidersMx), [])?.label ?? null,
       })),
     }));
   return (
@@ -58,7 +65,7 @@ export default async function AdminFilmiaListsPage() {
           todos.
         </p>
       </header>
-      <FilmiaListsEditor lists={lists} />
+      <FilmiaListsEditor lists={lists} aiOn={gate.state === "on"} />
     </div>
   );
 }
