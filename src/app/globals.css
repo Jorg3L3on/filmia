@@ -7665,11 +7665,10 @@ li:nth-child(3n) > .universo-node::after {
   margin-inline: calc(-1 * max(1rem, env(safe-area-inset-left)));
 }
 
+/* Wider screens: the blocks take the page's width, as they did under the deck (two arrivals side by side). */
 @media (min-width: 640px) {
   .inicio-act-two {
-    margin-inline: auto;
-    width: 100%;
-    max-width: 32rem;
+    margin-inline: 0;
   }
 }
 
