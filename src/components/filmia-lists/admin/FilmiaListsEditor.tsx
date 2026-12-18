@@ -304,7 +304,9 @@ export const FilmiaListsEditor = ({ lists }: { lists: FilmiaEditorList[] }) => {
               {form.items.map((item, index) => (
                 <li key={item.catalogId} className="flex items-center gap-3 rounded-xl border border-line px-2 py-1.5">
                   <span className="w-5 text-right text-xs tabular-nums text-fog">{index + 1}</span>
-                  <PosterImage name={item.name} posterPath={item.posterPath} tmdbSize="w185" className="w-9 shrink-0 rounded-md" sizes="36px" />
+                  <div className="w-9 shrink-0">
+                    <PosterImage name={item.name} posterPath={item.posterPath} tmdbSize="w185" className="rounded-md" sizes="36px" />
+                  </div>
                   <span className="min-w-0 flex-1 truncate text-sm text-paper">
                     {item.name}
                     {item.year ? <span className="text-fog"> · {item.year}</span> : null}
@@ -343,7 +345,9 @@ export const FilmiaListsEditor = ({ lists }: { lists: FilmiaEditorList[] }) => {
             <ul className="flex flex-col gap-1.5" data-filmia-list-hits>
               {shownHits.map((hit) => (
                 <li key={hit.catalogId} className="flex items-center gap-3 rounded-xl px-2 py-1">
-                  <PosterImage name={hit.name} posterPath={hit.posterPath} tmdbSize="w185" className="w-8 shrink-0 rounded-md" sizes="32px" />
+                  <div className="w-8 shrink-0">
+                    <PosterImage name={hit.name} posterPath={hit.posterPath} tmdbSize="w185" className="rounded-md" sizes="32px" />
+                  </div>
                   <span className="min-w-0 flex-1 truncate text-sm text-paper">
                     {hit.name}
                     <span className="text-fog">
