@@ -1210,6 +1210,8 @@ export const verJuntosRooms = pgTable(
     /** Cookie key of a guest who has no account. */
     guestKey: text("guestKey"),
     tokenHash: text("tokenHash").notNull(),
+    /** FIL-IDEA46 · the room's link token, kept so the room screen can show the link again. Null on rooms made before it. */
+    token: text("token"),
     round: integer("round").notNull().default(1),
     joinedAt: timestamp("joinedAt", { precision: 3, mode: "date" }),
     expiresAt: timestamp("expiresAt", { precision: 3, mode: "date" }).notNull(),

@@ -7,7 +7,8 @@ import { redirect } from "next/navigation";
 import { db, verJuntosRooms } from "@/db";
 import { getLiveSessionUser, requireUserId } from "@/lib/session";
 import { createRoomInvite, joinRoomByToken, newGuestKey } from "@/lib/ver-juntos/invite";
-import { GUEST_COOKIE, ROOM_TTL_HOURS, VER_JUNTOS_PATH, voterOf, type Voter } from "@/lib/ver-juntos/core";
+import { GUEST_COOKIE, ROOM_TTL_HOURS, roomScreenPath, VER_JUNTOS_PATH, voterOf, type Voter } from "@/lib/ver-juntos/core";
+import { buildDeck, rebuildDeckOnJoin } from "@/lib/ver-juntos/deck-store";
 import { notifyAfterYes } from "@/lib/ver-juntos/notify";
 import { startNextRound } from "@/lib/ver-juntos/round-store";
 import { castVote, undoLastVote } from "@/lib/ver-juntos/votes";
@@ -48,11 +49,13 @@ export const otraRonda = async (roomId: string): Promise<{ ok: boolean; started:
   return { ok: true, started };
 };
 
-/** FIL-I68-2 · «Crear sala»: the link is returned once; only its hash is stored. */
-export const createRoomAction = async (): Promise<{ path: string; expiresAt: string }> => {
+/** FIL-I68-2 · «Crear sala»: returns the link and the room; FIL-IDEA46 keeps the link for the room screen. */
+export const createRoomAction = async (): Promise<{ roomId: string; path: string; roomPath: string; expiresAt: string }> => {
   const userId = await requireUserId();
   const made = await createRoomInvite(userId);
-  return { path: made.path, expiresAt: made.expiresAt.toISOString() };
+  // FIL-IDEA46 · the 24 cards are ready from the start; a thin catalog must not block the room.
+  await buildDeck(made.roomId).catch(() => undefined);
+  return { roomId: made.roomId, path: made.path, roomPath: roomScreenPath(made.roomId), expiresAt: made.expiresAt.toISOString() };
 };
 
 /** «Empezar»: whoever opened the link, with or without an account, takes the one place. */
@@ -64,6 +67,8 @@ export const joinRoomAction = async (token: string) => {
   if (!result.ok) {
     redirect(`/unirse-sala/${token}`);
   }
+  // FIL-IDEA46 · redo the cards with the taste of both, unless the host already voted.
+  await rebuildDeckOnJoin(result.roomId).catch(() => undefined);
   if (guestKey) {
     jar.set(GUEST_COOKIE, guestKey, {
       httpOnly: true,
