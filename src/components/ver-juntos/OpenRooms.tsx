@@ -5,7 +5,7 @@ import { ROOM_STATE_LABEL, roomScreenPath, type OpenRoom } from "@/lib/ver-junto
  * FIL-IDEA46 · «Tus salas»: the open rooms under «Crear sala», each with the step it is on.
  * Skeleton: a plain list; step 3 gives it its design. Renders nothing without rooms.
  */
-export function SalasAbiertas({ rooms }: { rooms: OpenRoom[] }) {
+export function OpenRooms({ rooms }: { rooms: OpenRoom[] }) {
   if (rooms.length === 0) return null;
   return (
     <section aria-labelledby="tus-salas" className="flex flex-col gap-2" data-salas-abiertas>

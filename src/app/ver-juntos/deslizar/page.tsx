@@ -1,6 +1,6 @@
 import { DeslizarDeck } from "@/components/ver-juntos/DeslizarDeck";
 import { resolveRoomVoter } from "@/app/actions/ver-juntos";
-import { AvanceDeLosDos } from "@/components/ver-juntos/AvanceDeLosDos";
+import { Progress } from "@/components/ver-juntos/Progress";
 import { loadRoomProgress } from "@/lib/ver-juntos/rooms-store";
 import { loadDeckFor } from "@/lib/ver-juntos/votes";
 
@@ -15,7 +15,7 @@ export default async function DeslizarPage({ searchParams }: { searchParams: Pro
   return (
     <main className="flex flex-col gap-3">
       <h1 className="text-2xl font-semibold">Deslizar</h1>
-      {progress ? <AvanceDeLosDos progress={progress} /> : null}
+      {progress ? <Progress progress={progress} /> : null}
       {deck && sala && deck.cards.length > 0 ? (
         <DeslizarDeck roomId={sala} cards={deck.cards} initialVoted={deck.voted} />
       ) : (

@@ -36,7 +36,7 @@ export default async function UnirseSalaPage({ params }: { params: Promise<{ tok
       <>
         <h1 className="text-2xl font-semibold">{isHost ? "Este es tu enlace" : "Ya estás en la sala"}</h1>
         <p className="text-sm opacity-70">{isHost ? "Mándalo a una persona: sirve una sola vez." : "Sigue deslizando donde te quedaste."}</p>
-        <Link href={`${VER_JUNTOS_PATH}/deslizar`} className="rounded-full border px-4 py-3 text-center text-sm">
+        <Link href={`${VER_JUNTOS_PATH}/deslizar?sala=${invite.room?.id}`} className="rounded-full border px-4 py-3 text-center text-sm">
           Ir a deslizar
         </Link>
       </>

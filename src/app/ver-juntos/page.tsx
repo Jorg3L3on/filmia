@@ -1,5 +1,5 @@
 import { CreateRoom } from "@/components/ver-juntos/CreateRoom";
-import { SalasAbiertas } from "@/components/ver-juntos/SalasAbiertas";
+import { OpenRooms } from "@/components/ver-juntos/OpenRooms";
 import { requireUserId } from "@/lib/session";
 import { loadOpenRooms } from "@/lib/ver-juntos/rooms-store";
 
@@ -14,7 +14,7 @@ export default async function VerJuntosPage() {
       <h1 className="text-2xl font-semibold">Ver juntos</h1>
       <p className="text-sm opacity-70">Invita a alguien con un enlace y desliza sí o no hasta que coincidan.</p>
       <CreateRoom />
-      <SalasAbiertas rooms={rooms} />
+      <OpenRooms rooms={rooms} />
     </main>
   );
 }
