@@ -399,7 +399,8 @@ const watchedAt = (day: string) => new Date(`2026-${day}T12:00:00.000Z`);
  * - /extras/quinielas/grupo/<id> and /extras/quinielas/unirse/<token>: a group of Normal's for each
  *   ceremony in season, with Pareja as member (listed on the ceremony; the owner sees the link).
  * - /unirse/<token>: a group invite to Pareja's Favoritas (Normal is not a member: the preview).
- * - /unirse-sala/<token> and /ver-juntos/sala/<token>: a «Ver juntos» room hosted by Normal.
+ * - /unirse-sala/<token> and /ver-juntos/sala/<roomId>: a «Ver juntos» room hosted by Normal; the room
+ *   screen shows its link again (the token is kept, as `createRoomInvite` keeps it).
  * - /compartir/*: signed, never stored (`share-token.ts`); the rows already exist, and the paths are
  *   printed when this environment has AUTH_SECRET (the app's must be the same for them to open).
  *
@@ -439,7 +440,7 @@ const seedLinkedScreens = async ({
   const { invitePath } = await import("../src/lib/invite-path");
   const { retoLinkPath, retoPath } = await import("../src/lib/juegos/retos/core");
   const { inviteLinkPath } = await import("../src/lib/ver-juntos/invite");
-  const { roomPath } = await import("../src/lib/ver-juntos/core");
+  const { roomScreenPath } = await import("../src/lib/ver-juntos/core");
   const { compatShareId, signShareToken } = await import("../src/lib/share-token");
 
   /** 43 base64url characters, the shape of the app's random tokens, fixed per label. */
@@ -527,18 +528,26 @@ const seedLinkedScreens = async ({
 
   // «Ver juntos»: a room hosted by Normal, link not used yet.
   const roomToken = auditToken("sala");
-  const room = await db.query.verJuntosRooms.findFirst({ where: eq(verJuntosRooms.id, AUDIT_IDS.room), columns: { id: true } });
+  const room = await db.query.verJuntosRooms.findFirst({
+    where: eq(verJuntosRooms.id, AUDIT_IDS.room),
+    columns: { id: true, token: true },
+  });
   if (!room) {
     await db.insert(verJuntosRooms).values({
       id: AUDIT_IDS.room,
       hostUserId: NORMAL.id,
       tokenHash: sha256(roomToken),
+      token: roomToken,
       expiresAt: AUDIT_EXPIRES,
       createdAt: new Date("2026-12-01T12:00:00-06:00"),
     });
     wrote("VerJuntosRoom");
+  } else if (room.token === null) {
+    // A room seeded before FIL-IDEA46 kept only the hash: give it its token so the room shows the link.
+    await db.update(verJuntosRooms).set({ token: roomToken }).where(eq(verJuntosRooms.id, AUDIT_IDS.room));
   }
-  paths.push(["Sala de ver juntos", inviteLinkPath(roomToken)], ["Sala (bienvenida)", roomPath(roomToken)]);
+  // The invite link (welcome for the guest) and the room screen, which the app opens by room id.
+  paths.push(["Sala de ver juntos", inviteLinkPath(roomToken)], ["Sala (anfitrión)", roomScreenPath(AUDIT_IDS.room)]);
 
   // Public share pages: signed with AUTH_SECRET, nothing stored.
   if (secret) {
