@@ -57,7 +57,7 @@ const InicioShell = async ({ searchParams }: { searchParams: Promise<InicioSearc
     // «Para empezar» is extra: if it cannot be read, it is simply not shown.
     loadEmpezar(userId, year).catch(() => null),
   ]);
-  const empezar = nuevo ? empezarOf({ platforms: decks.userPlatforms.length > 0 ? formatUserPlatformsList(decks.userPlatforms) : "", year, ...nuevo }) : null;
+  const empezar = nuevo ? empezarOf({ platforms: decks.userPlatforms.length > 0 ? formatUserPlatformsList(decks.userPlatforms).replace(/ o (?!.* o )/, " y ") : "", year, ...nuevo }) : null;
 
   const hasDeck = decks.userPlatforms.length > 0 && marquesinaOf(decks.lenses) !== null;
   const top = (): ReactNode => {
