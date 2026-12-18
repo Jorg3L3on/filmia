@@ -26,6 +26,8 @@ describeWithDb("Ver juntos votes (FIL-I68-4)", () => {
 
     assert.equal((await loadDeckFor(roomId, "host")).index, 0);
     await castVote(ids[0], "host", true);
+    // createdAt has millisecond precision: two votes in the same millisecond tie on «last»
+    await new Promise((r) => setTimeout(r, 5));
     await castVote(ids[1], "host", false);
     const after2 = await loadDeckFor(roomId, "host");
     assert.equal(after2.index, 2);

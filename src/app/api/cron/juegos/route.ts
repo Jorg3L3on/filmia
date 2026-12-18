@@ -20,7 +20,7 @@ const isAuthorizedCron = (request: Request) => {
 
 /**
  * Vercel Cron (15:00 UTC, 09:00 in Mexico City): Avisos de Juegos (FIL-I50-5). Daily so a launch
- * is news on its day; the tanda push goes at most once a week, and never two Juegos pushes a day.
+ * is news on its day; the tanda push goes at most once a day (FIL-I80-4), and never two Juegos pushes a day.
  * It also resolves the Quiniela de estrenos (FIL-I55-1) before the pushes, with or without push
  * configured: a release without its IMDb rating yet simply waits for the next run.
  */

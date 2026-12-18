@@ -40,7 +40,7 @@ export type JuegoTile = {
   id: string;
   name: string;
   href: string;
-  /** Small line over the name: «Nueva esta semana», «Llevas 4 de 10». */
+  /** Small line over the name: «Nueva hoy», «Llevas 2 de 5». */
   eyebrow: string;
   line: string;
   /** 0–1, the meter under the card. */
@@ -77,11 +77,11 @@ export const loadJuegosTiles = async (userId: string, now = new Date(), juegos: 
       eyebrow:
         dealt > 0 && answered >= dealt
           ? seen === 0
-            ? "Terminada esta semana"
+            ? "Terminada hoy"
             : `Viste ${seen} de ${dealt}`
           : answered > 0
             ? `Llevas ${answered} de ${dealt}`
-            : "Nueva esta semana",
+            : "Nueva hoy",
       line: `Las que todos vimos, ${state.epoch}.`,
       progress: dealt > 0 ? answered / dealt : 0,
       posters: state.cards.flatMap((card) => (card.posterPath ? [card.posterPath] : [])).slice(0, 3),

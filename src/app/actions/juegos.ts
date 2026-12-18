@@ -49,7 +49,7 @@ export const answerTandaCard = async (catalogId: string, choice: string): Promis
   return outcome;
 };
 
-/** Deshacer: the week's last answer, and the title it created. */
+/** Deshacer: the day's last answer, and the title it created. */
 export const undoTandaAnswer = async () => {
   const userId = await requireUserId();
   const outcome = await undoLastTanda(userId);
@@ -59,7 +59,7 @@ export const undoTandaAnswer = async () => {
   return outcome;
 };
 
-/** «Otra tanda» (FIL-I50-7): ten more, as many times as the person wants. */
+/** «Otra tanda» (FIL-I50-7): five more, as many times as the person wants. */
 export const nextTanda = async (): Promise<NextTandaOutcome> => {
   const userId = await requireUserId();
   const limited = await juegoLimitError(RATE_LIMITS.tandaAccount, userId);

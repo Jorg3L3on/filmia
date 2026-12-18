@@ -5,16 +5,15 @@ import { after, before, it } from "node:test";
 import { closeLocalPg } from "@/db/local-pg";
 import { describeWithDb } from "@/lib/test-support/local-db";
 import { seeder } from "@/lib/test-support/seed";
-import { epochsOfWeek, TANDA_SIZE } from "@/lib/juegos/tanda/core";
+import { epochsOfDay, TANDA_SIZE, tandaDayOf } from "@/lib/juegos/tanda/core";
 import { openTanda, TandaUnavailableError, type TandaSources } from "@/lib/juegos/tanda/store";
-import { weekKeyOf } from "@/lib/juegos/core";
 import type { TmdbDiscoverResult } from "@/lib/tmdb";
 
-/** FIL-80 · a big library never leaves the week's tanda empty. */
+/** FIL-80 · a big library never leaves the day's tanda empty. */
 describeWithDb("La tanda with a big library (FIL-80)", () => {
   const seed = seeder("t-tanda-deep");
   const now = new Date("2026-12-10T20:00:00Z");
-  const { main } = epochsOfWeek(weekKeyOf(now));
+  const { main } = epochsOfDay(tandaDayOf(now));
 
   type Film = { catalogId: string; tmdbId: number };
   const result = (film: Film, voteCount: number): TmdbDiscoverResult => ({
@@ -74,11 +73,11 @@ describeWithDb("La tanda with a big library (FIL-80)", () => {
     assert.ok(!asked.includes(7), "and no deeper than needed");
   });
 
-  it("borrows from the next epoch once the week's runs out", async () => {
+  it("borrows from the next epoch once the day's runs out", async () => {
     const userId = await seed.user("Agotada");
     for (const film of owned.slice(0, 25)) await seed.title(userId, film.catalogId, { watchedAt: new Date("2025-01-01T12:00:00Z") });
     const sources: TandaSources = {
-      // The week's epoch has 25 films, all owned; every other epoch has the fresh ones.
+      // The day's epoch has 25 films, all owned; every other epoch has the fresh ones.
       discover: async (options = {}) =>
         options.yearFrom === main.from ? pageOf(owned.slice(0, 25), options.page ?? 1) : pageOf(fresh, options.page ?? 1),
       related: async () => [],

@@ -1,13 +1,15 @@
+import { addDays, mxToday } from "@/lib/cine-core";
+
 /**
- * La tanda (FIL-I50-3): ten films a week per person, answered with four stamps. Pure: the week's
- * epoch, the 6 / 2 / 2 mix, what an answer writes and how events encode it.
+ * La tanda (FIL-I50-3, daily since FIL-I80): five films a day per person, answered with four
+ * stamps. Pure: the day's epoch, the 3 / 1 / 1 mix, what an answer writes and how events encode it.
  */
 
-export const TANDA_SIZE = 10;
-/** «Las que todos vimos», «afines a lo tuyo», «comodines». */
-export const TANDA_MIX = { popular: 6, afin: 2, comodin: 2 } as const;
-/** Positions of the afines (a) and comodines (c) in the deck, so they never bunch up at the end. */
-const SLOT_ORDER = ["p", "p", "a", "p", "c", "p", "a", "p", "c", "p"] as const;
+export const TANDA_SIZE = 5;
+/** «Las que todos vimos», «afín a lo tuyo», «sorpresa» (the comodín). */
+export const TANDA_MIX = { popular: 3, afin: 1, comodin: 1 } as const;
+/** Positions of the afín (a) and the comodín (c) in the deck, so they never bunch up at the end. */
+const SLOT_ORDER = ["p", "a", "p", "c", "p"] as const;
 export type TandaSlot = "p" | "a" | "c";
 
 /** Seen by enough people that «¿la viste?» makes sense. */
@@ -15,7 +17,7 @@ export const TANDA_MIN_VOTES = 1500;
 
 export type Epoch = { from: number; to: number };
 
-/** The epoch rotates with the week; the comodines come from the epoch half a turn away. */
+/** The epoch rotates with the day; the comodín comes from the epoch half a turn away. */
 export const TANDA_EPOCHS: readonly Epoch[] = [
   { from: 2001, to: 2015 },
   { from: 1985, to: 1999 },
@@ -27,26 +29,46 @@ export const TANDA_EPOCHS: readonly Epoch[] = [
 
 export const epochLabel = (epoch: Epoch) => `${epoch.from}–${epoch.to}`;
 
+/** Today's tanda key: the Mexico City day, `YYYY-MM-DD` (FIL-I80). */
+export const tandaDayOf = (now: Date) => mxToday(now);
+
+/** Monday (`YYYY-MM-DD`) of the week a `YYYY-MM-DD` day falls in. */
+export const mondayOf = (day: string) => {
+  const weekday = new Date(`${day}T12:00:00Z`).getUTCDay();
+  return addDays(day, -((weekday + 6) % 7));
+};
+
+/** The seven days (`YYYY-MM-DD`) of the week that starts on `monday`. */
+export const daysOfWeek = (monday: string) => Array.from({ length: 7 }, (_, index) => addDays(monday, index));
+
+/** Days since 2026-01-05: the rotation index of a `YYYY-MM-DD` day. */
+export const dayIndex = (day: string) => Math.round((Date.parse(`${day}T00:00:00Z`) - Date.UTC(2026, 0, 5)) / 86_400_000);
+
 /** Weeks since 2026-01-05 (a Monday): the rotation index of a `YYYY-MM-DD` Monday. */
 export const weekIndex = (weekKey: string) =>
   Math.floor((Date.parse(`${weekKey}T00:00:00Z`) - Date.UTC(2026, 0, 5)) / (7 * 86_400_000));
 
 const mod = (value: number, size: number) => ((value % size) + size) % size;
 
-/** The epochs of a round: the week's first, then one step further for every «Otra tanda». */
-export const epochsOfWeek = (weekKey: string, round = 1) => {
-  const index = weekIndex(weekKey) + Math.max(0, round - 1);
-  return {
-    main: TANDA_EPOCHS[mod(index, TANDA_EPOCHS.length)]!,
-    wild: TANDA_EPOCHS[mod(index + Math.floor(TANDA_EPOCHS.length / 2), TANDA_EPOCHS.length)]!,
-  };
-};
+const epochsAt = (index: number) => ({
+  main: TANDA_EPOCHS[mod(index, TANDA_EPOCHS.length)]!,
+  wild: TANDA_EPOCHS[mod(index + Math.floor(TANDA_EPOCHS.length / 2), TANDA_EPOCHS.length)]!,
+});
+
+/** The epochs of a round of the weekly tanda (before FIL-I80): kept for the weekly push. */
+export const epochsOfWeek = (weekKey: string, round = 1) => epochsAt(weekIndex(weekKey) + Math.max(0, round - 1));
+
+/** The epochs of a round: the day's first, then one step further for every «Otra tanda». */
+export const epochsOfDay = (day: string, round = 1) => epochsAt(dayIndex(day) + Math.max(0, round - 1));
+
+/** Tomorrow's epoch, for the Corte's «Mañana: …» (FIL-I80-2). */
+export const epochOfTomorrow = (day: string) => epochsOfDay(addDays(day, 1)).main;
 
 export type TandaCandidate = { tmdbId: number; voteCount: number; genreIds?: readonly number[] };
 
 /**
- * The ten: 6 popular of the epoch (most voted first), 2 afines to the person's seeds and 2
- * comodines from another epoch and, when possible, a genre the person has not touched. Without
+ * The five: 3 popular of the epoch (most voted first), 1 afín to the person's seeds and 1
+ * comodín from another epoch and, when possible, a genre the person has not touched. Without
  * seeds (or afines left) the gaps take more popular ones. Never a film in `exclude`, never twice.
  */
 export const pickTanda = <T extends TandaCandidate>(input: {
@@ -126,21 +148,38 @@ export const TANDA_DEALT_KIND = "tanda_dealt";
 export const TANDA_ANSWERED_KIND = "tanda_answered";
 
 /**
- * `tanda_dealt` lens: `<week>|<slot>` for the week's first round, `<week>|<slot>|<round>` for each
+ * The lens key of a day's tanda (FIL-I80): `d:<YYYY-MM-DD>`. The weekly tandas stored before it
+ * start with the bare Monday, so a Monday's daily tanda never reads that week's old ten.
+ */
+export const tandaDayKey = (day: string) => `d:${day}`;
+/** `LIKE` pattern of every event of one day's tanda. */
+export const tandaDayPattern = (day: string) => `${tandaDayKey(day)}|%`;
+
+/**
+ * `tanda_dealt` lens: `d:<day>|<slot>` for the day's first round, `d:<day>|<slot>|<round>` for each
  * «Otra tanda» after it (FIL-I50-7). An answer belongs to the round its card was dealt in.
  */
-export const dealtLens = (weekKey: string, slot: TandaSlot, round = 1) =>
-  round <= 1 ? `${weekKey}|${slot}` : `${weekKey}|${slot}|${round}`;
-/** `tanda_answered` lens: `<week>|<answer>|<new|old>`, «new» when the answer created the title. */
-export const answeredLens = (weekKey: string, answer: TandaAnswer, createdTitle: boolean) =>
-  `${weekKey}|${answer}|${createdTitle ? "new" : "old"}`;
+export const dealtLens = (day: string, slot: TandaSlot, round = 1) =>
+  round <= 1 ? `${tandaDayKey(day)}|${slot}` : `${tandaDayKey(day)}|${slot}|${round}`;
+/** `tanda_answered` lens: `d:<day>|<answer>|<new|old>`, «new» when the answer created the title. */
+export const answeredLens = (day: string, answer: TandaAnswer, createdTitle: boolean) =>
+  `${tandaDayKey(day)}|${answer}|${createdTitle ? "new" : "old"}`;
 
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Reads both lens shapes: the daily `d:<day>|…` and the weekly `<monday>|…` stored before FIL-I80
+ * (its `day` is null). `week` is always the Monday, so weekly counts read both.
+ */
 export const parseTandaLens = (lens: string | null) => {
-  const [week, second, third] = (lens ?? "").split("|");
+  const [key, second, third] = (lens ?? "").split("|");
+  const daily = key?.startsWith("d:") ? key.slice(2) : null;
+  const day = daily && DAY_RE.test(daily) ? daily : null;
   const slot = (second === "p" || second === "a" || second === "c" ? second : null) as TandaSlot | null;
   const round = slot && third && /^\d+$/.test(third) ? Number(third) : 1;
   return {
-    week: week ?? "",
+    week: day ? mondayOf(day) : daily != null ? "" : (key ?? ""),
+    day,
     slot,
     round,
     answer: isTandaAnswer(second) ? second : null,
@@ -148,6 +187,20 @@ export const parseTandaLens = (lens: string | null) => {
   };
 };
 
-/** Corte's headline: «Viste 6 de 10», «Ninguna esta vez». */
+/**
+ * The days of the week starting `monday` on which the person answered at least one card of that
+ * day's tanda, oldest first (the Corte's seven boxes, FIL-I80-2). Weekly tandas count no day.
+ */
+export const playedDaysOfWeek = (answeredLenses: readonly (string | null)[], monday: string) => {
+  const week = new Set(daysOfWeek(monday));
+  const played = new Set<string>();
+  for (const lens of answeredLenses) {
+    const { day, answer } = parseTandaLens(lens);
+    if (day && answer && week.has(day)) played.add(day);
+  }
+  return [...played].sort();
+};
+
+/** Corte's headline: «Viste 3 de 5», «Ninguna esta vez». */
 export const corteHeadline = (seen: number, total = TANDA_SIZE) =>
   seen === 0 ? "Ninguna esta vez" : `Viste ${seen} de ${total}`;

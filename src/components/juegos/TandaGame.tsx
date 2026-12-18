@@ -6,11 +6,12 @@ import { answerTandaCard, loadTandaCorte, nextTanda, undoTandaAnswer } from "@/a
 import { PosterImage } from "@/components/PosterImage";
 import { cn } from "@/lib/cn";
 import { JUEGOS_PATH } from "@/lib/juegos/core";
-import { corteHeadline, isSeenAnswer, TANDA_ANSWER_LABEL, type TandaAnswer } from "@/lib/juegos/tanda/core";
+import { corteHeadline, epochLabel, epochOfTomorrow, isSeenAnswer, TANDA_ANSWER_LABEL, type TandaAnswer } from "@/lib/juegos/tanda/core";
 import type { TandaCard, TandaCorte, TandaState } from "@/lib/juegos/tanda/store";
 import { usePrefersReducedMotion } from "@/lib/motion";
 import { showActionError, TOAST_COPY, toastPoster } from "@/lib/toast-alerts";
 import { focusRing } from "@/lib/ui";
+import { TandaWeek } from "./tanda/TandaWeek";
 
 type Direction = "right" | "left" | "down" | "up";
 type StampAnswer = Exclude<TandaAnswer, "want">;
@@ -136,6 +137,40 @@ const TopBar = ({ eyebrow, title, onUndo, canUndo }: { eyebrow: string; title: s
   </div>
 );
 
+/** The line every «no more today» says (FIL-I80-2): never «El lunes». */
+const NO_MORE_TODAY = "Por hoy no hay más, mañana llegan cinco nuevas.";
+
+/** A failed call, said plainly, with the one button that tries again. */
+const Retry = ({ message, onRetry, busy, label = "Reintentar" }: { message: string; onRetry: () => void; busy: boolean; label?: string }) => (
+  <div className="flex items-center gap-3 rounded-2xl border border-[#ff8a96]/40 bg-[#ff8a96]/10 px-4 py-3" role="alert" data-tanda="sin-conexion">
+    <p className="min-w-0 flex-1 text-sm leading-snug text-paper">{message}</p>
+    <button
+      type="button"
+      onClick={onRetry}
+      disabled={busy}
+      className={cn("inline-flex h-10 shrink-0 items-center rounded-full bg-paper px-4 text-sm font-semibold text-ink disabled:opacity-60", focusRing)}
+    >
+      {busy ? "Intentando…" : label}
+    </button>
+  </div>
+);
+
+/** While five more are being dealt: five card backs that breathe. */
+const Dealing = () => (
+  <div className="flex flex-col items-center gap-3 py-2" role="status" data-tanda="repartiendo">
+    <div className="flex gap-1.5" aria-hidden="true">
+      {[0, 1, 2, 3, 4].map((index) => (
+        <span
+          key={index}
+          className="h-14 w-10 animate-pulse rounded-md border border-white/15 bg-white/[0.06]"
+          style={{ animationDelay: `${index * 120}ms`, transform: `rotate(${(index - 2) * 4}deg)` }}
+        />
+      ))}
+    </div>
+    <p className="text-sm text-fog">Repartiendo cinco cartas…</p>
+  </div>
+);
+
 /** «La tanda · 2010–2019», «La tanda 2 · 1985–1999» for each «Otra tanda». */
 const eyebrowOf = (round: number, epoch: string) => `La tanda${round > 1 ? ` ${round}` : ""} · ${epoch}`;
 
@@ -147,9 +182,13 @@ type CorteProps = {
   onMore: () => void;
   dealing: boolean;
   exhausted: boolean;
+  day: string;
+  corteFailed: boolean;
+  onRetryCorte: () => void;
+  dealFailed: boolean;
 };
 
-const Corte = ({ cards, round, epoch, corte, onMore, dealing, exhausted }: CorteProps) => {
+const Corte = ({ cards, round, epoch, corte, onMore, dealing, exhausted, day, corteFailed, onRetryCorte, dealFailed }: CorteProps) => {
   const seenCards = cards.filter((card) => card.answer && isSeenAnswer(card.answer));
   const counts = { liked: 0, loved: 0, meh: 0 };
   for (const card of seenCards) counts[card.answer as keyof typeof counts] += 1;
@@ -187,9 +226,7 @@ const Corte = ({ cards, round, epoch, corte, onMore, dealing, exhausted }: Corte
             </li>
           ))}
         </ul>
-      ) : (
-        <p className="text-center text-sm text-fog">El lunes llega otra tanda, de otra época.</p>
-      )}
+      ) : null}
       <section className="rounded-2xl border border-line bg-surface p-4" aria-labelledby="tanda-cambio">
         <h2 id="tanda-cambio" className="text-base font-semibold text-paper">
           Lo que cambió
@@ -214,15 +251,25 @@ const Corte = ({ cards, round, epoch, corte, onMore, dealing, exhausted }: Corte
               </span>
             </li>
           </ul>
+        ) : corteFailed ? (
+          <div className="mt-3">
+            <Retry message="Sin conexión: no pudimos leer lo que cambió." onRetry={onRetryCorte} busy={false} />
+          </div>
         ) : (
-          <div className="mt-3 h-16 animate-pulse rounded-xl bg-white/[0.04]" aria-hidden="true" />
+          <div className="mt-3 flex flex-col gap-2" role="status" aria-label="Contando lo que cambió">
+            <div className="h-4 w-3/4 animate-pulse rounded bg-white/[0.06]" />
+            <div className="h-4 w-1/2 animate-pulse rounded bg-white/[0.06]" />
+          </div>
         )}
       </section>
+      <TandaWeek today={day} played={[...(corte?.daysPlayed ?? []), day]} tomorrowEpoch={epochLabel(epochOfTomorrow(day))} />
       {exhausted ? (
-        <p className="text-center text-sm text-fog" role="status">
-          Por ahora no hay más cartas para ti. El lunes llega otra tanda.
+        <p className="rounded-2xl border border-line bg-surface px-4 py-3 text-center text-sm text-paper" role="status" data-tanda="sin-cartas">
+          {NO_MORE_TODAY}
         </p>
       ) : null}
+      {dealing ? <Dealing /> : null}
+      {dealFailed && !dealing ? <Retry message="Sin conexión: no pudimos repartir otra tanda." onRetry={onMore} busy={dealing} /> : null}
       <div className="flex gap-3 pt-1">
         {exhausted ? null : (
           <button
@@ -265,6 +312,10 @@ export const TandaGame = ({ initialState, initialCorte }: { initialState: TandaS
   const [epoch, setEpoch] = useState(initialState.epoch);
   const [dealing, setDealing] = useState(false);
   const [exhausted, setExhausted] = useState(false);
+  const [dealFailed, setDealFailed] = useState(false);
+  const [corteFailed, setCorteFailed] = useState(false);
+  const [corteAttempt, setCorteAttempt] = useState(0);
+  const [reloading, setReloading] = useState(false);
   const [motion, setMotion] = useState<Motion>(REST);
   const [corte, setCorte] = useState<TandaCorte | null>(initialCorte);
   const [busyUndo, setBusyUndo] = useState(false);
@@ -293,13 +344,23 @@ export const TandaGame = ({ initialState, initialCorte }: { initialState: TandaS
     let cancelled = false;
     void loadTandaCorte()
       .then((value) => {
-        if (!cancelled) setCorte(value);
+        if (!cancelled) {
+          setCorteFailed(false);
+          setCorte(value);
+        }
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (!cancelled) setCorteFailed(true);
+      });
     return () => {
       cancelled = true;
     };
-  }, [finished, corte]);
+  }, [finished, corte, corteAttempt]);
+
+  const retryCorte = () => {
+    setCorteFailed(false);
+    setCorteAttempt((value) => value + 1);
+  };
 
   const setAnswer = useCallback((catalogId: string, answer: TandaAnswer | null) => {
     setCards((list) => list.map((item) => (item.catalogId === catalogId ? { ...item, answer } : item)));
@@ -376,13 +437,15 @@ export const TandaGame = ({ initialState, initialCorte }: { initialState: TandaS
       .finally(() => setBusyUndo(false));
   };
 
-  /** «Otra tanda»: ten more, the same screen from the first card (FIL-I50-7). */
+  /** «Otra tanda»: five more, the same screen from the first card (FIL-I50-7). */
   const more = () => {
     if (dealing) return;
     setDealing(true);
+    setDealFailed(false);
     void nextTanda()
       .then((outcome) => {
         if (!outcome.ok) {
+          setDealFailed(true);
           showActionError({ title: "No se pudo repartir", description: outcome.error });
           return;
         }
@@ -395,10 +458,11 @@ export const TandaGame = ({ initialState, initialCorte }: { initialState: TandaS
         setEpoch(outcome.state.epoch);
         setOrder([]);
         setCorte(null);
+        setCorteFailed(false);
         setMotion(REST);
         window.scrollTo({ top: 0 });
       })
-      .catch(() => showActionError({ title: "No se pudo repartir", description: "Revisa tu conexión." }))
+      .catch(() => setDealFailed(true))
       .finally(() => setDealing(false));
   };
 
@@ -440,11 +504,21 @@ export const TandaGame = ({ initialState, initialCorte }: { initialState: TandaS
     return (
       <div className="flex flex-col gap-6" data-tanda="vacia">
         <TopBar eyebrow={eyebrowOf(round, epoch)} title="Las que todos vimos" />
-        <p className="rounded-2xl border border-line bg-surface px-4 py-5 text-[15px] leading-snug text-fog">
-          {initialState.unavailable
-            ? "No pudimos repartir la tanda en este momento. Vuelve a intentarlo en un rato."
-            : "El lunes llega otra tanda. Por ahora no hay cartas nuevas para ti."}
-        </p>
+        {initialState.unavailable ? (
+          <Retry
+            message="Sin conexión: no pudimos repartir la tanda de hoy."
+            busy={reloading}
+            onRetry={() => {
+              setReloading(true);
+              window.location.reload();
+            }}
+          />
+        ) : (
+          <div className="rounded-2xl border border-line bg-surface px-4 py-5" role="status" data-tanda="sin-cartas">
+            <p className="text-[15px] leading-snug text-paper">{NO_MORE_TODAY}</p>
+            <p className="mt-2 text-sm text-fog">Mañana: {epochLabel(epochOfTomorrow(initialState.day))}</p>
+          </div>
+        )}
         <Link href={JUEGOS_PATH} className={cn("self-start text-sm font-semibold text-accent", focusRing)}>
           Volver a Extras
         </Link>
@@ -454,7 +528,19 @@ export const TandaGame = ({ initialState, initialCorte }: { initialState: TandaS
 
   if (finished) {
     return (
-      <Corte cards={cards} round={round} epoch={epoch} corte={corte} onMore={more} dealing={dealing} exhausted={exhausted} />
+      <Corte
+        cards={cards}
+        round={round}
+        epoch={epoch}
+        corte={corte}
+        onMore={more}
+        dealing={dealing}
+        exhausted={exhausted}
+        day={initialState.day}
+        corteFailed={corteFailed}
+        onRetryCorte={retryCorte}
+        dealFailed={dealFailed}
+      />
     );
   }
 
