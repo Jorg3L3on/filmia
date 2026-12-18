@@ -398,6 +398,15 @@ export const HoyActTwo = ({
     return (
       <div className="inicio-act-two" data-inicio="plataformas">
         {INICIO_SECTIONS.map((section) => sections[section])}
+        {/* The availability is JustWatch's (via TMDB): credited wherever it is shown (FIL-88). */}
+        <small className="block px-4 text-center text-xs text-fog sm:px-0">
+          Disponibilidad: datos de{" "}
+          <a href="https://www.justwatch.com/mx" target="_blank" rel="noopener noreferrer" className="relative underline-offset-2 hover:underline">
+            JustWatch
+            <HitArea />
+          </a>{" "}
+          vía TMDB.
+        </small>
       </div>
     );
   }

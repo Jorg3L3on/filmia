@@ -13,10 +13,10 @@ import { HoyActTwoServer } from "@/components/tonight/act-two/HoyActTwoServer";
 import { mxToday } from "@/lib/cine-core";
 import { defaultTopYear } from "@/lib/cine-top";
 import { getUserYearTop, getWatchedMoviesOfYear } from "@/lib/cine-top-store";
-import { deckRedirectTarget, marquesinaOf } from "@/lib/inicio/marquesina";
-import { mejorOf } from "@/lib/inicio/mejor";
+import { deckRedirectTarget, marquesinaOf, sinPlataformasLine } from "@/lib/inicio/marquesina";
+import { mejorEditHref, mejorOf } from "@/lib/inicio/mejor";
 import { loadPublicas } from "@/lib/inicio/publicas-store";
-import { empezarOf } from "@/lib/inicio/hoy";
+import { empezarOf, empezarPide, sinRepetir } from "@/lib/inicio/hoy";
 import { loadEmpezar, loadInicioHoy, type InicioHoy } from "@/lib/inicio/hoy-store";
 import { QUE_VER_PATH } from "@/lib/nav";
 import { loadJuegosNovedad } from "@/lib/juegos/store";
@@ -60,15 +60,17 @@ const InicioShell = async ({ searchParams }: { searchParams: Promise<InicioSearc
     loadEmpezar(userId, year).catch(() => null),
   ]);
   const empezar = nuevo ? empezarOf({ platforms: decks.userPlatforms.length > 0 ? formatUserPlatformsList(decks.userPlatforms).replace(/ o (?!.* o )/, " y ") : "", year, ...nuevo }) : null;
+  // Each thing is offered once (FIL-88): what «Para empezar» asks for is not repeated below it.
+  const { aviso, boletos } = sinRepetir({ empezar, aviso: hoy.aviso, boletos: hoy.boletos });
+  const mejorEnEmpezar = empezarPide(empezar, mejorEditHref(year));
 
-  const hasDeck = decks.userPlatforms.length > 0 && marquesinaOf(decks.lenses) !== null;
   const top = (): ReactNode => {
     if (decks.userPlatforms.length === 0) {
       return (
         <MarquesinaVacia
           juegosFresh={juegosFresh}
           eyebrow="Falta un paso"
-          line="Qué ver solo muestra lo incluido en tus suscripciones de México. Elígelas en Perfil."
+          line={sinPlataformasLine(decks.queueSize)}
           actionHref="/perfil#plataformas"
           actionLabel="Elegir plataformas"
         />
@@ -122,18 +124,19 @@ const InicioShell = async ({ searchParams }: { searchParams: Promise<InicioSearc
         <ParaEmpezar empezar={empezar} />
       </div>
       <div data-inicio="hoy" className="mx-auto mt-6 w-full max-w-lg">
-        <AvisoTuTurno aviso={hoy.aviso} />
-        <HoyBoletos boletos={hoy.boletos} />
+        <AvisoTuTurno aviso={aviso} />
+        <HoyBoletos boletos={boletos} />
       </div>
       {/* Top 10 en México and «Recién llegó» (FIL-I85-3): their own boundary, so the marquee never waits. */}
-      {hasDeck ? (
+      {/* They depend on the platforms alone (FIL-88): an empty or warming deck no longer hides them. */}
+      {decks.userPlatforms.length > 0 ? (
         <Suspense fallback={null}>
           <HoyActTwoServer userId={userId} userPlatforms={decks.userPlatforms} place="inicio" />
         </Suspense>
       ) : null}
       {/* The one list Inicio shows (FIL-I85-4). Its own boundary: a slow or failed read never holds the rest. */}
       <Suspense fallback={null}>
-        <MejorDelAnoServer userId={userId} year={year} />
+        <MejorDelAnoServer userId={userId} year={year} sinInvitar={mejorEnEmpezar} />
       </Suspense>
       {/* Filmia's published lists (FIL-I85-7). Extra: with none, or a failed read, nothing is drawn. */}
       <Suspense fallback={null}>
@@ -156,13 +159,16 @@ const ListasPublicasServer = async ({ userId }: { userId: string }) => {
   ) : null;
 };
 
-const MejorDelAnoServer = async ({ userId, year }: { userId: string; year: number }) => {
+/** `sinInvitar`: «Para empezar» already asks for the top, so the invitation to start it is not drawn twice (FIL-88). */
+const MejorDelAnoServer = async ({ userId, year, sinInvitar }: { userId: string; year: number; sinInvitar: boolean }) => {
   const data = await Promise.all([getUserYearTop(userId, year), getWatchedMoviesOfYear(userId, year)]).catch(() => null);
   if (!data) return null;
   const [top, watched] = data;
+  const mejor = mejorOf({ year, top, watchedCount: watched.length });
+  if (sinInvitar && mejor.kind === "invita") return null;
   return (
     <div className="mx-auto mt-8 w-full max-w-lg">
-      <MejorDelAno mejor={mejorOf({ year, top, watchedCount: watched.length })} />
+      <MejorDelAno mejor={mejor} />
     </div>
   );
 };

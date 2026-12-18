@@ -27,35 +27,8 @@ export const HoyActTwoServer = async ({
 }) => {
   const now = new Date();
   if (place === "inicio") {
-    const [charts, recienLlego] = await Promise.all([
-      getServiceCharts(userPlatforms),
-      getRecienLlego(userId, userPlatforms, now).catch(() => ({ arrivals: [], platforms: [] })),
-    ]);
-    if (chartPlatformsFor(userPlatforms, charts).length === 0 && recienLlego.arrivals.length === 0) {
-      return null;
-    }
-    const [existing, lists, memberships, pinnedTitleId] = await Promise.all([
-      getUserTmdbIndex(),
-      getAssignableLists(),
-      getUserListMembershipIndex(),
-      getPinnedTonightTitleId(userId),
-    ]);
-    return (
-      <ActTwoActionsProvider existing={existing} lists={lists.map(({ id, name, slug }) => ({ id, name, slug }))} memberships={memberships} pinnedTitleId={pinnedTitleId}>
-        <HoyActTwo
-          place="inicio"
-          userPlatforms={userPlatforms}
-          charts={charts}
-          recienLlego={recienLlego}
-          now={now.toISOString()}
-          stamp={actTwoStamp(charts, recienLlego.arrivals)}
-          afina={null}
-          signals={null}
-          gems={[]}
-          seedRail={null}
-        />
-      </ActTwoActionsProvider>
-    );
+    // Extra on Inicio (FIL-88): a failed read hides the block, never the page (no error.tsx).
+    return inicioActTwo(userId, userPlatforms, now).catch(() => null);
   }
   const [charts, recienLlego, seedRail, juegos] = await Promise.all([
     getServiceCharts(userPlatforms),
@@ -101,6 +74,39 @@ export const HoyActTwoServer = async ({
         gems={gems}
         seedRail={seedRail}
         juegos={juegos}
+      />
+    </ActTwoActionsProvider>
+  );
+};
+
+/** Top 10 en México and «Recién llegó» on Inicio (FIL-I85-3). */
+const inicioActTwo = async (userId: string, userPlatforms: Platform[], now: Date) => {
+  const [charts, recienLlego] = await Promise.all([
+    getServiceCharts(userPlatforms),
+    getRecienLlego(userId, userPlatforms, now).catch(() => ({ arrivals: [], platforms: [] })),
+  ]);
+  if (chartPlatformsFor(userPlatforms, charts).length === 0 && recienLlego.arrivals.length === 0) {
+    return null;
+  }
+  const [existing, lists, memberships, pinnedTitleId] = await Promise.all([
+    getUserTmdbIndex(),
+    getAssignableLists(),
+    getUserListMembershipIndex(),
+    getPinnedTonightTitleId(userId),
+  ]);
+  return (
+    <ActTwoActionsProvider existing={existing} lists={lists.map(({ id, name, slug }) => ({ id, name, slug }))} memberships={memberships} pinnedTitleId={pinnedTitleId}>
+      <HoyActTwo
+        place="inicio"
+        userPlatforms={userPlatforms}
+        charts={charts}
+        recienLlego={recienLlego}
+        now={now.toISOString()}
+        stamp={actTwoStamp(charts, recienLlego.arrivals)}
+        afina={null}
+        signals={null}
+        gems={[]}
+        seedRail={null}
       />
     </ActTwoActionsProvider>
   );

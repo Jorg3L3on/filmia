@@ -30,7 +30,7 @@ const Anillo = ({ initial, fraction, juego, lit }: { initial: string; fraction: 
 
 /** Ten small points, `puntos` of them lit. */
 const Puntos = ({ puntos, lit }: { puntos: number; lit: boolean }) => (
-  <span className="flex shrink-0 gap-[3px]" aria-hidden="true">
+  <span className="flex shrink-0 gap-[3px] max-[359px]:hidden" aria-hidden="true">
     {Array.from({ length: 10 }, (_, index) => (
       <span key={index} className={cn("size-1.5 rounded-full", index < puntos ? (lit ? "bg-accent" : "bg-[var(--reco)]") : "bg-white/[0.18]")} />
     ))}
@@ -39,7 +39,7 @@ const Puntos = ({ puntos, lit }: { puntos: number; lit: boolean }) => (
 
 /** Five small card outlines: the tanda not dealt yet. */
 const Cartas = () => (
-  <span className="flex shrink-0 gap-[3px]" aria-hidden="true">
+  <span className="flex shrink-0 gap-[3px] max-[359px]:hidden" aria-hidden="true">
     {Array.from({ length: 5 }, (_, index) => (
       <span key={index} className="h-[13px] w-[9px] rounded-[3px] border-[1.5px] border-white/40" />
     ))}
@@ -64,7 +64,7 @@ const Mano = ({ posters }: { posters: string[] }) =>
     </span>
   );
 
-const eyebrowClass = "truncate text-[11px] font-semibold uppercase leading-4 tracking-[0.16em]";
+const eyebrowClass = "line-clamp-2 text-[11px] font-semibold uppercase leading-4 tracking-[0.16em]";
 const titleClass = "line-clamp-2 text-[0.97rem] font-semibold leading-[1.2] text-paper [overflow-wrap:anywhere]";
 const metaClass = "flex min-w-0 items-center gap-2 text-[0.78rem] leading-4 text-[#c9ced4] tabular-nums";
 

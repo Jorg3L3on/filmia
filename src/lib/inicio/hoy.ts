@@ -1,6 +1,7 @@
 import { TANDA_PATH } from "@/lib/juegos/core";
 import { retoPath, RETO_JUEGOS, RETO_MS, type RetoJuegoId } from "@/lib/juegos/retos/core";
 import type { AhoraDiaria } from "@/lib/juegos/portada-ahora";
+import { mejorEditHref } from "@/lib/inicio/mejor";
 import type { LeTocaItem, TeTocaItem } from "@/lib/juegos/retos/store";
 
 /**
@@ -249,8 +250,10 @@ export const diariasOf = (diarias: readonly DiariaHoy[], cierran: string): Diari
   const line =
     left === 0
       ? `Jugaste ${diarias.length === 1 ? "la de hoy" : `las ${numero(diarias.length)}`}. Vuelven en ${cierran}`
-      : half > 0
+      : half > 0 && left === half
         ? `Te falta terminar ${numero(half)}. Cierran en ${cierran}`
+        : half > 0
+          ? `Te faltan ${numero(left)} (${numero(half)} a medias). Cierran en ${cierran}`
         : `${left === 1 ? "Te falta una" : `Te faltan ${numero(left)}`}. Cierran en ${cierran}`;
   const fichas = [...diarias]
     .sort((a, b) => ORDER[a.state] - ORDER[b.state])
@@ -284,8 +287,27 @@ export const empezarOf = ({ platforms, year, hasTop, tandaEver }: { platforms: s
   if (hasPlatforms && (hasTop || tandaEver)) return null;
   const pasos: Paso[] = [
     { n: 1, title: "Elige tus plataformas", line: hasPlatforms ? `Listo: ${platforms}` : "Para mostrarte solo lo que puedes ver", href: "/perfil#plataformas", done: hasPlatforms },
-    { n: 2, title: `Marca lo mejor de ${year}`, line: hasTop ? "Listo: ya tienes tu top" : "Toca las que ya viste este año", href: `/cine/mejor/${year}`, done: hasTop },
+    { n: 2, title: `Marca lo mejor de ${year}`, line: hasTop ? "Listo: ya tienes tu top" : `Toca las que viste en ${year}`, href: mejorEditHref(year), done: hasTop },
     { n: 3, title: "Juega tu primera tanda", line: tandaEver ? "Listo: ya jugaste" : "Cinco cartas: ¿la viste?, ¿te gustó?", href: TANDA_PATH, done: tandaEver },
   ];
   return { eyebrow: `Para empezar · ${pasos.filter((paso) => paso.done).length} de ${pasos.length}`, pasos };
+};
+
+// ---------------------------------------------------------------------------
+// One door per thing (FIL-88)
+// ---------------------------------------------------------------------------
+
+/** Whether «Para empezar» still asks for the step that opens `href`. */
+export const empezarPide = (empezar: Empezar | null, href: string) => empezar?.pasos.some((paso) => paso.href === href && !paso.done) ?? false;
+
+/**
+ * Inicio invites to each thing once (FIL-88): a new account saw the tanda three times in a row
+ * (its step in «Para empezar», the notice and the ticket in «Hoy»). «Para empezar» wins, then the
+ * notice, then «Hoy».
+ */
+export const sinRepetir = ({ empezar, aviso, boletos }: { empezar: Empezar | null; aviso: Aviso | null; boletos: Boleto[] | null }) => {
+  const tandaEnEmpezar = empezarPide(empezar, TANDA_PATH);
+  const avisoSolo = tandaEnEmpezar && aviso?.kind === "tanda" ? null : aviso;
+  const tandaArriba = tandaEnEmpezar || avisoSolo?.kind === "tanda";
+  return { aviso: avisoSolo, boletos: boletos && tandaArriba ? boletos.filter((boleto) => boleto.id !== "tanda") : boletos };
 };

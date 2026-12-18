@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { deckRedirectTarget, marquesinaLine, marquesinaOf, type MarquesinaCard } from "./marquesina";
+import { deckRedirectTarget, marquesinaLine, marquesinaOf, sinPlataformasLine, type MarquesinaCard } from "./marquesina";
 
 const card = (id: string, extra: Partial<MarquesinaCard> = {}): MarquesinaCard => ({
   id,
@@ -78,5 +78,16 @@ describe("deckRedirectTarget", () => {
   it("keeps Inicio when the link carries nothing of the deck", () => {
     assert.equal(deckRedirectTarget({}, "/que-ver"), null);
     assert.equal(deckRedirectTarget({ desde: "push" }, "/que-ver"), null);
+  });
+});
+
+describe("marquee without platforms (FIL-88)", () => {
+  it("counts what is already saved, so the three of Bienvenida are not lost", () => {
+    assert.equal(sinPlataformasLine(3), "Ya guardaste 3 títulos. Elige tus plataformas y Qué ver te dice cuál puedes ver hoy.");
+    assert.equal(sinPlataformasLine(1), "Ya guardaste 1 título. Elige tus plataformas y Qué ver te dice cuál puedes ver hoy.");
+  });
+
+  it("explains the step when nothing is saved", () => {
+    assert.match(sinPlataformasLine(0), /^Qué ver solo muestra lo incluido/);
   });
 });

@@ -87,9 +87,9 @@ export const MejorDelAno = ({ mejor }: { mejor: Mejor }) => {
             <span className="text-[0.8125rem] leading-4 text-[#dfe3e7] tabular-nums">{mejor.line}</span>
           </span>
         </span>
-        <span className="mt-5 flex justify-between gap-1.5 pb-[22px]" aria-hidden="true">
+        <span className="mt-5 grid grid-cols-9 gap-1 pb-[22px]" aria-hidden="true">
           {mejor.lugares.map((lugar) => (
-            <span key={lugar.rank} className="relative w-[31px] shrink-0">
+            <span key={lugar.rank} className="relative w-full max-w-[31px] justify-self-center">
               {lugar.film ? (
                 <span className="block aspect-[2/3] overflow-hidden rounded-[5px] shadow-[0_6px_12px_-6px_#000]">
                   <PosterImage name="" posterPath={lugar.film.posterPath} sizes="31px" tmdbSize="w185" ratio="fill" />

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { avisoOf, boletosOf, diariasOf, empezarOf, puntosDeDiez, remainingFraction, remainingLabel, tandaChip, type EsperaItem } from "./hoy";
+import { avisoOf, boletosOf, diariasOf, empezarOf, empezarPide, puntosDeDiez, remainingFraction, remainingLabel, sinRepetir, tandaChip, type EsperaItem } from "./hoy";
 
 const now = new Date("2031-05-10T18:00:00Z");
 const hours = (count: number) => new Date(now.getTime() + count * 3_600_000);
@@ -181,7 +181,9 @@ describe("las diarias de hoy (FIL-I85-6)", () => {
       ["reparto", "ok", "4 de 6"],
     ]);
     assert.deepEqual([diarias?.done, diarias?.total], [2, 4]);
-    assert.equal(diarias?.line, "Te falta terminar una. Cierran en 9 h 12 min");
+    assert.equal(diarias?.line, "Te faltan dos (una a medias). Cierran en 9 h 12 min");
+    // FIL-88: with only the half-played one left, it says so.
+    assert.equal(diariasOf([diaria("mayor", "played"), diaria("linea", "half")], "9 h")?.line, "Te falta terminar una. Cierran en 9 h");
   });
 
   it("says how many are left, or that the day is done", () => {
@@ -210,5 +212,44 @@ describe("para empezar (FIL-I85-6)", () => {
   it("goes away once the account has platforms and has played or built its top", () => {
     assert.equal(empezarOf({ platforms: "Netflix", year: 2026, hasTop: false, tandaEver: true }), null);
     assert.equal(empezarOf({ platforms: "Netflix", year: 2026, hasTop: true, tandaEver: false }), null);
+  });
+});
+
+describe("one door per thing (FIL-88)", () => {
+  const nueva = empezarOf({ platforms: "", year: 2026, hasTop: false, tandaEver: false });
+  const yaJugo = empezarOf({ platforms: "", year: 2026, hasTop: false, tandaEver: true });
+  const tanda = { answered: 0, total: 5, epoch: { from: 1975, to: 1994 } };
+  const avisoTanda = avisoOf({ teToca: [], espera: [], tanda, now });
+  const boletos = boletosOf({ tanda: { ...tanda, posters: [] }, diaria: { id: "mayor", name: "Mayor o menor", href: "/extras/mayor-o-menor", state: "new", posters: [] }, estreno: null });
+
+  it("shows a new account the tanda once: in «Para empezar», not in the notice nor in «Hoy»", () => {
+    assert.equal(avisoTanda?.kind, "tanda");
+    const { aviso, boletos: hoy } = sinRepetir({ empezar: nueva, aviso: avisoTanda, boletos });
+    assert.equal(aviso, null);
+    assert.deepEqual(hoy?.map((boleto) => boleto.id), ["diaria"]);
+  });
+
+  it("keeps the tanda's notice and drops its ticket when «Para empezar» no longer asks for it", () => {
+    const { aviso, boletos: hoy } = sinRepetir({ empezar: yaJugo, aviso: avisoTanda, boletos });
+    assert.equal(aviso?.kind, "tanda");
+    assert.deepEqual(hoy?.map((boleto) => boleto.id), ["diaria"]);
+    assert.deepEqual(sinRepetir({ empezar: null, aviso: avisoTanda, boletos }).boletos?.map((boleto) => boleto.id), ["diaria"]);
+  });
+
+  it("leaves a reto's notice and the tanda's ticket alone", () => {
+    const reto = avisoOf({ teToca: [turno("r1")], espera: [], tanda, now });
+    const { aviso, boletos: hoy } = sinRepetir({ empezar: null, aviso: reto, boletos });
+    assert.equal(aviso, reto);
+    assert.deepEqual(hoy?.map((boleto) => boleto.id), ["tanda", "diaria"]);
+  });
+
+  it("keeps «Hoy» unread (null) as it is, so Reintentar still shows", () => {
+    assert.equal(sinRepetir({ empezar: nueva, aviso: null, boletos: null }).boletos, null);
+  });
+
+  it("knows which steps «Para empezar» still asks for", () => {
+    assert.equal(empezarPide(nueva, "/cine/mejor/2026"), true);
+    assert.equal(empezarPide(yaJugo, "/extras/tanda"), false);
+    assert.equal(empezarPide(null, "/extras/tanda"), false);
   });
 });
