@@ -12,7 +12,7 @@ import { showActionError, TOAST_COPY, toastPoster } from "@/lib/toast-alerts";
 import { PARA_TI_SLUG } from "@/lib/tonight/select";
 import { TONIGHT_LENS_PARAM } from "@/lib/tonight/serve";
 
-const TONIGHT_PIN_HREF = `/?${TONIGHT_LENS_PARAM}=${PARA_TI_SLUG}`;
+const TONIGHT_PIN_HREF = `/que-ver?${TONIGHT_LENS_PARAM}=${PARA_TI_SLUG}`;
 
 const tmdbInput = (title: ShelfTitle) => ({
   tmdbId: title.tmdbId,
@@ -103,7 +103,7 @@ export const useDecision = (host: DecisionHost) => {
             title: TOAST_COPY.reservedTonight,
             description: title.name,
             poster: toastPoster(title.posterPath),
-            action: { label: "Ver en Hoy", onClick: () => router.push(TONIGHT_PIN_HREF) },
+            action: { label: "Ver en Qué ver", onClick: () => router.push(TONIGHT_PIN_HREF) },
           });
         } catch (error) {
           fail(title, TOAST_COPY.couldNotReserve, error);

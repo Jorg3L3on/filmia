@@ -36,13 +36,14 @@ import {
   toastPoster,
 } from "@/lib/toast-alerts";
 import { PARA_TI_SLUG } from "@/lib/tonight/select";
+import { QUE_VER_PATH } from "@/lib/nav";
 import { TONIGHT_LENS_PARAM } from "@/lib/tonight/serve";
 import { focusRing } from "@/lib/ui";
 import { useStickyOptimistic } from "@/lib/use-optimistic-action";
 import { showDiaryToast } from "@/lib/quick-rate-toast";
 import { fichaButtonColors } from "@/lib/ficha-button-colors";
 
-const HOY_PARA_TI_HREF = `/?${TONIGHT_LENS_PARAM}=${PARA_TI_SLUG}`;
+const HOY_PARA_TI_HREF = `${QUE_VER_PATH}?${TONIGHT_LENS_PARAM}=${PARA_TI_SLUG}`;
 
 /** The film as the ficha preview knows it: enough to create the user's Title. */
 export type FichaTmdbSnapshot = Pick<
@@ -217,7 +218,7 @@ export const TitleFichaActions = ({
             title: TOAST_COPY.reservedTonight,
             description: `${titleName} · también en Quiero ver`,
             poster,
-            action: { label: "Ver en Hoy", onClick: () => router.push(HOY_PARA_TI_HREF) },
+            action: { label: "Ver en Qué ver", onClick: () => router.push(HOY_PARA_TI_HREF) },
           });
           becomeOwned(result.titleId, { inWatchlist: true });
           return;
@@ -230,7 +231,7 @@ export const TitleFichaActions = ({
           title: TOAST_COPY.reservedTonight,
           description: result.addedToWatchlist ? `${titleName} · también en Quiero ver` : titleName,
           poster,
-          action: { label: "Ver en Hoy", onClick: () => router.push(HOY_PARA_TI_HREF) },
+          action: { label: "Ver en Qué ver", onClick: () => router.push(HOY_PARA_TI_HREF) },
         });
       } finally {
         setPinning(false);
@@ -482,7 +483,7 @@ export const TitleFichaActions = ({
       ) : state.pinned ? (
         <Link
           href={HOY_PARA_TI_HREF}
-          aria-label="Fijada para esta noche. Ver en Hoy"
+          aria-label="Fijada para esta noche. Ver en Qué ver"
           className={cn(
             "ficha-tonight is-done liquid-glass liquid-glass-pill liquid-glass-pill-aura press-scale relative flex h-[3.25rem] w-full items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold text-paper sm:w-auto sm:px-7",
             focusRing,
@@ -494,7 +495,7 @@ export const TitleFichaActions = ({
           </span>
           <span className="whitespace-nowrap">Fijada para esta noche</span>
           {/* The whole bar opens Hoy; the hint only where it fits on one line. */}
-          <span className="whitespace-nowrap text-accent max-[359px]:hidden">· Ver en Hoy</span>
+          <span className="whitespace-nowrap text-accent max-[359px]:hidden">· Ver en Qué ver</span>
         </Link>
       ) : (
         <button

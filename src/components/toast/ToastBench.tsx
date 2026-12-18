@@ -74,7 +74,7 @@ const ZONE_BOARDS: { id: string; label: string; items: ToastItem[] }[] = [
     items: [
       fixture(9211, "success", "Reservada para esta noche", "Aftersun", {
         poster: "/filmia-mark.png",
-        action: { label: "Ver en Hoy", onClick: noop },
+        action: { label: "Ver en Qué ver", onClick: noop },
       }),
       fixture(9212, "success", "Ahora no", "Aftersun vuelve en dos semanas.", {
         poster: "/filmia-mark.png",

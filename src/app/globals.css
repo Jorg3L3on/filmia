@@ -85,6 +85,9 @@
   --duration-thread: 900ms;
   --duration-twinkle: 3.2s;
   --duration-stamp: 1.4s;
+  /* Inicio (FIL-I85-1): the opener floats; its sheen waits before the first pass. */
+  --duration-float: 6s;
+  --delay-sheen: 1.2s;
   /* Glass surfaces (ported from MiCasa, retinted to the Filmia accent). */
   --glass-fill: rgb(16 20 28 / 0.52);
   --glass-fill-solid: rgb(16 20 28 / 0.88);
@@ -11499,5 +11502,266 @@ html[data-que-ver-lite] .hoy-peek svg {
 
   .grupo-amb {
     transition: none;
+  }
+}
+
+/* ── Inicio (FIL-I85-1) ────────────────────────────────────────────────────────────────
+ * The marquee: Extras on top, tonight's deck in small and «Qué ver». The opener's poster
+ * lights the page (`--inicio-glow`, «r g b» from Catalog.posterAmbient; the accent without one).
+ * No blur on the light: radial washes only, like the sala (FIL-14).
+ */
+.inicio-marquesina {
+  --inicio-glow: var(--accent-rgb);
+  position: relative;
+  isolation: isolate;
+  margin-inline: auto;
+  width: 100%;
+  max-width: 32rem;
+}
+
+.inicio-light {
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1.5rem - env(safe-area-inset-top)) -1rem 4.5rem;
+  background:
+    radial-gradient(62% 54% at 50% 38%, rgb(var(--inicio-glow) / 0.5), rgb(var(--inicio-glow) / 0.16) 48%, transparent 78%),
+    radial-gradient(40% 30% at 12% 0%, rgb(var(--inicio-glow) / 0.22), transparent 70%);
+  -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent);
+  mask-image: linear-gradient(180deg, #000 62%, transparent);
+  animation: inicio-breath var(--duration-ambient-fast) ease-in-out infinite;
+  pointer-events: none;
+}
+
+.inicio-deck {
+  position: relative;
+  height: 13.25rem;
+  margin: 0.25rem -1rem 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.inicio-deck-card {
+  position: absolute;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--well);
+  box-shadow:
+    0 14px 28px -12px #000,
+    inset 0 0 0 1px rgb(255 255 255 / 0.12);
+}
+
+.inicio-deck-card.is-center {
+  z-index: 3;
+  top: 0;
+  left: calc(50% - 4.25rem);
+  width: 8.5rem;
+  border-radius: 10px;
+  box-shadow:
+    0 28px 50px -18px #000,
+    0 0 50px -12px rgb(var(--inicio-glow) / 0.55),
+    inset 0 0 0 1px rgb(255 255 255 / 0.16);
+  animation: inicio-float var(--duration-float) ease-in-out infinite;
+}
+
+.inicio-deck-card.is-left,
+.inicio-deck-card.is-right {
+  z-index: 2;
+  top: 1.625rem;
+  width: 7rem;
+  filter: brightness(0.82);
+}
+
+.inicio-deck-card.is-left {
+  left: calc(50% - 10.5rem);
+  transform: rotate(-5deg);
+  animation: inicio-fan-left var(--duration-fan) var(--spring) backwards var(--cascade-1);
+}
+
+.inicio-deck-card.is-right {
+  left: calc(50% + 3.5rem);
+  transform: rotate(5deg);
+  animation: inicio-fan-right var(--duration-fan) var(--spring) backwards var(--cascade-1);
+}
+
+.inicio-deck-card.is-far-left,
+.inicio-deck-card.is-far-right {
+  z-index: 1;
+  top: 2.75rem;
+  width: 5.375rem;
+  opacity: 0.5;
+  filter: brightness(0.7);
+}
+
+.inicio-deck-card.is-far-left {
+  left: calc(50% - 15.25rem);
+  transform: rotate(-9deg);
+}
+
+.inicio-deck-card.is-far-right {
+  left: calc(50% + 9.875rem);
+  transform: rotate(9deg);
+}
+
+/* One pass of light across the opener every few seconds; never a blur. */
+.inicio-deck-card.is-center::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.24) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: inicio-sheen var(--duration-sheen) var(--ease-out) var(--delay-sheen) infinite;
+}
+
+.inicio-deck-card.is-ghost {
+  border: 1.5px dashed rgb(255 255 255 / 0.22);
+  background: rgb(255 255 255 / 0.03);
+  box-shadow: none;
+  filter: none;
+}
+
+.inicio-deck-card.is-ghost::after {
+  content: none;
+}
+
+.inicio-deck-card.is-ask {
+  display: grid;
+  place-items: center;
+  border-color: rgb(var(--accent-rgb) / 0.7);
+  background: rgb(var(--accent-rgb) / 0.08);
+  color: var(--accent);
+}
+
+.inicio-text {
+  margin-top: 0.875rem;
+}
+
+.inicio-enter {
+  animation: fade-up var(--duration-stagger) var(--ease-out) backwards;
+}
+
+.inicio-text.inicio-enter {
+  animation-delay: var(--cascade-2);
+}
+
+/*
+ * «Cristal encendido» (FIL-I85-1, Jorge's pick): the primary button as glass that takes the
+ * room's light, the accent as a glow inside and on the rim. `.btn-vidrio` is the plain glass
+ * beside it. Solid fallback where backdrop-filter is missing.
+ */
+.btn-cristal {
+  position: relative;
+  border: 1px solid rgb(255 185 150 / 0.62);
+  background:
+    radial-gradient(120% 180% at 50% -20%, rgb(255 150 100 / 0.72), rgb(var(--accent-rgb) / 0.24) 60%, rgb(var(--accent-rgb) / 0.12)),
+    rgb(52 34 28 / 0.92);
+  color: var(--paper);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.4),
+    inset 0 -1px 0 rgb(0 0 0 / 0.3),
+    0 0 0 1px rgb(var(--accent-rgb) / 0.22),
+    0 12px 32px -10px rgb(var(--accent-rgb) / 0.7);
+  transition:
+    transform var(--duration-press) var(--spring),
+    border-color var(--duration-hover) var(--ease-out);
+}
+
+.btn-cristal svg {
+  color: var(--accent-tint);
+}
+
+.btn-vidrio {
+  border: 1px solid rgb(255 255 255 / 0.2);
+  background: rgb(36 42 50 / 0.92);
+  transition:
+    transform var(--duration-press) var(--spring),
+    border-color var(--duration-hover) var(--ease-out);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .btn-cristal {
+    background:
+      radial-gradient(120% 180% at 50% -20%, rgb(255 150 100 / 0.72), rgb(var(--accent-rgb) / 0.24) 60%, rgb(var(--accent-rgb) / 0.12)),
+      rgb(255 255 255 / 0.12);
+    -webkit-backdrop-filter: blur(24px) saturate(170%);
+    backdrop-filter: blur(24px) saturate(170%);
+  }
+
+  .btn-vidrio {
+    background: rgb(255 255 255 / 0.1);
+    -webkit-backdrop-filter: blur(24px) saturate(150%);
+    backdrop-filter: blur(24px) saturate(150%);
+  }
+}
+
+@media (hover: hover) {
+  .btn-cristal:hover {
+    border-color: rgb(255 210 185 / 0.85);
+  }
+
+  .btn-vidrio:hover {
+    border-color: rgb(255 255 255 / 0.32);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .btn-cristal {
+    background: rgb(92 52 36);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .btn-vidrio {
+    background: rgb(36 42 50);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@keyframes inicio-breath {
+  50% {
+    opacity: 0.72;
+  }
+}
+
+@keyframes inicio-float {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes inicio-fan-left {
+  from {
+    transform: translate(2.5rem, 0.5rem) rotate(0);
+  }
+}
+
+@keyframes inicio-fan-right {
+  from {
+    transform: translate(-2.5rem, 0.5rem) rotate(0);
+  }
+}
+
+@keyframes inicio-sheen {
+  0% {
+    transform: translateX(-120%);
+  }
+  35%,
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inicio-light,
+  .inicio-deck-card,
+  .inicio-deck-card.is-center::after,
+  .inicio-enter {
+    animation: none;
+  }
+
+  .inicio-deck-card.is-center::after {
+    content: none;
   }
 }

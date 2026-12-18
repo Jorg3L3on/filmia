@@ -5,7 +5,6 @@ import { HoySkeleton } from "@/components/PageSkeletons";
 import { RecosRefresher, RecosWarming } from "@/components/tonight/RecosWarming";
 import { HoyActTwoServer } from "@/components/tonight/act-two/HoyActTwoServer";
 import { TonightSala } from "@/components/tonight/TonightSala";
-import { loadJuegosNovedad } from "@/lib/juegos/store";
 import { parseDeckCard } from "@/lib/nav-origin";
 import { TONIGHT_LENS_PARAM } from "@/lib/tonight/serve";
 import {
@@ -66,17 +65,13 @@ const HoyShell = async ({
   }
 
   const userId = await requireUserId();
-  const [decks, juegosFresh] = await Promise.all([
-    getTonightDecks(userId),
-    // Juegos' door must never take Hoy down (FIL-I50-2): no dot is the fallback.
-    loadJuegosNovedad(userId).catch(() => false),
-  ]);
+  const decks = await getTonightDecks(userId);
 
   if (decks.userPlatforms.length === 0) {
     return (
       <EmptyState
         title="Elige tus plataformas"
-        description="Hoy solo muestra lo incluido en tus suscripciones de México. Elígelas en Perfil."
+        description="Qué ver solo muestra lo incluido en tus suscripciones de México. Elígelas en Perfil."
         actionHref="/perfil#plataformas"
         actionLabel="Elegir plataformas"
       />
@@ -95,7 +90,7 @@ const HoyShell = async ({
         <EmptyState
           variant="watchlist"
           title="Aún no hay nada en Quiero ver"
-          description="Añade títulos desde Buscar o desde una ficha y Hoy elegirá por ti."
+          description="Añade títulos desde Buscar o desde una ficha y Filmia elegirá por ti."
           actionHref="/buscar"
           actionLabel="Ir a Buscar"
         />
@@ -121,7 +116,6 @@ const HoyShell = async ({
           decks={decks}
           initialSlug={initialSlug}
           initialCardId={parseDeckCard(params.carta)}
-          juegosFresh={juegosFresh}
         />
       </div>
       {decks.recosWarming ? <RecosRefresher /> : null}

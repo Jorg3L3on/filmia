@@ -72,6 +72,8 @@ export const isWatchlistPath = (pathname: string) => {
   return path === "/watchlist" || path.startsWith("/watchlist/");
 };
 
+export const QUE_VER_PATH = "/que-ver";
+
 /** Qué ver (FIL-IDEA47-1): the deck that used to be Inicio; it lights the Inicio tab. */
 export const isQueVerPath = (pathname: string) => {
   const path = pathOnly(pathname);

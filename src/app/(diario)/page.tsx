@@ -1,30 +1,34 @@
-import Link from "next/link";
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { requireUser } from "@/lib/session";
+import { Marquesina, MarquesinaVacia } from "@/components/inicio/Marquesina";
+import { InicioSkeleton } from "@/components/PageSkeletons";
+import { RecosRefresher } from "@/components/tonight/RecosWarming";
+import { marquesinaOf } from "@/lib/inicio/marquesina";
+import { loadJuegosNovedad } from "@/lib/juegos/store";
+import { requireUserId } from "@/lib/session";
+import { formatUserPlatformsList } from "@/lib/streaming-platforms";
+import { getTonightDecks } from "@/lib/tonight-store";
 
 export const dynamic = "force-dynamic";
 
 type InicioSearchParams = Record<string, string | string[] | undefined>;
 
 /** Params that used to open the deck at «/»: those links now land in Qué ver unchanged. */
-const DECK_PARAMS = ["lente", "categoria", "carta", "mode", "view", "month", "day", "kind", "platform", "sort", "minePlatforms", "seriesStatus"] as const;
+const DECK_PARAMS = ["lente", "categoria", "carta", "animo", "tengo", "mode", "view", "month", "day", "kind", "platform", "sort", "minePlatforms", "seriesStatus"] as const;
 
-const DOORS = [
-  { href: "/que-ver", label: "Qué ver", hint: "El mazo de hoy" },
-  { href: "/extras", label: "Retos", hint: "Lo que te espera" },
-  { href: "/ver-juntos", label: "Ver juntos", hint: "Una sala con alguien" },
-  { href: "/para-ti", label: "Para ti", hint: "Descubre algo nuevo" },
-] as const;
+/**
+ * Inicio (FIL-I85-1): where the phone starts. On top, Extras and «Qué ver» with tonight's deck in
+ * small; the deck itself lives in /que-ver. The blocks under it arrive with the next steps.
+ */
+export default function InicioPage({ searchParams }: { searchParams: Promise<InicioSearchParams> }) {
+  return (
+    <Suspense fallback={<InicioSkeleton />}>
+      <InicioShell searchParams={searchParams} />
+    </Suspense>
+  );
+}
 
-const SLOTS = [
-  { id: "tarjeta", label: "Lo que te toca hoy" },
-  { id: "tus-listas", label: "Tus listas" },
-  { id: "listas-filmia", label: "Listas de Filmia" },
-  { id: "cines", label: "Estrenos en cines" },
-] as const;
-
-/** Inicio (FIL-IDEA47-1): greeting, the four doors and empty slots the next steps fill. */
-export default async function InicioPage({ searchParams }: { searchParams: Promise<InicioSearchParams> }) {
+const InicioShell = async ({ searchParams }: { searchParams: Promise<InicioSearchParams> }) => {
   const params = await searchParams;
   const query = new URLSearchParams();
   for (const key of DECK_PARAMS) {
@@ -37,30 +41,61 @@ export default async function InicioPage({ searchParams }: { searchParams: Promi
     redirect(`/que-ver?${query.toString()}`);
   }
 
-  const user = await requireUser();
-  const name = (user as { name?: string | null }).name?.split(" ")[0];
+  const userId = await requireUserId();
+  const [decks, juegosFresh] = await Promise.all([
+    getTonightDecks(userId),
+    // Extras' door must never take Inicio down (FIL-I50-2): no dot is the fallback.
+    loadJuegosNovedad(userId).catch(() => false),
+  ]);
+
+  if (decks.userPlatforms.length === 0) {
+    return (
+      <MarquesinaVacia
+        juegosFresh={juegosFresh}
+        eyebrow="Falta un paso"
+        line="Qué ver solo muestra lo incluido en tus suscripciones de México. Elígelas en Perfil."
+        actionHref="/perfil#plataformas"
+        actionLabel="Elegir plataformas"
+      />
+    );
+  }
+
+  const data = marquesinaOf(decks.lenses);
+  if (!data) {
+    // FIL-26: while the pool is being built the deck has nothing yet; say so and look again.
+    if (decks.recosWarming) {
+      return (
+        <>
+          <MarquesinaVacia
+            juegosFresh={juegosFresh}
+            eyebrow="Armando tu mazo"
+            line="Estamos buscando qué recomendarte. En un momento aparece aquí."
+            actionHref="/buscar"
+            actionLabel="Buscar un título"
+          />
+          <RecosRefresher />
+        </>
+      );
+    }
+    return (
+      <MarquesinaVacia
+        juegosFresh={juegosFresh}
+        eyebrow="Tu mazo está vacío"
+        line={
+          decks.queueSize === 0
+            ? "Guarda tres títulos y Filmia elige por ti cada noche."
+            : `Hoy solo cuenta lo incluido en ${formatUserPlatformsList(decks.userPlatforms)}. Renta y compra no cuentan.`
+        }
+        actionHref="/buscar"
+        actionLabel="Buscar un título"
+      />
+    );
+  }
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 pb-28 pt-6 lg:grid lg:grid-cols-2 lg:gap-8">
-      <section className="lg:col-span-2">
-        <h1 className="text-2xl font-semibold">{name ? `Hola, ${name}` : "Hola"}</h1>
-      </section>
-      <div className="mt-4 space-y-4">
-        <section data-slot={SLOTS[0].id} aria-label={SLOTS[0].label} className="min-h-40 rounded-2xl border border-white/10" />
-        <nav aria-label="Puertas" className="grid grid-cols-2 gap-3">
-          {DOORS.map((door) => (
-            <Link key={door.href} href={door.href} className="rounded-2xl border border-white/10 p-4">
-              <span className="block font-medium">{door.label}</span>
-              <span className="block text-sm opacity-70">{door.hint}</span>
-            </Link>
-          ))}
-        </nav>
-      </div>
-      <div className="mt-4 space-y-4">
-        {SLOTS.slice(1).map((slot) => (
-          <section key={slot.id} data-slot={slot.id} aria-label={slot.label} className="min-h-24 rounded-2xl border border-white/10" />
-        ))}
-      </div>
-    </div>
+    <>
+      <Marquesina data={data} nightEnds={decks.nightEnds} juegosFresh={juegosFresh} />
+      {decks.recosWarming ? <RecosRefresher /> : null}
+    </>
   );
-}
+};
