@@ -6,6 +6,7 @@ import { ParaEmpezar } from "@/components/inicio/Empezar";
 import { HoyBoletos } from "@/components/inicio/HoyBoletos";
 import { Marquesina, MarquesinaVacia } from "@/components/inicio/Marquesina";
 import { MejorDelAno } from "@/components/inicio/MejorDelAno";
+import { ListasPublicas } from "@/components/inicio/Publicas";
 import { InicioSkeleton } from "@/components/PageSkeletons";
 import { RecosRefresher } from "@/components/tonight/RecosWarming";
 import { HoyActTwoServer } from "@/components/tonight/act-two/HoyActTwoServer";
@@ -14,6 +15,7 @@ import { defaultTopYear } from "@/lib/cine-top";
 import { getUserYearTop, getWatchedMoviesOfYear } from "@/lib/cine-top-store";
 import { deckRedirectTarget, marquesinaOf } from "@/lib/inicio/marquesina";
 import { mejorOf } from "@/lib/inicio/mejor";
+import { loadPublicas } from "@/lib/inicio/publicas-store";
 import { empezarOf } from "@/lib/inicio/hoy";
 import { loadEmpezar, loadInicioHoy, type InicioHoy } from "@/lib/inicio/hoy-store";
 import { QUE_VER_PATH } from "@/lib/nav";
@@ -133,13 +135,25 @@ const InicioShell = async ({ searchParams }: { searchParams: Promise<InicioSearc
       <Suspense fallback={null}>
         <MejorDelAnoServer userId={userId} year={year} />
       </Suspense>
-      {/* Listas públicas go here once Filmia's lists (FIL-I82) are on this branch. */}
+      {/* Filmia's published lists (FIL-I85-7). Extra: with none, or a failed read, nothing is drawn. */}
+      <Suspense fallback={null}>
+        <ListasPublicasServer userId={userId} />
+      </Suspense>
       <div className="mx-auto w-full max-w-lg">
         <DiariasHoy diarias={hoy.diarias} />
         <FinDeInicio />
       </div>
     </>
   );
+};
+
+const ListasPublicasServer = async ({ userId }: { userId: string }) => {
+  const publicas = await loadPublicas(userId).catch(() => null);
+  return publicas ? (
+    <div className="mx-auto w-full max-w-lg">
+      <ListasPublicas publicas={publicas} />
+    </div>
+  ) : null;
 };
 
 const MejorDelAnoServer = async ({ userId, year }: { userId: string; year: number }) => {

@@ -8391,6 +8391,69 @@ li:nth-child(3n) > .universo-node::after {
   }
 }
 
+/*
+ * Inicio: «Listas públicas» (FIL-I85-7). A cover is three whole posters fanned over the light of
+ * the first one, with the list's name over a dark foot.
+ */
+.publica {
+  position: relative;
+  flex: none;
+  display: block;
+  width: 236px;
+  height: 272px;
+  overflow: hidden;
+  border-radius: 22px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  background: #14181e;
+  box-shadow: 0 18px 40px -24px rgb(0 0 0 / 0.7);
+  scroll-snap-align: start;
+  animation-delay: calc(var(--i, 0) * var(--cascade-step));
+}
+
+.publica-luz {
+  position: absolute;
+  inset: -10%;
+  filter: blur(30px) saturate(1.4) brightness(0.5);
+}
+
+.publica-velo {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(14 17 20 / 0.05) 30%, rgb(14 17 20 / 0.82) 70%, #101317);
+}
+
+.publica-poster {
+  position: absolute;
+  top: 32px;
+  display: block;
+  width: 71px;
+  height: 107px;
+  overflow: hidden;
+  border-radius: 8px;
+  box-shadow: 0 12px 24px -10px #000;
+  opacity: 0.85;
+}
+
+.publica-poster.is-left {
+  left: 30px;
+  transform: rotate(-7deg);
+}
+
+.publica-poster.is-right {
+  left: 135px;
+  transform: rotate(7deg);
+}
+
+.publica-poster.is-center {
+  z-index: 2;
+  left: 75px;
+  top: 16px;
+  width: 85px;
+  height: 128px;
+  border-radius: 9px;
+  opacity: 1;
+}
+
 /* ----------------------------------------------------------------------
  * Hoy en dos actos (FIL-I47-1). Act one is the sala, untouched; act two slides over it like a
  * curtain while the sala recedes (scale + dim, no blur). The curtain only runs with full motion
