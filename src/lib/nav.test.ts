@@ -196,4 +196,9 @@ describe("Qué ver", () => {
     assert.equal(isMobileNavCurrent("/", "/que-ver"), true);
     assert.equal(isMobileNavCurrent("/para-ti", "/que-ver"), false);
   });
+
+  it("keeps Inicio lit on Extras too", () => {
+    assert.equal(isMobileNavCurrent("/", "/extras"), true);
+    assert.equal(isMobileNavCurrent("/", "/extras/retos"), true);
+  });
 });

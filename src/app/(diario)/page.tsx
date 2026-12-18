@@ -30,15 +30,9 @@ export default function InicioPage({ searchParams }: { searchParams: Promise<Ini
 
 const InicioShell = async ({ searchParams }: { searchParams: Promise<InicioSearchParams> }) => {
   const params = await searchParams;
-  const query = new URLSearchParams();
-  for (const key of DECK_PARAMS) {
-    const value = params[key];
-    for (const item of Array.isArray(value) ? value : value ? [value] : []) {
-      query.append(key, item);
-    }
-  }
-  if (query.size > 0) {
-    redirect(`/que-ver?${query.toString()}`);
+  const target = deckRedirectTarget(params, QUE_VER_PATH);
+  if (target) {
+    redirect(target);
   }
 
   const userId = await requireUserId();

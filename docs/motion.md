@@ -156,6 +156,14 @@ The clock lives in the store, so it does not restart when auth chrome swaps. It 
 
 Position: 12 px above the mobile dock (`4rem` dock + `0.75rem` air + the dock's own bottom pad / home indicator), 32 px bottom-center from `sm` (width 420). `/buscar` (dock at the top) uses `1.5rem` + the safe area. An open sheet (`html[data-sheet-open]`) or the keyboard (`data-keyboard="open"`) pins the stack 12 px under the top safe area so it does not cover the sheet's primary button. The stack grows upward from the dock. A burst of the same non-error collapses into one toast; errors are never evicted to make room for something else. Swipe dismisses at ≥ 0.11 px/ms or ≥ 45 px; otherwise it springs back. `Esc` dismisses the newest toast when a sheet is not open.
 
+## Inicio (FIL-I85-1)
+
+| Piece | Token | Notes |
+| --- | --- | --- |
+| Cascada / abanico `.inicio-poster` | `--duration-stagger` · `--spring` · 90 ms/póster | The three posters rise and fan out (`--inicio-i`); the middle one lands first. |
+| Brillo `.inicio-glow` | `--duration-enter` in, then a 6 s breathe | Light from the middle poster's catalog ambient colour (`--que-ver-glow`). |
+| Cristal encendido `.btn-glass-lit` | `--duration-hover` | «Abrir el mazo»: accent glass; `.btn-glass` is its quiet partner. Reduced motion: posters and glow only fade (`inicio-fade`). |
+
 ## Reduced motion
 
 `prefers-reduced-motion: reduce` zeroes animations, transitions, and view-transition image pairs. The crystal confirm dialog is opacity-only (no translate), so the collapse stays a fade.

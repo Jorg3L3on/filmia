@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { EmptyState } from "@/components/EmptyState";
+import { QueVerBack } from "@/components/inicio/QueVerBack";
 import { HoySkeleton } from "@/components/PageSkeletons";
 import { RecosRefresher, RecosWarming } from "@/components/tonight/RecosWarming";
 import { HoyActTwoServer } from "@/components/tonight/act-two/HoyActTwoServer";
@@ -38,9 +39,12 @@ export default function QueVerPage({
   searchParams: Promise<HoySearchParams>;
 }) {
   return (
-    <Suspense fallback={<HoySkeleton />}>
-      <HoyShell searchParams={searchParams} />
-    </Suspense>
+    <>
+      <QueVerBack />
+      <Suspense fallback={<HoySkeleton />}>
+        <HoyShell searchParams={searchParams} />
+      </Suspense>
+    </>
   );
 }
 
