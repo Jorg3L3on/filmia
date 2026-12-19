@@ -161,6 +161,8 @@ export const getFilmiaListForUser = async (slug: string, userId: string) => {
     sourceUrl: list.sourceUrl,
     year: list.year,
     items,
+    /** FIL-90 · «En mis plataformas» only makes sense once they saved their services. */
+    hasPlatforms: platforms.length > 0,
     seenCount: items.filter((item) => item.seen).length,
   };
 };

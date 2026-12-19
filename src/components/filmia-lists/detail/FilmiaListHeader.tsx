@@ -1,48 +1,80 @@
+import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { attributionLabel, initials, seenLabel } from "@/lib/filmia-lists/core";
+import { attributionLabel, initials } from "@/lib/filmia-lists/core";
 import type { FilmiaListView } from "@/lib/filmia-lists/read";
+import { tmdbPosterUrl } from "@/lib/tmdb-images";
 import { focusRing } from "@/lib/ui";
 
 /**
  * FIL-I82-2 · the top of a Filmia list: who said it (initials, never a photo), the source with its
- * link, or «Selección de Filmia», and «Has visto N de M».
+ * link, or «Selección de Filmia», and how many they saw. FIL-90 · a hero for the phone: the list's
+ * own posters, blurred, behind a glass top bar (`nav`), the title and one short line that never
+ * wraps («5 películas · 1 vista» with a ring).
  */
-export const FilmiaListHeader = ({ list }: { list: FilmiaListView }) => {
+export const FilmiaListHeader = ({ list, nav }: { list: FilmiaListView; nav?: ReactNode }) => {
   const said = list.source === "DIJO" && list.saidBy;
+  const total = list.items.length;
+  const seen = Math.min(list.seenCount, total);
+  const posters = list.items
+    .map((item) => tmdbPosterUrl(item.posterPath, "w185"))
+    .filter((url): url is string => Boolean(url))
+    .slice(0, 6);
   return (
-    <header data-part="filmia-list-header" className="space-y-4">
-      <p className="text-xs font-semibold tracking-[0.18em] text-accent uppercase">Lista de Filmia</p>
-      <h1 className="font-serif text-3xl leading-tight text-paper sm:text-4xl">{list.name}</h1>
-      {list.description ? <p className="max-w-2xl text-fog">{list.description}</p> : null}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <span className="flex items-center gap-3">
-          <span
-            aria-hidden="true"
-            className={cn(
-              "grid size-10 shrink-0 place-items-center rounded-full font-semibold",
-              said ? "bg-white/10 text-paper" : "bg-accent text-ink",
-            )}
-          >
-            {said ? initials(list.saidBy!) : "F"}
-          </span>
-          <span className="min-w-0">
-            <span className="block text-paper">{attributionLabel(list)}</span>
-            {said && list.sourceName && list.sourceUrl ? (
-              <a
-                href={list.sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={cn("text-sm text-fog underline underline-offset-2 hover:text-paper", focusRing)}
-              >
-                Fuente: {list.sourceName}
-              </a>
-            ) : null}
+    <header data-part="filmia-list-header" className="relative isolate -mx-4 -mt-6 px-4 pt-6 pb-1 sm:mx-0 sm:mt-0 sm:px-0 sm:pt-0">
+      {/* The list's posters, blurred: the hero is the list itself. */}
+      {posters.length ? (
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[22rem] overflow-hidden [mask-image:linear-gradient(to_bottom,#000_60%,transparent)] sm:-inset-x-8 sm:-top-8 sm:h-[calc(100%+2.5rem)] sm:rounded-t-[2rem]">
+          <div className="absolute inset-0 grid gap-1 opacity-75 blur-2xl saturate-[1.5]" style={{ gridTemplateColumns: `repeat(${posters.length}, minmax(0, 1fr))` }}>
+            {posters.map((url) => (
+              // eslint-disable-next-line @next/next/no-img-element -- a blurred colour wash, not content
+              <img key={url} src={url} alt="" className="h-full w-full scale-125 object-cover" />
+            ))}
+          </div>
+          <div className="absolute inset-0 bg-gradient-to-b from-canvas/10 via-canvas/55 to-canvas" />
+        </div>
+      ) : null}
+
+      {nav ? <div className="mb-7 flex items-center justify-between gap-3 sm:mb-6">{nav}</div> : null}
+
+      <div className="flex items-center gap-2">
+        <span
+          aria-hidden="true"
+          className={cn("grid size-5 shrink-0 place-items-center rounded-full text-[10px] font-bold", said ? "bg-white/15 text-paper" : "bg-accent text-ink")}
+        >
+          {said ? initials(list.saidBy!) : "F"}
+        </span>
+        <p className="truncate text-[11px] font-semibold tracking-[0.16em] text-paper/80 uppercase">{attributionLabel(list)}</p>
+      </div>
+      <h1 className="mt-3 font-serif text-[2.35rem] leading-[1.02] tracking-[-0.01em] text-paper [text-wrap:balance] sm:text-6xl">{list.name}</h1>
+      {list.description ? <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-paper/70 sm:text-base">{list.description}</p> : null}
+
+      <div className="mt-4 flex items-center gap-3 text-[13px] text-fog">
+        <span className="flex items-center gap-2 whitespace-nowrap" data-part="filmia-list-seen">
+          <ProgressRing value={total ? seen / total : 0} />
+          <span className="tabular-nums">
+            <span className="font-semibold text-paper">{seen}</span> de {total} vistas
           </span>
         </span>
-        <span className="rounded-full border border-white/10 px-3 py-1 text-sm tabular-nums text-paper" data-part="filmia-list-seen">
-          {seenLabel(list.seenCount, list.items.length)}
-        </span>
+        {said && list.sourceName && list.sourceUrl ? (
+          <>
+            <span aria-hidden className="size-1 shrink-0 rounded-full bg-white/25" />
+            <a href={list.sourceUrl} target="_blank" rel="noopener noreferrer" className={cn("truncate underline decoration-white/25 underline-offset-2 hover:text-paper", focusRing)}>
+              {list.sourceName}
+            </a>
+          </>
+        ) : null}
       </div>
     </header>
+  );
+};
+
+const ProgressRing = ({ value }: { value: number }) => {
+  const r = 7;
+  const c = 2 * Math.PI * r;
+  return (
+    <svg aria-hidden width="18" height="18" viewBox="0 0 18 18" className="-rotate-90">
+      <circle cx="9" cy="9" r={r} fill="none" stroke="currentColor" strokeOpacity="0.18" strokeWidth="2.5" />
+      <circle cx="9" cy="9" r={r} fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - value)} />
+    </svg>
   );
 };
