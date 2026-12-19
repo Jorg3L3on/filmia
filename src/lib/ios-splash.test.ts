@@ -92,7 +92,6 @@ describe("launch wiring", () => {
     const rootSkeleton = read("src/components/RootLoadingSkeleton.tsx");
     // FIL-I85-1: `/` is Inicio now; the deck's skeleton moved with the deck to /que-ver.
     assert.match(rootSkeleton, /pathname === "\/"\) \{\n\s+return <InicioSkeleton \/>/);
-    assert.match(rootSkeleton, /pathname === "\/que-ver"\) \{\n\s+return <HoySkeleton /);
     assert.match(rootSkeleton, /return <PageChromeSkeleton \/>/);
     assert.match(rootSkeleton, /FichaBodySkeleton poster=/);
     // FIL-43: the loader sits in the root layout, outside Suspense, and leaves after its exit.

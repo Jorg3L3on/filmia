@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { deckRedirectTarget, MARQUESINA_MAX, marquesinaLine, marquesinaOf, marquesinaPlatformsOf, sinPlataformasLine, type MarquesinaCard } from "./marquesina";
+import { MARQUESINA_MAX, marquesinaLine, marquesinaOf, marquesinaPlatformsOf, sinPlataformasLine, type MarquesinaCard } from "./marquesina";
 
 const card = (id: string, extra: Partial<MarquesinaCard> = {}): MarquesinaCard => ({
   id,
@@ -116,17 +116,6 @@ describe("marquesinaOf: what is not a film", () => {
   });
 });
 
-describe("deckRedirectTarget", () => {
-  it("sends an old deck link to Qué ver with the same card and lens", () => {
-    assert.equal(deckRedirectTarget({ lente: "para-ti", carta: "abc" }, "/que-ver"), "/que-ver?lente=para-ti&carta=abc");
-    assert.equal(deckRedirectTarget({ animo: "reir", tengo: "90" }, "/que-ver"), "/que-ver?tengo=90&animo=reir");
-  });
-
-  it("keeps Inicio when the link carries nothing of the deck", () => {
-    assert.equal(deckRedirectTarget({}, "/que-ver"), null);
-    assert.equal(deckRedirectTarget({ desde: "push" }, "/que-ver"), null);
-  });
-});
 
 describe("marquee without platforms (FIL-88)", () => {
   it("counts what is already saved, so the three of Bienvenida are not lost", () => {

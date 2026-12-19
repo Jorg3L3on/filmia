@@ -16,16 +16,14 @@ import type { UserTmdbEntry } from "@/lib/queries";
 import type { TmdbCatalogResult } from "@/lib/tmdb";
 import { showToast, type ToastPayload } from "@/lib/toast";
 import { showActionError, TOAST_COPY, toastPoster, toastWithPoster } from "@/lib/toast-alerts";
-import { PARA_TI_SLUG } from "@/lib/tonight/select";
-import { TONIGHT_LENS_PARAM } from "@/lib/tonight/serve";
 import {
   lookupTmdbCatalogEntry,
   tmdbCatalogKey,
   toTmdbCatalogMap,
 } from "@/lib/tmdb-search-catalog";
 
-/** «Ver en Qué ver»: Para ti, where the pinned card leads. */
-const TONIGHT_PIN_HREF = `/que-ver?${TONIGHT_LENS_PARAM}=${PARA_TI_SLUG}`;
+/** «Ver en Inicio»: Para ti, where the pinned card leads. */
+const TONIGHT_PIN_HREF = "/";
 
 /** A title new to the user's catalog says where it went (#104 ítem 9). */
 const savedInFilmiaCopy = (name: string, created: boolean) =>
@@ -207,7 +205,7 @@ export const useTmdbTitleActions = ({
         title: TOAST_COPY.reservedTonight,
         description: savedInFilmiaCopy(result.name, outcome.created),
         poster: toastPoster(result.posterPath),
-        action: { label: "Ver en Qué ver", onClick: () => router.push(TONIGHT_PIN_HREF) },
+        action: { label: "Ver en Inicio", onClick: () => router.push(TONIGHT_PIN_HREF) },
       });
     });
   };

@@ -6,9 +6,7 @@ import { MarquesinaLinea, MarquesinaRail, MarquesinaVivo } from "@/components/in
 import { cn } from "@/lib/cn";
 import type { Marquesina as MarquesinaData } from "@/lib/inicio/marquesina";
 import type { NightEnds } from "@/lib/tonight";
-import { QUE_VER_PATH } from "@/lib/nav";
 import { focusRing } from "@/lib/ui";
-import { VER_JUNTOS_PATH } from "@/lib/ver-juntos/core";
 
 /** The deck's place when tonight has no film yet: three dashed cards, the middle one asks for a title. */
 const GhostDeck = () => (
@@ -21,21 +19,6 @@ const GhostDeck = () => (
       </svg>
     </div>
   </div>
-);
-
-const PlayIcon = () => (
-  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinejoin="round" aria-hidden="true">
-    <path d="M8 5.5v13l11-6.5z" />
-  </svg>
-);
-
-const PeopleIcon = () => (
-  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <circle cx="9" cy="9" r="3.2" />
-    <path d="M3.5 19a5.5 5.5 0 0 1 11 0" />
-    <circle cx="17" cy="10" r="2.4" />
-    <path d="M16 14.6a4.5 4.5 0 0 1 4.5 4.4" />
-  </svg>
 );
 
 const SearchIcon = () => (
@@ -62,7 +45,7 @@ const Frame = ({ ambient, juegosFresh, deck, children }: { ambient: string | nul
 /**
  * Inicio's top (FIL-I85-1): Extras and, under it, «Qué ver» with tonight's deck in small. Since
  * FIL-I86-1 the small deck swipes round and the card in the middle lights the page and names
- * itself in the line. «Abrir el mazo» opens the deck in its own page, unchanged.
+ * itself in the line. A tap on the middle card opens its ficha (FIL-I88-1).
  */
 export const Marquesina = ({ data, nightEnds, juegosFresh }: { data: MarquesinaData; nightEnds: NightEnds; juegosFresh: boolean }) => (
   <MarquesinaVivo cards={data.cards} count={data.count}>
@@ -72,20 +55,6 @@ export const Marquesina = ({ data, nightEnds, juegosFresh }: { data: MarquesinaD
         Qué ver
       </h1>
       <MarquesinaLinea fallback={data.line} />
-      <div className="mt-3.5 flex gap-2.5">
-        <Link href={QUE_VER_PATH} className={primaryClass} data-inicio="abrir-mazo">
-          <PlayIcon />
-          Abrir el mazo
-        </Link>
-        <Link
-          href={VER_JUNTOS_PATH}
-          className={cn("btn-vidrio press-scale inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full px-4 text-base font-semibold text-paper", focusRing)}
-          data-ver-juntos-entry="inicio"
-        >
-          <PeopleIcon />
-          Ver juntos
-        </Link>
-      </div>
     </Frame>
   </MarquesinaVivo>
 );
