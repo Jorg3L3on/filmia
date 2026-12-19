@@ -5,8 +5,10 @@
 
 import { addDays, formatShortDay, ticketStub } from "@/lib/cine-core";
 
-/** «Tu top 10 de {año}»: the user's own list. */
+/** The places the screens show open on a new list (FIL-I85); the list itself has no limit since FIL-I89. */
 export const YEAR_TOP_SIZE = 10;
+/** Only a guard against an absurd request: no year has this many films a person could rank. */
+export const YEAR_TOP_MAX = 500;
 /** «Lo mejor del año · según IMDb»: rows stored per year. */
 export const IMDB_YEAR_TOP_SIZE = 100;
 /** Tops stored before FIL-I32 hold at most this many rows; the cron recomputes them. */
@@ -167,16 +169,24 @@ export const parseForceYear = (value: string | null, today: string) => {
 export const yearTopSlug = (year: number) => `top-${year}`;
 export const yearTopName = (year: number) => `Mi top de ${year}`;
 
-/** «Tu top 10 de 2026», or «Tu top 6 de 2025» while it has fewer. */
-export const yourTopLabel = (year: number, count: number) =>
-  `Tu top ${count > 0 && count < YEAR_TOP_SIZE ? count : YEAR_TOP_SIZE} de ${year}`;
+/** «Lo mejor de 2026», whatever its length (FIL-I89). */
+export const yourTopLabel = (year: number) => `Lo mejor de ${year}`;
 
 export type YearTopPick = { titleId: string; watched: boolean; year: number | null; kind: "MOVIE" | "SERIES" };
 
-/** Server-side rules of a top: ≤ 10, no repeats, only movies of that release year you saw. */
+/** «Lo mejor de 2026» (FIL-I89): the list's name on the screens, whatever its length. */
+export const yearTopHeading = (year: number) => `Lo mejor de ${year}`;
+
+/** «14 películas», «1 película». */
+export const yearTopCountLabel = (count: number) => `${count} ${count === 1 ? "película" : "películas"}`;
+
+/** Under the list, always: there is no «full». */
+export const YEAR_TOP_ADD_NUDGE = "¿Viste otra buena? Súmala";
+
+/** Server-side rules of a top (no length limit, FIL-I89): no repeats, only movies of that release year you saw. */
 export const yearTopError = (year: number, titleIds: readonly string[], picks: readonly YearTopPick[]) => {
-  if (titleIds.length > YEAR_TOP_SIZE) {
-    return `Tu top tiene ${YEAR_TOP_SIZE} lugares.`;
+  if (titleIds.length > YEAR_TOP_MAX) {
+    return "Mandaste demasiadas películas a la vez.";
   }
   if (new Set(titleIds).size !== titleIds.length) {
     return "Una película solo puede estar una vez.";

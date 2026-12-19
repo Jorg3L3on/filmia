@@ -1,8 +1,8 @@
-import { YEAR_TOP_SIZE } from "@/lib/cine-top";
+import { YEAR_TOP_SIZE, yearTopCountLabel } from "@/lib/cine-top";
 
 /**
  * Adding to and ordering «Lo mejor de {año}» from its own list (FIL-I85-5), pure. The rules of a
- * top stay where they were (`yearTopError`): only films of that year the person saw, ten at most.
+ * top stay where they were (`yearTopError`): only films of that year the person saw, no length limit (FIL-I89).
  */
 
 export type EditarParam = "agregar" | "ordenar";
@@ -16,11 +16,23 @@ export const parseEditar = (value: string | string[] | undefined): EditarParam |
 export const lugaresLibres = (count: number) =>
   Array.from({ length: Math.max(0, YEAR_TOP_SIZE - count) }, (_, index) => count + index + 1);
 
-/** «8 de 10 · quedan 2 lugares», «10 de 10 · tu top está completo». */
-export const agregarPie = (count: number) => {
-  const left = YEAR_TOP_SIZE - count;
-  const lead = `${Math.min(count, YEAR_TOP_SIZE)} de ${YEAR_TOP_SIZE}`;
-  return left <= 0 ? `${lead} · tu top está completo` : `${lead} · ${left === 1 ? "queda 1 lugar" : `quedan ${left} lugares`}`;
+/** The line under the sheet's list (FIL-I89, no limit): «14 películas · tu siguiente es el 15». */
+export const agregarPie = (count: number) => `${yearTopCountLabel(count)} · tu siguiente es el ${count + 1}`;
+
+/** The row that closes the list: «Agrega tu número 15». */
+export const agregaTuNumero = (count: number) => `Agrega tu número ${count + 1}`;
+
+/** The line that marks where the first ten end, once the list goes past them. */
+export const HASTA_AQUI = `Hasta aquí tu top ${YEAR_TOP_SIZE}`;
+
+/** Moves one film to the place the person tapped (1-based); the same array when nothing changes. */
+export const moverALugar = <T,>(order: readonly T[], from: number, rank: number): T[] => {
+  const to = rank - 1;
+  if (from < 0 || from >= order.length || to < 0 || to >= order.length || to === from) return order as T[];
+  const next = [...order];
+  const [item] = next.splice(from, 1);
+  next.splice(to, 0, item as T);
+  return next;
 };
 
 const plain = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();

@@ -1,4 +1,4 @@
-import { startTopLabel, watchedOfYearCopy, YEAR_TOP_SIZE } from "@/lib/cine-top";
+import { startTopLabel, watchedOfYearCopy, YEAR_TOP_ADD_NUDGE, YEAR_TOP_SIZE, yearTopCountLabel } from "@/lib/cine-top";
 
 /**
  * «Lo mejor de {año}» on Inicio and on its list (FIL-I85-4), pure: what the card shows from the
@@ -7,20 +7,27 @@ import { startTopLabel, watchedOfYearCopy, YEAR_TOP_SIZE } from "@/lib/cine-top"
 
 export type MejorFilm = { titleId: string; name: string; posterPath: string | null };
 
-/** One place of the strip under the number one: a film, or a place still free. */
-export type MejorLugar = { rank: number; film: MejorFilm | null };
+/** One place of the strip under the number one. */
+export type MejorLugar = { rank: number; film: MejorFilm };
+
+/** The strip shows places 2 to this one; the rest hide behind «+N». */
+export const MEJOR_LAST_PLACE = 9;
 
 export type Mejor =
   | {
       kind: "top";
       year: number;
       title: string;
-      /** «7 de 10, en tu orden». */
+      /** «7 películas, en tu orden». */
       line: string;
       count: number;
       first: MejorFilm;
-      /** Places 2 to 10, in order. */
+      /** Places 2 to 9 that have a film, in order. */
       lugares: MejorLugar[];
+      /** Films past the ninth, shown as «+N» (0 when there are none). */
+      mas: number;
+      /** «¿Viste otra buena? Súmala» while the strip is not full; null once past nine. */
+      invitacion: string | null;
       listHref: string;
       /** The list, opened on its «Agregar película» sheet, and on «Ordenar». */
       addHref: string;
@@ -56,14 +63,14 @@ export const mejorOf = ({
   /** Films of that year the person has seen: what a top can hold. */
   watchedCount: number;
 }): Mejor => {
-  const films = (top?.films ?? []).slice(0, YEAR_TOP_SIZE);
+  const films = top?.films ?? [];
   const first = films[0];
   if (!top || !first) {
     return {
       kind: "invita",
       year,
       title: mejorTitle(year),
-      line: watchedCount === 0 ? `Marca como vistas las películas de ${year} y arma tu top 10.` : watchedOfYearCopy(year, watchedCount),
+      line: watchedCount === 0 ? `Marca como vistas las películas de ${year} y arma tu lista.` : watchedOfYearCopy(year, watchedCount),
       boton: startTopLabel(watchedCount),
       href: mejorEditHref(year),
     };
@@ -72,10 +79,12 @@ export const mejorOf = ({
     kind: "top",
     year,
     title: mejorTitle(year),
-    line: `${mejorCount(films.length)}, en tu orden`,
+    line: `${yearTopCountLabel(films.length)}, en tu orden`,
     count: films.length,
     first,
-    lugares: Array.from({ length: YEAR_TOP_SIZE - 1 }, (_, index) => ({ rank: index + 2, film: films[index + 1] ?? null })),
+    lugares: films.slice(1, MEJOR_LAST_PLACE).map((film, index) => ({ rank: index + 2, film })),
+    mas: Math.max(0, films.length - MEJOR_LAST_PLACE),
+    invitacion: films.length <= MEJOR_LAST_PLACE ? YEAR_TOP_ADD_NUDGE : null,
     listHref: `/listas/${top.listId}`,
     addHref: `/listas/${top.listId}?editar=agregar`,
     orderHref: `/listas/${top.listId}?editar=ordenar`,

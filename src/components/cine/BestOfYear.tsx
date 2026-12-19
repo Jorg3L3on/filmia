@@ -156,7 +156,7 @@ export const BestOfYearList = ({
   );
 };
 
-/** Cine's last block: «Lo mejor del año · según IMDb» and «Tu top 10 de {año}» beside it. */
+/** Cine's last block: «Lo mejor del año · según IMDb» and «Lo mejor de {año}» beside it. */
 export const BestOfYearSection = async ({ userId, year }: { userId: string; year: number }) => {
   const data = await loadBestOfYear(userId, year);
   const seen = data.top.filter((film) => data.watchedIds.has(film.catalogId)).length;

@@ -12,8 +12,8 @@ import { requireUserId } from "@/lib/session";
 export type SaveYearTopResult = { ok: true; listId: string } | { ok: false; error: string };
 
 /**
- * «Tu top 10 de {año}» (FIL-I17-5): one YEAR_TOP list per user and year, replaced as a whole in
- * the given order. Only movies of that release year the user saw, ten at most — checked here,
+ * «Lo mejor de {año}» (FIL-I17-5): one YEAR_TOP list per user and year, replaced as a whole in
+ * the given order. Only movies of that release year the user saw, any number of them (FIL-I89) — checked here,
  * not trusted from the sheet.
  */
 export const saveYearTop = async (year: number, titleIds: string[]): Promise<SaveYearTopResult> => {

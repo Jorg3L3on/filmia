@@ -1,10 +1,12 @@
 import type { CSSProperties, ReactNode } from "react";
+import { YearTopAgregarFila } from "@/components/lists/YearTopAgregarFila";
 import Link from "next/link";
 import { BackDisc } from "@/components/PageHeader";
 import { PosterImage } from "@/components/PosterImage";
 import { cn } from "@/lib/cn";
-import { YEAR_TOP_SIZE } from "@/lib/cine-top";
-import { mejorCount, mejorLibre, mejorTitle, podioOrder } from "@/lib/inicio/mejor";
+import { YEAR_TOP_ADD_NUDGE, YEAR_TOP_SIZE, yearTopCountLabel } from "@/lib/cine-top";
+import { mejorLibre, mejorTitle, podioOrder } from "@/lib/inicio/mejor";
+import { agregaTuNumero, HASTA_AQUI } from "@/lib/inicio/mejor-editar";
 import { focusRing } from "@/lib/ui";
 
 const Trofeo = ({ className }: { className?: string }) => (
@@ -75,9 +77,10 @@ const Escalon = ({ rank, item }: { rank: number; item: YearTopItem | null }) => 
  * `actions` are the header's own (share); `editor` is the owner's «Agregar película» and «Ordenar».
  */
 export const YearTopLista = ({ year, items, editor, actions, backHref = "/listas", backLabel = "Todas las listas" }: { year: number; items: YearTopItem[]; editor?: ReactNode; actions?: ReactNode; backHref?: string; backLabel?: string }) => {
-  const top = items.slice(0, YEAR_TOP_SIZE);
-  const libre = mejorLibre(top.length);
-  const [count, of] = mejorCount(top.length).split(" de ");
+  const top = items;
+  // The owner closes the list with «Agrega tu número N»; a visitor still sees the free places up to ten.
+  const libre = editor ? null : mejorLibre(top.length);
+  const [count, noun] = yearTopCountLabel(top.length).split(" ");
   return (
     <div className="year-top mx-auto w-full max-w-lg" data-lista="year-top">
       {top[0]?.posterPath ? (
@@ -97,8 +100,8 @@ export const YearTopLista = ({ year, items, editor, actions, backHref = "/listas
         </p>
         <div className="flex items-end justify-between gap-3">
           <h1 className="font-serif text-[2.125rem] font-semibold leading-none tracking-[-0.025em] text-balance text-paper">{mejorTitle(year)}</h1>
-          <p className="shrink-0 pb-[3px] font-serif text-[0.9375rem] font-semibold text-[#dfe3e7] tabular-nums" aria-label={`${count} de ${of} lugares`}>
-            <span className="text-2xl text-paper">{count}</span> de {of}
+          <p className="shrink-0 pb-[3px] font-serif text-[0.9375rem] font-semibold text-[#dfe3e7] tabular-nums" aria-label={yearTopCountLabel(top.length)}>
+            <span className="text-2xl text-paper">{count}</span> {noun}
           </p>
         </div>
       </header>
@@ -114,10 +117,13 @@ export const YearTopLista = ({ year, items, editor, actions, backHref = "/listas
 
       {editor}
 
-      {top.length > 3 || libre ? (
+      {top.length > 3 || libre || editor ? (
         <ol start={4} className="relative mt-3.5 flex flex-col" data-lista="filas">
           {top.slice(3).map((item, index) => (
             <li key={item.id} className="border-t border-white/[0.07]">
+              {index + 4 === YEAR_TOP_SIZE + 1 ? (
+                <p className="py-2.5 text-center text-xs font-semibold uppercase tracking-[0.14em] text-fog" data-lista="hasta-aqui">{HASTA_AQUI}</p>
+              ) : null}
               <Link href={`/titulos/${item.id}`} className={cn("flex min-h-[66px] items-center gap-3 rounded-lg py-1.5", focusRing)}>
                 <span className="w-[26px] shrink-0 text-center font-serif text-[1.625rem] font-semibold leading-none text-[#aab1b9] tabular-nums">{index + 4}</span>
                 <span className="block h-[54px] w-9 shrink-0 overflow-hidden rounded-md">
@@ -136,6 +142,11 @@ export const YearTopLista = ({ year, items, editor, actions, backHref = "/listas
               </Link>
             </li>
           ))}
+          {editor ? (
+            <li className="border-t border-white/[0.07]" data-lista="agrega">
+              <YearTopAgregarFila rank={top.length + 1} label={agregaTuNumero(top.length)} line={YEAR_TOP_ADD_NUDGE} />
+            </li>
+          ) : null}
           {libre ? (
             <li className="border-t border-white/[0.07]" data-lista="libre">
               <span className="flex min-h-[66px] items-center gap-3 py-1.5">
