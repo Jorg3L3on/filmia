@@ -59,7 +59,6 @@ const InicioShell = async () => {
       return (
         <MarquesinaVacia
           juegosFresh={juegosFresh}
-          eyebrow="Falta un paso"
           line={sinPlataformasLine(decks.queueSize)}
           actionHref="/perfil#plataformas"
           actionLabel="Elegir plataformas"
@@ -75,8 +74,7 @@ const InicioShell = async () => {
           <>
             <MarquesinaVacia
               juegosFresh={juegosFresh}
-              eyebrow="Armando tu mazo"
-              line="Estamos buscando qué recomendarte. En un momento aparece aquí."
+              line="Armando tu mazo. Aparece en un momento."
               actionHref="/buscar"
               actionLabel="Buscar un título"
             />
@@ -87,11 +85,10 @@ const InicioShell = async () => {
       return (
         <MarquesinaVacia
           juegosFresh={juegosFresh}
-          eyebrow="Tu mazo está vacío"
           line={
             decks.queueSize === 0
-              ? "Guarda tres títulos y Filmia elige por ti cada noche."
-              : `Hoy solo cuenta lo incluido en ${formatUserPlatformsList(decks.userPlatforms)}. Renta y compra no cuentan.`
+              ? "Guarda tres títulos para armar tu mazo."
+              : "Nada de lo guardado está en tus plataformas."
           }
           actionHref="/buscar"
           actionLabel="Buscar un título"
@@ -101,7 +98,7 @@ const InicioShell = async () => {
 
     return (
       <>
-        <Marquesina data={data} nightEnds={decks.nightEnds} juegosFresh={juegosFresh} />
+        <Marquesina data={data} juegosFresh={juegosFresh} />
         {decks.recosWarming ? <RecosRefresher /> : null}
       </>
     );
@@ -113,7 +110,7 @@ const InicioShell = async () => {
       <div className="mx-auto w-full max-w-lg">
         <ParaEmpezar empezar={empezar} />
       </div>
-      <div data-inicio="hoy" className="mx-auto mt-6 w-full max-w-lg">
+      <div data-inicio="hoy" className="mx-auto mt-3 w-full max-w-lg">
         <AvisoTuTurno aviso={aviso} />
         <HoyBoletos boletos={boletos} />
       </div>
