@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type CSSProperties, type KeyboardEvent, type ReactNode, type TouchEvent, type WheelEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type CSSProperties, type KeyboardEvent, type TouchEvent, type WheelEvent } from "react";
 import { addFilmiaListToWatchlist, removeFilmiaTitleFromWatchlist, setFilmiaTitleSeen } from "@/app/listas/filmia/[slug]/actions";
 import { CriticsPill } from "@/components/CriticsPill";
 import { PersonFaceCircle } from "@/components/ficha/PersonFace";
@@ -36,8 +36,6 @@ type Props = {
   items: FilmiaListTitle[];
   /** FIL-I87-3 · only for the admin: the editor of this list, shown as a last card in the strip. */
   editHref?: string | null;
-  /** Shown on the same row as «Todas a Quiero ver» (the list's «Seguir»), so the strip starts higher on a phone. */
-  actions?: ReactNode;
   /** FIL-90 · they saved their services, so «En mis plataformas» can filter the strip. */
   hasPlatforms?: boolean;
 };
@@ -50,7 +48,7 @@ type Props = {
  * watch it and who made it. «Quiero verla» and «Ya la vi» stay at the bottom. A tap on the active
  * poster opens the full ficha.
  */
-export const FilmiaFichas = ({ slug, items: all, editHref = null, actions = null, hasPlatforms = false }: Props) => {
+export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms = false }: Props) => {
   const router = useRouter();
   // FIL-90 · «En mis plataformas»: only the films included in a service they have.
   const [mineOnly, setMineOnly] = useState(false);
@@ -183,10 +181,43 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, actions = null
 
   return (
     <section data-part="filmia-fichas" aria-label="Películas de la lista" className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2" data-part="filmia-fichas-toolbar">
-        {actions}
-        <button type="button" onClick={addAll} disabled={!addable || busy !== null} className={fichaPillClass({ pending: busy === "all", className: addable ? undefined : "text-fog disabled:opacity-100" })}>
-          <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <div className="relative z-10 flex items-center gap-2" data-part="filmia-fichas-toolbar">
+        {hasPlatforms ? (
+          // FIL-90 · which films the strip shows: all of them, or the ones in their services.
+          <div role="group" aria-label="Qué películas mostrar" className="grid min-w-0 flex-1 grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1 sm:max-w-sm">
+            <button type="button" onClick={() => mineOnly && toggleMine()} aria-pressed={!mineOnly} className={segmentClass(!mineOnly)}>
+              Todas
+              <span className={cn("tabular-nums", !mineOnly ? "text-ink/55" : "text-faint")}>{all.length}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => !mineOnly && toggleMine()}
+              aria-pressed={mineOnly}
+              aria-label={`Solo las que están en mis plataformas (${mineCount})`}
+              data-part="filmia-fichas-mine"
+              className={segmentClass(mineOnly)}
+            >
+              <span className="truncate">Mis plataformas</span>
+              <span className={cn("tabular-nums", mineOnly ? "text-ink/55" : "text-faint")}>{mineCount}</span>
+            </button>
+          </div>
+        ) : null}
+        <button
+          type="button"
+          onClick={addAll}
+          disabled={!addable || busy !== null}
+          aria-label={addable ? "Todas a Quiero ver" : "Todas están en Quiero ver"}
+          title={addable ? "Todas a Quiero ver" : "Todas están en Quiero ver"}
+          data-part="filmia-fichas-add-all"
+          className={cn(
+            "press-scale inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full border text-[13px] font-semibold transition-colors disabled:cursor-not-allowed",
+            focusRing,
+            hasPlatforms ? "w-10 sm:w-auto sm:px-4" : "px-4",
+            addable ? "border-accent/50 bg-accent/12 text-accent hover:bg-accent/20" : "border-white/10 bg-white/[0.04] text-[#3dd68c]",
+            busy === "all" && "cursor-wait opacity-60",
+          )}
+        >
+          <svg aria-hidden width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             {addable ? (
               <>
                 <path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
@@ -196,19 +227,8 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, actions = null
               <path d="M20 6 9 17l-5-5" />
             )}
           </svg>
-          {addable ? "Todas a Quiero ver" : "Todas en Quiero ver"}
+          <span className={hasPlatforms ? "hidden sm:inline" : undefined}>{addable ? "Todas a Quiero ver" : "Todas en Quiero ver"}</span>
         </button>
-        {hasPlatforms ? (
-          <button type="button" onClick={toggleMine} aria-pressed={mineOnly} aria-label={`Solo las que están en mis plataformas (${mineCount})`} data-part="filmia-fichas-mine" className={fichaPillClass({ on: mineOnly })}>
-            <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="2" y="4" width="20" height="13" rx="2" />
-              <path d="M8 21h8M12 17v4" />
-            </svg>
-            <span className="sm:hidden">Mis plataformas</span>
-            <span className="hidden sm:inline">En mis plataformas</span>
-            <span className={cn("rounded-full px-1.5 text-[11px] tabular-nums", mineOnly ? "bg-accent text-ink" : "bg-white/10 text-fog")}>{mineCount}</span>
-          </button>
-        ) : null}
       </div>
       <p role="status" aria-live="polite" className="min-h-5 text-sm text-fog empty:hidden">
         {message}
@@ -477,6 +497,13 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, actions = null
     </section>
   );
 };
+
+const segmentClass = (on: boolean) =>
+  cn(
+    "inline-flex h-8 min-w-0 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors duration-[var(--duration-hover)]",
+    focusRing,
+    on ? "bg-paper text-ink shadow-[0_4px_14px_-6px_rgb(0_0_0/0.6)]" : "text-fog hover:text-paper",
+  );
 
 const sectionTitle = "text-[11px] font-semibold tracking-[0.12em] text-fog uppercase";
 

@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { fichaPillClass } from "@/components/filmia-lists/detail/pill";
+import { cn } from "@/lib/cn";
 import { setFilmiaListFollow } from "./actions";
 
 /**
@@ -35,7 +36,7 @@ export const FollowButton = ({ slug, following: initial }: { slug: string; follo
         aria-pressed={following}
         aria-label={following ? "Dejar de seguir esta lista" : "Seguir esta lista"}
         title={following ? "Te avisamos en Listas cuando sume títulos. Toca para dejar de seguirla." : "Te avisamos en Listas cuando sume títulos."}
-        className={fichaPillClass({ on: following, pending })}
+        className={fichaPillClass({ on: following, pending, className: cn("h-10 px-4", !following && "border-white/15 bg-black/30 backdrop-blur-md hover:bg-black/45") })}
       >
         {following ? (
           <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
