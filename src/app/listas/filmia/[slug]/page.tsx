@@ -3,10 +3,12 @@ import { notFound } from "next/navigation";
 import { FilmiaListHeader } from "@/components/filmia-lists/detail/FilmiaListHeader";
 import { FilmiaFichas } from "@/components/filmia-lists/detail/FilmiaFichas";
 import { FollowButton } from "@/components/filmia-lists/follow/FollowButton";
+import { isAdmin } from "@/lib/admin";
 import { cn } from "@/lib/cn";
+import { FILMIA_LISTS_ADMIN_HREF } from "@/lib/filmia-lists/core";
 import { isFollowingFilmiaList, markFilmiaListSeen } from "@/lib/filmia-lists/follow";
 import { getFilmiaListForUser } from "@/lib/filmia-lists/read";
-import { requireUserId } from "@/lib/session";
+import { getLiveSessionUser, requireUserId } from "@/lib/session";
 import { focusRing } from "@/lib/ui";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +24,9 @@ export default async function FilmiaListPage({ params }: { params: Promise<{ slu
   const list = await getFilmiaListForUser(decodeURIComponent(slug), userId);
   if (!list) notFound();
   // FIL-I82-3 · opening a followed list clears its «Nuevos títulos» in the shelf.
-  const following = await isFollowingFilmiaList(userId, list.id);
+  const [following, user] = await Promise.all([isFollowingFilmiaList(userId, list.id), getLiveSessionUser()]);
+  // FIL-I87-3 · only the admin gets «Añadir películas» at the end of the strip, to this list's editor.
+  const editHref = isAdmin(user) ? `${FILMIA_LISTS_ADMIN_HREF}?lista=${encodeURIComponent(list.slug)}` : null;
   if (following) await markFilmiaListSeen(userId, list.id);
   return (
     <div className="space-y-6 sm:space-y-8" data-filmia-list={list.slug}>
@@ -30,7 +34,7 @@ export default async function FilmiaListPage({ params }: { params: Promise<{ slu
         ‹ Volver a Listas
       </Link>
       <FilmiaListHeader list={list} />
-      <FilmiaFichas slug={list.slug} items={list.items} actions={<FollowButton slug={list.slug} following={following} />} />
+      <FilmiaFichas slug={list.slug} items={list.items} editHref={editHref} actions={<FollowButton slug={list.slug} following={following} />} />
     </div>
   );
 }

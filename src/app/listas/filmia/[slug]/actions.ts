@@ -93,10 +93,15 @@ export const setFilmiaTitleSeen = async (slug: unknown, catalogId: unknown, seen
   if (seen) {
     await db.update(titles).set({ watchedAt: new Date(), watchedUndated: true }).where(and(mine, isNull(titles.watchedAt)));
   } else {
-    await db
+    const cleared = await db
       .update(titles)
       .set({ watchedAt: null, watchedUndated: false })
-      .where(and(mine, eq(titles.watchedUndated, true), isNull(titles.rating)));
+      .where(and(mine, eq(titles.watchedUndated, true), isNull(titles.rating)))
+      .returning({ id: titles.id });
+    // Seen on a date or rated: that belongs to the diary, not to a tap here.
+    if (cleared.length === 0) {
+      return { ok: false, error: "Está en tu diario con fecha o calificación: cámbiala desde su ficha." };
+    }
   }
   done(userId, found.list.slug, found.titleId);
   return { ok: true };

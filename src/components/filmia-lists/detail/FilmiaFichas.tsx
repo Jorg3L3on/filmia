@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useRef, useState, useTransition, type CSSProperties, type KeyboardEvent, type ReactNode, type TouchEvent, type WheelEvent } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition, type CSSProperties, type KeyboardEvent, type ReactNode, type TouchEvent, type WheelEvent } from "react";
 import { addFilmiaListToWatchlist, removeFilmiaTitleFromWatchlist, setFilmiaTitleSeen } from "@/app/listas/filmia/[slug]/actions";
 import { CriticsPill } from "@/components/CriticsPill";
 import { PersonFaceCircle } from "@/components/ficha/PersonFace";
@@ -60,13 +60,21 @@ export const FilmiaFichas = ({ slug, items, editHref = null, actions = null }: P
   const lastMove = useRef(0);
   const touchY = useRef<number | null>(null);
   const cards = useRef<Array<HTMLButtonElement | HTMLAnchorElement | null>>([]);
+  const focusAfterMove = useRef(false);
+
+  // The active card is a link and the others are buttons, so it re-mounts: focus it after the render.
+  useEffect(() => {
+    if (!focusAfterMove.current) return;
+    focusAfterMove.current = false;
+    cards.current[active]?.focus({ preventScroll: true });
+  }, [active]);
 
   const go = useCallback(
     (next: number, focus = false) => {
       const target = Math.max(0, Math.min(slots - 1, next));
       setActive(target);
       setScrollY(0);
-      if (focus) cards.current[target]?.focus({ preventScroll: true });
+      focusAfterMove.current = focus;
     },
     [slots],
   );
@@ -186,8 +194,9 @@ export const FilmiaFichas = ({ slug, items, editHref = null, actions = null }: P
         </div>
 
         {/* Strip */}
+        <div className="relative">
         <div
-          className="relative [mask-image:linear-gradient(to_bottom,transparent,#000_14%,#000_86%,transparent)]"
+          className="absolute inset-0 [mask-image:linear-gradient(to_bottom,transparent,#000_14%,#000_86%,transparent)]"
           onWheel={onWheel}
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
@@ -297,7 +306,8 @@ export const FilmiaFichas = ({ slug, items, editHref = null, actions = null }: P
               </li>
             ) : null}
           </ol>
-          {/* Progress rail */}
+        </div>
+          {/* Progress rail, outside the fade so it is never hidden. */}
           <span aria-hidden className="absolute -right-2 top-1/4 h-1/2 w-0.5 rounded-full bg-white/10 sm:-right-5">
             <span
               className={cn("absolute inset-x-0 top-0 block rounded-full bg-accent transition-transform", EASE)}
@@ -318,6 +328,7 @@ export const FilmiaFichas = ({ slug, items, editHref = null, actions = null }: P
                   alt=""
                   fill
                   unoptimized
+                  loading={index === active ? "eager" : "lazy"}
                   sizes="(max-width: 640px) 60vw, 800px"
                   className={cn("object-cover transition-opacity duration-700 motion-reduce:duration-0", index === active ? "opacity-100" : "opacity-0")}
                 />
@@ -370,18 +381,21 @@ export const FilmiaFichas = ({ slug, items, editHref = null, actions = null }: P
                 <button
                   type="button"
                   onClick={() => toggleWant(current)}
-                  disabled={busy !== null}
+                  // A film they saw is not added to Quiero ver (like «Todas a Quiero ver»); the eye undoes it.
+                  disabled={busy !== null || (seen.has(current.catalogId) && !queued.has(current.catalogId))}
                   aria-pressed={queued.has(current.catalogId)}
                   className={cn(
                     "inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full border px-4 text-[15px] font-semibold transition-colors disabled:opacity-70",
                     focusRing,
                     queued.has(current.catalogId)
                       ? "border-[#3dd68c]/45 bg-[#3dd68c]/14 text-[#3dd68c]"
-                      : "border-accent bg-accent text-ink shadow-[0_12px_28px_-12px_rgb(255_122_69/0.8)]",
+                      : seen.has(current.catalogId)
+                        ? "border-white/15 bg-[rgb(16_20_28/0.7)] text-fog disabled:opacity-100"
+                        : "border-accent bg-accent text-ink shadow-[0_12px_28px_-12px_rgb(255_122_69/0.8)]",
                   )}
                 >
-                  <span aria-hidden>{queued.has(current.catalogId) ? "✓" : "+"}</span>
-                  {queued.has(current.catalogId) ? "En Quiero ver" : "Quiero verla"}
+                  <span aria-hidden>{queued.has(current.catalogId) || seen.has(current.catalogId) ? "✓" : "+"}</span>
+                  {queued.has(current.catalogId) ? "En Quiero ver" : seen.has(current.catalogId) ? "Ya la viste" : "Quiero verla"}
                 </button>
                 <button
                   type="button"
