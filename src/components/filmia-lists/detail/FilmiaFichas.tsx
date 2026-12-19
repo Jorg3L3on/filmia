@@ -183,9 +183,9 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, actions = null
 
   return (
     <section data-part="filmia-fichas" aria-label="Películas de la lista" className="space-y-3">
-      <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" data-part="filmia-fichas-toolbar">
+      <div className="flex flex-wrap items-center gap-2" data-part="filmia-fichas-toolbar">
         {actions}
-        <button type="button" onClick={addAll} disabled={!addable || busy !== null} className={fichaPillClass({ on: !addable, pending: busy === "all" })}>
+        <button type="button" onClick={addAll} disabled={!addable || busy !== null} className={fichaPillClass({ pending: busy === "all", className: addable ? undefined : "text-fog disabled:opacity-100" })}>
           <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             {addable ? (
               <>
@@ -204,7 +204,8 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, actions = null
               <rect x="2" y="4" width="20" height="13" rx="2" />
               <path d="M8 21h8M12 17v4" />
             </svg>
-            En mis plataformas
+            <span className="sm:hidden">Mis plataformas</span>
+            <span className="hidden sm:inline">En mis plataformas</span>
             <span className={cn("rounded-full px-1.5 text-[11px] tabular-nums", mineOnly ? "bg-accent text-ink" : "bg-white/10 text-fog")}>{mineCount}</span>
           </button>
         ) : null}
