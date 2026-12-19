@@ -3,9 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type CSSProperties, type KeyboardEvent, type ReactNode, type TouchEvent, type WheelEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode, type TouchEvent, type WheelEvent } from "react";
 import { addFilmiaListToWatchlist, removeFilmiaTitleFromWatchlist, setFilmiaTitleSeen } from "@/app/listas/filmia/[slug]/actions";
+import { BackButton } from "@/components/BackButton";
 import { CriticsPill } from "@/components/CriticsPill";
+import { FilmiaListMenuButton, FilmiaListMenuSheet } from "@/components/filmia-lists/detail/FilmiaListMenu";
 import { PersonFaceCircle } from "@/components/ficha/PersonFace";
 import { PosterImage } from "@/components/PosterImage";
 import { cn } from "@/lib/cn";
@@ -17,18 +19,36 @@ import { tmdbPosterUrl } from "@/lib/tmdb-images";
 import { buttonClass, focusRing } from "@/lib/ui";
 import { fichaPillClass } from "./pill";
 
-/** One wheel or swipe moves one film; the motion takes this long, so faster input waits. */
-const STEP_MS = 650;
-const SWIPE_PX = 32;
-const EASE = "duration-[650ms] ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:duration-0";
+/**
+ * The strip follows the finger (or the trackpad) like a normal scroll and, on release, glides to
+ * the nearest film, further the faster the flick: a long swipe passes several films at once.
+ */
+const EASE = "duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:duration-0";
+/** Wheel pixels per film (a mouse notch is ~100). */
+const WHEEL_PX = 100;
+/** The wheel settles on a film once it stops this long. */
+const WHEEL_SETTLE_MS = 140;
+/** How far a flick carries, in ms of its last speed. */
+const FLICK_MS = 260;
+/** Past this the touch is a drag, not a tap. */
+const TAP_SLOP_PX = 8;
+
+/** The folded bar's height on the phone, under the safe area. */
+const BAR_PX = 56;
 
 const two = (n: number) => String(n).padStart(2, "0");
+const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 
-/** Where a card sits in the strip, in card heights from the centre, and how big and bright it is. */
+/**
+ * Where a card sits in the strip, in card heights from the centre, and how big and bright it is.
+ * Continuous in `d`, so a card can sit between two places while the strip is dragged.
+ */
 const placeOf = (d: number) => {
   const ad = Math.abs(d);
-  const k = ad === 0 ? 0 : ad === 1 ? 1 : 1.78 + (ad - 2);
-  return { k: Math.sign(d) * k, scale: ad === 0 ? 1 : ad === 1 ? 0.76 : 0.56, opacity: ad === 0 ? 1 : ad === 1 ? 0.55 : ad === 2 ? 0.22 : 0 };
+  const k = ad <= 1 ? ad : ad <= 2 ? 1 + 0.78 * (ad - 1) : 1.78 + (ad - 2);
+  const scale = ad <= 1 ? 1 - 0.24 * ad : ad <= 2 ? 0.76 - 0.2 * (ad - 1) : 0.56;
+  const opacity = ad <= 1 ? 1 - 0.45 * ad : ad <= 2 ? 0.55 - 0.33 * (ad - 1) : ad <= 3 ? 0.22 * (3 - ad) : 0;
+  return { k: Math.sign(d) * k, scale, opacity };
 };
 
 type Props = {
@@ -38,6 +58,8 @@ type Props = {
   editHref?: string | null;
   /** FIL-90 · they saved their services, so «En mis plataformas» can filter the strip. */
   hasPlatforms?: boolean;
+  /** The list itself, for the folded bar and the «⋯» menu on the phone. */
+  list?: { name: string; attribution: string; description: string | null; following: boolean };
 };
 
 /**
@@ -48,7 +70,7 @@ type Props = {
  * watch it and who made it. «Quiero verla» and «Ya la vi» stay at the bottom. A tap on the active
  * poster opens the full ficha.
  */
-export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms = false }: Props) => {
+export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms = false, list }: Props) => {
   const router = useRouter();
   // FIL-90 · «En mis plataformas»: only the films included in a service they have.
   const [mineOnly, setMineOnly] = useState(false);
@@ -63,8 +85,40 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [, startTransition] = useTransition();
-  const lastMove = useRef(0);
-  const touchY = useRef<number | null>(null);
+  const activeRef = useRef(0);
+  const stripRef = useRef<HTMLDivElement | null>(null);
+  // On the phone, once the list's title has gone up under the top, the header folds into one bar.
+  const [folded, setFolded] = useState(false);
+  useEffect(() => {
+    const title = document.querySelector<HTMLElement>('[data-part="filmia-list-header"] h1');
+    if (!title) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setFolded(!entry.isIntersecting && entry.boundingClientRect.top < BAR_PX),
+      { rootMargin: `-${BAR_PX}px 0px 0px 0px` },
+    );
+    observer.observe(title);
+    return () => observer.disconnect();
+  }, []);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const revealedAt = useRef(0);
+  /**
+   * The ficha scrolls inside the stage, so the page itself never moves: when the stage still runs
+   * under the bottom bar, the first scroll in it (ficha or strip) brings the whole stage into view.
+   */
+  const reveal = () => {
+    const stage = stageRef.current;
+    if (!stage || performance.now() - revealedAt.current < 800) return;
+    const margin = Number.parseFloat(getComputedStyle(stage).scrollMarginBottom) || 0;
+    if (stage.getBoundingClientRect().bottom <= window.innerHeight - margin + 2) return;
+    revealedAt.current = performance.now();
+    stage.scrollIntoView({ block: "end", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
+  const wheelTimer = useRef<number | null>(null);
+  const gesture = useRef<{ startY: number; startDrag: number; lastY: number; lastT: number; v: number; moved: boolean; pitch: number } | null>(null);
+  const suppressClick = useRef(false);
+  useEffect(() => () => {
+    if (wheelTimer.current != null) window.clearTimeout(wheelTimer.current);
+  }, []);
   const cards = useRef<Array<HTMLButtonElement | HTMLAnchorElement | null>>([]);
   const focusAfterMove = useRef(false);
 
@@ -78,6 +132,7 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
   const go = useCallback(
     (next: number, focus = false) => {
       const target = Math.max(0, Math.min(slots - 1, next));
+      activeRef.current = target;
       setActive(target);
       setScrollY(0);
       focusAfterMove.current = focus;
@@ -85,26 +140,81 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
     [slots],
   );
 
-  const step = (direction: number) => {
-    const now = Date.now();
-    if (now - lastMove.current < STEP_MS) return;
-    lastMove.current = now;
-    go(active + direction);
+  // The strip's live offset from `active`, in films, while a finger or the wheel moves it.
+  const dragRef = useRef(0);
+  const [drag, setDragState] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const setDrag = (value: number) => {
+    const max = slots - 1 - activeRef.current;
+    dragRef.current = clamp(value, -activeRef.current - 0.35, max + 0.35);
+    setDragState(dragRef.current);
+  };
+  const settle = (pos: number) => {
+    if (wheelTimer.current != null) window.clearTimeout(wheelTimer.current);
+    wheelTimer.current = null;
+    dragRef.current = 0;
+    setDragState(0);
+    setDragging(false);
+    const target = clamp(Math.round(pos), 0, slots - 1);
+    if (target !== activeRef.current) go(target);
+  };
+  /** One film's height in the strip, in px: the card (2:3) times the strip's step. */
+  const pitch = () => {
+    const node = stripRef.current;
+    if (!node) return 200;
+    const step = Number.parseFloat(getComputedStyle(node).getPropertyValue("--step")) || 1;
+    return Math.max(60, node.getBoundingClientRect().width * 1.5 * step);
   };
 
   const onWheel = (event: WheelEvent) => {
-    if (Math.abs(event.deltaY) < 12) return;
-    step(event.deltaY > 0 ? 1 : -1);
+    if (event.deltaY === 0) return;
+    reveal();
+    const px = event.deltaMode === 1 ? event.deltaY * 33 : event.deltaMode === 2 ? event.deltaY * 400 : event.deltaY;
+    setDragging(true);
+    setDrag(dragRef.current + px / WHEEL_PX);
+    if (wheelTimer.current != null) window.clearTimeout(wheelTimer.current);
+    wheelTimer.current = window.setTimeout(() => settle(activeRef.current + dragRef.current), WHEEL_SETTLE_MS);
   };
   const onTouchStart = (event: TouchEvent) => {
-    touchY.current = event.touches[0]?.clientY ?? null;
+    const y = event.touches[0]?.clientY;
+    if (event.touches.length !== 1 || y == null) return;
+    if (wheelTimer.current != null) window.clearTimeout(wheelTimer.current);
+    wheelTimer.current = null;
+    gesture.current = { startY: y, startDrag: dragRef.current, lastY: y, lastT: event.timeStamp, v: 0, moved: false, pitch: pitch() };
+    suppressClick.current = false;
+  };
+  const onTouchMove = (event: TouchEvent) => {
+    const g = gesture.current;
+    const y = event.touches[0]?.clientY;
+    if (!g || y == null) return;
+    if (!g.moved && Math.abs(y - g.startY) < TAP_SLOP_PX) return;
+    if (!g.moved) {
+      g.moved = true;
+      reveal();
+      setDragging(true);
+    }
+    const dt = Math.max(1, event.timeStamp - g.lastT);
+    // Speed in films per ms, smoothed so one jittery frame does not decide the flick.
+    g.v = 0.7 * ((g.lastY - y) / g.pitch / dt) + 0.3 * g.v;
+    g.lastY = y;
+    g.lastT = event.timeStamp;
+    setDrag(g.startDrag - (y - g.startY) / g.pitch);
   };
   const onTouchEnd = (event: TouchEvent) => {
-    const start = touchY.current;
-    touchY.current = null;
-    const end = event.changedTouches[0]?.clientY;
-    if (start == null || end == null || Math.abs(end - start) < SWIPE_PX) return;
-    go(active + (end < start ? 1 : -1));
+    const g = gesture.current;
+    gesture.current = null;
+    if (!g || !g.moved) return;
+    suppressClick.current = true;
+    // A finger held still before lifting does not flick.
+    const v = event.timeStamp - g.lastT > 80 ? 0 : g.v;
+    settle(activeRef.current + dragRef.current + v * FLICK_MS);
+  };
+  // A drag that ends on a card is not a tap on it.
+  const onClickCapture = (event: MouseEvent) => {
+    if (!suppressClick.current) return;
+    suppressClick.current = false;
+    event.preventDefault();
+    event.stopPropagation();
   };
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
@@ -173,11 +283,20 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
   const addable = all.some((item) => !seen.has(item.catalogId) && !queued.has(item.catalogId));
   const toggleMine = () => {
     setMineOnly((on) => !on);
+    activeRef.current = 0;
     setActive(0);
     setScrollY(0);
   };
-  const edge = active === 0 ? -1 : active === slots - 1 && slots > 1 ? 1 : 0;
+  // Where the strip stands, between two films while it is dragged.
+  const pos = active + drag;
+  // At the ends the strip slides so the first (last) film sits near the top (bottom), eased in as it gets there.
+  const edge = slots <= 1 ? -1 : pos < 1 ? -clamp(1 - pos, 0, 1) : pos > slots - 2 ? clamp(pos - (slots - 2), 0, 1) : 0;
+  // In card heights: up by --edge-top at the first film, down by --edge at the last.
+  const edgeShift = edge < 0 ? `calc(${edge} * var(--edge-top))` : `calc(${edge} * var(--edge))`;
+  const motion = dragging ? "transition-none" : cn("transition-[transform,opacity]", EASE);
   const glow = current ? tmdbPosterUrl(current.posterPath, "w185") : null;
+  const seenCount = all.filter((item) => seen.has(item.catalogId)).length;
+  const coverUrl = all[0] ? tmdbPosterUrl(all[0].posterPath, "w185") : null;
 
   const ctaButtons = current ? (
               <div className="pointer-events-auto flex items-center gap-2 sm:max-w-md">
@@ -233,13 +352,66 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
 
   return (
     <section data-part="filmia-fichas" aria-label="Películas de la lista" className="space-y-3">
+      {/* Phone: one light for the whole page, from the film in the middle; the header has none of its own. */}
+      {glow ? (
+        <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden sm:hidden" data-part="filmia-fichas-light">
+          {/* eslint-disable-next-line @next/next/no-img-element -- a blurred colour wash, not content */}
+          <img key={glow} src={glow} alt="" className="absolute -top-[8%] -left-[30%] h-[85%] w-[160%] max-w-none object-cover opacity-55 blur-[64px] saturate-[1.6] motion-safe:animate-[confirm-fade-in_700ms_ease-out]" />
+          <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgb(14_17_20/0.15),rgb(14_17_20/0.4)_30%,rgb(14_17_20/0.8)_62%,var(--canvas)_88%)]" />
+        </div>
+      ) : null}
+
+      {list ? (
+        <>
+          {/* Phone: the header folded into one bar once its title has scrolled away. */}
+          <div
+            aria-hidden={!folded}
+            inert={!folded}
+            data-part="filmia-fichas-bar"
+            className={cn(
+              "fixed inset-x-0 top-0 z-40 border-b border-white/[0.08] bg-canvas/55 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150 transition-[transform,opacity] duration-300 ease-out motion-reduce:transition-none sm:hidden",
+              folded ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-full opacity-0",
+            )}
+          >
+            <div className="flex items-center gap-3 px-4" style={{ height: BAR_PX }}>
+              <BackButton compact fallback={{ href: "/listas", label: "Listas" }} />
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <p className="truncate font-serif text-[17px] leading-tight font-semibold text-paper">{list.name}</p>
+                <p className="flex items-center gap-1.5 text-xs text-[#a3abb3] tabular-nums">
+                  <span>
+                    <span className="font-semibold text-accent">{two(Math.min(active, Math.max(0, count - 1)) + 1)}</span> / {two(count)}
+                  </span>
+                  <span aria-hidden className="size-[3px] rounded-full bg-white/30" />
+                  <SeenRing value={all.length ? seenCount / all.length : 0} />
+                  <span>{seenCount === 1 ? "1 vista" : `${seenCount} vistas`}</span>
+                </p>
+              </div>
+              <FilmiaListMenuButton />
+            </div>
+          </div>
+          <FilmiaListMenuSheet
+            slug={slug}
+            name={list.name}
+            attribution={list.attribution}
+            description={list.description}
+            following={list.following}
+            count={all.length}
+            seen={seenCount}
+            posterUrl={coverUrl}
+            addable={addable}
+            adding={busy === "all"}
+            onAddAll={addAll}
+          />
+        </>
+      ) : null}
+
       <div className="relative z-10 flex items-center gap-2" data-part="filmia-fichas-toolbar">
         {hasPlatforms ? (
           // FIL-90 · which films the strip shows: all of them, or the ones in their services.
-          <div role="group" aria-label="Qué películas mostrar" className="grid min-w-0 flex-1 grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1 sm:max-w-sm">
-            <button type="button" onClick={() => mineOnly && toggleMine()} aria-pressed={!mineOnly} className={segmentClass(!mineOnly)}>
+          <div role="group" aria-label="Qué películas mostrar" className="flex min-w-0 flex-1 items-center gap-1.5">
+            <button type="button" onClick={() => mineOnly && toggleMine()} aria-pressed={!mineOnly} className={chipClass(!mineOnly)}>
               Todas
-              <span className={cn("tabular-nums", !mineOnly ? "text-ink/55" : "text-faint")}>{all.length}</span>
+              <span className={cn("tabular-nums", !mineOnly ? "text-ink/50" : "text-fog")}>{all.length}</span>
             </button>
             <button
               type="button"
@@ -247,10 +419,10 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
               aria-pressed={mineOnly}
               aria-label={`Solo las que están en mis plataformas (${mineCount})`}
               data-part="filmia-fichas-mine"
-              className={segmentClass(mineOnly)}
+              className={chipClass(mineOnly)}
             >
-              <span className="truncate">Mis plataformas</span>
-              <span className={cn("tabular-nums", mineOnly ? "text-ink/55" : "text-faint")}>{mineCount}</span>
+              <span className="truncate">En mis plataformas</span>
+              <span className={cn("tabular-nums", mineOnly ? "text-ink/50" : "text-fog")}>{mineCount}</span>
             </button>
           </div>
         ) : null}
@@ -262,9 +434,10 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
           title={addable ? "Todas a Quiero ver" : "Todas están en Quiero ver"}
           data-part="filmia-fichas-add-all"
           className={cn(
-            "press-scale inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full border text-[13px] font-semibold transition-colors disabled:cursor-not-allowed",
+            // On the phone it lives in «⋯» (FilmiaListMenu), with words.
+            "press-scale shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-[13px] font-semibold transition-colors disabled:cursor-not-allowed",
+            list ? "hidden h-10 sm:inline-flex" : "inline-flex h-10",
             focusRing,
-            hasPlatforms ? "w-10 sm:w-auto sm:px-4" : "px-4",
             addable ? "border-accent/50 bg-accent/12 text-accent hover:bg-accent/20" : "border-white/10 bg-white/[0.04] text-[#3dd68c]",
             busy === "all" && "cursor-wait opacity-60",
           )}
@@ -279,7 +452,7 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
               <path d="M20 6 9 17l-5-5" />
             )}
           </svg>
-          <span className={hasPlatforms ? "hidden sm:inline" : undefined}>{addable ? "Todas a Quiero ver" : "Todas en Quiero ver"}</span>
+          <span>{addable ? "Todas a Quiero ver" : "Todas en Quiero ver"}</span>
         </button>
       </div>
       <p role="status" aria-live="polite" className="min-h-5 text-sm text-fog empty:hidden">
@@ -296,11 +469,12 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
         </div>
       ) : (
       <div
+        ref={stageRef}
         data-part="filmia-fichas-stage"
-        className="relative isolate grid h-[max(34rem,calc(100dvh-13rem))] grid-cols-[5.75rem_minmax(0,1fr)] gap-3.5 overflow-clip [--edge:0.86] [--step:0.98] sm:h-[max(40rem,calc(100dvh-11rem))] sm:grid-cols-[18.75rem_minmax(0,1fr)] sm:gap-10 sm:[--edge:0.08] sm:[--step:0.89]"
+        className="relative isolate grid scroll-mb-24 sm:scroll-mb-6 h-[max(34rem,calc(100dvh-13rem-env(safe-area-inset-top)))] grid-cols-[5.75rem_minmax(0,1fr)] gap-3.5 overflow-clip [--edge-top:1.5] [--edge:0.86] [--step:0.98] sm:h-[max(40rem,calc(100dvh-11rem))] sm:grid-cols-[18.75rem_minmax(0,1fr)] sm:gap-10 sm:[--edge-top:0.08] sm:[--edge:0.08] sm:[--step:0.89]"
       >
-        {/* The Inicio light, tinted by the active poster. */}
-        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        {/* The Inicio light, tinted by the active poster (wider screens; the phone's is the page's). */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 hidden overflow-hidden sm:block [mask-image:linear-gradient(to_bottom,transparent,#000_22%,#000_80%,transparent)]">
           {glow ? (
             // eslint-disable-next-line @next/next/no-img-element -- a blurred colour wash, not content
             <img key={glow} src={glow} alt="" className="absolute -left-1/4 top-[10%] h-4/5 w-3/4 object-cover opacity-30 blur-3xl saturate-150 [mask-image:radial-gradient(closest-side,#000_35%,transparent)]" />
@@ -311,37 +485,48 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
         {/* Strip */}
         <div className="relative">
         <div
-          className="absolute inset-0 [mask-image:linear-gradient(to_bottom,transparent,#000_14%,#000_86%,transparent)]"
+          ref={stripRef}
+          className="absolute inset-0 touch-none select-none [mask-image:linear-gradient(to_bottom,transparent,#000_14%,#000_86%,transparent)]"
           onWheel={onWheel}
           onTouchStart={onTouchStart}
+          onTouchMove={onTouchMove}
           onTouchEnd={onTouchEnd}
+          onTouchCancel={onTouchEnd}
+          onClickCapture={onClickCapture}
           onKeyDown={onKeyDown}
           data-part="filmia-fichas-strip"
         >
           <ol className="contents">
             {items.map((item, index) => {
               const d = index - active;
-              const place = placeOf(d);
+              const place = placeOf(index - pos);
               const href = item.ficha.tmdbId ? previewFichaHref(item.kind, item.ficha.tmdbId) : null;
               const style = {
                 "--k": place.k,
-                "--e": edge,
-                transform: `translateY(calc(-50% + (var(--k) * var(--step) + var(--e) * var(--edge)) * 100%)) scale(${place.scale})`,
+                "--ed": edgeShift,
+                transform: `translateY(calc(-50% + (var(--k) * var(--step) + var(--ed)) * 100%)) scale(${place.scale})`,
                 opacity: place.opacity,
               } as CSSProperties;
               const card = cn(
-                "absolute left-0 top-1/2 block aspect-[2/3] w-full overflow-hidden rounded-xl bg-well shadow-[0_24px_48px_-20px_rgb(0_0_0/0.9)] transition-[transform,opacity] sm:rounded-2xl",
-                EASE,
+                "absolute left-0 top-1/2 block aspect-[2/3] w-full overflow-hidden rounded-xl bg-well shadow-[0_24px_48px_-20px_rgb(0_0_0/0.9)] sm:rounded-2xl",
+                motion,
                 focusRing,
                 d === 0 ? "z-10 ring-1 ring-white/15" : "z-0",
                 Math.abs(d) > 2 && "pointer-events-none",
               );
               const inner = (
                 <>
-                  <span className={cn("absolute inset-0 block transition-transform", EASE)} style={{ transform: `translateY(${Math.max(-2, Math.min(2, d)) * -6}%) scale(1.14)` }}>
+                  <span className={cn("absolute inset-0 block", dragging ? "transition-none" : cn("transition-transform", EASE))} style={{ transform: `translateY(${clamp(index - pos, -2, 2) * -6}%) scale(1.14)` }}>
                     <PosterImage name={item.name} posterPath={item.posterPath} sizes="(max-width: 640px) 112px, 300px" tmdbSize="w500" ratio="fill" className="h-full rounded-none" priority={Math.abs(d) <= 1} />
                   </span>
                   <span className="absolute left-1.5 top-1.5 rounded-full bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-paper backdrop-blur sm:left-3 sm:top-3 sm:px-2 sm:text-xs">{two(index + 1)}</span>
+                  {seen.has(item.catalogId) ? (
+                    <span role="img" aria-label="Vista" className="absolute right-1.5 top-1.5 grid size-[18px] place-items-center rounded-full bg-[#3dd68c] text-ink shadow-[0_0_0_2px_rgb(14_17_20/0.7)] sm:right-3 sm:top-3 sm:size-6">
+                      <svg aria-hidden width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M20 6 9 17l-5-5" />
+                      </svg>
+                    </span>
+                  ) : null}
                   {d === 0 && href ? (
                     <span className="absolute bottom-2 right-2 hidden rounded-full bg-black/60 px-2.5 py-1 text-xs font-medium text-paper backdrop-blur sm:block">Ver ficha ↗</span>
                   ) : null}
@@ -385,7 +570,7 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
               <li>
                 {(() => {
                   const d = count - active;
-                  const place = placeOf(d);
+                  const place = placeOf(count - pos);
                   return (
                     <button
                       ref={(node) => {
@@ -397,16 +582,16 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
                       aria-label="Añadir películas a la lista"
                       onClick={() => (d === 0 ? router.push(editHref) : go(count))}
                       className={cn(
-                        "absolute left-0 top-1/2 flex aspect-[2/3] w-full flex-col items-center justify-center gap-3 rounded-xl border-[1.5px] border-dashed px-2 text-center transition-[transform,opacity] sm:rounded-2xl",
-                        EASE,
+                        "absolute left-0 top-1/2 flex aspect-[2/3] w-full flex-col items-center justify-center gap-3 rounded-xl border-[1.5px] border-dashed px-2 text-center sm:rounded-2xl",
+                        motion,
                         focusRing,
                         d === 0 ? "border-accent bg-accent/10" : "border-white/25 bg-well/60",
                       )}
                       style={
                         {
                           "--k": place.k,
-                          "--e": edge,
-                          transform: `translateY(calc(-50% + (var(--k) * var(--step) + var(--e) * var(--edge)) * 100%)) scale(${place.scale})`,
+                          "--ed": edgeShift,
+                          transform: `translateY(calc(-50% + (var(--k) * var(--step) + var(--ed)) * 100%)) scale(${place.scale})`,
                           opacity: place.opacity,
                         } as CSSProperties
                       }
@@ -425,16 +610,16 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
           {/* Progress rail, outside the fade so it is never hidden. */}
           <span aria-hidden className="absolute -right-2 top-1/4 h-1/2 w-0.5 rounded-full bg-white/10 sm:-right-5">
             <span
-              className={cn("absolute inset-x-0 top-0 block rounded-full bg-accent transition-transform", EASE)}
-              style={{ height: `${100 / Math.max(1, count)}%`, transform: `translateY(${Math.min(active, count - 1) * 100}%)` }}
+              className={cn("absolute inset-x-0 top-0 block rounded-full bg-accent", dragging ? "transition-none" : cn("transition-transform", EASE))}
+              style={{ height: `${100 / Math.max(1, count)}%`, transform: `translateY(${clamp(pos, 0, Math.max(0, count - 1)) * 100}%)` }}
             />
           </span>
         </div>
 
         {/* Ficha */}
         <div className="relative min-w-0" data-part="filmia-fichas-panel">
-          {/* The backdrop stays put while the ficha scrolls, and dims. */}
-          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-52 overflow-hidden rounded-2xl [mask-image:linear-gradient(to_bottom,#000_40%,transparent)] sm:h-80" style={{ opacity: Math.max(0.14, 1 - scrollY / 260) }}>
+          {/* The backdrop stays put while the ficha scrolls and fades out: soft edges, no box left behind. */}
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-52 overflow-hidden [mask-image:linear-gradient(to_bottom,#000_40%,transparent),linear-gradient(to_right,transparent,#000_22%,#000_80%,transparent)] [mask-composite:intersect] [-webkit-mask-composite:source-in] sm:h-80" style={{ opacity: Math.max(0, 1 - scrollY / 200) }}>
             {items.map((item, index) =>
               item.ficha.backdropUrl && Math.abs(index - active) <= 1 ? (
                 <Image
@@ -459,9 +644,16 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
                 key={item.catalogId}
                 aria-hidden={d !== 0}
                 inert={d !== 0}
-                onScroll={d === 0 ? (event) => setScrollY(event.currentTarget.scrollTop) : undefined}
+                onScroll={
+                  d === 0
+                    ? (event) => {
+                        setScrollY(event.currentTarget.scrollTop);
+                        if (event.currentTarget.scrollTop > 0) reveal();
+                      }
+                    : undefined
+                }
                 className={cn(
-                  "absolute inset-0 overflow-y-auto overscroll-contain [scrollbar-width:none] [mask-image:linear-gradient(to_bottom,transparent,#000_1.75rem)] transition-[transform,opacity]",
+                  "absolute inset-0 touch-pan-y overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-width:none] [mask-image:linear-gradient(to_bottom,transparent,#000_1.75rem)] transition-[transform,opacity]",
                   EASE,
                   d === 0 ? "opacity-100" : "pointer-events-none opacity-0",
                   Math.abs(d) > 1 && "invisible",
@@ -503,12 +695,22 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
   );
 };
 
-const segmentClass = (on: boolean) =>
+const chipClass = (on: boolean) =>
   cn(
-    "inline-flex h-8 min-w-0 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors duration-[var(--duration-hover)]",
+    "inline-flex h-8 min-w-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors duration-[var(--duration-hover)]",
     focusRing,
-    on ? "bg-paper text-ink shadow-[0_4px_14px_-6px_rgb(0_0_0/0.6)]" : "text-fog hover:text-paper",
+    on ? "bg-paper text-ink shadow-[0_4px_14px_-6px_rgb(0_0_0/0.6)]" : "border border-white/[0.14] bg-black/25 text-[#d5dade] backdrop-blur-md hover:text-paper",
   );
+
+const SeenRing = ({ value }: { value: number }) => {
+  const c = 2 * Math.PI * 7;
+  return (
+    <svg aria-hidden width="12" height="12" viewBox="0 0 18 18" className="-rotate-90">
+      <circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" strokeOpacity="0.2" strokeWidth="3" />
+      <circle cx="9" cy="9" r="7" fill="none" stroke="var(--accent)" strokeWidth="3" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - value)} />
+    </svg>
+  );
+};
 
 const sectionTitle = "text-[11px] font-semibold tracking-[0.12em] text-fog uppercase";
 
@@ -518,7 +720,7 @@ const Ficha = ({ item, index, count, cta }: { item: FilmiaListTitle; index: numb
   const facts = [...ficha.genres, ficha.runtime, item.year ? String(item.year) : null].filter((fact): fact is string => Boolean(fact));
   const scores = ficha.imdbRating != null || ficha.rtScore != null || ficha.metascore != null;
   return (
-    <div className="flex flex-col gap-6 pb-32 pt-24 sm:gap-8 sm:pb-2 sm:pt-40">
+    <div className="flex flex-col gap-6 px-3.5 pb-32 pt-24 sm:gap-8 sm:px-6 sm:pb-2 sm:pt-40">
       <header className="flex flex-col gap-2">
         <span className="text-[11px] font-semibold tracking-[0.14em] tabular-nums text-paper/70 [text-shadow:0_1px_8px_rgb(0_0_0/0.7)]">
           <span className="text-accent">{two(index + 1)}</span> / {two(count)}

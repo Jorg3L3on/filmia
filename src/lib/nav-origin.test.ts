@@ -60,6 +60,15 @@ describe("nav-origin/recordVisit", () => {
     assert.equal(back.kind, "pop");
   });
 
+  it("a link (not a back) to the page below is a new visit: its origin is where the tap was", () => {
+    // Listas → a list → Inicio (bottom bar) → the same list again, from Inicio.
+    const stack = visitAll(["/listas/filmia", "/listas/filmia/noches", "/"]);
+    const again = recordVisit(stack, "/listas/filmia/noches", { back: false });
+    assert.equal(again.kind, "push");
+    assert.equal(navOrigin(again.stack)?.href, "/");
+    assert.equal(recordVisit(stack, "/listas/filmia/noches").kind, "pop", "a real back still pops");
+  });
+
   it("saving the scroll also takes the live query (replaceState Next did not report)", () => {
     const stack = visitAll(["/buscar?q=noche"]);
     const saved = saveCurrentScroll(stack, "/buscar?q=noche&tipo=pelicula", 229);
