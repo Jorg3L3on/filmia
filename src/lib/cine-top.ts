@@ -169,9 +169,8 @@ export const parseForceYear = (value: string | null, today: string) => {
 export const yearTopSlug = (year: number) => `top-${year}`;
 export const yearTopName = (year: number) => `Mi top de ${year}`;
 
-/** «Tu top 10 de 2026», or «Tu top 6 de 2025» while it has fewer. */
-export const yourTopLabel = (year: number, count: number) =>
-  `Tu top ${count > 0 && count < YEAR_TOP_SIZE ? count : YEAR_TOP_SIZE} de ${year}`;
+/** «Lo mejor de 2026», whatever its length (FIL-I89). */
+export const yourTopLabel = (year: number) => `Lo mejor de ${year}`;
 
 export type YearTopPick = { titleId: string; watched: boolean; year: number | null; kind: "MOVIE" | "SERIES" };
 

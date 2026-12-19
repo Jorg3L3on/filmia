@@ -27,7 +27,7 @@ const buttonBase = "press-scale inline-flex min-h-11 items-center justify-center
 
 /**
  * «Lo mejor de {año}» on Inicio (FIL-I85-4): the one list the home shows. The person's number one
- * under its own light with a big outlined 1, places 2 to 10 in a strip (the free ones dashed), and
+ * under its own light with a big outlined 1, places 2 to 9 in a strip and «+N» for the rest, and
  * the two ways in to change it. Without a top yet, the invitation to start it.
  */
 export const MejorDelAno = ({ mejor }: { mejor: Mejor }) => {
@@ -87,21 +87,21 @@ export const MejorDelAno = ({ mejor }: { mejor: Mejor }) => {
             <span className="text-[0.8125rem] leading-4 text-[#dfe3e7] tabular-nums">{mejor.line}</span>
           </span>
         </span>
-        <span className="mt-5 grid grid-cols-9 gap-1 pb-[22px]" aria-hidden="true">
+        <span className="mt-5 flex items-start gap-1 pb-[22px]" aria-hidden="true">
           {mejor.lugares.map((lugar) => (
-            <span key={lugar.rank} className="relative w-full max-w-[31px] justify-self-center">
-              {lugar.film ? (
-                <span className="block aspect-[2/3] overflow-hidden rounded-[5px] shadow-[0_6px_12px_-6px_#000]">
-                  <PosterImage name="" posterPath={lugar.film.posterPath} sizes="31px" tmdbSize="w185" ratio="fill" />
-                </span>
-              ) : (
-                <span className="mejor-hueco block aspect-[2/3] rounded-[5px]" />
-              )}
-              <span className={cn("absolute inset-x-0 -bottom-[17px] text-center font-serif text-[11.5px] font-semibold leading-4 tabular-nums", lugar.film ? "text-[#c9ced4]" : "text-cine")}>{lugar.rank}</span>
+            <span key={lugar.rank} className="relative min-w-0 flex-1 max-w-[31px]">
+              <span className="block aspect-[2/3] overflow-hidden rounded-[5px] shadow-[0_6px_12px_-6px_#000]">
+                <PosterImage name="" posterPath={lugar.film.posterPath} sizes="31px" tmdbSize="w185" ratio="fill" />
+              </span>
+              <span className="absolute inset-x-0 -bottom-[17px] text-center font-serif text-[11.5px] font-semibold leading-4 tabular-nums text-[#c9ced4]">{lugar.rank}</span>
             </span>
           ))}
+          {mejor.mas > 0 ? (
+            <span className="mejor-hueco flex aspect-[2/3] min-w-0 flex-1 max-w-[31px] items-center justify-center rounded-[5px] font-serif text-[11px] font-semibold tabular-nums text-cine">+{mejor.mas}</span>
+          ) : null}
         </span>
       </Link>
+      {mejor.invitacion ? <p className="relative px-4 pt-1 text-[0.8125rem] leading-4 text-[#dfe3e7]">{mejor.invitacion}</p> : null}
       <div className="relative flex gap-2.5 px-4 pb-4 pt-3.5">
         <Link href={mejor.addHref} className={cn(buttonBase, "btn-cristal flex-1", focusRing)}>
           <Mas className="size-4" />

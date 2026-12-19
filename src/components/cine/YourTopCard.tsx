@@ -25,7 +25,7 @@ import { Button } from "@/components/Button";
 import { ListItemOrderControls } from "@/components/ListItemOrderControls";
 import { PosterImage } from "@/components/PosterImage";
 import { Sheet, SheetHandle } from "@/components/Sheet";
-import { startTopLabel, watchedOfYearCopy, YEAR_TOP_SIZE, yourTopLabel } from "@/lib/cine-top";
+import { startTopLabel, watchedOfYearCopy, YEAR_TOP_ADD_NUDGE, YEAR_TOP_MAX, yourTopLabel } from "@/lib/cine-top";
 import type { UserYearTop, WatchedOfYear } from "@/lib/cine-top-store";
 import { cn } from "@/lib/cn";
 import { showToast } from "@/lib/toast";
@@ -43,12 +43,12 @@ type YourTopCardProps = {
   topHref?: string | null;
 };
 
-/** «Tu top 10 de {año}» next to the IMDb top: armar, or the first three and «Editar». */
+/** «Lo mejor de {año}» next to the IMDb top: armar, or the first three and «Editar». */
 export const YourTopCard = ({ year, top, watched, past = false, topHref = null }: YourTopCardProps) => {
   const [open, setOpen] = useState(false);
   const titleId = useId();
   const films = top?.films ?? [];
-  const label = yourTopLabel(year, films.length);
+  const label = yourTopLabel(year);
 
   return (
     <div className={cn(glassRowClass, "space-y-3 p-4")}>
@@ -89,6 +89,8 @@ export const YourTopCard = ({ year, top, watched, past = false, topHref = null }
       ) : (
         <p className="text-sm text-fog">{watchedOfYearCopy(year, watched.length)}</p>
       )}
+
+      {films.length > 0 && films.length < watched.length ? <p className="text-sm text-fog">{YEAR_TOP_ADD_NUDGE}</p> : null}
 
       {watched.length > 0 ? (
         <button
@@ -136,11 +138,11 @@ const YearTopBuilder = ({
   const [error, setError] = useState<string | null>(null);
   const [pending, startSave] = useTransition();
   const byId = new Map(watched.map((film) => [film.titleId, film]));
-  const full = picked.length >= YEAR_TOP_SIZE;
+  const full = picked.length >= YEAR_TOP_MAX;
 
   const toggle = (id: string) =>
     setPicked((current) =>
-      current.includes(id) ? current.filter((value) => value !== id) : current.length >= YEAR_TOP_SIZE ? current : [...current, id],
+      current.includes(id) ? current.filter((value) => value !== id) : current.length >= YEAR_TOP_MAX ? current : [...current, id],
     );
   const move = (index: number, direction: "up" | "down") =>
     setPicked((current) => {
@@ -179,7 +181,7 @@ const YearTopBuilder = ({
       const lead = watched.find((film) => film.titleId === picked[0]);
       showToast({
         title: TOAST_COPY.topSaved,
-        description: yourTopLabel(year, picked.length),
+        description: yourTopLabel(year),
         poster: toastPoster(lead?.posterPath),
       });
       router.refresh();
@@ -192,10 +194,10 @@ const YearTopBuilder = ({
       <header className="space-y-1 pb-3">
         <p className={eyebrowClass}>Tus años</p>
         <h3 id={titleId} className="font-serif text-xl text-paper">
-          {yourTopLabel(year, picked.length)}
+          {yourTopLabel(year)}
         </h3>
         <p className="text-sm text-fog">
-          Toca para agregar, hasta {YEAR_TOP_SIZE}. Solo películas estrenadas en {year} que ya viste.
+          Toca para agregar las que quieras. Solo películas estrenadas en {year} que ya viste.
         </p>
       </header>
 
@@ -203,7 +205,7 @@ const YearTopBuilder = ({
         {picked.length > 0 ? (
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
             <SortableContext items={picked} strategy={verticalListSortingStrategy}>
-              <ol className="space-y-1.5" aria-label="Orden de tu top">
+              <ol className="space-y-1.5" aria-label="Orden de tu lista">
                 {picked.map((id, index) => {
                   const film = byId.get(id);
                   return film ? (

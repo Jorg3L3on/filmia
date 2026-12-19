@@ -6,25 +6,33 @@ const film = (n: number) => ({ titleId: `t${n}`, name: `Película ${n}`, posterP
 const films = (count: number) => Array.from({ length: count }, (_, index) => film(index + 1));
 
 describe("Lo mejor del año en Inicio (FIL-I85-4)", () => {
-  it("shows the number one, places 2 to 10 and which are free", () => {
+  it("shows the number one and places 2 to 9, only the films there are", () => {
     const mejor = mejorOf({ year: 2026, top: { listId: "l1", films: films(7) }, watchedCount: 14 });
     assert.equal(mejor.kind, "top");
     if (mejor.kind !== "top") return;
     assert.equal(mejor.title, "Lo mejor de 2026");
-    assert.equal(mejor.line, "7 de 10, en tu orden");
+    assert.equal(mejor.line, "7 películas, en tu orden");
     assert.equal(mejor.first.titleId, "t1");
-    assert.deepEqual(mejor.lugares.map((lugar) => [lugar.rank, lugar.film?.titleId ?? null]), [
-      [2, "t2"], [3, "t3"], [4, "t4"], [5, "t5"], [6, "t6"], [7, "t7"], [8, null], [9, null], [10, null],
-    ]);
+    assert.deepEqual(mejor.lugares.map((lugar) => [lugar.rank, lugar.film.titleId]), [[2, "t2"], [3, "t3"], [4, "t4"], [5, "t5"], [6, "t6"], [7, "t7"]]);
+    assert.equal(mejor.mas, 0);
+    assert.equal(mejor.invitacion, "¿Viste otra buena? Súmala");
     assert.equal(mejor.listHref, "/listas/l1");
     assert.equal(mejor.addHref, "/listas/l1?editar=agregar");
     assert.equal(mejor.orderHref, "/listas/l1?editar=ordenar");
   });
 
-  it("never counts past ten", () => {
+  it("with 12 films shows «+3» and no more nudge", () => {
     const mejor = mejorOf({ year: 2026, top: { listId: "l1", films: films(12) }, watchedCount: 20 });
-    assert.equal(mejor.kind === "top" ? mejor.line : null, "10 de 10, en tu orden");
-    assert.equal(mejor.kind === "top" ? mejor.lugares.every((lugar) => lugar.film) : null, true);
+    assert.equal(mejor.kind === "top" ? mejor.line : null, "12 películas, en tu orden");
+    assert.equal(mejor.kind === "top" ? mejor.lugares.length : null, 8);
+    assert.equal(mejor.kind === "top" ? mejor.mas : null, 3);
+    assert.equal(mejor.kind === "top" ? mejor.invitacion : "x", null);
+  });
+
+  it("with exactly nine there is no «+N» yet", () => {
+    const mejor = mejorOf({ year: 2026, top: { listId: "l1", films: films(9) }, watchedCount: 9 });
+    assert.equal(mejor.kind === "top" ? mejor.mas : null, 0);
+    assert.equal(mejor.kind === "top" ? mejor.lugares.length : null, 8);
   });
 
   it("invites to start it when there is no top, or it is empty", () => {
