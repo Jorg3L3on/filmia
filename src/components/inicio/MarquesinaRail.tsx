@@ -21,8 +21,6 @@ import { PosterImage } from "@/components/PosterImage";
 import { cn } from "@/lib/cn";
 import { marquesinaLine, platformList, type MarquesinaSlide } from "@/lib/inicio/marquesina";
 import { usePrefersReducedMotion } from "@/lib/motion";
-import { QUE_VER_PATH } from "@/lib/nav";
-import { withDeckCard } from "@/lib/nav-origin";
 import { focusRing } from "@/lib/ui";
 
 /**
@@ -83,7 +81,7 @@ const placeAt = (distance: number, reduce: boolean) => {
   };
 };
 
-const cardHref = (card: MarquesinaSlide) => withDeckCard(`${QUE_VER_PATH}?lente=${encodeURIComponent(card.lens)}`, card.id);
+const cardHref = (card: MarquesinaSlide) => `/titulos/${card.id}`;
 
 /** Where it streams, floating on the corner: two logos and «+n»; a side card keeps the first. */
 const Plataformas = ({ platforms }: { platforms: MarquesinaSlide["platforms"] }) =>
@@ -311,7 +309,7 @@ export const MarquesinaRail = () => {
                 style={resting[slot].slot}
                 aria-hidden={real ? undefined : true}
                 tabIndex={real ? undefined : -1}
-                aria-label={`${card.name}${where}. ${isCenter ? "Abrir en Qué ver" : "Traer al centro"}`}
+                aria-label={`${card.name}${where}. ${isCenter ? "Abrir la ficha" : "Traer al centro"}`}
                 aria-current={real && isCenter ? "true" : undefined}
                 onClick={(event) => onSlotClick(event, slot)}
                 onFocus={() => {
