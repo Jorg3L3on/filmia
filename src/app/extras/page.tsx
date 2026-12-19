@@ -7,6 +7,7 @@ import { PortadaLayout } from "@/components/juegos/portada/PortadaLayout";
 import { PortadaListas } from "@/components/juegos/portada/PortadaListas";
 import { PortadaPie } from "@/components/juegos/portada/PortadaPie";
 import type { FilaJuego } from "@/components/juegos/portada/Renglon";
+import { VerJuntosCard } from "@/components/extras/VerJuntosCard";
 import { JuegosSeen } from "@/components/juegos/JuegosSeen";
 import { mxToday } from "@/lib/cine-core";
 import { BINGO_ID } from "@/lib/juegos/bingo/core";
@@ -158,6 +159,7 @@ export default async function JuegosPage({ searchParams }: { searchParams: Promi
           <h1 className="font-serif text-[1.9rem] font-semibold leading-none text-paper">Extras</h1>
         </div>
       </div>
+      <VerJuntosCard />
       <PortadaLayout
         juegaAhora={<JuegaAhora ahora={ahora} marcador={{ dailiesPlayed, dailiesTotal: dailyIds.length, daysInRow }} countdown={countdown} now={now} />}
         listas={
