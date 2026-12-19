@@ -22,9 +22,11 @@ export const generateMetadata = async () => {
  * person, source and link, or «selección de Filmia»), add and order titles by hand, save it as a
  * draft and publish or unpublish it. Only the admin gets here; everyone else a 404.
  */
-export default async function AdminFilmiaListsPage() {
+export default async function AdminFilmiaListsPage({ searchParams }: { searchParams: Promise<{ lista?: string | string[] }> }) {
   await requireAdmin();
-  const [rows, gate] = await Promise.all([getAllFilmiaLists(), readAiGate()]);
+  const [rows, gate, query] = await Promise.all([getAllFilmiaLists(), readAiGate(), searchParams]);
+  // FIL-I87-3 · «Añadir películas» in a list's Fichas view opens the editor on that list.
+  const wanted = typeof query.lista === "string" ? query.lista : null;
   const lists: FilmiaEditorList[] = (
     await Promise.all(rows.map((row) => getFilmiaListBySlug(row.slug, { includeDrafts: true })))
   )
@@ -65,7 +67,7 @@ export default async function AdminFilmiaListsPage() {
           todos.
         </p>
       </header>
-      <FilmiaListsEditor lists={lists} aiOn={gate.state === "on"} />
+      <FilmiaListsEditor lists={lists} aiOn={gate.state === "on"} initialId={lists.find((list) => list.slug === wanted)?.id ?? null} />
     </div>
   );
 }
