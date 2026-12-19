@@ -245,7 +245,7 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
       ) : (
       <div
         data-part="filmia-fichas-stage"
-        className="relative isolate grid h-[max(34rem,calc(100dvh-13rem))] grid-cols-[7rem_minmax(0,1fr)] gap-3 overflow-clip [--edge:0.86] [--step:0.98] sm:h-[max(40rem,calc(100dvh-11rem))] sm:grid-cols-[18.75rem_minmax(0,1fr)] sm:gap-10 sm:[--edge:0.08] sm:[--step:0.89]"
+        className="relative isolate grid h-[max(34rem,calc(100dvh-13rem))] grid-cols-[5.75rem_minmax(0,1fr)] gap-3.5 overflow-clip [--edge:0.86] [--step:0.98] sm:h-[max(40rem,calc(100dvh-11rem))] sm:grid-cols-[18.75rem_minmax(0,1fr)] sm:gap-10 sm:[--edge:0.08] sm:[--step:0.89]"
       >
         {/* The Inicio light, tinted by the active poster. */}
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
@@ -382,7 +382,7 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
         {/* Ficha */}
         <div className="relative min-w-0" data-part="filmia-fichas-panel">
           {/* The backdrop stays put while the ficha scrolls, and dims. */}
-          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-52 overflow-hidden rounded-2xl [mask-image:linear-gradient(to_bottom,#000_40%,transparent)] sm:h-80" style={{ opacity: Math.max(0.28, 1 - scrollY / 300) }}>
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-52 overflow-hidden rounded-2xl [mask-image:linear-gradient(to_bottom,#000_40%,transparent)] sm:h-80" style={{ opacity: Math.max(0.14, 1 - scrollY / 260) }}>
             {items.map((item, index) =>
               item.ficha.backdropUrl && Math.abs(index - active) <= 1 ? (
                 <Image
@@ -438,9 +438,11 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
             </article>
           ) : null}
 
+        </div>
+
           {current ? (
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-canvas from-40% via-canvas/90 to-transparent pt-14 pb-1" data-part="filmia-fichas-cta">
-              <div className="pointer-events-auto flex max-w-md items-center gap-2">
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-canvas from-45% via-canvas/90 to-transparent pt-12 pb-1 sm:left-[calc(18.75rem+2.5rem)] sm:pt-14" data-part="filmia-fichas-cta">
+              <div className="pointer-events-auto flex items-center gap-2 sm:max-w-md">
                 <button
                   type="button"
                   onClick={() => toggleWant(current)}
@@ -448,7 +450,7 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
                   disabled={busy !== null || (seen.has(current.catalogId) && !queued.has(current.catalogId))}
                   aria-pressed={queued.has(current.catalogId)}
                   className={cn(
-                    "press-scale inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full border px-5 text-[15px] font-semibold tracking-[-0.01em] transition-colors disabled:opacity-70",
+                    "press-scale inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full border px-5 text-[15px] font-semibold tracking-[-0.01em] transition-colors disabled:opacity-70",
                     focusRing,
                     queued.has(current.catalogId)
                       ? "border-[#3dd68c]/40 bg-[#3dd68c]/12 text-[#3dd68c] hover:bg-[#3dd68c]/16"
@@ -491,7 +493,6 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
               </div>
             </div>
           ) : null}
-        </div>
       </div>
       )}
     </section>
@@ -510,17 +511,26 @@ const sectionTitle = "text-[11px] font-semibold tracking-[0.12em] text-fog upper
 /** One film's ficha. Only the active film and its neighbours are drawn. */
 const Ficha = ({ item, index, count }: { item: FilmiaListTitle; index: number; count: number }) => {
   const { ficha } = item;
-  const facts = [...ficha.genres, ficha.runtime, item.year ? String(item.year) : null].filter(Boolean).join(" · ");
+  const facts = [...ficha.genres, ficha.runtime, item.year ? String(item.year) : null].filter((fact): fact is string => Boolean(fact));
   const scores = ficha.imdbRating != null || ficha.rtScore != null || ficha.metascore != null;
   return (
     <div className="flex flex-col gap-6 pb-32 pt-24 sm:gap-8 sm:pt-40">
       <header className="flex flex-col gap-2">
-        <span className="self-start rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-paper backdrop-blur">
-          {two(index + 1)} de {two(count)}
+        <span className="text-[11px] font-semibold tracking-[0.14em] tabular-nums text-paper/70 [text-shadow:0_1px_8px_rgb(0_0_0/0.7)]">
+          <span className="text-accent">{two(index + 1)}</span> / {two(count)}
         </span>
-        <h2 className="font-serif text-[1.7rem] font-semibold leading-[1.02] text-paper [text-wrap:balance] sm:text-6xl">{item.name}</h2>
+        <h2 className="font-serif text-[1.65rem] font-semibold leading-[1.04] text-paper [overflow-wrap:anywhere] [text-wrap:balance] sm:text-6xl">{item.name}</h2>
         {ficha.originalName ? <p className="font-serif italic text-fog sm:text-lg">{ficha.originalName}</p> : null}
-        {facts ? <p className="text-sm text-fog">{facts}</p> : null}
+        {facts.length ? (
+          <p className="flex flex-wrap items-center gap-x-1.5 text-[13px] leading-relaxed text-fog sm:text-sm">
+            {facts.map((fact, i) => (
+              <span key={fact} className="flex items-center gap-x-1.5 whitespace-nowrap">
+                {i > 0 ? <span aria-hidden className="text-white/25">·</span> : null}
+                {fact}
+              </span>
+            ))}
+          </p>
+        ) : null}
         {scores ? (
           <div className="mt-1">
             <CriticsPill name={item.name} imdbRating={ficha.imdbRating} imdbHref={ficha.imdbHref} rtScore={ficha.rtScore} metascore={ficha.metascore} />
@@ -533,7 +543,7 @@ const Ficha = ({ item, index, count }: { item: FilmiaListTitle; index: number; c
         {ficha.overview ? (
           <section className="order-1 flex flex-col gap-2 lg:order-3 lg:col-span-2" data-part="ficha-sinopsis">
             <h3 className={sectionTitle}>De qué trata</h3>
-            <p className="leading-relaxed text-[#c4cad0] sm:text-lg">{ficha.overview}</p>
+            <p className="text-[15px] leading-relaxed text-[#c4cad0] sm:text-lg">{ficha.overview}</p>
           </section>
         ) : null}
 
@@ -565,7 +575,7 @@ const Ficha = ({ item, index, count }: { item: FilmiaListTitle; index: number; c
         {item.note ? (
           <section className="order-5 flex flex-col gap-1.5 rounded-2xl border border-[#8fd9cd]/25 bg-[#8fd9cd]/[0.07] p-4 lg:col-span-2" data-part="ficha-antes">
             <h3 className={cn(sectionTitle, "text-[#8fd9cd]")}>Antes de verla</h3>
-            <p className="leading-relaxed text-paper">{item.note}</p>
+            <p className="text-[15px] leading-relaxed text-paper sm:text-base">{item.note}</p>
           </section>
         ) : null}
       </div>
