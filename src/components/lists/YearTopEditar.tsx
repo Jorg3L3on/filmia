@@ -4,14 +4,15 @@ import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, us
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useRouter } from "next/navigation";
-import { useId, useState, useTransition } from "react";
+import { useEffect, useId, useState, useTransition } from "react";
 import { saveYearTop } from "@/app/actions/cine";
 import { PosterImage } from "@/components/PosterImage";
+import { ABRIR_AGREGAR } from "@/components/lists/YearTopAgregarFila";
 import { Sheet, SheetHandle } from "@/components/Sheet";
-import { YEAR_TOP_SIZE } from "@/lib/cine-top";
+import { YEAR_TOP_ADD_NUDGE, YEAR_TOP_SIZE } from "@/lib/cine-top";
 import { cn } from "@/lib/cn";
 import { mejorTitle } from "@/lib/inicio/mejor";
-import { agregarPie, avisoDeLugar, candidatasDe, lugaresLibres, moverLugar, sameOrder, type EditarParam } from "@/lib/inicio/mejor-editar";
+import { agregarPie, avisoDeLugar, candidatasDe, lugaresLibres, moverALugar, moverLugar, sameOrder, type EditarParam } from "@/lib/inicio/mejor-editar";
 import { focusRing } from "@/lib/ui";
 
 /** A film as the two sheets need it: what is in the top, and what the person saw that year. */
@@ -48,6 +49,12 @@ export const YearTopEditar = ({ year, top, watched, initial = null }: { year: nu
     setPanel(null);
     if (changed) router.refresh();
   };
+  // The list's last row, «Agrega tu número N», opens the same sheet.
+  useEffect(() => {
+    const open = () => setPanel("agregar");
+    window.addEventListener(ABRIR_AGREGAR, open);
+    return () => window.removeEventListener(ABRIR_AGREGAR, open);
+  }, []);
   const addId = useId();
   const orderId = useId();
   return (
@@ -87,12 +94,11 @@ const Agregar = ({ year, titleId, order, onOrder, watched, byId, onDone }: { yea
   const [error, setError] = useState<string | null>(null);
   const [pending, startSave] = useTransition();
   const [saving, setSaving] = useState<string | null>(null);
-  const full = order.length >= YEAR_TOP_SIZE;
   const libres = lugaresLibres(order.length);
   // What was just added stays in the list, as «Es tu número N».
   const rows = [...watched.filter((film) => added.includes(film.titleId)), ...candidatasDe(watched, order, query)];
   const add = (film: EditarFilm) => {
-    if (full || pending) return;
+    if (pending) return;
     setError(null);
     setSaving(film.titleId);
     startSave(async () => {
@@ -122,7 +128,7 @@ const Agregar = ({ year, titleId, order, onOrder, watched, byId, onDone }: { yea
       </header>
 
       <div className="mt-3.5 flex flex-col gap-2">
-        <p className="text-[0.78rem] text-fog">{full && added.length === 0 ? "Tus diez lugares están ocupados" : libres.length === 1 || added.length + libres.length === 1 ? "Tu lugar libre" : "Tus lugares libres"}</p>
+        <p className="text-[0.78rem] text-fog">{order.length >= YEAR_TOP_SIZE && libres.length === 0 && added.length === 0 ? `Tu siguiente lugar es el ${order.length + 1}` : libres.length === 1 || added.length + libres.length === 1 ? "Tu lugar libre" : "Tus lugares libres"}</p>
         <div className="flex gap-2" aria-hidden="true">
           {added.slice(-3).map((id) => {
             const film = byId.get(id);
@@ -171,7 +177,7 @@ const Agregar = ({ year, titleId, order, onOrder, watched, byId, onDone }: { yea
                   Es tu número {rank}
                 </span>
               ) : (
-                <button type="button" onClick={() => add(film)} disabled={full || pending} aria-label={`Agregar ${film.name}`} className={cn("btn-marfil press-scale gap-1.5 disabled:opacity-40", focusRing)}>
+                <button type="button" onClick={() => add(film)} disabled={pending} aria-label={`Agregar ${film.name}`} className={cn("btn-marfil press-scale gap-1.5 disabled:opacity-40", focusRing)}>
                   <Icon d={MAS} className="size-4" />
                   {saving === film.titleId ? "Agregando…" : "Agregar"}
                 </button>
@@ -186,7 +192,7 @@ const Agregar = ({ year, titleId, order, onOrder, watched, byId, onDone }: { yea
         ) : null}
       </ul>
 
-      {full ? <p className="pt-3 text-sm text-paper" role="status">Tu top ya tiene sus diez. Para meter otra, quita una desde Cine.</p> : null}
+      <p className="pt-3 text-sm text-fog">{YEAR_TOP_ADD_NUDGE}</p>
       {error ? <p className="pt-3 text-sm text-danger" role="alert">{error}</p> : null}
       <div className="flex shrink-0 items-center gap-3 pt-3">
         <p className="min-w-0 flex-1 text-[0.8125rem] text-[#c9ced4] tabular-nums" aria-live="polite">{agregarPie(order.length)}</p>
@@ -202,6 +208,8 @@ const Agregar = ({ year, titleId, order, onOrder, watched, byId, onDone }: { yea
 const Ordenar = ({ year, titleId, order, byId, onSaved, onCancel }: { year: number; titleId: string; order: string[]; byId: Map<string, EditarFilm>; onSaved: (next: string[]) => void; onCancel: () => void }) => {
   const [draft, setDraft] = useState(order);
   const [moved, setMoved] = useState<string | null>(null);
+  // The film whose number was tapped: the next number tapped is the place it goes to.
+  const [picked, setPicked] = useState<string | null>(null);
   const [aviso, setAviso] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startSave] = useTransition();
@@ -211,6 +219,15 @@ const Ordenar = ({ year, titleId, order, byId, onSaved, onCancel }: { year: numb
     setDraft(next);
     setMoved(id);
     setAviso(avisoDeLugar(byId.get(id)?.name ?? "La película", next.indexOf(id) + 1));
+  };
+  const onNumber = (id: string, rank: number) => {
+    if (!picked) {
+      setPicked(id);
+      return;
+    }
+    const from = draft.indexOf(picked);
+    setPicked(null);
+    if (picked !== id) apply(moverALugar(draft, from, rank), picked);
   };
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return;
@@ -240,7 +257,7 @@ const Ordenar = ({ year, titleId, order, byId, onSaved, onCancel }: { year: numb
         <h2 id={titleId} className="font-serif text-[1.5625rem] font-semibold leading-tight text-paper">
           Ordenar
         </h2>
-        <p className="mt-1 text-[0.8125rem] text-fog">Arrastra o usa las flechas. Los tres primeros son tu podio.</p>
+        <p className="mt-1 text-[0.8125rem] text-fog">Arrastra, usa las flechas o toca un número y luego el lugar al que va. Los tres primeros son tu podio.</p>
       </header>
       <p className="mt-2 min-h-5 text-[0.8125rem] font-semibold text-[var(--accent-tint)]" aria-live="polite" data-lista="aviso">
         {aviso}
@@ -256,6 +273,9 @@ const Ordenar = ({ year, titleId, order, byId, onSaved, onCancel }: { year: numb
                   film={film}
                   rank={index + 1}
                   lifted={moved === id}
+                  picked={picked === id}
+                  waiting={picked != null}
+                  onNumber={() => onNumber(id, index + 1)}
                   podiumEnd={index === 2 && draft.length > 3}
                   canUp={index > 0}
                   canDown={index < draft.length - 1}
@@ -281,7 +301,7 @@ const Ordenar = ({ year, titleId, order, byId, onSaved, onCancel }: { year: numb
 
 const arrow = "grid size-11 place-items-center text-paper disabled:text-white/25";
 
-const Fila = ({ film, rank, lifted, podiumEnd, canUp, canDown, onMove }: { film: EditarFilm; rank: number; lifted: boolean; podiumEnd: boolean; canUp: boolean; canDown: boolean; onMove: (direction: "up" | "down") => void }) => {
+const Fila = ({ film, rank, lifted, picked, waiting, onNumber, podiumEnd, canUp, canDown, onMove }: { film: EditarFilm; rank: number; lifted: boolean; picked: boolean; waiting: boolean; onNumber: () => void; podiumEnd: boolean; canUp: boolean; canDown: boolean; onMove: (direction: "up" | "down") => void }) => {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: film.titleId });
   return (
     <li
@@ -291,7 +311,7 @@ const Fila = ({ film, rank, lifted, podiumEnd, canUp, canDown, onMove }: { film:
       className={cn(
         "relative flex min-h-[76px] items-center gap-2.5 rounded-2xl border border-transparent py-1.5 pl-0.5 pr-1.5",
         podiumEnd && "mb-3",
-        (lifted || isDragging) && "border-accent/60 bg-[#232a32]",
+        (lifted || isDragging || picked) && "border-accent/60 bg-[#232a32]",
         isDragging && "z-30 shadow-[0_22px_40px_-14px_#000]",
       )}
     >
@@ -305,7 +325,15 @@ const Fila = ({ film, rank, lifted, podiumEnd, canUp, canDown, onMove }: { film:
           <circle cx="15" cy="18" r="1.6" />
         </svg>
       </button>
-      <span className={cn("w-[26px] shrink-0 text-center font-serif text-[1.75rem] font-semibold leading-none tabular-nums", rank === 1 ? "text-cine" : rank <= 3 ? "text-paper" : "text-[#aab1b9]")}>{rank}</span>
+      <button
+        type="button"
+        onClick={onNumber}
+        aria-pressed={picked}
+        aria-label={picked ? `Número ${rank}: elige el lugar al que va ${film.name}` : waiting ? `Llevar aquí, al lugar ${rank}` : `Número ${rank}: toca para mover ${film.name}`}
+        className={cn("grid h-11 min-w-[38px] shrink-0 place-items-center rounded-lg text-center font-serif text-[1.75rem] font-semibold leading-none tabular-nums", rank === 1 ? "text-cine" : rank <= 3 ? "text-paper" : "text-[#aab1b9]", picked && "bg-accent/20 text-paper", waiting && !picked && "ring-1 ring-accent/40", focusRing)}
+      >
+        {rank}
+      </button>
       <Poster film={film} className="h-[63px] w-[42px] rounded-md" />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="line-clamp-2 font-serif text-base font-semibold leading-[1.18] text-paper [overflow-wrap:anywhere]">{film.name}</span>
