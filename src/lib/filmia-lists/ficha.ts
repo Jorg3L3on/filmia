@@ -158,3 +158,6 @@ export const filmiaFicha = (
     platforms: fichaPlatforms(where.data, where.platforms, { name: row.name, kind: row.kind, ids: where.ids }),
   };
 };
+
+/** FIL-90 · «En mis plataformas»: the film is included (not rent or buy) in a service they have. */
+export const isOnMyPlatforms = (ficha: Pick<FilmiaFicha, "platforms">) => ficha.platforms.some((platform) => platform.mine && !platform.rent);

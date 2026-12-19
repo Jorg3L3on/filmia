@@ -3,17 +3,19 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useTransition, type CSSProperties, type KeyboardEvent, type ReactNode, type TouchEvent, type WheelEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type CSSProperties, type KeyboardEvent, type ReactNode, type TouchEvent, type WheelEvent } from "react";
 import { addFilmiaListToWatchlist, removeFilmiaTitleFromWatchlist, setFilmiaTitleSeen } from "@/app/listas/filmia/[slug]/actions";
 import { CriticsPill } from "@/components/CriticsPill";
 import { PersonFaceCircle } from "@/components/ficha/PersonFace";
 import { PosterImage } from "@/components/PosterImage";
 import { cn } from "@/lib/cn";
+import { isOnMyPlatforms } from "@/lib/filmia-lists/ficha";
 import type { FilmiaListTitle } from "@/lib/filmia-lists/read";
 import { buildPersonSearchHref } from "@/lib/person-filmography";
 import { previewFichaHref } from "@/lib/title-preview";
 import { tmdbPosterUrl } from "@/lib/tmdb-images";
 import { buttonClass, focusRing } from "@/lib/ui";
+import { fichaPillClass } from "./pill";
 
 /** One wheel or swipe moves one film; the motion takes this long, so faster input waits. */
 const STEP_MS = 650;
@@ -36,6 +38,8 @@ type Props = {
   editHref?: string | null;
   /** Shown on the same row as «Todas a Quiero ver» (the list's «Seguir»), so the strip starts higher on a phone. */
   actions?: ReactNode;
+  /** FIL-90 · they saved their services, so «En mis plataformas» can filter the strip. */
+  hasPlatforms?: boolean;
 };
 
 /**
@@ -46,14 +50,18 @@ type Props = {
  * watch it and who made it. «Quiero verla» and «Ya la vi» stay at the bottom. A tap on the active
  * poster opens the full ficha.
  */
-export const FilmiaFichas = ({ slug, items, editHref = null, actions = null }: Props) => {
+export const FilmiaFichas = ({ slug, items: all, editHref = null, actions = null, hasPlatforms = false }: Props) => {
   const router = useRouter();
+  // FIL-90 · «En mis plataformas»: only the films included in a service they have.
+  const [mineOnly, setMineOnly] = useState(false);
+  const mineCount = useMemo(() => all.filter((item) => isOnMyPlatforms(item.ficha)).length, [all]);
+  const items = useMemo(() => (mineOnly ? all.filter((item) => isOnMyPlatforms(item.ficha)) : all), [all, mineOnly]);
   const count = items.length;
   const slots = count + (editHref ? 1 : 0);
   const [active, setActive] = useState(0);
   const [scrollY, setScrollY] = useState(0);
-  const [queued, setQueued] = useState(() => new Set(items.filter((item) => item.queued).map((item) => item.catalogId)));
-  const [seen, setSeen] = useState(() => new Set(items.filter((item) => item.seen).map((item) => item.catalogId)));
+  const [queued, setQueued] = useState(() => new Set(all.filter((item) => item.queued).map((item) => item.catalogId)));
+  const [seen, setSeen] = useState(() => new Set(all.filter((item) => item.seen).map((item) => item.catalogId)));
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [, startTransition] = useTransition();
@@ -153,7 +161,7 @@ export const FilmiaFichas = ({ slug, items, editHref = null, actions = null }: P
     );
   };
   const addAll = () => {
-    const addable = items.filter((item) => !seen.has(item.catalogId) && !queued.has(item.catalogId));
+    const addable = all.filter((item) => !seen.has(item.catalogId) && !queued.has(item.catalogId));
     setBusy("all");
     setMessage(null);
     startTransition(async () => {
@@ -164,25 +172,59 @@ export const FilmiaFichas = ({ slug, items, editHref = null, actions = null }: P
       setMessage(result.added === 1 ? "Sumamos 1 título a Quiero ver." : `Sumamos ${result.added} títulos a Quiero ver.`);
     });
   };
-  const addable = items.some((item) => !seen.has(item.catalogId) && !queued.has(item.catalogId));
+  const addable = all.some((item) => !seen.has(item.catalogId) && !queued.has(item.catalogId));
+  const toggleMine = () => {
+    setMineOnly((on) => !on);
+    setActive(0);
+    setScrollY(0);
+  };
   const edge = active === 0 ? -1 : active === slots - 1 && slots > 1 ? 1 : 0;
   const glow = current ? tmdbPosterUrl(current.posterPath, "w185") : null;
 
   return (
     <section data-part="filmia-fichas" aria-label="Películas de la lista" className="space-y-3">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" data-part="filmia-fichas-toolbar">
         {actions}
-        <button type="button" onClick={addAll} disabled={!addable || busy !== null} className={buttonClass({ variant: "secondary", size: "sm", pending: busy === "all" })}>
+        <button type="button" onClick={addAll} disabled={!addable || busy !== null} className={fichaPillClass({ on: !addable, pending: busy === "all" })}>
+          <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            {addable ? (
+              <>
+                <path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+                <path d="M12 7v6M9 10h6" />
+              </>
+            ) : (
+              <path d="M20 6 9 17l-5-5" />
+            )}
+          </svg>
           {addable ? "Todas a Quiero ver" : "Todas en Quiero ver"}
         </button>
-        <p role="status" aria-live="polite" className="text-sm text-fog">
-          {message}
-        </p>
+        {hasPlatforms ? (
+          <button type="button" onClick={toggleMine} aria-pressed={mineOnly} data-part="filmia-fichas-mine" className={fichaPillClass({ on: mineOnly })}>
+            <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="2" y="4" width="20" height="13" rx="2" />
+              <path d="M8 21h8M12 17v4" />
+            </svg>
+            En mis plataformas
+            <span className={cn("rounded-full px-1.5 text-[11px] tabular-nums", mineOnly ? "bg-accent text-ink" : "bg-white/10 text-fog")}>{mineCount}</span>
+          </button>
+        ) : null}
       </div>
+      <p role="status" aria-live="polite" className="min-h-5 text-sm text-fog empty:hidden">
+        {message}
+      </p>
 
+      {mineOnly && count === 0 ? (
+        <div data-part="filmia-fichas-empty" className="flex flex-col items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+          <p className="font-serif text-2xl text-paper">Ninguna está en tus plataformas</p>
+          <p className="max-w-md text-fog">Ninguna película de esta lista está incluida hoy en los servicios que guardaste. Algunas se pueden rentar o comprar.</p>
+          <button type="button" onClick={toggleMine} className={fichaPillClass()}>
+            Ver las {all.length}
+          </button>
+        </div>
+      ) : (
       <div
         data-part="filmia-fichas-stage"
-        className="relative isolate grid h-[max(34rem,calc(100dvh-13rem))] grid-cols-[7rem_minmax(0,1fr)] gap-3 overflow-hidden [--edge:0.86] [--step:0.98] sm:h-[max(40rem,calc(100dvh-11rem))] sm:grid-cols-[18.75rem_minmax(0,1fr)] sm:gap-10 sm:[--edge:0.08] sm:[--step:0.89]"
+        className="relative isolate grid h-[max(34rem,calc(100dvh-13rem))] grid-cols-[7rem_minmax(0,1fr)] gap-3 overflow-clip [--edge:0.86] [--step:0.98] sm:h-[max(40rem,calc(100dvh-11rem))] sm:grid-cols-[18.75rem_minmax(0,1fr)] sm:gap-10 sm:[--edge:0.08] sm:[--step:0.89]"
       >
         {/* The Inicio light, tinted by the active poster. */}
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
@@ -376,8 +418,8 @@ export const FilmiaFichas = ({ slug, items, editHref = null, actions = null }: P
           ) : null}
 
           {current ? (
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-canvas from-45% via-canvas/95 to-transparent pt-16 pb-1">
-              <div className="pointer-events-auto flex max-w-md items-center gap-2.5">
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-canvas from-40% via-canvas/90 to-transparent pt-14 pb-1" data-part="filmia-fichas-cta">
+              <div className="pointer-events-auto flex max-w-md items-center gap-2">
                 <button
                   type="button"
                   onClick={() => toggleWant(current)}
@@ -385,16 +427,25 @@ export const FilmiaFichas = ({ slug, items, editHref = null, actions = null }: P
                   disabled={busy !== null || (seen.has(current.catalogId) && !queued.has(current.catalogId))}
                   aria-pressed={queued.has(current.catalogId)}
                   className={cn(
-                    "inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full border px-4 text-[15px] font-semibold transition-colors disabled:opacity-70",
+                    "press-scale inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full border px-5 text-[15px] font-semibold tracking-[-0.01em] transition-colors disabled:opacity-70",
                     focusRing,
                     queued.has(current.catalogId)
-                      ? "border-[#3dd68c]/45 bg-[#3dd68c]/14 text-[#3dd68c]"
+                      ? "border-[#3dd68c]/40 bg-[#3dd68c]/12 text-[#3dd68c] hover:bg-[#3dd68c]/16"
                       : seen.has(current.catalogId)
-                        ? "border-white/15 bg-[rgb(16_20_28/0.7)] text-fog disabled:opacity-100"
-                        : "border-accent bg-accent text-ink shadow-[0_12px_28px_-12px_rgb(255_122_69/0.8)]",
+                        ? "border-white/12 bg-white/[0.05] text-fog backdrop-blur disabled:opacity-100"
+                        : "border-white/20 bg-gradient-to-b from-[#ff9466] to-accent text-ink shadow-[0_10px_24px_-12px_rgb(255_122_69/0.9),inset_0_1px_0_rgb(255_255_255/0.35)] hover:from-[#ffa07a]",
                   )}
                 >
-                  <span aria-hidden>{queued.has(current.catalogId) || seen.has(current.catalogId) ? "✓" : "+"}</span>
+                  <svg aria-hidden width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                    {queued.has(current.catalogId) || seen.has(current.catalogId) ? (
+                      <path d="M20 6 9 17l-5-5" />
+                    ) : (
+                      <>
+                        <path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+                        <path d="M12 7v6M9 10h6" />
+                      </>
+                    )}
+                  </svg>
                   {queued.has(current.catalogId) ? "En Quiero ver" : seen.has(current.catalogId) ? "Ya la viste" : "Quiero verla"}
                 </button>
                 <button
@@ -405,21 +456,23 @@ export const FilmiaFichas = ({ slug, items, editHref = null, actions = null }: P
                   aria-label={`Ya vi ${current.name}`}
                   title="Ya la vi"
                   className={cn(
-                    "grid size-12 shrink-0 place-items-center rounded-full border transition-colors disabled:opacity-70",
+                    "press-scale inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-sm font-semibold backdrop-blur transition-colors disabled:opacity-70",
                     focusRing,
-                    seen.has(current.catalogId) ? "border-paper bg-paper text-ink" : "border-white/15 bg-[rgb(16_20_28/0.7)] text-paper",
+                    seen.has(current.catalogId) ? "border-paper bg-paper text-ink" : "border-white/12 bg-white/[0.05] text-paper hover:border-white/25 hover:bg-white/[0.09]",
                   )}
                 >
-                  <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <svg aria-hidden width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
                     <circle cx="12" cy="12" r="3" />
                   </svg>
+                  <span className="hidden sm:inline">{seen.has(current.catalogId) ? "Vista" : "Ya la vi"}</span>
                 </button>
               </div>
             </div>
           ) : null}
         </div>
       </div>
+      )}
     </section>
   );
 };
@@ -445,6 +498,7 @@ const Ficha = ({ item, index, count }: { item: FilmiaListTitle; index: number; c
             <CriticsPill name={item.name} imdbRating={ficha.imdbRating} imdbHref={ficha.imdbHref} rtScore={ficha.rtScore} metascore={ficha.metascore} />
           </div>
         ) : null}
+        <Donde item={item} />
       </header>
 
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:gap-x-10 lg:gap-y-8">
@@ -455,38 +509,8 @@ const Ficha = ({ item, index, count }: { item: FilmiaListTitle; index: number; c
           </section>
         ) : null}
 
-        <section className="order-2 flex flex-col gap-2.5" data-part="ficha-donde">
-          <h3 className={sectionTitle}>Dónde verla</h3>
-          {ficha.platforms.length ? (
-            <>
-              <ul className="flex flex-wrap gap-2.5">
-                {ficha.platforms.map((platform) => (
-                  <li key={platform.name} className="relative">
-                    {platform.href ? (
-                      <a
-                        href={platform.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`Ver ${item.name} en ${platform.name}${platform.rent ? " (renta o compra)" : ""}`}
-                        className={cn("block rounded-xl", focusRing)}
-                      >
-                        <PlatformTile platform={platform} />
-                      </a>
-                    ) : (
-                      <PlatformTile platform={platform} />
-                    )}
-                  </li>
-                ))}
-              </ul>
-              {ficha.platforms.some((platform) => platform.mine) ? <p className="text-xs text-[#3dd68c]">✓ En un servicio que ya tienes</p> : null}
-            </>
-          ) : (
-            <p className="text-sm text-faint">{item.where?.label ?? "Aún no sabemos dónde verla en México."}</p>
-          )}
-        </section>
-
         {ficha.awards ? (
-          <section className="order-3 flex flex-col gap-1.5 rounded-2xl border border-[#f0c14a]/25 bg-[#f0c14a]/[0.07] p-4 lg:order-1" data-part="ficha-premios">
+          <section className="order-2 flex flex-col gap-1.5 rounded-2xl border border-[#f0c14a]/25 bg-[#f0c14a]/[0.07] p-4 lg:order-1" data-part="ficha-premios">
             <h3 className={cn(sectionTitle, "text-[#f6d77a]")}>Premios</h3>
             {ficha.awards.headline ? <p className="font-serif text-xl text-paper sm:text-2xl">{ficha.awards.headline}</p> : null}
             {ficha.awards.totals ? <p className="text-sm text-[#c4cad0]">{ficha.awards.totals}</p> : null}
@@ -521,18 +545,55 @@ const Ficha = ({ item, index, count }: { item: FilmiaListTitle; index: number; c
   );
 };
 
+/** FIL-90 · where to watch it, right under the scores: small logos, a check on their own services. */
+const Donde = ({ item }: { item: FilmiaListTitle }) => {
+  const { platforms } = item.ficha;
+  const rent = platforms.length > 0 && platforms.every((platform) => platform.rent);
+  const mine = platforms.some((platform) => platform.mine && !platform.rent);
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2" data-part="ficha-donde">
+      <span className="text-[11px] font-semibold tracking-[0.12em] text-fog uppercase">{rent ? "Renta o compra" : "Dónde verla"}</span>
+      {platforms.length ? (
+        <>
+          <ul className="flex items-center gap-1.5">
+            {platforms.map((platform) => (
+              <li key={platform.name}>
+                {platform.href ? (
+                  <a
+                    href={platform.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Ver ${item.name} en ${platform.name}${platform.rent ? " (renta o compra)" : ""}`}
+                    className={cn("press-scale block rounded-lg", focusRing)}
+                  >
+                    <PlatformTile platform={platform} />
+                  </a>
+                ) : (
+                  <PlatformTile platform={platform} />
+                )}
+              </li>
+            ))}
+          </ul>
+          {mine ? <span className="text-xs font-medium text-[#3dd68c]">✓ En tu plataforma</span> : null}
+        </>
+      ) : (
+        <span className="text-sm text-faint">{item.where?.label ?? "Aún no sabemos dónde verla en México."}</span>
+      )}
+    </div>
+  );
+};
+
 const PlatformTile = ({ platform }: { platform: FilmiaListTitle["ficha"]["platforms"][number] }) => (
   <span className="relative block" title={platform.name}>
     {platform.logoUrl ? (
-      <Image src={platform.logoUrl} alt="" width={48} height={48} unoptimized className="size-11 rounded-xl object-cover shadow-[0_8px_18px_-10px_rgb(0_0_0/0.9)] sm:size-12" />
+      <Image src={platform.logoUrl} alt="" width={32} height={32} unoptimized className="size-8 rounded-lg object-cover ring-1 ring-white/10" />
     ) : (
-      <span className="grid size-11 place-items-center rounded-xl bg-well text-[10px] font-semibold text-paper sm:size-12">{platform.name.slice(0, 3)}</span>
+      <span className="grid size-8 place-items-center rounded-lg bg-well text-[9px] font-semibold text-paper ring-1 ring-white/10">{platform.name.slice(0, 3)}</span>
     )}
-    {platform.mine ? (
-      <span aria-hidden className="absolute -right-1 -top-1 grid size-4 place-items-center rounded-full bg-[#3dd68c] text-[9px] font-bold text-ink ring-2 ring-canvas">
+    {platform.mine && !platform.rent ? (
+      <span aria-hidden className="absolute -right-1 -top-1 grid size-3.5 place-items-center rounded-full bg-[#3dd68c] text-[8px] font-bold text-ink ring-2 ring-canvas">
         ✓
       </span>
     ) : null}
-    {platform.rent ? <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded bg-black/80 px-1 text-[8px] font-bold tracking-wide text-paper">RENTA</span> : null}
   </span>
 );

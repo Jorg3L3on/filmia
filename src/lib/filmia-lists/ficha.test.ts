@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { FICHA_PEOPLE_LIMIT, FICHA_PLATFORM_LIMIT, fichaAwards, fichaPlatforms, filmiaFicha, type FichaCatalogRow } from "@/lib/filmia-lists/ficha";
+import { FICHA_PEOPLE_LIMIT, FICHA_PLATFORM_LIMIT, fichaAwards, fichaPlatforms, filmiaFicha, isOnMyPlatforms, type FichaCatalogRow } from "@/lib/filmia-lists/ficha";
 
 const offer = (providerId: number, name: string) => ({ providerId, name, logoPath: null, logoUrl: `https://logo/${providerId}` });
 
@@ -143,5 +143,17 @@ describe("fichaPlatforms logos (FIL-I87-2)", () => {
       kind: "MOVIE",
     });
     assert.ok(disney.logoUrl, "Disney+ has a logo");
+  });
+});
+
+describe("isOnMyPlatforms (FIL-90)", () => {
+  const tile = (mine: boolean, rent: boolean) => ({ name: "X", logoUrl: null, href: null, mine, rent });
+  it("counts a film included in one of their services", () => {
+    assert.equal(isOnMyPlatforms({ platforms: [tile(false, false), tile(true, false)] }), true);
+  });
+  it("leaves out rent or buy, and services they do not have", () => {
+    assert.equal(isOnMyPlatforms({ platforms: [tile(true, true)] }), false);
+    assert.equal(isOnMyPlatforms({ platforms: [tile(false, false)] }), false);
+    assert.equal(isOnMyPlatforms({ platforms: [] }), false);
   });
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { buttonClass } from "@/lib/ui";
+import { fichaPillClass } from "@/components/filmia-lists/detail/pill";
 import { setFilmiaListFollow } from "./actions";
 
 /**
@@ -27,18 +27,28 @@ export const FollowButton = ({ slug, following: initial }: { slug: string; follo
   };
 
   return (
-    <span className="inline-flex flex-wrap items-center gap-3" data-part="filmia-list-follow">
+    <span className="inline-flex items-center gap-2" data-part="filmia-list-follow">
       <button
         type="button"
         onClick={toggle}
         disabled={pending}
         aria-pressed={following}
         aria-label={following ? "Dejar de seguir esta lista" : "Seguir esta lista"}
-        className={buttonClass({ variant: following ? "ghost" : "secondary", size: "sm", pending })}
+        title={following ? "Te avisamos en Listas cuando sume títulos. Toca para dejar de seguirla." : "Te avisamos en Listas cuando sume títulos."}
+        className={fichaPillClass({ on: following, pending })}
       >
-        {following ? "Siguiendo ✓" : "Seguir"}
+        {following ? (
+          <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+        ) : (
+          <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+            <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+          </svg>
+        )}
+        {following ? "Siguiendo" : "Seguir"}
       </button>
-      {following ? <span className="text-sm text-fog">Te avisamos en Listas cuando sume títulos.</span> : null}
       {error ? (
         <span role="alert" className="text-sm text-red-300">
           {error}
