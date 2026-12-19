@@ -9,7 +9,7 @@ import { FIRST_TOP_YEAR, yearTopError, yearTopName, yearTopSlug } from "@/lib/ci
 import { remindPremiere, type RemindOutcome } from "@/lib/cine-cuenta-store";
 import { MAS_DEL_ANO_PAGINAS, siguientePagina } from "@/lib/inicio/mejor-editar";
 import { requireUserId } from "@/lib/session";
-import { discoverTmdb } from "@/lib/tmdb";
+import { discoverTmdb, searchTmdb } from "@/lib/tmdb";
 import { ensureOwnTitleFor } from "@/lib/title-writes";
 import { undoSeenFromParaTi } from "@/app/actions/para-ti";
 
@@ -138,6 +138,15 @@ export const masDelAno = async (year: number, page: number): Promise<MasDelAnoRe
   } catch {
     return { ok: false, error: "No pudimos cargar más películas. Intenta de nuevo." };
   }
+  return {
+    ok: true,
+    films: await conTitulo(userId, found),
+    next: siguientePagina(page, found.length),
+  };
+};
+
+/** Marks each film with the person's own watched Title, when they have one. */
+const conTitulo = async (userId: string, found: { tmdbId: number; name: string; originalName: string | null; year: number | null; posterPath: string | null }[]): Promise<MasDelAnoFilm[]> => {
   const own =
     found.length > 0
       ? await db
@@ -147,11 +156,27 @@ export const masDelAno = async (year: number, page: number): Promise<MasDelAnoRe
           .where(and(eq(titles.userId, userId), eq(catalog.kind, "MOVIE"), isNotNull(titles.watchedAt), inArray(catalog.tmdbId, found.map((film) => film.tmdbId))))
       : [];
   const titleByTmdb = new Map(own.map((row) => [row.tmdbId, row.titleId]));
-  return {
-    ok: true,
-    films: found.map((film) => ({ tmdbId: film.tmdbId, name: film.name, originalName: film.originalName, year: film.year, posterPath: film.posterPath, titleId: titleByTmdb.get(film.tmdbId) ?? null })),
-    next: siguientePagina(page, found.length),
-  };
+  return found.map((film) => ({ tmdbId: film.tmdbId, name: film.name, originalName: film.originalName, year: film.year, posterPath: film.posterPath, titleId: titleByTmdb.get(film.tmdbId) ?? null }));
+};
+
+/**
+ * The search box of «Agregar película» (FIL-I90-2): TMDB's search narrowed to the year, so a film
+ * is found whether or not its page of «Más de {año}» has loaded; seen and unseen come together.
+ */
+export const buscarDelAno = async (year: number, query: string): Promise<MasDelAnoResult> => {
+  const userId = await requireUserId();
+  if (!validYear(year)) return { ok: false, error: "Año no válido." };
+  const text = typeof query === "string" ? query.trim().slice(0, 100) : "";
+  if (text === "") return { ok: true, films: [], next: null };
+  let found;
+  try {
+    found = await searchTmdb(text, "MOVIE", year);
+  } catch {
+    return { ok: false, error: "No pudimos buscar. Intenta de nuevo." };
+  }
+  // TMDB's `year` filter is loose around the edges: keep only that release year.
+  const ofYear = found.filter((film) => film.year === year);
+  return { ok: true, films: await conTitulo(userId, ofYear), next: null };
 };
 
 export type VistaResult = { ok: true; titleId: string; created: boolean } | { ok: false; error: string };

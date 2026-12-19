@@ -5,7 +5,7 @@ import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, v
 import { CSS } from "@dnd-kit/utilities";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, useTransition } from "react";
-import { deshacerLaVi, laViEnTop, masDelAno, saveYearTop, type MasDelAnoFilm } from "@/app/actions/cine";
+import { buscarDelAno, deshacerLaVi, laViEnTop, masDelAno, saveYearTop, type MasDelAnoFilm } from "@/app/actions/cine";
 import { PosterImage } from "@/components/PosterImage";
 import { ABRIR_AGREGAR } from "@/components/lists/YearTopAgregarFila";
 import { Sheet, SheetHandle } from "@/components/Sheet";
@@ -215,7 +215,7 @@ const Agregar = ({ year, titleId, order, onOrder, watched, byId, onDone }: { yea
         <span className="sr-only">Busca una película de {year}</span>
         <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Busca una película de ${year}`} className="min-w-0 flex-1 bg-transparent text-base text-paper outline-none placeholder:text-fog" />
       </label>
-      <p className="mt-2 text-[0.78rem] text-fog">Solo entran películas de {year} que ya viste.</p>
+      <p className="mt-2 text-[0.78rem] text-fog">Solo entran películas de {year}. Las que no habías marcado se agregan con «La vi».</p>
 
       <ul className="mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain" aria-label={`Vistas en ${year}`}>
         {rows.map((film) => {
@@ -241,9 +241,9 @@ const Agregar = ({ year, titleId, order, onOrder, watched, byId, onDone }: { yea
             </li>
           );
         })}
-        {rows.length === 0 ? (
+        {rows.length === 0 && !query.trim() ? (
           <li className="border-t border-white/[0.07] py-4 text-sm text-fog text-pretty">
-            {query.trim() ? `No hay películas de ${year} que hayas visto con ese nombre.` : `Ya colocaste todas las películas de ${year} que has visto. Abajo hay más del año.`}
+            Ya colocaste todas las películas de {year} que has visto. Abajo hay más del año.
           </li>
         ) : null}
         <MasDelAno year={year} order={order} query={query} listed={rows.map((film) => film.titleId)} vistas={vistas} saving={saving} pending={pending} onAdd={add} onLaVi={laVi} />
@@ -307,12 +307,30 @@ const MasDelAno = ({ year, order, query, listed, vistas, saving, pending, onAdd,
     observer.observe(node);
     return () => observer.disconnect();
   }, [load, next, failed, films.length, query]);
+  // Typing searches the whole year (FIL-I90-2), not only the pages loaded: a short pause, then TMDB.
+  const text = query.trim();
+  const [found, setFound] = useState<{ query: string; films: MasDelAnoFilm[] | null }>({ query: "", films: null });
+  useEffect(() => {
+    if (text === "") return;
+    let stale = false;
+    const timer = window.setTimeout(async () => {
+      const result = await buscarDelAno(year, text).catch(() => null);
+      if (!stale) setFound({ query: text, films: result && result.ok ? result.films : null });
+    }, 300);
+    return () => {
+      stale = true;
+      window.clearTimeout(timer);
+    };
+  }, [year, text]);
+  const searching = text !== "" && found.query !== text;
+  // Until the search answers (or if it fails), the pages already loaded are narrowed by name.
+  const source = text !== "" && found.query === text && found.films ? found.films : films.filter((film) => coincide(film.name, query));
   // A film the list above already shows (just added, or seen and not placed) is not shown twice.
-  const shown = films.filter((film) => coincide(film.name, query) && !listed.includes(vistas[film.tmdbId] ?? film.titleId ?? ""));
+  const shown = source.filter((film) => !listed.includes(vistas[film.tmdbId] ?? film.titleId ?? ""));
   return (
     <>
       <li className="border-t border-white/[0.07] pb-1 pt-4" data-lista="mas-del-ano">
-        <h3 className={eyebrow}>{masDelAnoTitulo(year)}</h3>
+        <h3 className={eyebrow}>{text !== "" ? `Más de ${year} con ese nombre` : masDelAnoTitulo(year)}</h3>
       </li>
       {shown.map((film) => {
         const titleId = vistas[film.tmdbId] ?? film.titleId;
@@ -344,7 +362,7 @@ const MasDelAno = ({ year, order, query, listed, vistas, saving, pending, onAdd,
           </li>
         );
       })}
-      {loading
+      {loading || searching
         ? Array.from({ length: SKELETON_ROWS }, (_, index) => (
             <li key={`gris-${index}`} className="flex min-h-[84px] items-center gap-3 border-t border-white/[0.07] py-2" aria-hidden="true" data-lista="fila-gris">
               <span className="h-[69px] w-[46px] shrink-0 rounded-md bg-white/[0.08] motion-safe:animate-pulse" />
@@ -355,7 +373,7 @@ const MasDelAno = ({ year, order, query, listed, vistas, saving, pending, onAdd,
             </li>
           ))
         : null}
-      {failed ? (
+      {failed && text === "" ? (
         <li className="flex items-center gap-3 border-t border-white/[0.07] py-4" role="alert">
           <p className="min-w-0 flex-1 text-sm text-fog">No pudimos cargar más películas.</p>
           <button type="button" onClick={() => void load()} className={cn("btn-vidrio press-scale min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold text-paper", focusRing)}>
@@ -363,7 +381,8 @@ const MasDelAno = ({ year, order, query, listed, vistas, saving, pending, onAdd,
           </button>
         </li>
       ) : null}
-      {next == null && !loading && !failed ? <li className="border-t border-white/[0.07] py-4 text-sm text-fog">Eso es todo lo de {year}.</li> : null}
+      {text !== "" && !searching && shown.length === 0 ? <li className="border-t border-white/[0.07] py-4 text-sm text-fog">No encontramos más películas de {year} con ese nombre.</li> : null}
+      {text === "" && next == null && !loading && !failed ? <li className="border-t border-white/[0.07] py-4 text-sm text-fog">Eso es todo lo de {year}.</li> : null}
       <li ref={end} aria-hidden="true" className="h-px" />
     </>
   );
