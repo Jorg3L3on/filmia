@@ -1,5 +1,4 @@
 import { Suspense, type ReactNode } from "react";
-import { redirect } from "next/navigation";
 import { AvisoTuTurno } from "@/components/inicio/AvisoTuTurno";
 import { DiariasHoy, FinDeInicio } from "@/components/inicio/Diarias";
 import { ParaEmpezar } from "@/components/inicio/Empezar";
@@ -13,12 +12,11 @@ import { HoyActTwoServer } from "@/components/tonight/act-two/HoyActTwoServer";
 import { mxToday } from "@/lib/cine-core";
 import { defaultTopYear } from "@/lib/cine-top";
 import { getUserYearTop, getWatchedMoviesOfYear } from "@/lib/cine-top-store";
-import { deckRedirectTarget, marquesinaOf, sinPlataformasLine } from "@/lib/inicio/marquesina";
+import { marquesinaOf, sinPlataformasLine } from "@/lib/inicio/marquesina";
 import { mejorEditHref, mejorOf } from "@/lib/inicio/mejor";
 import { loadPublicas } from "@/lib/inicio/publicas-store";
 import { empezarOf, empezarPide, sinRepetir } from "@/lib/inicio/hoy";
 import { loadEmpezar, loadInicioHoy, type InicioHoy } from "@/lib/inicio/hoy-store";
-import { QUE_VER_PATH } from "@/lib/nav";
 import { loadJuegosNovedad } from "@/lib/juegos/store";
 import { requireUserId } from "@/lib/session";
 import { formatUserPlatformsList } from "@/lib/streaming-platforms";
@@ -26,27 +24,19 @@ import { getTonightDecks } from "@/lib/tonight-store";
 
 export const dynamic = "force-dynamic";
 
-type InicioSearchParams = Record<string, string | string[] | undefined>;
-
 /**
  * Inicio (FIL-I85-1): where the phone starts. On top, Extras and «Qué ver» with tonight's deck in
- * small; the deck itself lives in /que-ver. The blocks under it arrive with the next steps.
+ * small; a tap on a card opens its ficha. The blocks under it arrive with the next steps.
  */
-export default function InicioPage({ searchParams }: { searchParams: Promise<InicioSearchParams> }) {
+export default function InicioPage() {
   return (
     <Suspense fallback={<InicioSkeleton />}>
-      <InicioShell searchParams={searchParams} />
+      <InicioShell />
     </Suspense>
   );
 }
 
-const InicioShell = async ({ searchParams }: { searchParams: Promise<InicioSearchParams> }) => {
-  const params = await searchParams;
-  const target = deckRedirectTarget(params, QUE_VER_PATH);
-  if (target) {
-    redirect(target);
-  }
-
+const InicioShell = async () => {
   const userId = await requireUserId();
   const now = new Date();
   const year = defaultTopYear(mxToday(now));

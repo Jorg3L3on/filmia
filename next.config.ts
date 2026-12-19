@@ -13,6 +13,9 @@ const nextConfig: NextConfig = {
   redirects: async () => [
     { source: "/rutas", destination: "/", permanent: false },
     { source: "/rutas/:path*", destination: "/", permanent: false },
+    // FIL-I88-1: the deck lives in Inicio only; the old page and any link to it land there.
+    { source: "/que-ver", destination: "/", permanent: false },
+    { source: "/que-ver/:path*", destination: "/", permanent: false },
   ],
   headers: async () => [
     { source: "/:path*", headers: securityHeaders(process.env.NODE_ENV !== "production") },

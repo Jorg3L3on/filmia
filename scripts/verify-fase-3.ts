@@ -43,11 +43,6 @@ const run = () => {
     "Tu diario (/diario) uses the shared deck default",
   );
   assert(
-    read("src/app/(diario)/que-ver/page.tsx").includes("TonightSala") &&
-      !read("src/app/(diario)/que-ver/page.tsx").includes("DiaryModeToggle"),
-    "Hoy renders the Esta noche sala without the old Qué ver | Historial toggle",
-  );
-  assert(
     !diario.includes("DiaryMonthList"),
     "Historial no longer renders Lista del mes under the calendar",
   );
@@ -165,10 +160,9 @@ const run = () => {
     "Diario has mode-aware calendar/grid/deck skeleton wells",
   );
   assert(
-    read("src/app/(diario)/que-ver/loading.tsx").includes("HoySkeleton") &&
-      read("src/app/(diario)/loading.tsx").includes("InicioSkeleton") &&
+    read("src/app/(diario)/loading.tsx").includes("InicioSkeleton") &&
       read("src/app/diario/loading.tsx").includes("DiaryBodySkeleton"),
-    "Qué ver loading uses the sala skeleton, Inicio its own (FIL-I85-1); Tu diario loading keeps the calendar well",
+    "Inicio has its own loading skeleton (FIL-I85-1, FIL-I88-1); Tu diario loading keeps the calendar well",
   );
   const diarioError = read("src/app/(diario)/error.tsx");
   assert(

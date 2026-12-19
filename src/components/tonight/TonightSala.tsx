@@ -18,7 +18,7 @@ import { TonightProvider, type TonightHandlers } from "@/components/tonight/Toni
 import { pickDoubleFeature } from "@/lib/tonight/double-feature";
 import { TonightEyebrow } from "@/components/tonight/TonightEyebrow";
 import { TonightFilters } from "@/components/tonight/TonightFilters";
-import { QUE_VER_PATH } from "@/lib/nav";
+const QUE_VER_PATH = "/";
 import { WhySheet } from "@/components/tonight/WhySheet";
 import { useImpressions } from "@/components/tonight/useImpressions";
 import { useRecoActions } from "@/components/tonight/useRecoActions";
