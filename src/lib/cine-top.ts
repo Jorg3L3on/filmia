@@ -167,17 +167,28 @@ export const parseForceYear = (value: string | null, today: string) => {
 export const yearTopSlug = (year: number) => `top-${year}`;
 export const yearTopName = (year: number) => `Mi top de ${year}`;
 
+/** The list has no size limit (FIL-IDEA50); ten is only where the «top 10» line is drawn. */
+export const YEAR_TOP_CUTLINE = 10;
+export const YEAR_TOP_CUTLINE_LABEL = "Hasta aquí tu top 10";
+export const YEAR_TOP_INVITE = "¿Viste otra buena? Súmala";
+
+/** «Lo mejor de 2026»: the list's name in Cine and Inicio, without a number. */
+export const bestOfYearTitle = (year: number) => `Lo mejor de ${year}`;
+
+/** «1 película» / «14 películas». */
+export const yearTopCountLabel = (count: number) => `${count} ${count === 1 ? "película" : "películas"}`;
+
+/** The last row's invitation: «Agrega tu número 15». */
+export const yearTopAddNextLabel = (count: number) => `Agrega tu número ${count + 1}`;
+
 /** «Tu top 10 de 2026», or «Tu top 6 de 2025» while it has fewer. */
 export const yourTopLabel = (year: number, count: number) =>
   `Tu top ${count > 0 && count < YEAR_TOP_SIZE ? count : YEAR_TOP_SIZE} de ${year}`;
 
 export type YearTopPick = { titleId: string; watched: boolean; year: number | null; kind: "MOVIE" | "SERIES" };
 
-/** Server-side rules of a top: ≤ 10, no repeats, only movies of that release year you saw. */
+/** Server-side rules of a top (no size limit since FIL-IDEA50): no repeats, only movies of that release year you saw. */
 export const yearTopError = (year: number, titleIds: readonly string[], picks: readonly YearTopPick[]) => {
-  if (titleIds.length > YEAR_TOP_SIZE) {
-    return `Tu top tiene ${YEAR_TOP_SIZE} lugares.`;
-  }
   if (new Set(titleIds).size !== titleIds.length) {
     return "Una película solo puede estar una vez.";
   }

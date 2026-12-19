@@ -20,6 +20,10 @@ import {
   YEAR_TOP_CANDIDATES,
   YEAR_TOP_OMDB_PER_RUN,
   yearTopError,
+  bestOfYearTitle,
+  yearTopAddNextLabel,
+  yearTopCountLabel,
+  YEAR_TOP_INVITE,
   yourTopLabel,
   type YearTopPick,
 } from "./cine-top";
@@ -146,13 +150,25 @@ describe("yearTopError", () => {
     assert.equal(yearTopError(2026, [], picks), null);
   });
 
-  it("rejects unseen, other years, series, repeats, strangers and an eleventh", () => {
+  it("rejects unseen, other years, series, repeats and strangers", () => {
     assert.match(yearTopError(2026, ["unseen-2026"], picks) ?? "", /ya viste/);
     assert.match(yearTopError(2026, ["seen-2025"], picks) ?? "", /2026/);
     assert.match(yearTopError(2026, ["series-2026"], picks) ?? "", /películas/);
     assert.match(yearTopError(2026, ["seen-2026", "seen-2026"], picks) ?? "", /una vez/);
     assert.match(yearTopError(2026, ["someone-else"], picks) ?? "", /no encontrada/);
-    assert.match(yearTopError(2026, Array.from({ length: 11 }, (_, i) => `x${i}`), picks) ?? "", /10 lugares/);
+  });
+
+  it("accepts 15 movies with no size limit", () => {
+    const many: YearTopPick[] = Array.from({ length: 15 }, (_, i) => ({ titleId: `m${i}`, watched: true, year: 2026, kind: "MOVIE" }));
+    assert.equal(yearTopError(2026, many.map((pick) => pick.titleId), many), null);
+  });
+
+  it("has the new copy ready", () => {
+    assert.equal(yearTopCountLabel(14), "14 películas");
+    assert.equal(yearTopCountLabel(1), "1 película");
+    assert.equal(yearTopAddNextLabel(14), "Agrega tu número 15");
+    assert.equal(bestOfYearTitle(2026), "Lo mejor de 2026");
+    assert.equal(YEAR_TOP_INVITE, "¿Viste otra buena? Súmala");
   });
 });
 
