@@ -553,7 +553,7 @@ const Donde = ({ item }: { item: FilmiaListTitle }) => {
   const mine = platforms.some((platform) => platform.mine && !platform.rent);
   return (
     <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2" data-part="ficha-donde">
-      <span className="text-[11px] font-semibold tracking-[0.12em] text-fog uppercase">{rent ? "Renta o compra" : "Dónde verla"}</span>
+      {rent ? <span className="text-[11px] font-semibold tracking-[0.12em] text-fog uppercase">Renta o compra</span> : null}
       {platforms.length ? (
         <>
           <ul className="flex items-center gap-1.5">
