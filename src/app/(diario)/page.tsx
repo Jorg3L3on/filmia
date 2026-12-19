@@ -127,6 +127,11 @@ const InicioShell = async ({ searchParams }: { searchParams: Promise<InicioSearc
         <AvisoTuTurno aviso={aviso} />
         <HoyBoletos boletos={boletos} />
       </div>
+      {/* Filmia's published lists (FIL-I85-7), right under «Hoy»: Hoy is mostly the one tanda, so the lists follow it. */}
+      {/* Extra: with none, or a failed read, nothing is drawn. */}
+      <Suspense fallback={null}>
+        <ListasPublicasServer userId={userId} />
+      </Suspense>
       {/* Top 10 en México and «Recién llegó» (FIL-I85-3): their own boundary, so the marquee never waits. */}
       {/* They depend on the platforms alone (FIL-88): an empty or warming deck no longer hides them. */}
       {decks.userPlatforms.length > 0 ? (
@@ -137,10 +142,6 @@ const InicioShell = async ({ searchParams }: { searchParams: Promise<InicioSearc
       {/* The one list Inicio shows (FIL-I85-4). Its own boundary: a slow or failed read never holds the rest. */}
       <Suspense fallback={null}>
         <MejorDelAnoServer userId={userId} year={year} sinInvitar={mejorEnEmpezar} />
-      </Suspense>
-      {/* Filmia's published lists (FIL-I85-7). Extra: with none, or a failed read, nothing is drawn. */}
-      <Suspense fallback={null}>
-        <ListasPublicasServer userId={userId} />
       </Suspense>
       <div className="mx-auto w-full max-w-lg">
         <DiariasHoy diarias={hoy.diarias} />

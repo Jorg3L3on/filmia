@@ -27,6 +27,14 @@ const RESTORE_MAX_MS = 6000;
 const RESTORE_HOLD_MS = 700;
 
 let stack: NavEntry[] | null = null;
+/** When the last real back happened (popstate, or the back button): only then may a visit pop. */
+let backAt = Number.NEGATIVE_INFINITY;
+const BACK_WINDOW_MS = 2000;
+const isBackVisit = () => performance.now() - backAt < BACK_WINDOW_MS;
+/** The back button calls this right before it navigates. */
+export const markBackNavigation = () => {
+  backAt = performance.now();
+};
 /** While a restore runs, clamped scroll events (content still streaming) must not overwrite the target. */
 let restoring = false;
 const listeners = new Set<() => void>();
@@ -134,7 +142,9 @@ const isReload = () => {
 /** Record the current location once (tracker and page labels can race; first one wins). */
 const visitCurrent = () => {
   const href = currentHref();
-  const { stack: next, restored, kind } = recordVisit(load(), href);
+  const back = isBackVisit();
+  const { stack: next, restored, kind } = recordVisit(load(), href, { back });
+  if (back && kind !== "none") backAt = Number.NEGATIVE_INFINITY;
   if (JSON.stringify(next) !== JSON.stringify(stack)) {
     commit(next);
   }
@@ -195,6 +205,8 @@ export const NavOriginTracker = () => {
     };
     // A tap that navigates: save the exact position before Next scrolls the new page to the top.
     const onClickCapture = () => save();
+    const onPopState = () => markBackNavigation();
+    window.addEventListener("popstate", onPopState);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("click", onClickCapture, true);
     window.addEventListener("pagehide", save);
@@ -202,6 +214,7 @@ export const NavOriginTracker = () => {
       if (timer != null) {
         window.clearTimeout(timer);
       }
+      window.removeEventListener("popstate", onPopState);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("click", onClickCapture, true);
       window.removeEventListener("pagehide", save);
@@ -238,10 +251,10 @@ export const useNavOrigin = () => {
   const query = useSearchParams().toString();
   const current = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   // The query matters: Buscar's person view is a page of its own (pageKeyOf).
-  const settled = recordVisit(current, query ? `${pathname}?${query}` : pathname).stack;
+  const settled = recordVisit(current, query ? `${pathname}?${query}` : pathname, { back: isBackVisit() }).stack;
   return {
     origin: navOrigin(settled),
     label: backLabel(settled),
-    action: () => backAction(recordVisit(load(), currentHref()).stack, window.history.length),
+    action: () => backAction(recordVisit(load(), currentHref(), { back: isBackVisit() }).stack, window.history.length),
   };
 };

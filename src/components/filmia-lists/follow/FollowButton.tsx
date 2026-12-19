@@ -1,31 +1,15 @@
 "use client";
 
-import { useState, useTransition } from "react";
 import { fichaPillClass } from "@/components/filmia-lists/detail/pill";
 import { cn } from "@/lib/cn";
-import { setFilmiaListFollow } from "./actions";
+import { useFilmiaListFollow } from "./useFilmiaListFollow";
 
 /**
  * FIL-I82-3 · «Seguir» on a Filmia list. A followed list goes first in «De Filmia» and says when it
- * gets new titles. Tapping again («Siguiendo») stops following it.
+ * gets new titles. Tapping again («Siguiendo») stops following it. Shares its value with the «⋯» menu.
  */
 export const FollowButton = ({ slug, following: initial }: { slug: string; following: boolean }) => {
-  const [following, setFollowing] = useState(initial);
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
-
-  const toggle = () => {
-    const next = !following;
-    setError(null);
-    startTransition(async () => {
-      const result = await setFilmiaListFollow(slug, next);
-      if (!result.ok) {
-        setError(result.error);
-        return;
-      }
-      setFollowing(result.following);
-    });
-  };
+  const { following, pending, error, toggle } = useFilmiaListFollow(slug, initial);
 
   return (
     <span className="inline-flex items-center gap-2" data-part="filmia-list-follow">

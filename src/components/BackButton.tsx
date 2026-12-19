@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, type MouseEvent } from "react";
-import { useNavOrigin } from "@/components/NavOriginTracker";
+import { markBackNavigation, useNavOrigin } from "@/components/NavOriginTracker";
 import { cn } from "@/lib/cn";
-import { HOME_ENTRY, pathOf } from "@/lib/nav-origin";
+import { HOME_ENTRY, pathOf, type NavEntry } from "@/lib/nav-origin";
 import { glassIconClass } from "@/lib/ui";
 
 type BackButtonProps = {
@@ -18,6 +18,8 @@ type BackButtonProps = {
   collapsed?: boolean;
   /** Also hidden when the origin is this page family (Buscar's person view opened from Buscar's own search). */
   hideWhenOriginPath?: string;
+  /** Where to go when the page was not opened from another Filmia page (default Hoy). */
+  fallback?: NavEntry;
 };
 
 /** Notifies once on subscribe, so React re-renders after hydration (see useMountedNow). */
@@ -53,10 +55,12 @@ export const BackButton = ({
   hideWithoutOrigin = false,
   collapsed = false,
   hideWhenOriginPath,
+  fallback = HOME_ENTRY,
 }: BackButtonProps) => {
   const router = useRouter();
   const hydrated = useHydrated();
-  const { origin, label, action } = useNavOrigin();
+  const { origin, label: originLabel, action } = useNavOrigin();
+  const label = origin ? originLabel : fallback.label;
 
   if (hideWithoutOrigin && (!hydrated || !origin)) {
     return null;
@@ -67,17 +71,18 @@ export const BackButton = ({
   // Until the origin is known the button is a disc; it grows into «‹ origen» (never a wrong «Hoy»).
   const showLabel = hydrated && !compact;
 
-  const href = origin?.href ?? HOME_ENTRY.href;
+  const href = origin?.href ?? fallback.href;
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) {
       return;
     }
     event.preventDefault();
     const next = action();
+    markBackNavigation();
     if (next.kind === "back") {
       router.back();
     } else {
-      router.push(next.href);
+      router.push(origin ? next.href : fallback.href);
     }
   };
 
