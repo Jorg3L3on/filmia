@@ -19,7 +19,7 @@ import {
 import { PlatformLogo } from "@/components/PlatformLogo";
 import { PosterImage } from "@/components/PosterImage";
 import { cn } from "@/lib/cn";
-import { marquesinaLine, platformList, type MarquesinaSlide } from "@/lib/inicio/marquesina";
+import { platformList, type MarquesinaSlide } from "@/lib/inicio/marquesina";
 import { usePrefersReducedMotion } from "@/lib/motion";
 import { focusRing } from "@/lib/ui";
 
@@ -43,15 +43,18 @@ export const MarquesinaVivo = ({ cards, count, children }: { cards: MarquesinaSl
   return <MarquesinaContext.Provider value={value}>{children}</MarquesinaContext.Provider>;
 };
 
-/** «24 en tu mazo. Abre con Dune, en Netflix.»; after a swipe, the card in the middle. */
+/** Under the deck, only the name of the card in the middle; after a swipe it is the next one's. */
 export const MarquesinaLinea = ({ fallback }: { fallback: string }) => {
   const shared = useContext(MarquesinaContext);
   const card = shared?.cards[shared.active];
-  const line = shared && card ? marquesinaLine(shared.count, card, shared.active === 0) : fallback;
+  const name = card ? card.name : fallback;
   return (
-    // Two lines kept: a swipe to a shorter name must not move the buttons under it.
-    <p className="mt-1 min-h-10 text-pretty text-sm text-paper/90" data-inicio="linea">
-      {line}
+    // Two lines kept: a swipe to a shorter name must not move what is under it.
+    <p
+      className="mt-1 line-clamp-2 min-h-[3.5rem] text-balance text-center font-serif text-[28px] font-semibold leading-[1.15] tracking-[-0.01em] text-paper [overflow-wrap:anywhere]"
+      data-inicio="linea"
+    >
+      {name}
     </p>
   );
 };
