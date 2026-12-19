@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { agregarPie, avisoDeLugar, candidatasDe, lugaresLibres, agregaTuNumero, HASTA_AQUI, moverALugar, moverLugar, parseEditar, sameOrder } from "./mejor-editar";
+import { agregarPie, avisoDeLugar, candidatasDe, lugaresLibres, agregaTuNumero, HASTA_AQUI, moverALugar, moverLugar, parseEditar, sameOrder, masDelAnoTitulo, siguientePagina, sumarPagina, avisoVista, sinPelicula, MAS_DEL_ANO_PAGINAS, coincide } from "./mejor-editar";
 
 describe("Agregar y ordenar en Lo mejor del año (FIL-I85-5)", () => {
   it("reads which sheet to open from the address", () => {
@@ -48,5 +48,40 @@ describe("Agregar y ordenar en Lo mejor del año (FIL-I85-5)", () => {
     assert.equal(avisoDeLugar("Duna", 2), "Duna ahora es tu número 2");
     assert.equal(sameOrder(["a", "b"], ["a", "b"]), true);
     assert.equal(sameOrder(["a", "b"], ["b", "a"]), false);
+  });
+
+  describe("Más de {año}, cargando al bajar (FIL-I90-1)", () => {
+    it("names the section after the year", () => {
+      assert.equal(masDelAnoTitulo(2026), "Más de 2026");
+    });
+
+    it("asks for the next page until TMDB runs out", () => {
+      assert.equal(siguientePagina(1, 20), 2);
+      assert.equal(siguientePagina(3, 0), null);
+      assert.equal(siguientePagina(MAS_DEL_ANO_PAGINAS, 20), null);
+    });
+
+    it("adds a page without repeating a film the popularity order moved", () => {
+      const a = { tmdbId: 1 };
+      const b = { tmdbId: 2 };
+      const c = { tmdbId: 3 };
+      assert.deepEqual(sumarPagina([a, b], [b, c]), [a, b, c]);
+      assert.deepEqual(sumarPagina([], [a]), [a]);
+    });
+
+    it("narrows the listed films with the search box", () => {
+      assert.equal(coincide("Amélie", "amel"), true);
+      assert.equal(coincide("Duna", ""), true);
+      assert.equal(coincide("Duna", "bar"), false);
+    });
+
+    it("says where a film that was just seen went", () => {
+      assert.equal(avisoVista("Duna", 4), "«Duna» entró en tu número 4");
+    });
+
+    it("takes a film out of the order for «Deshacer»", () => {
+      assert.deepEqual(sinPelicula(["a", "b", "c"], "b"), ["a", "c"]);
+      assert.deepEqual(sinPelicula(["a"], "z"), ["a"]);
+    });
   });
 });

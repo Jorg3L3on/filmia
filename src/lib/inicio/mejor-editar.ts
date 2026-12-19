@@ -57,3 +57,30 @@ export const moverLugar = <T,>(order: readonly T[], index: number, direction: "u
 export const avisoDeLugar = (name: string, rank: number) => `${name} ahora es tu número ${rank}`;
 
 export const sameOrder = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((id, index) => id === b[index]);
+
+/** TMDB's discover stops at page 500. */
+export const MAS_DEL_ANO_PAGINAS = 500;
+
+/** The section under the person's own films (FIL-I90-1): «Más de 2026». */
+export const masDelAnoTitulo = (year: number) => `Más de ${year}`;
+
+/** The page to ask for after `page` came back with `count` films; null when there is no more. */
+export const siguientePagina = (page: number, count: number) => (count <= 0 || page >= MAS_DEL_ANO_PAGINAS ? null : page + 1);
+
+/** Adds a page to what is already listed; popularity moves between calls, so a film is never listed twice. */
+export const sumarPagina = <T extends { tmdbId: number }>(current: readonly T[], incoming: readonly T[]): T[] => {
+  const seen = new Set(current.map((film) => film.tmdbId));
+  return [...current, ...incoming.filter((film) => !seen.has(film.tmdbId))];
+};
+
+/** The notice after «La vi»: «Duna» entró en tu número 4. */
+export const avisoVista = (name: string, rank: number) => `«${name}» entró en tu número ${rank}`;
+
+/** The order without one film, for «Deshacer». */
+export const sinPelicula = (order: readonly string[], id: string) => order.filter((other) => other !== id);
+
+/** Whether a name answers the search box (no accents, any case); an empty search answers everything. */
+export const coincide = (name: string, query: string) => {
+  const needle = plain(query);
+  return needle === "" || plain(name).includes(needle);
+};
