@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type CSSProperties, type KeyboardEvent, type TouchEvent, type WheelEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type CSSProperties, type KeyboardEvent, type ReactNode, type TouchEvent, type WheelEvent } from "react";
 import { addFilmiaListToWatchlist, removeFilmiaTitleFromWatchlist, setFilmiaTitleSeen } from "@/app/listas/filmia/[slug]/actions";
 import { CriticsPill } from "@/components/CriticsPill";
 import { PersonFaceCircle } from "@/components/ficha/PersonFace";
@@ -178,6 +178,58 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
   };
   const edge = active === 0 ? -1 : active === slots - 1 && slots > 1 ? 1 : 0;
   const glow = current ? tmdbPosterUrl(current.posterPath, "w185") : null;
+
+  const ctaButtons = current ? (
+              <div className="pointer-events-auto flex items-center gap-2 sm:max-w-md">
+                <button
+                  type="button"
+                  onClick={() => toggleWant(current)}
+                  // A film they saw is not added to Quiero ver (like «Todas a Quiero ver»); the eye undoes it.
+                  disabled={busy !== null || (seen.has(current.catalogId) && !queued.has(current.catalogId))}
+                  aria-pressed={queued.has(current.catalogId)}
+                  className={cn(
+                    "press-scale inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full border px-5 text-[15px] font-semibold tracking-[-0.01em] transition-colors disabled:opacity-70",
+                    focusRing,
+                    queued.has(current.catalogId)
+                      ? "border-[#3dd68c]/40 bg-[#3dd68c]/12 text-[#3dd68c] hover:bg-[#3dd68c]/16"
+                      : seen.has(current.catalogId)
+                        ? "border-white/12 bg-white/[0.05] text-fog backdrop-blur disabled:opacity-100"
+                        : "border-white/20 bg-gradient-to-b from-[#ff9466] to-accent text-ink shadow-[0_10px_24px_-12px_rgb(255_122_69/0.9),inset_0_1px_0_rgb(255_255_255/0.35)] hover:from-[#ffa07a]",
+                  )}
+                >
+                  <svg aria-hidden width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                    {queued.has(current.catalogId) || seen.has(current.catalogId) ? (
+                      <path d="M20 6 9 17l-5-5" />
+                    ) : (
+                      <>
+                        <path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+                        <path d="M12 7v6M9 10h6" />
+                      </>
+                    )}
+                  </svg>
+                  {queued.has(current.catalogId) ? "En Quiero ver" : seen.has(current.catalogId) ? "Ya la viste" : "Quiero verla"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => toggleSeen(current)}
+                  disabled={busy !== null}
+                  aria-pressed={seen.has(current.catalogId)}
+                  aria-label={`Ya vi ${current.name}`}
+                  title="Ya la vi"
+                  className={cn(
+                    "press-scale inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-sm font-semibold backdrop-blur transition-colors disabled:opacity-70",
+                    focusRing,
+                    seen.has(current.catalogId) ? "border-paper bg-paper text-ink" : "border-white/12 bg-white/[0.05] text-paper hover:border-white/25 hover:bg-white/[0.09]",
+                  )}
+                >
+                  <svg aria-hidden width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                  <span className="hidden sm:inline">{seen.has(current.catalogId) ? "Vista" : "Ya la vi"}</span>
+                </button>
+              </div>
+  ) : null;
 
   return (
     <section data-part="filmia-fichas" aria-label="Películas de la lista" className="space-y-3">
@@ -417,7 +469,7 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
                 style={{ transform: `translateY(${Math.max(-1, Math.min(1, d)) * 100}%)` }}
                 data-part={d === 0 ? "filmia-ficha-active" : undefined}
               >
-                {near ? <Ficha item={item} index={index} count={count} /> : null}
+                {near ? <Ficha item={item} index={index} count={count} cta={d === 0 ? ctaButtons : null} /> : null}
               </article>
             );
           })}
@@ -441,56 +493,8 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
         </div>
 
           {current ? (
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-canvas from-45% via-canvas/90 to-transparent pt-12 pb-1 sm:left-[calc(18.75rem+2.5rem)] sm:pt-14" data-part="filmia-fichas-cta">
-              <div className="pointer-events-auto flex items-center gap-2 sm:max-w-md">
-                <button
-                  type="button"
-                  onClick={() => toggleWant(current)}
-                  // A film they saw is not added to Quiero ver (like «Todas a Quiero ver»); the eye undoes it.
-                  disabled={busy !== null || (seen.has(current.catalogId) && !queued.has(current.catalogId))}
-                  aria-pressed={queued.has(current.catalogId)}
-                  className={cn(
-                    "press-scale inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full border px-5 text-[15px] font-semibold tracking-[-0.01em] transition-colors disabled:opacity-70",
-                    focusRing,
-                    queued.has(current.catalogId)
-                      ? "border-[#3dd68c]/40 bg-[#3dd68c]/12 text-[#3dd68c] hover:bg-[#3dd68c]/16"
-                      : seen.has(current.catalogId)
-                        ? "border-white/12 bg-white/[0.05] text-fog backdrop-blur disabled:opacity-100"
-                        : "border-white/20 bg-gradient-to-b from-[#ff9466] to-accent text-ink shadow-[0_10px_24px_-12px_rgb(255_122_69/0.9),inset_0_1px_0_rgb(255_255_255/0.35)] hover:from-[#ffa07a]",
-                  )}
-                >
-                  <svg aria-hidden width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-                    {queued.has(current.catalogId) || seen.has(current.catalogId) ? (
-                      <path d="M20 6 9 17l-5-5" />
-                    ) : (
-                      <>
-                        <path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-                        <path d="M12 7v6M9 10h6" />
-                      </>
-                    )}
-                  </svg>
-                  {queued.has(current.catalogId) ? "En Quiero ver" : seen.has(current.catalogId) ? "Ya la viste" : "Quiero verla"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => toggleSeen(current)}
-                  disabled={busy !== null}
-                  aria-pressed={seen.has(current.catalogId)}
-                  aria-label={`Ya vi ${current.name}`}
-                  title="Ya la vi"
-                  className={cn(
-                    "press-scale inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-sm font-semibold backdrop-blur transition-colors disabled:opacity-70",
-                    focusRing,
-                    seen.has(current.catalogId) ? "border-paper bg-paper text-ink" : "border-white/12 bg-white/[0.05] text-paper hover:border-white/25 hover:bg-white/[0.09]",
-                  )}
-                >
-                  <svg aria-hidden width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                  <span className="hidden sm:inline">{seen.has(current.catalogId) ? "Vista" : "Ya la vi"}</span>
-                </button>
-              </div>
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-canvas from-45% via-canvas/90 to-transparent pt-12 pb-1 sm:hidden" data-part="filmia-fichas-cta">
+              {ctaButtons}
             </div>
           ) : null}
       </div>
@@ -509,12 +513,12 @@ const segmentClass = (on: boolean) =>
 const sectionTitle = "text-[11px] font-semibold tracking-[0.12em] text-fog uppercase";
 
 /** One film's ficha. Only the active film and its neighbours are drawn. */
-const Ficha = ({ item, index, count }: { item: FilmiaListTitle; index: number; count: number }) => {
+const Ficha = ({ item, index, count, cta }: { item: FilmiaListTitle; index: number; count: number; cta: ReactNode }) => {
   const { ficha } = item;
   const facts = [...ficha.genres, ficha.runtime, item.year ? String(item.year) : null].filter((fact): fact is string => Boolean(fact));
   const scores = ficha.imdbRating != null || ficha.rtScore != null || ficha.metascore != null;
   return (
-    <div className="flex flex-col gap-6 pb-32 pt-24 sm:gap-8 sm:pt-40">
+    <div className="flex flex-col gap-6 pb-32 pt-24 sm:gap-8 sm:pb-2 sm:pt-40">
       <header className="flex flex-col gap-2">
         <span className="text-[11px] font-semibold tracking-[0.14em] tabular-nums text-paper/70 [text-shadow:0_1px_8px_rgb(0_0_0/0.7)]">
           <span className="text-accent">{two(index + 1)}</span> / {two(count)}
@@ -525,8 +529,8 @@ const Ficha = ({ item, index, count }: { item: FilmiaListTitle; index: number; c
           <p className="flex flex-wrap items-center gap-x-1.5 text-[13px] leading-relaxed text-fog sm:text-sm">
             {facts.map((fact, i) => (
               <span key={fact} className="flex items-center gap-x-1.5 whitespace-nowrap">
-                {i > 0 ? <span aria-hidden className="text-white/25">·</span> : null}
                 {fact}
+                {i < facts.length - 1 ? <span aria-hidden className="text-white/25">·</span> : null}
               </span>
             ))}
           </p>
@@ -579,6 +583,12 @@ const Ficha = ({ item, index, count }: { item: FilmiaListTitle; index: number; c
           </section>
         ) : null}
       </div>
+      {cta ? (
+        // On wider screens the buttons follow the content and stick to the bottom once it is long.
+        <div className="sticky bottom-0 z-10 -mt-4 hidden bg-gradient-to-t from-canvas from-60% to-transparent pt-6 pb-1 sm:block" data-part="filmia-fichas-cta-wide">
+          {cta}
+        </div>
+      ) : null}
     </div>
   );
 };
