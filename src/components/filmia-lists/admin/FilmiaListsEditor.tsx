@@ -74,9 +74,18 @@ const toForm = (list: FilmiaEditorList): Form => ({
 const label = "flex flex-col gap-1 text-sm text-fog";
 
 /** /admin/listas-filmia (FIL-I82-4): pick or create a list, fill its source, add and order titles, publish. */
-export const FilmiaListsEditor = ({ lists, aiOn = false }: { lists: FilmiaEditorList[]; aiOn?: boolean }) => {
+export const FilmiaListsEditor = ({
+  lists,
+  aiOn = false,
+  initialId = null,
+}: {
+  lists: FilmiaEditorList[];
+  aiOn?: boolean;
+  /** FIL-I87-3 · the list to open first (from a list's «Añadir películas»), else the first one. */
+  initialId?: string | null;
+}) => {
   const router = useRouter();
-  const [selected, setSelected] = useState<string | null>(lists[0]?.id ?? null);
+  const [selected, setSelected] = useState<string | null>(initialId ?? lists[0]?.id ?? null);
   const current = lists.find((list) => list.id === selected) ?? null;
   const [form, setForm] = useState<Form>(current ? toForm(current) : EMPTY);
   const [problems, setProblems] = useState<string[]>([]);
