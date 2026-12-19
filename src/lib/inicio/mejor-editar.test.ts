@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { agregarPie, avisoDeLugar, candidatasDe, lugaresLibres, moverLugar, parseEditar, sameOrder } from "./mejor-editar";
+import { agregarPie, avisoDeLugar, candidatasDe, lugaresLibres, agregaTuNumero, HASTA_AQUI, moverALugar, moverLugar, parseEditar, sameOrder } from "./mejor-editar";
 
 describe("Agregar y ordenar en Lo mejor del año (FIL-I85-5)", () => {
   it("reads which sheet to open from the address", () => {
@@ -13,9 +13,20 @@ describe("Agregar y ordenar en Lo mejor del año (FIL-I85-5)", () => {
   it("numbers the free places and says what is left", () => {
     assert.deepEqual(lugaresLibres(7), [8, 9, 10]);
     assert.deepEqual(lugaresLibres(10), []);
-    assert.equal(agregarPie(8), "8 de 10 · quedan 2 lugares");
-    assert.equal(agregarPie(9), "9 de 10 · queda 1 lugar");
-    assert.equal(agregarPie(10), "10 de 10 · tu top está completo");
+  });
+
+  it("has no full list: the footer counts and the last row names the next number (FIL-I89)", () => {
+    assert.equal(agregarPie(14), "14 películas · tu siguiente es el 15");
+    assert.equal(agregaTuNumero(14), "Agrega tu número 15");
+    assert.equal(HASTA_AQUI, "Hasta aquí tu top 10");
+  });
+
+  it("takes a film to the place that was tapped", () => {
+    const order = ["a", "b", "c", "d", "e"];
+    assert.deepEqual(moverALugar(order, 4, 2), ["a", "e", "b", "c", "d"]);
+    assert.deepEqual(moverALugar(order, 0, 3), ["b", "c", "a", "d", "e"]);
+    assert.equal(moverALugar(order, 1, 2), order);
+    assert.equal(moverALugar(order, 1, 9), order);
   });
 
   it("offers what is not in the top yet, narrowed by a search that ignores accents and case", () => {
