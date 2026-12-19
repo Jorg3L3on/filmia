@@ -23,7 +23,7 @@ export const FilmiaListHeader = ({ list, nav }: { list: FilmiaListView; nav?: Re
     <header data-part="filmia-list-header" className="relative isolate -mx-4 -mt-6 px-4 pt-6 pb-1 sm:mx-0 sm:mt-0 sm:px-0 sm:pt-0">
       {/* The list's posters, blurred: the hero is the list itself. */}
       {posters.length ? (
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[22rem] overflow-hidden sm:-inset-x-8 sm:-top-8 sm:h-[24rem] sm:rounded-[2rem]">
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[22rem] overflow-hidden [mask-image:linear-gradient(to_bottom,#000_60%,transparent)] sm:-inset-x-8 sm:-top-8 sm:h-[calc(100%+2.5rem)] sm:rounded-t-[2rem]">
           <div className="absolute inset-0 grid gap-1 opacity-75 blur-2xl saturate-[1.5]" style={{ gridTemplateColumns: `repeat(${posters.length}, minmax(0, 1fr))` }}>
             {posters.map((url) => (
               // eslint-disable-next-line @next/next/no-img-element -- a blurred colour wash, not content
