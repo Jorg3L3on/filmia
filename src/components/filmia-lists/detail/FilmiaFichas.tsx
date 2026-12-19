@@ -550,7 +550,6 @@ const Ficha = ({ item, index, count }: { item: FilmiaListTitle; index: number; c
 const Donde = ({ item }: { item: FilmiaListTitle }) => {
   const { platforms } = item.ficha;
   const rent = platforms.length > 0 && platforms.every((platform) => platform.rent);
-  const mine = platforms.some((platform) => platform.mine && !platform.rent);
   return (
     <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2" data-part="ficha-donde">
       {rent ? <span className="text-[11px] font-semibold tracking-[0.12em] text-fog uppercase">Renta o compra</span> : null}
@@ -575,7 +574,6 @@ const Donde = ({ item }: { item: FilmiaListTitle }) => {
               </li>
             ))}
           </ul>
-          {mine ? <span className="text-xs font-medium text-[#3dd68c]">✓ En tu plataforma</span> : null}
         </>
       ) : (
         <span className="text-sm text-faint">{item.where?.label ?? "Aún no sabemos dónde verla en México."}</span>
