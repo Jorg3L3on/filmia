@@ -2,7 +2,7 @@ import { YEAR_TOP_SIZE } from "@/lib/cine-top";
 
 /**
  * Adding to and ordering «Lo mejor de {año}» from its own list (FIL-I85-5), pure. The rules of a
- * top stay where they were (`yearTopError`): only films of that year the person saw, ten at most.
+ * top stay where they were (`yearTopError`): only films of that year the person saw, no length limit (FIL-I89).
  */
 
 export type EditarParam = "agregar" | "ordenar";

@@ -20,6 +20,10 @@ import {
   YEAR_TOP_CANDIDATES,
   YEAR_TOP_OMDB_PER_RUN,
   yearTopError,
+  YEAR_TOP_MAX,
+  yearTopCountLabel,
+  yearTopHeading,
+  YEAR_TOP_ADD_NUDGE,
   yourTopLabel,
   type YearTopPick,
 } from "./cine-top";
@@ -152,7 +156,24 @@ describe("yearTopError", () => {
     assert.match(yearTopError(2026, ["series-2026"], picks) ?? "", /películas/);
     assert.match(yearTopError(2026, ["seen-2026", "seen-2026"], picks) ?? "", /una vez/);
     assert.match(yearTopError(2026, ["someone-else"], picks) ?? "", /no encontrada/);
-    assert.match(yearTopError(2026, Array.from({ length: 11 }, (_, i) => `x${i}`), picks) ?? "", /10 lugares/);
+  });
+
+  it("takes a list longer than ten, in the order given (FIL-I89)", () => {
+    const many = Array.from({ length: 15 }, (_, i) => ({ titleId: `m${i}`, watched: true, year: 2026, kind: "MOVIE" as const }));
+    assert.equal(yearTopError(2026, many.map((pick) => pick.titleId), many), null);
+  });
+
+  it("still refuses an absurd list, so a request cannot ask the database for thousands of rows", () => {
+    const ids = Array.from({ length: YEAR_TOP_MAX + 1 }, (_, i) => `x${i}`);
+    assert.match(yearTopError(2026, ids, picks) ?? "", /demasiadas/i);
+  });
+
+  it("refuses repeated, other-year and unseen films inside a long list too", () => {
+    const many = Array.from({ length: 14 }, (_, i) => ({ titleId: `m${i}`, watched: true, year: 2026, kind: "MOVIE" as const }));
+    const ids = many.map((pick) => pick.titleId);
+    assert.match(yearTopError(2026, [...ids, "m0"], many) ?? "", /una vez/);
+    assert.match(yearTopError(2026, [...ids, "seen-2025"], [...many, ...picks]) ?? "", /2026/);
+    assert.match(yearTopError(2026, [...ids, "unseen-2026"], [...many, ...picks]) ?? "", /ya viste/);
   });
 });
 
@@ -249,5 +270,18 @@ describe("parseForceYear (FIL-I35-3)", () => {
     for (const value of ["", "2027", "1899", "2026.5", "20x6", "2026,2025", "02026", "-2026", "abc"]) {
       assert.deepEqual(parseForceYear(value, today), { ok: false }, value);
     }
+  });
+});
+
+describe("copy for a list without a limit (FIL-I89)", () => {
+  it("counts the films: «14 películas», «1 película»", () => {
+    assert.equal(yearTopCountLabel(14), "14 películas");
+    assert.equal(yearTopCountLabel(1), "1 película");
+    assert.equal(yearTopCountLabel(0), "0 películas");
+  });
+
+  it("titles the list «Lo mejor de 2026» and nudges to add another", () => {
+    assert.equal(yearTopHeading(2026), "Lo mejor de 2026");
+    assert.equal(YEAR_TOP_ADD_NUDGE, "¿Viste otra buena? Súmala");
   });
 });
