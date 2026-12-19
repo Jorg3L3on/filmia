@@ -4,15 +4,15 @@ import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, us
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useState, useTransition } from "react";
-import { saveYearTop } from "@/app/actions/cine";
+import { useCallback, useEffect, useId, useRef, useState, useTransition } from "react";
+import { buscarDelAno, deshacerLaVi, laViEnTop, masDelAno, saveYearTop, type MasDelAnoFilm } from "@/app/actions/cine";
 import { PosterImage } from "@/components/PosterImage";
 import { ABRIR_AGREGAR } from "@/components/lists/YearTopAgregarFila";
 import { Sheet, SheetHandle } from "@/components/Sheet";
 import { YEAR_TOP_ADD_NUDGE, YEAR_TOP_SIZE } from "@/lib/cine-top";
 import { cn } from "@/lib/cn";
 import { mejorTitle } from "@/lib/inicio/mejor";
-import { agregarPie, avisoDeLugar, candidatasDe, lugaresLibres, moverALugar, moverLugar, sameOrder, type EditarParam } from "@/lib/inicio/mejor-editar";
+import { agregarPie, avisoDeLugar, avisoVista, candidatasDe, coincide, lugaresLibres, masDelAnoTitulo, moverALugar, moverLugar, sameOrder, sinPelicula, sumarPagina, type EditarParam } from "@/lib/inicio/mejor-editar";
 import { focusRing } from "@/lib/ui";
 
 /** A film as the two sheets need it: what is in the top, and what the person saw that year. */
@@ -94,12 +94,18 @@ const Agregar = ({ year, titleId, order, onOrder, watched, byId, onDone }: { yea
   const [error, setError] = useState<string | null>(null);
   const [pending, startSave] = useTransition();
   const [saving, setSaving] = useState<string | null>(null);
+  // Films that came from «Más de {año}»: not in the page's lists, so the sheet keeps them itself.
+  const [extras, setExtras] = useState<Map<string, EditarFilm>>(new Map());
+  const [vistas, setVistas] = useState<Record<number, string>>({});
+  const [undo, setUndo] = useState<{ titleId: string; created: boolean; name: string; rank: number } | null>(null);
+  const known = new Map([...byId, ...extras]);
   const libres = lugaresLibres(order.length);
   // What was just added stays in the list, as «Es tu número N».
-  const rows = [...watched.filter((film) => added.includes(film.titleId)), ...candidatasDe(watched, order, query)];
+  const rows = [...added.flatMap((id) => known.get(id) ?? []), ...candidatasDe(watched, order, query)];
   const add = (film: EditarFilm) => {
     if (pending) return;
     setError(null);
+    setUndo(null);
     setSaving(film.titleId);
     startSave(async () => {
       const next = [...order, film.titleId];
@@ -110,9 +116,59 @@ const Agregar = ({ year, titleId, order, onOrder, watched, byId, onDone }: { yea
         return;
       }
       onOrder(next);
+      setExtras((current) => new Map(current).set(film.titleId, film));
       setAdded((current) => [...current, film.titleId]);
     });
   };
+  // «La vi» on a film of «Más de {año}»: seen, and into the next place, with «Deshacer».
+  const laVi = (film: MasDelAnoFilm) => {
+    if (pending) return;
+    setError(null);
+    setUndo(null);
+    setSaving(`m${film.tmdbId}`);
+    startSave(async () => {
+      const result = await laViEnTop(year, { tmdbId: film.tmdbId, name: film.name, originalName: film.originalName, year: film.year, posterPath: film.posterPath }, order);
+      setSaving(null);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      const next = [...order, result.titleId];
+      onOrder(next);
+      setExtras((current) => new Map(current).set(result.titleId, { titleId: result.titleId, name: film.name, posterPath: film.posterPath, rating: null, meta: "Vista" }));
+      setAdded((current) => [...current, result.titleId]);
+      setVistas((current) => ({ ...current, [film.tmdbId]: result.titleId }));
+      setUndo({ titleId: result.titleId, created: result.created, name: film.name, rank: next.length });
+    });
+  };
+  const deshacer = () => {
+    if (!undo || pending) return;
+    const { titleId, created } = undo;
+    setError(null);
+    startSave(async () => {
+      const next = sinPelicula(order, titleId);
+      const result = await deshacerLaVi(year, titleId, created, next);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      onOrder(next);
+      setUndo(null);
+      setAdded((current) => current.filter((id) => id !== titleId));
+      setExtras((current) => {
+        const copy = new Map(current);
+        copy.delete(titleId);
+        return copy;
+      });
+      setVistas((current) => Object.fromEntries(Object.entries(current).filter(([, id]) => id !== titleId)));
+    });
+  };
+  // The notice stays a while, then goes: undoing later is the person's call in Ordenar.
+  useEffect(() => {
+    if (!undo) return;
+    const timer = window.setTimeout(() => setUndo(null), 10000);
+    return () => window.clearTimeout(timer);
+  }, [undo]);
   return (
     <div className="flex max-h-[86dvh] w-full flex-col px-4 pb-5 pt-1" data-no-sheet-drag data-lista="agregar">
       <header className="flex items-start justify-between gap-3">
@@ -131,7 +187,7 @@ const Agregar = ({ year, titleId, order, onOrder, watched, byId, onDone }: { yea
         <p className="text-[0.78rem] text-fog">{order.length >= YEAR_TOP_SIZE && libres.length === 0 && added.length === 0 ? `Tu siguiente lugar es el ${order.length + 1}` : libres.length === 1 || added.length + libres.length === 1 ? "Tu lugar libre" : "Tus lugares libres"}</p>
         <div className="flex gap-2" aria-hidden="true">
           {added.slice(-3).map((id) => {
-            const film = byId.get(id);
+            const film = known.get(id);
             return film ? (
               <span key={id} className="flex h-[60px] min-w-0 flex-1 items-center gap-2 rounded-[14px] border border-success/40 bg-success/10 px-2 py-1.5">
                 <Poster film={film} className="h-[45px] w-[30px] rounded-[5px]" />
@@ -159,7 +215,7 @@ const Agregar = ({ year, titleId, order, onOrder, watched, byId, onDone }: { yea
         <span className="sr-only">Busca una película de {year}</span>
         <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Busca una película de ${year}`} className="min-w-0 flex-1 bg-transparent text-base text-paper outline-none placeholder:text-fog" />
       </label>
-      <p className="mt-2 text-[0.78rem] text-fog">Solo entran películas de {year} que ya viste.</p>
+      <p className="mt-2 text-[0.78rem] text-fog">Solo entran películas de {year}. Las que no habías marcado se agregan con «La vi».</p>
 
       <ul className="mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain" aria-label={`Vistas en ${year}`}>
         {rows.map((film) => {
@@ -185,13 +241,22 @@ const Agregar = ({ year, titleId, order, onOrder, watched, byId, onDone }: { yea
             </li>
           );
         })}
-        {rows.length === 0 ? (
+        {rows.length === 0 && !query.trim() ? (
           <li className="border-t border-white/[0.07] py-4 text-sm text-fog text-pretty">
-            {query.trim() ? `No hay películas de ${year} que hayas visto con ese nombre.` : `Ya colocaste todas las películas de ${year} que has visto. Marca otra como vista y aparecerá aquí.`}
+            Ya colocaste todas las películas de {year} que has visto. Abajo hay más del año.
           </li>
         ) : null}
+        <MasDelAno year={year} order={order} query={query} listed={rows.map((film) => film.titleId)} vistas={vistas} saving={saving} pending={pending} onAdd={add} onLaVi={laVi} />
       </ul>
 
+      {undo ? (
+        <div className="mt-3 flex shrink-0 items-center gap-3 rounded-2xl border border-white/10 bg-[#232a32] py-1.5 pl-4 pr-1.5" role="status" data-lista="aviso-vista">
+          <p className="min-w-0 flex-1 text-[0.8125rem] font-semibold text-paper">{avisoVista(undo.name, undo.rank)}</p>
+          <button type="button" onClick={deshacer} disabled={pending} className={cn("btn-vidrio press-scale min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold text-paper disabled:opacity-50", focusRing)}>
+            Deshacer
+          </button>
+        </div>
+      ) : null}
       <p className="pt-3 text-sm text-fog">{YEAR_TOP_ADD_NUDGE}</p>
       {error ? <p className="pt-3 text-sm text-danger" role="alert">{error}</p> : null}
       <div className="flex shrink-0 items-center gap-3 pt-3">
@@ -201,6 +266,125 @@ const Agregar = ({ year, titleId, order, onOrder, watched, byId, onDone }: { yea
         </button>
       </div>
     </div>
+  );
+};
+
+const SKELETON_ROWS = 4;
+
+/**
+ * «Más de {año}» under the person's own films (FIL-I90-1): the year's films from the most popular
+ * on, a TMDB page more each time the end comes into view. Grey rows while a page loads, «Reintentar»
+ * when it fails. It renders `<li>`s inside the sheet's scrolling list.
+ */
+const MasDelAno = ({ year, order, query, listed, vistas, saving, pending, onAdd, onLaVi }: { year: number; order: string[]; query: string; listed: string[]; vistas: Record<number, string>; saving: string | null; pending: boolean; onAdd: (film: EditarFilm) => void; onLaVi: (film: MasDelAnoFilm) => void }) => {
+  const [films, setFilms] = useState<MasDelAnoFilm[]>([]);
+  const [next, setNext] = useState<number | null>(1);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const busy = useRef(false);
+  const end = useRef<HTMLLIElement>(null);
+  const load = useCallback(async () => {
+    if (busy.current || next == null) return;
+    busy.current = true;
+    setLoading(true);
+    setFailed(false);
+    const result = await masDelAno(year, next).catch(() => null);
+    busy.current = false;
+    setLoading(false);
+    if (!result || !result.ok) {
+      setFailed(true);
+      return;
+    }
+    setFilms((current) => sumarPagina(current, result.films));
+    setNext(result.next);
+  }, [year, next]);
+  // Loads the first page, and the next whenever the end of the list shows (the scrolling list is the root).
+  useEffect(() => {
+    const node = end.current;
+    // While the person searches, the list narrows by itself: it does not walk every page for them.
+    if (!node || next == null || failed || query.trim() !== "") return;
+    const observer = new IntersectionObserver((entries) => entries.some((entry) => entry.isIntersecting) && void load(), { root: node.closest("ul"), rootMargin: "320px 0px" });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [load, next, failed, films.length, query]);
+  // Typing searches the whole year (FIL-I90-2), not only the pages loaded: a short pause, then TMDB.
+  const text = query.trim();
+  const [found, setFound] = useState<{ query: string; films: MasDelAnoFilm[] | null }>({ query: "", films: null });
+  useEffect(() => {
+    if (text === "") return;
+    let stale = false;
+    const timer = window.setTimeout(async () => {
+      const result = await buscarDelAno(year, text).catch(() => null);
+      if (!stale) setFound({ query: text, films: result && result.ok ? result.films : null });
+    }, 300);
+    return () => {
+      stale = true;
+      window.clearTimeout(timer);
+    };
+  }, [year, text]);
+  const searching = text !== "" && found.query !== text;
+  // Until the search answers (or if it fails), the pages already loaded are narrowed by name.
+  const source = text !== "" && found.query === text && found.films ? found.films : films.filter((film) => coincide(film.name, query));
+  // A film the list above already shows (just added, or seen and not placed) is not shown twice.
+  const shown = source.filter((film) => !listed.includes(vistas[film.tmdbId] ?? film.titleId ?? ""));
+  return (
+    <>
+      <li className="border-t border-white/[0.07] pb-1 pt-4" data-lista="mas-del-ano">
+        <h3 className={eyebrow}>{text !== "" ? `Más de ${year} con ese nombre` : masDelAnoTitulo(year)}</h3>
+      </li>
+      {shown.map((film) => {
+        const titleId = vistas[film.tmdbId] ?? film.titleId;
+        const rank = titleId ? order.indexOf(titleId) + 1 : 0;
+        const meta = film.year ? String(film.year) : "";
+        const own: EditarFilm | null = titleId ? { titleId, name: film.name, posterPath: film.posterPath, rating: null, meta: "Vista" } : null;
+        return (
+          <li key={film.tmdbId} className="flex min-h-[84px] items-center gap-3 border-t border-white/[0.07] py-2">
+            <Poster film={{ titleId: String(film.tmdbId), name: film.name, posterPath: film.posterPath, rating: null, meta }} className="h-[69px] w-[46px] rounded-md" />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="line-clamp-2 font-serif text-[1.0625rem] font-semibold leading-[1.15] text-paper [overflow-wrap:anywhere]">{film.name}</span>
+              <span className="mt-0.5 truncate text-[0.78rem] text-fog tabular-nums">{meta}</span>
+            </span>
+            {rank > 0 ? (
+              <span className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-success/[0.14] px-3 text-xs font-semibold text-success" role="status">
+                <Icon d="M5 12.5l4.5 4.5L19 7.5" className="size-[15px]" />
+                Es tu número {rank}
+              </span>
+            ) : own ? (
+              <button type="button" onClick={() => onAdd(own)} disabled={pending} aria-label={`Agregar ${film.name}`} className={cn("btn-marfil press-scale gap-1.5 disabled:opacity-40", focusRing)}>
+                <Icon d={MAS} className="size-4" />
+                {saving === titleId ? "Agregando…" : "Agregar"}
+              </button>
+            ) : (
+              <button type="button" onClick={() => onLaVi(film)} disabled={pending} aria-label={`La vi: ${film.name}`} className={cn("btn-marfil press-scale gap-1.5 disabled:opacity-40", focusRing)}>
+                {saving === `m${film.tmdbId}` ? "Agregando…" : "La vi"}
+              </button>
+            )}
+          </li>
+        );
+      })}
+      {loading || searching
+        ? Array.from({ length: SKELETON_ROWS }, (_, index) => (
+            <li key={`gris-${index}`} className="flex min-h-[84px] items-center gap-3 border-t border-white/[0.07] py-2" aria-hidden="true" data-lista="fila-gris">
+              <span className="h-[69px] w-[46px] shrink-0 rounded-md bg-white/[0.08] motion-safe:animate-pulse" />
+              <span className="flex flex-1 flex-col gap-2">
+                <span className="h-4 w-3/5 rounded bg-white/[0.08] motion-safe:animate-pulse" />
+                <span className="h-3 w-1/4 rounded bg-white/[0.06] motion-safe:animate-pulse" />
+              </span>
+            </li>
+          ))
+        : null}
+      {failed && text === "" ? (
+        <li className="flex items-center gap-3 border-t border-white/[0.07] py-4" role="alert">
+          <p className="min-w-0 flex-1 text-sm text-fog">No pudimos cargar más películas.</p>
+          <button type="button" onClick={() => void load()} className={cn("btn-vidrio press-scale min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold text-paper", focusRing)}>
+            Reintentar
+          </button>
+        </li>
+      ) : null}
+      {text !== "" && !searching && shown.length === 0 ? <li className="border-t border-white/[0.07] py-4 text-sm text-fog">No encontramos más películas de {year} con ese nombre.</li> : null}
+      {text === "" && next == null && !loading && !failed ? <li className="border-t border-white/[0.07] py-4 text-sm text-fog">Eso es todo lo de {year}.</li> : null}
+      <li ref={end} aria-hidden="true" className="h-px" />
+    </>
   );
 };
 
