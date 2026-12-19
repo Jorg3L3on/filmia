@@ -8,7 +8,7 @@ import { parseOmdbAwards } from "@/lib/awards";
 import { parseTmdbGenres } from "@/lib/tmdb-details";
 import { formatRuntime, imdbTitleUrl } from "@/lib/labels";
 import { providerWatchHref, type WatchIds } from "@/lib/provider-links";
-import { isAddOnChannel, isUserStreamingProvider, providerDisplayName } from "@/lib/streaming-platforms";
+import { isAddOnChannel, isUserStreamingProvider, matchWatchProviderPlatform, providerDisplayName, streamingPlatformLogoUrl } from "@/lib/streaming-platforms";
 import { tmdbBackdropUrl } from "@/lib/tmdb-images";
 import { parseStoredTmdbPeople, peopleRailItems, type PeopleRailItem } from "@/lib/tmdb-people";
 import type { WatchProviderOffer, WatchProvidersMxData } from "@/lib/watch-providers";
@@ -97,6 +97,11 @@ export const fichaAwards = (raw: string | null | undefined): FichaAwards | null 
   return { won: majorWon, nominated: majorNominated, major: major ? MAJOR_LABEL[major] : null, headline, totals };
 };
 
+const platformLogo = (offer: WatchProviderOffer) => {
+  const platform = matchWatchProviderPlatform(offer);
+  return platform ? streamingPlatformLogoUrl(platform) : null;
+};
+
 const sameName = (a: string, b: string) => a.trim().toLocaleLowerCase("es") === b.trim().toLocaleLowerCase("es");
 
 /**
@@ -118,7 +123,8 @@ export const fichaPlatforms = (
       .filter(({ name }) => (seen.has(name) ? false : (seen.add(name), true)))
       .map(({ offer, name }) => ({
         name,
-        logoUrl: offer.logoUrl,
+        // TMDB's logo, else Filmia's own one for that service.
+        logoUrl: offer.logoUrl ?? platformLogo(offer),
         href: providerWatchHref(offer, title.name, data.link, { ids: title.ids, kind: title.kind }),
         mine: !rent && isUserStreamingProvider(offer, platforms),
         rent,

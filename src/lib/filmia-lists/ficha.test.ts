@@ -135,3 +135,13 @@ describe("filmiaFicha (FIL-I87-1)", () => {
     assert.equal(filmiaFicha(row({ tmdbPeople: cast }), { data: null, platforms: [] }).people.length, FICHA_PEOPLE_LIMIT);
   });
 });
+
+describe("fichaPlatforms logos (FIL-I87-2)", () => {
+  it("uses Filmia's own logo when TMDB sent none", () => {
+    const [disney] = fichaPlatforms({ link: null, flatrate: [{ providerId: 337, name: "Disney Plus", logoPath: null, logoUrl: null }], rent: [], buy: [] }, [], {
+      name: "Pobres criaturas",
+      kind: "MOVIE",
+    });
+    assert.ok(disney.logoUrl, "Disney+ has a logo");
+  });
+});
