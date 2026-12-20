@@ -43,26 +43,43 @@ export const MarquesinaVivo = ({ cards, count, children }: { cards: MarquesinaSl
   return <MarquesinaContext.Provider value={value}>{children}</MarquesinaContext.Provider>;
 };
 
-/** Under the deck, only the name of the card in the middle; after a swipe it is the next one's. */
+/** Long names step down a size, so almost every title fits on one line and Hoy stays put. */
+const nameSize = (name: string) => (name.length <= 16 ? "text-[32px]" : name.length <= 28 ? "text-[26px]" : "text-[22px]");
+
+/**
+ * Under the deck, the card in the middle: its genres, small, over its name in the serif (its
+ * platforms and IMDb score float on the poster). After a swipe both rise in again.
+ */
 export const MarquesinaLinea = ({ fallback }: { fallback: string }) => {
   const shared = useContext(MarquesinaContext);
   const card = shared?.cards[shared.active];
   const name = card ? card.name : fallback;
+  const genre = card?.genre ?? null;
   return (
-    // Two lines kept: a swipe to a shorter name must not move what is under it.
-    <p
-      className="mt-1 line-clamp-2 min-h-[3.5rem] text-balance text-center font-serif text-[28px] font-semibold leading-[1.15] tracking-[-0.01em] text-paper [overflow-wrap:anywhere]"
-      data-inicio="linea"
-    >
-      {name}
-    </p>
+    <div key={name} className="flex flex-col items-center gap-1.5 text-center motion-safe:animate-[fade-up_320ms_var(--ease-out)]" data-inicio="linea">
+      {/* One line kept even without genres, so a swipe never moves Hoy. */}
+      <p className="h-4 max-w-full truncate text-[11px] font-semibold uppercase leading-4 tracking-[0.18em] text-paper/60" data-inicio="genero">
+        {genre}
+      </p>
+      <p
+        className={cn(
+          "line-clamp-2 min-h-[1.1em] max-w-[18ch] text-balance font-serif font-semibold leading-[1.05] tracking-[-0.025em] text-paper [overflow-wrap:anywhere] [text-shadow:0_2px_18px_rgb(0_0_0/0.55)]",
+          nameSize(name),
+        )}
+      >
+        {name}
+      </p>
+    </div>
   );
 };
 
-/** Card width in rem: the row's step. Today's fan: 7rem cards, the middle one 8.5rem. */
-const SLOT_REM = 7;
-const CENTER_SCALE = 8.5 / SLOT_REM;
-const FAR_SCALE = 5.375 / SLOT_REM;
+/**
+ * The fan, in card widths (CSS `--slot`, the row's step): the middle card 1.214×, the far ones
+ * 0.768×. Drawn first with 7rem cards; the CSS now sizes the card to the screen.
+ */
+const CENTER_SCALE = 8.5 / 7;
+const FAR_SCALE = 5.375 / 7;
+const slotLength = (cards: number) => `calc(var(--slot) * ${cards.toFixed(4)})`;
 
 /** Where a card sits `distance` cards from the middle: the fan of the old marquee, in between too. */
 const placeAt = (distance: number, reduce: boolean) => {
@@ -72,12 +89,12 @@ const placeAt = (distance: number, reduce: boolean) => {
   const past = Math.max(0, Math.min(Math.abs(distance) - 2, 0.5)) / 0.5;
   const scale = CENTER_SCALE - (CENTER_SCALE - 1) * near - (1 - FAR_SCALE) * far;
   const rotate = reduce ? 0 : side * (5 * near + 4 * far);
-  const y = 1.625 * near + 1.125 * far;
-  const x = -side * 1.44 * far;
+  const y = (1.625 * near + 1.125 * far) / 7;
+  const x = (-side * 1.44 * far) / 7;
   const opacity = (1 - 0.5 * far) * (1 - past);
   const brightness = 1 - 0.18 * near - 0.12 * far;
   return {
-    transform: `translate(${x.toFixed(3)}rem, ${y.toFixed(3)}rem) rotate(${rotate.toFixed(2)}deg) scale(${scale.toFixed(4)})`,
+    transform: `translate(${slotLength(x)}, ${slotLength(y)}) rotate(${rotate.toFixed(2)}deg) scale(${scale.toFixed(4)})`,
     opacity: opacity.toFixed(3),
     filter: `brightness(${brightness.toFixed(3)})`,
     zIndex: String(10 - Math.round(Math.min(Math.abs(distance), 3) * 2)),
@@ -297,7 +314,7 @@ export const MarquesinaRail = () => {
         }}
         onKeyDown={onKeyDown}
       >
-        <div className="inicio-rail-track" style={mounted || home === 0 ? undefined : { transform: `translateX(-${home * SLOT_REM}rem)` }}>
+        <div className="inicio-rail-track" style={mounted || home === 0 ? undefined : { transform: `translateX(${slotLength(-home)})` }}>
           {slides.map(({ card, slot, real }) => {
             const isCenter = mounted ? slot === center : slot === home;
             const where = card.platforms.length > 0 ? `, en ${platformList(card.platforms)}` : "";
@@ -312,7 +329,7 @@ export const MarquesinaRail = () => {
                 style={resting[slot].slot}
                 aria-hidden={real ? undefined : true}
                 tabIndex={real ? undefined : -1}
-                aria-label={`${card.name}${where}. ${isCenter ? "Abrir la ficha" : "Traer al centro"}`}
+                aria-label={`${card.name}${where}${card.imdbRating != null ? `, IMDb ${card.imdbRating.toFixed(1)}` : ""}. ${isCenter ? "Abrir la ficha" : "Traer al centro"}`}
                 aria-current={real && isCenter ? "true" : undefined}
                 onClick={(event) => onSlotClick(event, slot)}
                 onFocus={() => {
@@ -326,9 +343,15 @@ export const MarquesinaRail = () => {
                 <span className="inicio-slot-body" style={resting[slot].body}>
                   <span className="inicio-slot-float">
                     <span className="inicio-slot-face">
-                      <PosterImage name={card.name} posterPath={card.posterPath} ratio="fill" sizes="144px" priority={slot === home} tmdbSize="w342" />
+                      <PosterImage name={card.name} posterPath={card.posterPath} ratio="fill" sizes="(max-width: 640px) 66vw, 260px" priority={slot === home} tmdbSize="w500" />
                     </span>
                     <Plataformas platforms={card.platforms} />
+                    {card.imdbRating != null ? (
+                      <span className="inicio-slot-imdb" aria-hidden="true">
+                        <span className="inicio-slot-imdb-star">★</span>
+                        {card.imdbRating.toFixed(1)}
+                      </span>
+                    ) : null}
                   </span>
                 </span>
               </Link>
