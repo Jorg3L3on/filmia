@@ -65,6 +65,15 @@ describe("marquesinaOf", () => {
     assert.equal(result?.line, "1 en tu mazo. Abre con Película a, en Netflix y Prime Video.");
   });
 
+  it("names the first two genres and keeps the IMDb score for the card in the middle", () => {
+    const genres = [{ name: "Comedia" }, { name: "Romance" }, { name: "Drama" }];
+    const result = marquesinaOf([{ kind: "para-ti", titles: [{ ...card("a"), genres, imdbRating: 7.2 }, card("b")] }]);
+    assert.equal(result?.cards[0]?.genre, "Comedia · Romance");
+    assert.equal(result?.cards[0]?.imdbRating, 7.2);
+    assert.equal(result?.cards[1]?.genre, null);
+    assert.equal(result?.cards[1]?.imdbRating, null);
+  });
+
   it("takes the opener's light only when it is a clean «r g b»", () => {
     assert.equal(marquesinaOf([{ kind: "para-ti", titles: [card("a", { posterAmbient: "200 98 155" })] }])?.ambient, "200 98 155");
     assert.equal(marquesinaOf([{ kind: "para-ti", titles: [card("a", { posterAmbient: "red; }" })] }])?.ambient, null);

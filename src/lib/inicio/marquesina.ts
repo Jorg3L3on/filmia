@@ -22,6 +22,10 @@ export type MarquesinaSlide = MarquesinaCard & {
   platforms: Platform[];
   /** The deck lens it comes from, so a tap opens Qué ver on that card. */
   lens: string;
+  /** Its first two TMDB genres, «Comedia · Romance», over the name under the deck; null without any. */
+  genre?: string | null;
+  /** IMDb score on the middle card's free corner, opposite its platforms. */
+  imdbRating?: number | null;
 };
 
 /** How many cards the swipeable marquee carries (FIL-I86-1); the deck has the rest. */
@@ -32,6 +36,8 @@ type DeckCard = MarquesinaCard & {
   flatrateProviders?: Parameters<typeof deckAvailabilityPlatform>[0]["flatrateProviders"];
   /** Hoy's closing card and its door cards are not films (FIL-I21-6, FIL-I26-3). */
   closing?: boolean;
+  genres?: readonly { name: string }[];
+  imdbRating?: number | null;
   portal?: unknown;
 };
 
@@ -93,6 +99,12 @@ export const marquesinaPlatformsOf = (title: Pick<DeckCard, "flatrateProviders" 
   return ordered;
 };
 
+/** «Comedia · Romance»: the first two genres, as the deck's meta line names them. */
+export const genreLine = (genres: readonly { name: string }[] | undefined) => {
+  const names = (genres ?? []).map((genre) => genre.name.trim()).filter(Boolean).slice(0, 2);
+  return names.length > 0 ? names.join(" · ") : null;
+};
+
 export const marquesinaOf = (lenses: readonly LensLike[], userPlatforms: readonly Platform[] = []): Marquesina | null => {
   const films = lenses.filter(isFilmLens);
   const seen = new Set<string>();
@@ -113,6 +125,8 @@ export const marquesinaOf = (lenses: readonly LensLike[], userPlatforms: readonl
         platform: platforms[0] ?? null,
         platforms,
         lens: lens.slug ?? lens.kind,
+        genre: genreLine(title.genres),
+        imdbRating: title.imdbRating ?? null,
       });
     }
   }

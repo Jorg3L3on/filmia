@@ -253,6 +253,13 @@ describe("one door per thing (FIL-88)", () => {
     assert.deepEqual(sinRepetir({ empezar: null, aviso: null, boletos, diarias: null }).boletos?.map((boleto) => boleto.id), ["tanda", "diaria"]);
   });
 
+  it("hides «Hoy» once today's tanda is done", () => {
+    const hecha = boletosOf({ tanda: { answered: 5, total: 5, posters: [] }, diaria: { id: "mayor", name: "Mayor o menor", href: "/extras/mayor-o-menor", state: "new", posters: [] }, estreno: null });
+    assert.deepEqual(sinRepetir({ empezar: null, aviso: null, boletos: hecha }).boletos, []);
+    const aMedias = boletosOf({ tanda: { answered: 2, total: 5, posters: [] }, diaria: null, estreno: null });
+    assert.deepEqual(sinRepetir({ empezar: null, aviso: null, boletos: aMedias }).boletos?.map((boleto) => boleto.id), ["tanda"]);
+  });
+
   it("keeps «Hoy» unread (null) as it is, so Reintentar still shows", () => {
     assert.equal(sinRepetir({ empezar: nueva, aviso: null, boletos: null }).boletos, null);
   });

@@ -110,7 +110,7 @@ const InicioShell = async () => {
       <div className="mx-auto w-full max-w-lg">
         <ParaEmpezar empezar={empezar} />
       </div>
-      <div data-inicio="hoy" className="mx-auto mt-3 w-full max-w-lg">
+      <div data-inicio="hoy" className="mx-auto w-full max-w-lg">
         <AvisoTuTurno aviso={aviso} />
         <HoyBoletos boletos={boletos} />
       </div>
