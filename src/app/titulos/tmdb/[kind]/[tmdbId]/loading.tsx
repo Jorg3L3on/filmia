@@ -1,7 +1,6 @@
-import { FichaLoadingPoster } from "@/components/ficha/FichaLoadingPoster";
 import { FichaBodySkeleton } from "@/components/PageSkeletons";
 
-/** A preview ficha's skeleton: the tapped poster already in its place when one flew here (FIL-I60-6). */
+/** A preview ficha's skeleton: the photo's slot already has its final size (FIL-I91-1). */
 export default function TitleLoading() {
-  return <FichaBodySkeleton poster={<FichaLoadingPoster />} />;
+  return <FichaBodySkeleton />;
 }

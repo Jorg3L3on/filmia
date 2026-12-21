@@ -16,6 +16,8 @@ type TitleHeroProps = {
   originalName?: string | null;
   posterPath?: string | null;
   backdropSrc?: string | null;
+  /** Blurred poster behind the centred poster when the film has no backdrop photo. */
+  blurSrc?: string | null;
   year?: number | null;
   runtimeLabel?: string | null;
   kindLabel: string;
@@ -62,6 +64,7 @@ export const TitleHero = ({
   originalName,
   posterPath,
   backdropSrc,
+  blurSrc,
   year,
   runtimeLabel,
   kindLabel,
@@ -82,22 +85,23 @@ export const TitleHero = ({
   saga,
 }: TitleHeroProps) => {
   const restBits = [runtimeLabel, kindLabel, genreLabel].filter(Boolean);
+  const photoSrc = backdropSrc ?? blurSrc ?? null;
   const hasScores = imdbRating != null || rtScore != null || metascore != null;
 
   return (
     <>
-      <div className="ficha-backdrop-a" aria-hidden="true">
-        {backdropSrc ? (
+      <div className={backdropSrc ? "ficha-backdrop-a is-photo" : "ficha-backdrop-a"} aria-hidden="true">
+        {photoSrc ? (
           <Image
-            src={backdropSrc}
+            src={photoSrc}
             alt=""
             fill
             sizes="100vw"
             className="ficha-backdrop-a-img object-cover object-[center_25%]"
-            // The backdrop is the ficha's LCP: never lazy, but still behind the poster (FIL-I44-20).
+            // The backdrop is the ficha's LCP: never lazy.
             loading="eager"
-            fetchPriority="low"
-            unoptimized={isRemoteImage(backdropSrc)}
+            fetchPriority={backdropSrc ? "high" : "low"}
+            unoptimized={isRemoteImage(photoSrc)}
           />
         ) : null}
         <div className="ficha-backdrop-a-shade" />
@@ -108,20 +112,21 @@ export const TitleHero = ({
         </div>
       </div>
 
-      {/* No entrance of its own: the poster-{id} morph from the tile is its entrance. */}
-      <div className="ficha-poster-a" style={ambientStyle(posterAmbient)}>
-        <SharedPoster titleId={titleId} className="block w-[42vw] max-w-[168px] sm:w-[280px] sm:max-w-none">
-          <PosterImage
-            name={name}
-            posterPath={posterPath}
-            className={`${posterFrame} shadow-[0_28px_64px_rgba(0,0,0,0.72)] ring-1 ring-white/10`}
-            priority
-            fetchPriority="high"
-            sizes="(max-width: 640px) 42vw, 280px"
-            tmdbSize="w500"
-          />
-        </SharedPoster>
-      </div>
+      {backdropSrc ? null : (
+        <div className="ficha-poster-a" style={ambientStyle(posterAmbient)}>
+          <SharedPoster titleId={titleId} className="block w-[42vw] max-w-[168px] sm:w-[280px] sm:max-w-none">
+            <PosterImage
+              name={name}
+              posterPath={posterPath}
+              className={`${posterFrame} shadow-[0_28px_64px_rgba(0,0,0,0.72)] ring-1 ring-white/10`}
+              priority
+              fetchPriority="high"
+              sizes="(max-width: 640px) 42vw, 280px"
+              tmdbSize="w500"
+            />
+          </SharedPoster>
+        </div>
+      )}
 
       <header className="ficha-info-a">
         <p className="ficha-enter text-[13px] text-fog" style={{ "--i": 1 } as CSSProperties}>
