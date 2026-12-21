@@ -45,6 +45,7 @@ import { SagaPillSlot, SagaSection } from "@/components/ficha/saga/SagaSection";
 import {
   AffinitySlot,
   affinityRowOf,
+  fichaTintStyle,
   CinemaSlot,
   heroProps,
   TitlePeopleBlock,
@@ -161,7 +162,7 @@ const TitlePreview = async ({
   );
 
   return (
-    <article className="space-y-8">
+    <article className="ficha-page space-y-8" style={fichaTintStyle(title.posterAmbient)}>
       <FichaVisit
         titleId={null}
         name={title.name}

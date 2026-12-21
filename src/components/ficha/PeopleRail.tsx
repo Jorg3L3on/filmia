@@ -42,7 +42,7 @@ export const PeopleRail = ({ items }: { items: readonly PeopleRailItem[] }) => {
   }
 
   return (
-    <section className="relative space-y-3.5" aria-label="Reparto y equipo">
+    <section className="ficha-panel relative space-y-3.5" aria-label="Reparto y equipo">
       {overflows ? (
         <h2 className="text-lg font-semibold tracking-tight text-paper sm:text-xl">
           <button

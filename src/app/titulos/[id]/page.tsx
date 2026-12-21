@@ -48,6 +48,7 @@ import {
   TitleRelatedBlock,
   TitlePeopleBlock,
   TitleSynopsisBlock,
+  fichaTintStyle,
   getFichaTrailer,
   isSeriesTitle,
 } from "./title-sections";
@@ -172,7 +173,7 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
   );
 
   return (
-    <article className="space-y-8">
+    <article className="ficha-page space-y-8" style={fichaTintStyle(title.posterAmbient)}>
       <FichaVisit titleId={title.id} name={title.name} />
       {/* Dirección A «Cartel»: hero, synopsis and actions share one grid (poster left on desktop). */}
       <section className="ficha-head" aria-label={title.name}>

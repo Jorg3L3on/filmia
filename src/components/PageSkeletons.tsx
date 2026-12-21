@@ -490,7 +490,7 @@ export const TitleProvidersSkeleton = () => (
 export const FichaBodySkeleton = ({
   label = "Cargando ficha",
 }: SkeletonProps) => (
-  <div className="space-y-8" aria-busy="true" aria-label={label}>
+  <div className="ficha-page space-y-8" aria-busy="true" aria-label={label}>
     <div className="ficha-head">
       <div className="ficha-backdrop-a is-photo" aria-hidden="true">
         <ShimmerBlock className="absolute inset-0 rounded-none" />
