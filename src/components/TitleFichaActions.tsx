@@ -517,12 +517,12 @@ export const TitleFichaActions = ({
               : undefined
           }
           className={cn(
-            "ficha-tonight tonight-pin press-scale relative flex h-[3.25rem] w-full items-center justify-center gap-2 overflow-hidden rounded-full bg-accent px-5 text-base font-semibold text-ink disabled:opacity-70 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1 sm:w-auto sm:px-7",
+            "ficha-tonight tonight-pin press-scale relative flex h-[3.25rem] w-full items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-full bg-accent px-5 text-base font-semibold text-ink disabled:opacity-70 max-sm:w-auto max-sm:px-3 max-sm:min-w-0 max-sm:flex-1 sm:w-auto sm:px-7",
             focusRing,
           )}
         >
           <MoonIcon filled={false} />
-          {isPinning ? "Reservando…" : (<><span className="max-[479px]:hidden">Ver </span>esta noche</>)}
+          {isPinning ? "Reservando…" : (<><span className="max-sm:hidden">Ver esta noche</span><span className="sm:hidden">Esta noche</span></>)}
         </button>
       )}
 
