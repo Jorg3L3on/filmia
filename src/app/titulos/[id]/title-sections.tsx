@@ -3,7 +3,7 @@ import type { WatchIds } from "@/lib/provider-links";
 import { AffinityChipSkeleton } from "@/components/affinity/AffinityChip";
 import { FichaAffinityBlock } from "@/components/affinity/FichaAffinityBlock";
 import { PeopleRail } from "@/components/ficha/PeopleRail";
-import { TrailerButton } from "@/components/ficha/TrailerButton";
+import type { FichaTrailer } from "@/components/ficha/TrailerButton";
 import { TitleFichaActions } from "@/components/TitleFichaActions";
 import { TitleHero } from "@/components/TitleHero";
 import { TitleListsPanel } from "@/components/TitleListsPanel";
@@ -72,6 +72,13 @@ export type HeroSource = Pick<
   | "posterAmbient"
 >;
 
+/** The data line's genres (FIL-I92-1): up to three, the stored ones first, TMDB's when the row has none. */
+const genreLine = (title: Pick<HeroSource, "tmdbGenres">, extras: TmdbTitleExtras | null | undefined) => {
+  const stored = parseStoredTmdbGenres(title.tmdbGenres).map((genre) => genre.name);
+  const names = stored.length > 0 ? stored : (extras?.genres.map((genre) => genre.name) ?? []);
+  return names.slice(0, 3).join(", ") || null;
+};
+
 export const heroProps = (
   title: HeroSource,
   extras: TmdbTitleExtras | null | undefined,
@@ -79,7 +86,6 @@ export const heroProps = (
     posterKey?: string;
     imdbPending?: boolean;
     affinity?: ReactNode;
-    trailer?: ReactNode;
     cinema?: ReactNode;
     saga?: ReactNode;
   } = {},
@@ -100,7 +106,7 @@ export const heroProps = (
     year: title.year,
     runtimeLabel: formatRuntime(title.runtimeMinutes ?? extras?.runtimeMinutes),
     kindLabel: TITLE_KIND_LABEL[title.kind],
-    genreLabel: parseStoredTmdbGenres(title.tmdbGenres)[0]?.name ?? extras?.genres[0]?.name ?? null,
+    genreLabel: genreLine(title, extras),
     imdbRating: title.imdbRating,
     imdbHref: imdbTitleUrl(title.imdbId),
     imdbPending: options.imdbPending ?? false,
@@ -112,7 +118,6 @@ export const heroProps = (
     watched: Boolean(title.watchedAt),
     posterAmbient: title.posterAmbient,
     affinity: options.affinity,
-    trailer: options.trailer,
     cinema: options.cinema,
     saga: options.saga,
   };
@@ -123,7 +128,6 @@ export const TitleHeroFallback = ({
   extras,
   imdbPending,
   affinity,
-  trailer,
   cinema,
   saga,
 }: {
@@ -131,17 +135,15 @@ export const TitleHeroFallback = ({
   extras?: TmdbTitleExtras | null;
   imdbPending?: boolean;
   affinity?: ReactNode;
-  trailer?: ReactNode;
   cinema?: ReactNode;
   saga?: ReactNode;
-}) => <TitleHero {...heroProps(title, extras, { imdbPending, affinity, trailer, cinema, saga })} />;
+}) => <TitleHero {...heroProps(title, extras, { imdbPending, affinity, cinema, saga })} />;
 
 export const TitleHeroBlock = async ({
   title,
   extrasPromise,
   scorePromise,
   affinity,
-  trailer,
   cinema,
   saga,
 }: {
@@ -150,13 +152,12 @@ export const TitleHeroBlock = async ({
   /** The OMDb score a row with an IMDb id but no score streams in (FIL-61); stored values win. */
   scorePromise?: Promise<CatalogEnrichmentPatch | null> | null;
   affinity?: ReactNode;
-  trailer?: ReactNode;
   cinema?: ReactNode;
   saga?: ReactNode;
 }) => {
   const [extras, score] = await Promise.all([extrasPromise, scorePromise ?? null]);
   const withScore = score ? { ...title, ...onlyMissingFields(score, title as Record<string, unknown>) } : title;
-  return <TitleHero {...heroProps(withScore, extras, { affinity, trailer, cinema, saga })} />;
+  return <TitleHero {...heroProps(withScore, extras, { affinity, cinema, saga })} />;
 };
 
 /**
@@ -198,57 +199,30 @@ const CinemaChipBlock = async ({
 /** Where the film lives in the user's lists; the hero chip reads `inWatchlist`. */
 export const titleInWatchlist = (title: TitleDetail) => titleMembership(title).inWatchlist;
 
-/** «▶ Tráiler» (FIL-I15-2), streamed on its own so the hero never waits for TMDB /videos. */
-export const TrailerSlot = ({
+/**
+ * The trailer of the ficha's white button (FIL-I92-1): TMDB's /videos read (cached per request) and
+ * the backdrop that holds the frame; null when the film has none.
+ */
+export const getFichaTrailer = async ({
   tmdbId,
   kind,
-  titleName,
   backdropPath,
   extrasPromise,
 }: {
   tmdbId: number | null;
   kind: TitleDetail["kind"];
-  titleName: string;
   backdropPath: string | null;
   extrasPromise: Promise<TmdbTitleExtras | null>;
-}) =>
-  tmdbId ? (
-    <Suspense fallback={null}>
-      <TrailerBlock
-        tmdbId={tmdbId}
-        kind={kind}
-        titleName={titleName}
-        backdropPath={backdropPath}
-        extrasPromise={extrasPromise}
-      />
-    </Suspense>
-  ) : null;
-
-const TrailerBlock = async ({
-  tmdbId,
-  kind,
-  titleName,
-  backdropPath,
-  extrasPromise,
-}: {
-  tmdbId: number;
-  kind: TitleDetail["kind"];
-  titleName: string;
-  backdropPath: string | null;
-  extrasPromise: Promise<TmdbTitleExtras | null>;
-}) => {
+}): Promise<FichaTrailer | null> => {
+  if (!tmdbId) {
+    return null;
+  }
   const trailer = await getTmdbTrailer(tmdbId, kind);
   if (!trailer) {
     return null;
   }
   const backdrop = backdropPath ?? (await extrasPromise)?.backdropPath ?? null;
-  return (
-    <TrailerButton
-      trailerKey={trailer.key}
-      titleName={titleName}
-      backdropSrc={backdrop ? tmdbBackdropUrl(backdrop, "w1280") : null}
-    />
-  );
+  return { key: trailer.key, backdropSrc: backdrop ? tmdbBackdropUrl(backdrop, "w1280") : null };
 };
 
 /** The Catalog fields «Para ti» reads, from a flat ficha title (owned or preview). */
@@ -296,18 +270,21 @@ export const TitleActionsBlock = async ({
   listsPromise,
   pinnedPromise,
   cinemaPromise,
+  trailerPromise,
   diaryLog = null,
 }: {
   title: TitleDetail;
   listsPromise: Promise<AssignableLists>;
   pinnedPromise: Promise<string | null>;
   cinemaPromise?: ReturnType<typeof getCinemaRelease>;
+  trailerPromise?: Promise<FichaTrailer | null>;
   diaryLog?: DiaryLog | null;
 }) => {
-  const [assignableLists, pinnedTitleId, cinema] = await Promise.all([
+  const [assignableLists, pinnedTitleId, cinema, trailer] = await Promise.all([
     listsPromise,
     pinnedPromise,
     cinemaPromise ?? Promise.resolve(null),
+    trailerPromise ?? Promise.resolve(null),
   ]);
   const { memberListIds, inWatchlist, listCount } = titleMembership(title);
 
@@ -327,7 +304,7 @@ export const TitleActionsBlock = async ({
       pinnedTonight={pinnedTitleId === title.id}
       prerelease={isPrerelease(cinema, mxToday())}
       posterPath={title.posterPath}
-      posterAmbient={title.posterAmbient}
+      trailer={trailer}
       listsPanel={
         <TitleListsPanel
           titleId={title.id}

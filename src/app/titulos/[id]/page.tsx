@@ -48,7 +48,7 @@ import {
   TitleRelatedBlock,
   TitlePeopleBlock,
   TitleSynopsisBlock,
-  TrailerSlot,
+  getFichaTrailer,
   isSeriesTitle,
 } from "./title-sections";
 
@@ -148,15 +148,12 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
       titleName={title.name}
     />
   );
-  const trailer = (
-    <TrailerSlot
-      tmdbId={title.tmdbId}
-      kind={title.kind}
-      titleName={title.name}
-      backdropPath={title.backdropPath}
-      extrasPromise={extrasPromise}
-    />
-  );
+  const trailerPromise = getFichaTrailer({
+    tmdbId: title.tmdbId,
+    kind: title.kind,
+    backdropPath: title.backdropPath,
+    extrasPromise,
+  });
   // Cine (FIL-I23-3): the theater chip in the hero, with «te avisamos» when the film is in Quiero ver.
   const cinema = (
     <CinemaSlot
@@ -189,7 +186,6 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
               extras={storedTitleExtras(title)}
               imdbPending={scorePromise != null}
               affinity={affinity}
-              trailer={trailer}
               cinema={cinema}
               saga={saga}
             />
@@ -200,7 +196,6 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
             extrasPromise={extrasPromise}
             scorePromise={scorePromise}
             affinity={affinity}
-            trailer={trailer}
             cinema={cinema}
             saga={saga}
           />
@@ -215,6 +210,7 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
               listsPromise={listsPromise}
               pinnedPromise={pinnedPromise}
               cinemaPromise={cinemaPromise}
+              trailerPromise={trailerPromise}
               diaryLog={diaryLog}
             />
           </Suspense>

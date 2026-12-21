@@ -3406,22 +3406,16 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 /* Ficha on the phone (FIL-I21-8): the four-action group sits right under the synopsis and
    «Ver esta noche» stands alone below it, instead of two bars back to back. */
 @media (max-width: 639px) {
-  /* FIL-I91-2: «Esta noche» and the four glass circles share one row. */
+  /* FIL-I92-1: the white button on top, the four glass circles under it. */
   .ficha-actions-a {
     display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
   }
 
   .ficha-actions-a > * + * {
     margin-top: 0;
-  }
-
-  .ficha-actions-a > [role="alert"],
-  .ficha-actions-a > div:not([role="group"]) {
-    flex-basis: 100%;
   }
 
   /* FIL-I44-7: the actions come before the synopsis, so «Ver esta noche» and the four-action
@@ -5027,6 +5021,15 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   }
 }
 
+/* FIL-I92-1: an active action turns its glass circle white (no orange). After the @supports rule. */
+.ficha-circle.is-on {
+  background-color: var(--paper);
+  border-color: transparent;
+  color: var(--ink);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 /* FIL-93: glass surface for «Disponible en México» (big button and platform cards). */
 .ficha-glass-card {
   border: 1px solid var(--glass-border);
@@ -5176,6 +5179,32 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   .ficha-body-a {
     align-self: start;
     max-width: 40rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .ficha-body-a > * {
+    margin-block: 0;
+  }
+
+  /* FIL-I92-1: the actions come before the synopsis, under the title. */
+  .ficha-body-a > :is(.ficha-actions-a, .ficha-actions-skeleton) {
+    order: -1;
+  }
+
+  /* With the photo, the whole header is centred (notes, title, data, actions). */
+  .ficha-head:has(.ficha-backdrop-a.is-photo) {
+    justify-items: center;
+    text-align: center;
+  }
+
+  .ficha-head:has(.ficha-backdrop-a.is-photo) .ficha-info-a {
+    align-items: center;
+  }
+
+  .ficha-head:has(.ficha-backdrop-a.is-photo) .ficha-chips-cascade {
+    justify-content: center;
   }
 }
 

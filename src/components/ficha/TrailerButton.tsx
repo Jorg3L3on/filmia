@@ -1,12 +1,17 @@
 "use client";
 
-import { HitArea } from "@/components/HitArea";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { isRemoteImage } from "@/lib/tmdb-images";
 import { trailerEmbedUrl } from "@/lib/tmdb-trailer";
 import { focusRing } from "@/lib/ui";
+
+/** What the ficha needs to open a trailer: the YouTube key and the backdrop that holds the frame. */
+export type FichaTrailer = {
+  key: string;
+  backdropSrc: string | null;
+};
 
 type TrailerButtonProps = {
   trailerKey: string;
@@ -15,7 +20,7 @@ type TrailerButtonProps = {
 };
 
 /**
- * «▶ Tráiler» (FIL-I15-2): a black, full-screen modal <dialog> with a 16:9
+ * «▶ Tráiler» (FIL-I15-2), the white button of the ficha's actions (FIL-I92-1): a black, full-screen modal <dialog> with a 16:9
  * youtube-nocookie embed. The iframe only exists while the dialog is open, so
  * nothing loads or plays inline in the ficha and closing stops the video. The
  * backdrop holds the frame until the player has loaded.
@@ -64,13 +69,12 @@ export const TrailerButton = ({ trailerKey, titleName, backdropSrc }: TrailerBut
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         className={cn(
-          "liquid-glass liquid-glass-pill relative inline-flex h-7 items-center gap-1.5 rounded-full pl-2 pr-2.5 text-xs font-semibold text-paper transition-transform active:scale-[0.97]",
+          "press-scale relative flex h-[3.25rem] w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-paper px-6 text-base font-semibold text-ink sm:w-auto sm:min-w-[11rem] sm:px-9",
           focusRing,
         )}
       >
         <PlayGlyph />
         Tráiler
-        <HitArea />
       </button>
 
       <dialog
@@ -142,7 +146,7 @@ export const TrailerButton = ({ trailerKey, titleName, backdropSrc }: TrailerBut
 };
 
 const PlayGlyph = () => (
-  <svg viewBox="0 0 24 24" className="size-3.5" fill="currentColor" aria-hidden="true">
+  <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" aria-hidden="true">
     <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" />
   </svg>
 );
