@@ -298,7 +298,7 @@ const run = () => {
   const titleHero = read("src/components/TitleHero.tsx");
   assert(
     titleHero.includes('fetchPriority="high"') &&
-      titleHero.includes('fetchPriority="low"') &&
+      titleHero.includes('fetchPriority={backdropSrc ? "high" : "low"}') &&
       titleHero.includes("(max-width: 640px) 42vw, 280px") &&
       read("src/components/PosterImage.tsx").includes("fetchPriority"),
     "Ficha LCP poster uses priority/fetchPriority/sizes; backdrop is low",
@@ -307,7 +307,7 @@ const run = () => {
     fichaActions.includes("press-scale") &&
       fichaActions.includes("var(--duration-hover)") &&
       fichaActions.includes("groupItemClass") &&
-      fichaActions.includes("ficha-action-group"),
+      fichaActions.includes("ficha-circle"),
     "Ficha action group uses press/hover tokens on one glass group (dirección A)",
   );
   assert(

@@ -88,12 +88,12 @@ describe("launch wiring", () => {
     assert.doesNotMatch(loading, /Iris|ViewTransition/);
     // FIL-I25-6: Hoy's skeleton only on `/`; the root boundary is neutral elsewhere.
     assert.match(loading, /RootLoadingSkeleton/);
-    // FIL-I46-2: a ficha keeps its own skeleton (with the tapped poster), the rest stays neutral.
+    // FIL-I46-2: a ficha keeps its own skeleton (FIL-I91-1: the backdrop photo has no tapped poster), the rest stays neutral.
     const rootSkeleton = read("src/components/RootLoadingSkeleton.tsx");
     // FIL-I85-1: `/` is Inicio now; the deck's skeleton moved with the deck to /que-ver.
     assert.match(rootSkeleton, /pathname === "\/"\) \{\n\s+return <InicioSkeleton \/>/);
     assert.match(rootSkeleton, /return <PageChromeSkeleton \/>/);
-    assert.match(rootSkeleton, /FichaBodySkeleton poster=/);
+    assert.match(rootSkeleton, /return <FichaBodySkeleton \/>/);
     // FIL-43: the loader sits in the root layout, outside Suspense, and leaves after its exit.
     assert.match(layout, /<LaunchLoader \/>/);
     const loader = read("src/components/launch/LaunchLoader.tsx");
