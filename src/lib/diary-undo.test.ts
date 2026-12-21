@@ -161,12 +161,10 @@ describe("Quitar del diario undo", { concurrency: 1 }, () => {
     dismissDiary();
   });
 
-  it("wires the toast through the three diary controls", async () => {
-    const files = [
-      "src/components/FichaWatchedSection.tsx",
-      "src/components/MarkWatchedForm.tsx",
-      "src/components/TitleFichaActions.tsx",
-    ];
+  it("wires the toast through the diary controls that remove an entry", async () => {
+    // FIL-I92-1: «Vista» in the ficha's circles now edits the entry (nota, date); removing it
+    // lives in «Mi registro» (FichaWatchedSection) and the diary form.
+    const files = ["src/components/FichaWatchedSection.tsx", "src/components/MarkWatchedForm.tsx"];
     for (const file of files) {
       const source = await readFile(file, "utf8");
       assert.match(source, /showDiaryRemovedToast/);
@@ -176,8 +174,7 @@ describe("Quitar del diario undo", { concurrency: 1 }, () => {
     }
     const actions = await readFile("src/components/TitleFichaActions.tsx", "utf8");
     assert.match(actions, /watchedAt\?: string \| null/);
-    assert.match(actions, /clearAfterPendingSave/);
-    assert.match(actions, /TOAST_COPY\.stillRemoving/);
+    assert.doesNotMatch(actions, /ConfirmSubmit/);
     const sheet = await readFile("src/components/MarkWatchedSheet.tsx", "utf8");
     assert.match(sheet, /onSaved\?\.\(watchedAt, value\)/);
     const caller = await readFile("src/app/titulos/[id]/title-sections.tsx", "utf8");

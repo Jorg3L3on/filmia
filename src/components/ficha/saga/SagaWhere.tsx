@@ -77,7 +77,7 @@ export function SagaWhereChip({ where }: { where: SagaPartWhere }) {
     <span
       className={cn(
         "inline-flex items-center gap-1.5 rounded-[10px] py-[3px] pl-[3px] pr-2 text-[11px] font-bold leading-4 tracking-wide",
-        mine ? "bg-amber-300/10 text-amber-200 ring-1 ring-amber-300/70" : "bg-white/[0.06] text-white/75 ring-1 ring-white/12",
+        mine ? "bg-white/15 text-white ring-1 ring-white/70" : "bg-white/[0.06] text-white/75 ring-1 ring-white/12",
       )}
       data-saga-where={where.kind}
     >

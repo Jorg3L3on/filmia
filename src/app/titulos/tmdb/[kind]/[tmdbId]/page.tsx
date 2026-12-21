@@ -8,6 +8,7 @@ import { DiaryDayChip } from "@/components/ficha/DiaryDayChip";
 import { fichaTrailing } from "@/components/ficha/FichaShare";
 import { FichaTopBar } from "@/components/ficha/FichaTopBar";
 import { TitleActionsSkeleton, TitleProvidersSkeleton } from "@/components/PageSkeletons";
+import type { FichaTrailer } from "@/components/ficha/TrailerButton";
 import { TitleFichaActions } from "@/components/TitleFichaActions";
 import { TitleHero } from "@/components/TitleHero";
 import { TitleSynopsis } from "@/components/TitleSynopsis";
@@ -44,12 +45,13 @@ import { SagaPillSlot, SagaSection } from "@/components/ficha/saga/SagaSection";
 import {
   AffinitySlot,
   affinityRowOf,
+  fichaTintStyle,
   CinemaSlot,
   heroProps,
   TitlePeopleBlock,
   TitleProvidersBlock,
   TitleRelatedBlock,
-  TrailerSlot,
+  getFichaTrailer,
 } from "../../../[id]/title-sections";
 import TitleLoading from "./loading";
 
@@ -144,15 +146,12 @@ const TitlePreview = async ({
       titleName={title.name}
     />
   );
-  const trailer = (
-    <TrailerSlot
-      tmdbId={tmdbId}
-      kind={kind}
-      titleName={title.name}
-      backdropPath={title.backdropPath}
-      extrasPromise={extrasPromise}
-    />
-  );
+  const trailerPromise = getFichaTrailer({
+    tmdbId,
+    kind,
+    backdropPath: title.backdropPath,
+    extrasPromise,
+  });
   // Cine (FIL-I23-3): a preview is never in Quiero ver (an owned film redirects to its ficha).
   const cinema = <CinemaSlot cinemaPromise={cinemaPromise} providersPromise={providersPromise} inWatchlist={false} titleName={title.name} />;
   // La saga (FIL-I77): one cached TMDB read shared by the pill and the section.
@@ -163,7 +162,7 @@ const TitlePreview = async ({
   );
 
   return (
-    <article className="space-y-8">
+    <article className="ficha-page space-y-8" style={fichaTintStyle(title.posterAmbient)}>
       <FichaVisit
         titleId={null}
         name={title.name}
@@ -173,7 +172,7 @@ const TitlePreview = async ({
         <FichaTopBar
           trailing={fichaTrailing(row.id, title.name, title.year, diaryLog ? <DiaryDayChip log={diaryLog} /> : undefined)}
         />
-        <Suspense fallback={<TitleHero {...heroProps(title, null, { posterKey, imdbPending: pending, affinity, trailer, cinema, saga })} />}>
+        <Suspense fallback={<TitleHero {...heroProps(title, null, { posterKey, imdbPending: pending, affinity, cinema, saga })} />}>
           <PreviewHero
             title={title}
             extrasPromise={extrasPromise}
@@ -181,7 +180,6 @@ const TitlePreview = async ({
             posterKey={posterKey}
             pending={pending}
             affinity={affinity}
-            trailer={trailer}
             cinema={cinema}
             saga={saga}
           />
@@ -195,7 +193,13 @@ const TitlePreview = async ({
             </Suspense>
           )}
           <Suspense fallback={<TitleActionsSkeleton />}>
-            <PreviewActions title={title} listsPromise={listsPromise} cinemaPromise={cinemaPromise} diaryLog={diaryLog} />
+            <PreviewActions
+              title={title}
+              listsPromise={listsPromise}
+              cinemaPromise={cinemaPromise}
+              trailerPromise={trailerPromise}
+              diaryLog={diaryLog}
+            />
           </Suspense>
         </div>
       </section>
@@ -232,7 +236,6 @@ const PreviewHero = async ({
   posterKey,
   pending,
   affinity,
-  trailer,
   cinema,
   saga,
 }: {
@@ -242,21 +245,19 @@ const PreviewHero = async ({
   posterKey: string;
   pending: boolean;
   affinity: ReactNode;
-  trailer: ReactNode;
   cinema: ReactNode;
   saga: ReactNode;
 }) => {
   const extras = await extrasPromise;
   return (
     <Suspense
-      fallback={<TitleHero {...heroProps(title, extras, { posterKey, imdbPending: pending, affinity, trailer, cinema, saga })} />}
+      fallback={<TitleHero {...heroProps(title, extras, { posterKey, imdbPending: pending, affinity, cinema, saga })} />}
     >
       <PreviewHeroFull
         extras={extras}
         fullPromise={fullPromise}
         posterKey={posterKey}
         affinity={affinity}
-        trailer={trailer}
         cinema={cinema}
         saga={saga}
       />
@@ -269,7 +270,6 @@ const PreviewHeroFull = async ({
   fullPromise,
   posterKey,
   affinity,
-  trailer,
   cinema,
   saga,
 }: {
@@ -277,10 +277,9 @@ const PreviewHeroFull = async ({
   fullPromise: Promise<PreviewTitle>;
   posterKey: string;
   affinity: ReactNode;
-  trailer: ReactNode;
   cinema: ReactNode;
   saga: ReactNode;
-}) => <TitleHero {...heroProps(await fullPromise, extras, { posterKey, affinity, trailer, cinema, saga })} />;
+}) => <TitleHero {...heroProps(await fullPromise, extras, { posterKey, affinity, cinema, saga })} />;
 
 const PreviewSynopsis = async ({ extrasPromise }: { extrasPromise: Promise<TmdbTitleExtras> }) => (
   <TitleSynopsis text={(await extrasPromise).overview ?? null} />
@@ -290,14 +289,16 @@ const PreviewActions = async ({
   title,
   listsPromise,
   cinemaPromise,
+  trailerPromise,
   diaryLog,
 }: {
   title: PreviewTitle;
   listsPromise: ReturnType<typeof getAssignableLists>;
   cinemaPromise: ReturnType<typeof getCinemaRelease>;
+  trailerPromise: Promise<FichaTrailer | null>;
   diaryLog: DiaryLog | null;
 }) => {
-  const [lists, cinema] = await Promise.all([listsPromise, cinemaPromise]);
+  const [lists, cinema, trailer] = await Promise.all([listsPromise, cinemaPromise, trailerPromise]);
   return (
     <TitleFichaActions
       titleId={null}
@@ -320,6 +321,7 @@ const PreviewActions = async ({
       platform={null}
       pinnedTonight={false}
       prerelease={isPrerelease(cinema, mxToday())}
+      trailer={trailer}
       previewLists={lists}
     />
   );

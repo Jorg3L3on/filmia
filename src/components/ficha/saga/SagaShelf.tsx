@@ -24,7 +24,7 @@ export default function SagaShelf({ saga, progress, where }: SagaShelfProps) {
   const next = sagaNextPart(saga, progress);
   const nextWhere = next.kind === "next" ? where[next.part.tmdbId] : null;
   return (
-    <section id={SAGA_SECTION_ID} aria-labelledby={`${SAGA_SECTION_ID}-title`} className="scroll-mt-24 space-y-3" data-saga-shelf>
+    <section id={SAGA_SECTION_ID} aria-labelledby={`${SAGA_SECTION_ID}-title`} className="ficha-panel scroll-mt-24 space-y-3" data-saga-shelf>
       <SagaHeader saga={saga} progress={progress} />
 
       <div
