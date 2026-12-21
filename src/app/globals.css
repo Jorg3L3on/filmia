@@ -4832,8 +4832,8 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
     180deg,
     rgb(14 17 20 / 0.5) 0%,
     rgb(14 17 20 / 0) 22%,
-    rgb(14 17 20 / 0.35) 50%,
-    rgb(14 17 20 / 0.9) 82%,
+    rgb(14 17 20 / 0.5) 46%,
+    rgb(14 17 20 / 0.9) 78%,
     var(--canvas) 100%
   );
 }
@@ -5156,7 +5156,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   .ficha-backdrop-a.is-photo .ficha-backdrop-a-shade {
     background:
       linear-gradient(90deg, rgb(14 17 20 / 0.7) 0%, rgb(14 17 20 / 0) 55%),
-      linear-gradient(180deg, rgb(14 17 20 / 0.45) 0%, rgb(14 17 20 / 0) 22%, rgb(14 17 20 / 0.4) 55%, rgb(14 17 20 / 0.9) 82%, var(--canvas) 100%);
+      linear-gradient(180deg, rgb(14 17 20 / 0.45) 0%, rgb(14 17 20 / 0) 22%, rgb(14 17 20 / 0.55) 50%, rgb(14 17 20 / 0.9) 78%, var(--canvas) 100%);
   }
 
   .ficha-topbar {
