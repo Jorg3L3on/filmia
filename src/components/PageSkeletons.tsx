@@ -473,11 +473,11 @@ export const AuthScreenSkeleton = ({
 );
 
 export const TitleActionsSkeleton = () => (
-  <div className="ficha-actions-skeleton space-y-3" aria-hidden="true">
-    <ShimmerBlock className="h-[3.25rem] w-full rounded-full" />
-    <div className="grid grid-cols-4 gap-1 rounded-[1.375rem] border border-white/10 p-1.5">
+  <div className="ficha-actions-skeleton flex flex-col items-center gap-3" aria-hidden="true">
+    <ShimmerBlock className="h-[3.25rem] w-full rounded-full sm:w-56" />
+    <div className="flex items-center justify-center gap-3">
       {Array.from({ length: 4 }, (_, index) => (
-        <ShimmerBlock key={index} className="h-[3.625rem] rounded-2xl" />
+        <ShimmerBlock key={index} className="size-12 rounded-full" />
       ))}
     </div>
   </div>
@@ -490,7 +490,7 @@ export const TitleProvidersSkeleton = () => (
 export const FichaBodySkeleton = ({
   label = "Cargando ficha",
 }: SkeletonProps) => (
-  <div className="space-y-8" aria-busy="true" aria-label={label}>
+  <div className="ficha-page space-y-8" aria-busy="true" aria-label={label}>
     <div className="ficha-head">
       <div className="ficha-backdrop-a is-photo" aria-hidden="true">
         <ShimmerBlock className="absolute inset-0 rounded-none" />

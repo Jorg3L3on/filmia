@@ -29,7 +29,7 @@ export const TitlePosterRail = ({
   }
 
   return (
-    <section className="space-y-3">
+    <section className="ficha-panel space-y-3">
       <h2 className={eyebrowClass}>{title}</h2>
       <PosterRail ariaLabel={ariaLabel}>
         {titles.map((item, index) => (

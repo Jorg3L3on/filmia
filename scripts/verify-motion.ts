@@ -39,18 +39,18 @@ assert(
 );
 assert(
   fichaActions.includes("ficha-circle") &&
-    ["Agregar a Quiero ver", "Marcar como visto", "Calificar", "Agregar a una lista"].every((label) =>
+    ["Agregar a Quiero ver", "Marcar como vista", "Calificar", "Agregar a una lista"].every((label) =>
       fichaActions.includes(label),
     ),
-  "Ficha action group is four glass circles (Quiero ver · Vi esto · Calificar · Lista), icon only (FIL-I91-2)",
+  "Ficha action group is four glass circles (Esta noche · Quiero ver · Vista · Listas), icon only (FIL-I92-1)",
 );
 assert(
   fichaActions.includes("useStickyOptimistic") && fichaActions.includes("addToWatchlistById"),
   "Ficha keeps the optimistic Quiero ver toggle",
 );
 assert(
-  fichaActions.includes("pinTonightFromFicha") && fichaActions.includes("tonight-pin"),
-  "«Ver esta noche» is the ficha's one primary and pins through pinTonightFromFicha",
+  fichaActions.includes("pinTonightFromFicha") && fichaActions.includes("Ver esta noche"),
+  "«Esta noche» is a glass circle and pins through pinTonightFromFicha",
 );
 
 assert(
@@ -190,10 +190,10 @@ assert(
   "Dock Buscar disc: lights on /buscar with --duration-tab · --ease-out; the «+» menu pop is gone",
 );
 assert(
-  /\.tonight-pin\.press-scale \{[^}]*--duration-press\) var\(--spring\)[^}]*--duration-tab\) var\(--ease-out\)/.test(css) &&
-    read("src/components/TitleFichaActions.tsx").includes("justPinned && \"spring-pop\"") &&
+  read("src/components/TitleFichaActions.tsx").includes("ficha-circle liquid-glass press-scale") &&
+    read("src/components/TitleFichaActions.tsx").includes("pinSpring.className") &&
     motionDoc.includes(".tonight-pin"),
-  "«Ver esta noche»: press spring + ease-out light; the moon pops only right after the tap; documented",
+  "«Ver esta noche»: glass circle with press scale; the moon springs only right after the tap; documented",
 );
 assert(
   /\.person-card-in \{[^}]*genre-coverflow-title-in var\(--duration-stagger\) var\(--ease-out\)/.test(css) &&

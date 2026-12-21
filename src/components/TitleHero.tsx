@@ -39,9 +39,7 @@ type TitleHeroProps = {
   posterAmbient?: string | null;
   /** «Para ti» (FIL-I9): streamed chip next to the IMDb one (unwatched films only). */
   affinity?: ReactNode;
-  /** «▶ Tráiler» (FIL-I15): streamed, first chip under the title; nothing when TMDB has none. */
-  trailer?: ReactNode;
-  /** «● En cines · Horarios ›» / «Llega el jue 22 oct» (FIL-I23-3): streamed, right after the trailer. */
+  /** «● En cines · Horarios ›» / «Llega el jue 22 oct» (FIL-I23-3): streamed, first among the notes. */
   cinema?: ReactNode;
   /** «Saga Alien · parte 2 de 5» (FIL-I77): streamed, under the ratings; nothing without a saga. */
   saga?: ReactNode;
@@ -80,11 +78,10 @@ export const TitleHero = ({
   watched,
   posterAmbient,
   affinity,
-  trailer,
   cinema,
   saga,
 }: TitleHeroProps) => {
-  const restBits = [runtimeLabel, kindLabel, genreLabel].filter(Boolean);
+  const dataBits = [year ? String(year) : null, runtimeLabel, kindLabel, genreLabel].filter(Boolean);
   const photoSrc = backdropSrc ?? blurSrc ?? null;
   const hasScores = imdbRating != null || rtScore != null || metascore != null;
 
@@ -129,29 +126,10 @@ export const TitleHero = ({
       )}
 
       <header className="ficha-info-a">
-        <p className="ficha-enter text-[13px] text-fog" style={{ "--i": 1 } as CSSProperties}>
-          {year ? <span className="font-semibold text-accent">{year}</span> : null}
-          {year && restBits.length > 0 ? " · " : null}
-          {restBits.join(" · ")}
-        </p>
-        <h1
-          className="ficha-title-wipe font-serif text-[2.625rem] leading-[1.05] tracking-[-0.02em] text-paper sm:text-7xl sm:leading-[0.98]"
-          style={{ "--i": 2 } as CSSProperties}
-        >
-          {name}
-        </h1>
-        <OriginalTitle
-          name={name}
-          originalName={originalName}
-          labeled
-          className="ficha-enter text-[13px] text-fog"
-          style={{ "--i": 3 } as CSSProperties}
-        />
         <div
-          className="ficha-enter ficha-chips-cascade flex flex-wrap items-center justify-center gap-2 pt-1.5 sm:justify-start"
-          style={{ "--i": 3 } as CSSProperties}
+          className="ficha-enter ficha-chips-cascade flex flex-wrap items-center justify-center gap-2 sm:justify-start"
+          style={{ "--i": 1 } as CSSProperties}
         >
-          {trailer}
           {cinema}
           {hasScores ? (
             <CriticsPill name={name} imdbRating={imdbRating} imdbHref={imdbHref} rtScore={rtScore} metascore={metascore} />
@@ -211,6 +189,22 @@ export const TitleHero = ({
             </div>
           ) : null}
         </div>
+        <h1
+          className="ficha-title-wipe font-serif text-[2.625rem] leading-[1.05] tracking-[-0.02em] text-paper sm:text-7xl sm:leading-[0.98]"
+          style={{ "--i": 2 } as CSSProperties}
+        >
+          {name}
+        </h1>
+        <OriginalTitle
+          name={name}
+          originalName={originalName}
+          labeled
+          className="ficha-enter text-[13px] text-fog"
+          style={{ "--i": 3 } as CSSProperties}
+        />
+        <p className="ficha-enter text-[13px] text-fog" style={{ "--i": 3 } as CSSProperties}>
+          {dataBits.join(" · ")}
+        </p>
         {saga}
       </header>
     </>

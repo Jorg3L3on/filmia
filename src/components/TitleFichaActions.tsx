@@ -2,18 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import { saveTmdbTitleInLists } from "@/app/actions/lists";
 import { markTmdbTitleWatched, rateTmdbTitle } from "@/app/actions/title-preview";
 import { pinTonightFromFicha, pinTonightFromSearch } from "@/app/actions/tonight";
 import { addTitleFromTmdb, setTitleRating } from "@/app/actions/titles";
-import {
-  addToWatchlistById,
-  clearTitleWatched,
-  markTitleWatched,
-  removeFromWatchlistById,
-  restoreTitleWatched,
-} from "@/app/actions/watchlist";
+import { addToWatchlistById, markTitleWatched, removeFromWatchlistById } from "@/app/actions/watchlist";
 import { MarkWatchedSheet } from "@/components/MarkWatchedSheet";
 import { RatingSheet } from "@/components/RatingSheet";
 import { SearchListPicker } from "@/components/tmdb-search/SearchListPicker";
@@ -25,20 +19,13 @@ import type { SelectableList } from "@/lib/list-selection";
 import { useSpringFeedback } from "@/lib/motion";
 import type { AddTitleFromTmdbInput } from "@/lib/add-title-from-tmdb";
 import { handoffKey, writeFichaHandoff } from "@/lib/ficha-handoff";
-import { clearAfterPendingSave, PendingSaveError, showDiaryRemovedToast } from "@/lib/diary-undo";
 import { diaryDayLabel, diaryMonthHref, type DiaryLog } from "@/lib/title-preview";
 import { showToast } from "@/lib/toast";
-import {
-  addedToLists,
-  retryAfterRevert,
-  showActionError,
-  TOAST_COPY,
-  toastPoster,
-} from "@/lib/toast-alerts";
+import { addedToLists, TOAST_COPY, toastPoster } from "@/lib/toast-alerts";
 import { focusRing } from "@/lib/ui";
 import { useStickyOptimistic } from "@/lib/use-optimistic-action";
 import { showDiaryToast } from "@/lib/quick-rate-toast";
-import { fichaButtonColors } from "@/lib/ficha-button-colors";
+import { TrailerButton, type FichaTrailer } from "@/components/ficha/TrailerButton";
 
 const HOY_PARA_TI_HREF = "/";
 
@@ -75,8 +62,8 @@ type TitleFichaActionsProps = {
   /** A premiere not yet in cinemas (UX-03): only Quiero ver and Lista until it opens. */
   prerelease?: boolean;
   posterPath?: string | null;
-  /** Catalog.posterAmbient («r g b»): «Ver esta noche» takes the poster's two colors (FIL-I46-2). */
-  posterAmbient?: string | null;
+  /** The film's trailer (FIL-I92-1): the white button opens it; without one the button is «Quiero ver». */
+  trailer?: FichaTrailer | null;
   /** The user's lists panel; a preview passes `previewLists` instead (nothing is written until confirmed). */
   listsPanel?: ReactNode;
   previewLists?: SelectableList[];
@@ -97,18 +84,19 @@ const sameActionState = (left: ActionState, right: ActionState) =>
   left.review === right.review &&
   left.pinned === right.pinned;
 
+/** FIL-I92-1: a glass circle; white (`is-on`) while its action is active. */
 const groupItemClass = (active: boolean) =>
   cn(
     "ficha-action ficha-circle liquid-glass press-scale relative flex size-12 shrink-0 items-center justify-center rounded-full transition-[color,background-color,opacity] duration-[var(--duration-hover)] ease-[var(--ease-out)]",
     focusRing,
-    active ? undefined : "text-paper/80 hover:text-paper",
+    active ? "is-on" : "text-paper/80 hover:text-paper",
   );
 
 /**
- * Ficha actions, dirección A: «Ver esta noche» is the one primary (the moon of
- * FIL-I3-4; it adds to Quiero ver when needed and pins), then one glass group
- * with Quiero ver · Vi esto · Nota · Lista and their sheets. Hidden «Ver esta
- * noche» once the title is watched.
+ * Ficha actions (FIL-I92-1): one white button, «Tráiler» (or «Quiero ver» when the film has
+ * none), and four glass circles, Esta noche · Quiero ver · Vista · Listas, that turn white while
+ * active. The nota lives inside «Vista». Esta noche (the moon of FIL-I3-4) adds to Quiero ver
+ * when needed and pins; it is hidden once the title is watched.
  */
 export const TitleFichaActions = ({
   titleId,
@@ -126,7 +114,7 @@ export const TitleFichaActions = ({
   pinnedTonight,
   prerelease = false,
   posterPath = null,
-  posterAmbient = null,
+  trailer = null,
   listsPanel,
   previewLists = [],
 }: TitleFichaActionsProps) => {
@@ -138,18 +126,6 @@ export const TitleFichaActions = ({
   const [seenOpen, setSeenOpen] = useState(false);
   const [seenOptimistic, setSeenOptimistic] = useState(false);
   const [savedDate, setSavedDate] = useState<string | null>(null);
-  const pendingSaveRef = useRef<Promise<unknown> | null>(null);
-  const [diaryHold, setDiaryHold] = useState<null | "removed" | "restoring">(null);
-  const [seenWatched, setSeenWatched] = useState(watched);
-  if (watched !== seenWatched) {
-    setSeenWatched(watched);
-    if (diaryHold === "removed" && !watched) {
-      setDiaryHold(null);
-    } else if (diaryHold === "restoring" && watched) {
-      setDiaryHold(null);
-    }
-  }
-  const [justPinned, setJustPinned] = useState(false);
   // «Vi esto» saved: the stub tears off the button once (FIL-I46-2).
   const [tearKey, setTearKey] = useState(0);
   const [isPinning, setPinning] = useState(false);
@@ -159,7 +135,7 @@ export const TitleFichaActions = ({
     sameActionState,
   );
   const watchedSpring = useSpringFeedback();
-  const tonightColors = fichaButtonColors(posterAmbient);
+  const pinSpring = useSpringFeedback();
   const ratingSpring = useSpringFeedback();
   const watchlistSpring = useSpringFeedback();
   const [isLogging, setLogging] = useState(false);
@@ -193,8 +169,7 @@ export const TitleFichaActions = ({
     return snapshot;
   };
 
-  const displayedWatched =
-    diaryHold === "restoring" || (diaryHold !== "removed" && (state.watched || seenOptimistic));
+  const displayedWatched = state.watched || seenOptimistic;
   // Before the premiere (UX-03) there is nothing to watch tonight, mark or rate: Quiero ver leads.
   const beforeRelease = prerelease && !diaryLog && !displayedWatched && state.rating == null;
 
@@ -203,7 +178,6 @@ export const TitleFichaActions = ({
       return;
     }
     setPinning(true);
-    setJustPinned(true);
     run({ ...state, pinned: true, inWatchlist: true }, async () => {
       try {
         if (ownedTitleId == null) {
@@ -273,72 +247,10 @@ export const TitleFichaActions = ({
     });
   };
 
-  const handleToggleWatched = () => {
-    if (diaryHold === "restoring") {
-      return;
-    }
-    if (!displayedWatched) {
-      setSeenOpen(true);
-      return;
-    }
-    const isoDate = watchedAt || savedDate;
-    if (ownedTitleId == null || !isoDate) {
-      showToast({
-        title: TOAST_COPY.stillRemoving,
-        description: TOAST_COPY.stillRemovingDetail,
-        variant: "error",
-        poster,
-      });
-      return;
-    }
-    const id = ownedTitleId;
-    const pendingSave = pendingSaveRef.current;
-    setSeenOptimistic(false);
-    setDiaryHold("removed");
+  /** «Vista» opens the diary sheet, with its nota: to mark the title seen, or to change both once it is. */
+  const handleOpenSeen = () => {
     watchedSpring.trigger();
-    const clear = clearAfterPendingSave(pendingSave, () => clearTitleWatched(id));
-    showDiaryRemovedToast({
-      clear,
-      restore: () => restoreTitleWatched(id, isoDate, watchedUndated && isoDate === watchedAt),
-      onUndo: () => setDiaryHold("restoring"),
-      onUndoFailed: () => setDiaryHold(null),
-      poster,
-    });
-    void clear.catch((caught) => {
-      setDiaryHold(null);
-      if (caught instanceof PendingSaveError) {
-        setSeenOptimistic(false);
-        return;
-      }
-      setSeenOptimistic(true);
-      const message = caught instanceof Error ? caught.message : "No se pudo quitar.";
-      showActionError({
-        title: TOAST_COPY.couldNotRemove,
-        description: message,
-        poster,
-        retry: () =>
-          retryAfterRevert(
-            () => {
-              setSeenOptimistic(false);
-              setDiaryHold("removed");
-            },
-            () => {
-              setDiaryHold(null);
-              setSeenOptimistic(true);
-            },
-            async () => {
-              await clearTitleWatched(id);
-              showDiaryRemovedToast({
-                clear: Promise.resolve(),
-                restore: () => restoreTitleWatched(id, isoDate, watchedUndated && isoDate === watchedAt),
-                onUndo: () => setDiaryHold("restoring"),
-                onUndoFailed: () => setDiaryHold(null),
-                poster,
-              });
-            },
-          ),
-      });
-    });
+    setSeenOpen(true);
   };
 
   const handleSaveRating = (next: { rating: number | null; review: string }, undoing = false) => {
@@ -449,9 +361,13 @@ export const TitleFichaActions = ({
     });
   };
 
+  // The white button: «Tráiler», or «Quiero ver» when there is none (nothing to offer once watched).
+  const showQuieroVerButton = !trailer && !diaryLog && (beforeRelease || !displayedWatched);
+  const showMoon = !diaryLog && !beforeRelease && !displayedWatched;
+
   return (
     <div
-      className="ficha-actions-a ficha-enter space-y-3 sm:flex sm:flex-wrap sm:items-center sm:gap-3 sm:space-y-0"
+      className="ficha-actions-a ficha-enter flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-center"
       style={{ "--i": 5 } as CSSProperties}
     >
       {diaryLog ? (
@@ -468,15 +384,16 @@ export const TitleFichaActions = ({
           <CheckIcon />
           {isLogging ? "Anotando…" : `Registrar vista · ${diaryDayLabel(diaryLog.date)}`}
         </button>
-      ) : displayedWatched ? null : beforeRelease ? (
+      ) : trailer ? (
+        <TrailerButton trailerKey={trailer.key} titleName={titleName} backdropSrc={trailer.backdropSrc} />
+      ) : showQuieroVerButton ? (
         <button
           type="button"
           onClick={() => handleToggleWatchlist()}
           aria-disabled={pendingAction === "watchlist" || undefined}
           aria-pressed={state.inWatchlist}
           className={cn(
-            "press-scale relative flex h-[3.25rem] w-full items-center justify-center gap-2 overflow-hidden rounded-full px-5 text-base font-semibold sm:w-auto sm:px-7",
-            state.inWatchlist ? "bg-accent/14 text-accent-hover" : "bg-accent text-ink",
+            "press-scale relative flex h-[3.25rem] w-full items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-full bg-paper px-6 text-base font-semibold text-ink sm:w-auto sm:min-w-[11rem] sm:px-9",
             watchlistSpring.className,
             focusRing,
           )}
@@ -484,92 +401,45 @@ export const TitleFichaActions = ({
           <BookmarkIcon filled={state.inWatchlist} />
           {state.inWatchlist ? "En Quiero ver" : "Quiero ver"}
         </button>
-      ) : state.pinned ? (
-        <Link
-          href={HOY_PARA_TI_HREF}
-          aria-label="Fijada para esta noche. Ver en Inicio"
-          className={cn(
-            "ficha-tonight is-done liquid-glass liquid-glass-pill liquid-glass-pill-aura press-scale relative flex h-[3.25rem] w-full items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold text-paper sm:w-auto sm:px-7",
-            focusRing,
-          )}
-        >
-          {justPinned ? <ClapperSnap /> : null}
-          <span key="full" className={cn("inline-flex text-accent", justPinned && "spring-pop")}>
-            <MoonIcon filled />
-          </span>
-          <span className="whitespace-nowrap">Fijada para esta noche</span>
-          {/* The whole bar opens Hoy; the hint only where it fits on one line. */}
-          <span className="whitespace-nowrap text-accent max-[359px]:hidden">· Ver en Inicio</span>
-        </Link>
-      ) : (
+      ) : null}
+
+      <div role="group" aria-label="Acciones del título" className="ficha-circles flex items-center justify-center gap-3">
+        {showMoon ? (
+          state.pinned ? (
+            <Link
+              href={HOY_PARA_TI_HREF}
+              aria-label="Fijada para esta noche. Ver en Inicio"
+              className={cn(groupItemClass(true), pinSpring.className)}
+            >
+              <MoonIcon filled />
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={handlePin}
+              aria-disabled={isPinning || undefined}
+              aria-busy={isPinning || undefined}
+              aria-label="Ver esta noche"
+              className={groupItemClass(false)}
+            >
+              <MoonIcon filled={false} />
+            </button>
+          )
+        ) : null}
+
         <button
           type="button"
-          onClick={handlePin}
-          disabled={isPinning}
-          aria-busy={isPinning || undefined}
-          data-poster-colors={tonightColors ? "" : undefined}
-          style={
-            tonightColors
-              ? ({
-                  backgroundImage: `linear-gradient(100deg, ${tonightColors.from}, ${tonightColors.to})`,
-                  "--tonight-glow": tonightColors.to,
-                } as CSSProperties)
-              : undefined
-          }
-          className={cn(
-            "ficha-tonight tonight-pin press-scale relative flex h-[3.25rem] w-full items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-full bg-accent px-5 text-base font-semibold text-ink disabled:opacity-70 max-sm:w-auto max-sm:px-3 max-sm:min-w-0 max-sm:flex-1 sm:w-auto sm:px-7",
-            focusRing,
-          )}
+          onClick={() => handleToggleWatchlist()}
+          aria-disabled={pendingAction === "watchlist" || undefined}
+          aria-pressed={state.inWatchlist}
+          aria-label={state.inWatchlist ? "En Quiero ver. Quitar" : "Agregar a Quiero ver"}
+          className={cn(groupItemClass(state.inWatchlist), watchlistSpring.className)}
         >
-          <MoonIcon filled={false} />
-          {isPinning ? "Reservando…" : (<><span className="max-sm:hidden">Ver esta noche</span><span className="sm:hidden">Esta noche</span></>)}
+          <BookmarkIcon filled={state.inWatchlist} />
         </button>
-      )}
 
-      <div
-        role="group"
-        aria-label="Acciones del título"
-        className={cn(
-          "ficha-circles flex items-center gap-2",
-        )}
-      >
-        {beforeRelease ? null : (
-          <button
-            type="button"
-            onClick={() => handleToggleWatchlist()}
-            aria-disabled={pendingAction === "watchlist" || undefined}
-            aria-pressed={state.inWatchlist}
-            aria-label={state.inWatchlist ? "En Quiero ver. Quitar" : "Agregar a Quiero ver"}
-            className={cn(
-              groupItemClass(state.inWatchlist),
-              watchlistSpring.className,
-              state.inWatchlist && "text-accent",
-            )}
-          >
-            <BookmarkIcon filled={state.inWatchlist} />
-          </button>
-        )}
-
-        {diaryLog || beforeRelease ? null : (
-          <button
-            type="button"
-            onClick={handleToggleWatched}
-            aria-disabled={diaryHold === "restoring" || undefined}
-            aria-pressed={displayedWatched}
-            aria-label={displayedWatched ? "Quitar de visto" : "Marcar como visto"}
-            className={cn(
-              groupItemClass(displayedWatched),
-              "spring-fill",
-              watchedSpring.className,
-              displayedWatched && "text-success",
-            )}
-          >
-            {displayedWatched ? <CheckIcon /> : <EyeIcon />}
-            {tearKey > 0 ? <StubTear key={tearKey} /> : null}
-          </button>
-        )}
-
-        {beforeRelease ? null : (
+        {diaryLog ? (
+          // Diario mode logs the viewing from the green button; the nota is set here.
           <button
             type="button"
             onClick={() => {
@@ -578,13 +448,31 @@ export const TitleFichaActions = ({
             }}
             aria-expanded={ratingOpen}
             aria-label={state.rating != null ? `Tu calificación: ${formatStarScore(state.rating)}. Cambiar` : "Calificar"}
-            className={cn(groupItemClass(state.rating != null), ratingSpring.className, state.rating != null && "text-star")}
+            className={cn(groupItemClass(state.rating != null), ratingSpring.className)}
           >
             {state.rating != null ? (
               <span className="text-[15px] font-bold tabular-nums">{formatStarScore(state.rating)}</span>
             ) : (
               <StarIcon filled={false} />
             )}
+          </button>
+        ) : beforeRelease ? null : (
+          <button
+            type="button"
+            onClick={handleOpenSeen}
+            aria-haspopup="dialog"
+            aria-pressed={displayedWatched}
+            aria-label={
+              displayedWatched
+                ? state.rating != null
+                  ? `Vista, tu calificación: ${formatStarScore(state.rating)}. Cambiar`
+                  : "Vista. Poner tu calificación"
+                : "Marcar como vista"
+            }
+            className={cn(groupItemClass(displayedWatched), "spring-fill", watchedSpring.className)}
+          >
+            {displayedWatched ? <CheckIcon /> : <EyeIcon />}
+            {tearKey > 0 ? <StubTear key={tearKey} /> : null}
           </button>
         )}
 
@@ -594,11 +482,11 @@ export const TitleFichaActions = ({
           aria-expanded={listsOpen}
           aria-controls={listsPanelId}
           aria-label={listCount > 0 ? `En ${listCount} ${listCount === 1 ? "lista" : "listas"}` : "Agregar a una lista"}
-          className={cn(groupItemClass(listsOpen), (listsOpen || listCount > 0) && "text-accent")}
+          className={groupItemClass(listsOpen || listCount > 0)}
         >
           <ListIcon />
           {listCount > 0 ? (
-            <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold leading-4 text-ink" aria-hidden="true">
+            <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-ink px-1 text-[10px] font-bold leading-4 text-paper ring-1 ring-white/30" aria-hidden="true">
               {listCount}
             </span>
           ) : null}
@@ -606,13 +494,13 @@ export const TitleFichaActions = ({
       </div>
 
       {error ? (
-        <p role="alert" className="text-center text-sm text-danger sm:basis-full sm:text-left">
+        <p role="alert" className="text-center text-sm text-danger sm:basis-full">
           {error}
         </p>
       ) : null}
 
       {listsOpen ? (
-        <div id={listsPanelId} className="sm:basis-full">
+        <div id={listsPanelId} className="text-left sm:basis-full">
           {titleId == null ? (
             <div className="ficha-action-group rounded-[1.375rem] p-4">
               <SearchListPicker
@@ -634,40 +522,32 @@ export const TitleFichaActions = ({
         open={seenOpen}
         titleId={ownedTitleId ?? `preview:${snapshot?.kind}:${snapshot?.tmdbId}`}
         titleName={titleName}
+        // An undated «vista alguna vez» (FIL-I50) has no day to prefill.
+        initialWatchedAt={displayedWatched && !(watchedUndated && !savedDate) ? (savedDate ?? watchedAt) : null}
         rating={state.rating}
         review={state.review}
         platform={platform}
         posterPath={posterPath ?? snapshot?.posterPath}
-        saveLabel={state.inWatchlist ? WATCHLIST_SAVE_LABEL : "Guardar en el diario"}
+        saveLabel={displayedWatched || !state.inWatchlist ? "Guardar en el diario" : WATCHLIST_SAVE_LABEL}
         onClose={() => setSeenOpen(false)}
-        onSaved={(isoDate) => {
+        onSaved={(isoDate, savedRating) => {
           setSavedDate(isoDate);
           setSeenOptimistic(true);
-          setDiaryHold(null);
           watchedSpring.trigger();
           setTearKey((key) => key + 1);
+          run({ ...state, watched: true, rating: savedRating }, async () => {});
         }}
         onError={() => setSeenOptimistic(false)}
         submit={async (formData) => {
-          const pending = (async () => {
-            if (ownedTitleId == null) {
-              const result = await markTmdbTitleWatched(previewSnapshot(), formData);
-              if (!result.ok) {
-                throw new Error(result.error);
-              }
-              becomeOwned(result.titleId, { watched: true });
-              return;
+          if (ownedTitleId == null) {
+            const result = await markTmdbTitleWatched(previewSnapshot(), formData);
+            if (!result.ok) {
+              throw new Error(result.error);
             }
-            await markTitleWatched(ownedTitleId, formData);
-          })();
-          pendingSaveRef.current = pending;
-          try {
-            await pending;
-          } finally {
-            if (pendingSaveRef.current === pending) {
-              pendingSaveRef.current = null;
-            }
+            becomeOwned(result.titleId, { watched: true });
+            return;
           }
+          await markTitleWatched(ownedTitleId, formData);
         }}
       />
 
@@ -730,19 +610,6 @@ const ListIcon = () => (
   <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
     <path strokeLinecap="round" d="M6 8h12M6 12h12M6 16h7M16.5 15.5v5M14 18h5" />
   </svg>
-);
-
-/** «Ver esta noche» confirmed: a clapperboard snaps shut once over the button (FIL-I46-2). */
-const ClapperSnap = () => (
-  <span className="clapper-snap" aria-hidden="true">
-    <svg viewBox="0 0 32 28" width="30" height="26" fill="none">
-      <rect x="2" y="11" width="28" height="15" rx="2" fill="currentColor" opacity="0.92" />
-      <g className="clapper-snap-arm">
-        <rect x="2" y="4" width="28" height="6" rx="1.5" fill="currentColor" />
-        <path d="M7 4 4 10M14 4l-3 6M21 4l-3 6M28 4l-3 6" stroke="var(--ink)" strokeWidth="2" />
-      </g>
-    </svg>
-  </span>
 );
 
 /** «Vi esto» saved: the stub tears along its perforation and falls away (FIL-I46-2). */

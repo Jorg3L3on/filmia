@@ -3406,22 +3406,16 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 /* Ficha on the phone (FIL-I21-8): the four-action group sits right under the synopsis and
    «Ver esta noche» stands alone below it, instead of two bars back to back. */
 @media (max-width: 639px) {
-  /* FIL-I91-2: «Esta noche» and the four glass circles share one row. */
+  /* FIL-I92-1: the white button on top, the four glass circles under it. */
   .ficha-actions-a {
     display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
   }
 
   .ficha-actions-a > * + * {
     margin-top: 0;
-  }
-
-  .ficha-actions-a > [role="alert"],
-  .ficha-actions-a > div:not([role="group"]) {
-    flex-basis: 100%;
   }
 
   /* FIL-I44-7: the actions come before the synopsis, so «Ver esta noche» and the four-action
@@ -4635,7 +4629,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
       180deg,
       color-mix(in oklab, #1b2250 calc(var(--elev) * 100%), #4a2a52) 0%,
       color-mix(in oklab, #0b0e1c calc(var(--elev) * 100%), #1d1a3a) 60%,
-      var(--canvas) 100%
+      var(--ficha-bg, var(--canvas)) 100%
     );
   transition: background var(--duration-morph) var(--ease-out);
 }
@@ -4807,7 +4801,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
     rgb(14 17 20 / 0.55) 0%,
     rgb(14 17 20 / 0.2) 22%,
     rgb(14 17 20 / 0.82) 64%,
-    var(--canvas) 100%
+    var(--ficha-bg, var(--canvas)) 100%
   );
 }
 
@@ -4838,9 +4832,9 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
     180deg,
     rgb(14 17 20 / 0.5) 0%,
     rgb(14 17 20 / 0) 22%,
-    rgb(14 17 20 / 0.35) 50%,
-    rgb(14 17 20 / 0.9) 82%,
-    var(--canvas) 100%
+    rgb(14 17 20 / 0.5) 46%,
+    rgb(14 17 20 / 0.9) 78%,
+    var(--ficha-bg, var(--canvas)) 100%
   );
 }
 
@@ -5027,6 +5021,15 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   }
 }
 
+/* FIL-I92-1: an active action turns its glass circle white (no orange). After the @supports rule. */
+.ficha-circle.is-on {
+  background-color: var(--paper);
+  border-color: transparent;
+  color: var(--ink);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 /* FIL-93: glass surface for «Disponible en México» (big button and platform cards). */
 .ficha-glass-card {
   border: 1px solid var(--glass-border);
@@ -5131,7 +5134,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   .ficha-backdrop-a-shade {
     background:
       linear-gradient(90deg, rgb(14 17 20 / 0.85) 0%, rgb(14 17 20 / 0.2) 55%, rgb(14 17 20 / 0.5) 100%),
-      linear-gradient(180deg, rgb(14 17 20 / 0.7) 0%, rgb(14 17 20 / 0.2) 25%, rgb(14 17 20 / 0.78) 70%, var(--canvas) 100%);
+      linear-gradient(180deg, rgb(14 17 20 / 0.7) 0%, rgb(14 17 20 / 0.2) 25%, rgb(14 17 20 / 0.78) 70%, var(--ficha-bg, var(--canvas)) 100%);
   }
 
   .ficha-head:has(.ficha-backdrop-a.is-photo) {
@@ -5153,7 +5156,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   .ficha-backdrop-a.is-photo .ficha-backdrop-a-shade {
     background:
       linear-gradient(90deg, rgb(14 17 20 / 0.7) 0%, rgb(14 17 20 / 0) 55%),
-      linear-gradient(180deg, rgb(14 17 20 / 0.45) 0%, rgb(14 17 20 / 0) 22%, rgb(14 17 20 / 0.4) 55%, rgb(14 17 20 / 0.9) 82%, var(--canvas) 100%);
+      linear-gradient(180deg, rgb(14 17 20 / 0.45) 0%, rgb(14 17 20 / 0) 22%, rgb(14 17 20 / 0.55) 50%, rgb(14 17 20 / 0.9) 78%, var(--ficha-bg, var(--canvas)) 100%);
   }
 
   .ficha-topbar {
@@ -5176,6 +5179,116 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   .ficha-body-a {
     align-self: start;
     max-width: 40rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .ficha-body-a > * {
+    margin-block: 0;
+  }
+
+  /* FIL-I92-1: the actions come before the synopsis, under the title. */
+  .ficha-body-a > :is(.ficha-actions-a, .ficha-actions-skeleton) {
+    order: -1;
+  }
+
+  /* With the photo, the whole header is centred (notes, title, data, actions). */
+  .ficha-head:has(.ficha-backdrop-a.is-photo) {
+    justify-items: center;
+    text-align: center;
+  }
+
+  .ficha-head:has(.ficha-backdrop-a.is-photo) .ficha-info-a {
+    align-items: center;
+  }
+
+  .ficha-head:has(.ficha-backdrop-a.is-photo) .ficha-chips-cascade {
+    justify-content: center;
+  }
+}
+
+/* FIL-I92-2: the whole ficha takes the poster's colour (Catalog.posterAmbient), darkened, never black.
+ * Without a poster colour it is a blue-grey. The wash spans the whole page, so it follows you down. */
+.ficha-page {
+  --ficha-tint: 72 86 108;
+  --ficha-bg: color-mix(in srgb, rgb(var(--ficha-tint)) 58%, #161d28);
+  --ficha-glow: var(--ficha-tint);
+  /* No orange on the ficha: «Más», links and marks turn white. */
+  --accent: #ffffff;
+  --accent-hover: rgb(255 255 255 / 0.78);
+  --accent-rgb: 255 255 255;
+  --accent-tint: #ffffff;
+  position: relative;
+  isolation: isolate;
+}
+
+.ficha-page::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  top: calc(-2rem - env(safe-area-inset-top));
+  bottom: -9rem;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgb(var(--ficha-tint) / 0.55), transparent 70%),
+    var(--ficha-bg);
+}
+
+/* Cards of glass over the colour: cast, saga and related. */
+.ficha-panel {
+  border-radius: 1.5rem;
+  padding: 1rem;
+  border: 1px solid var(--glass-border);
+  background-color: rgb(255 255 255 / 0.06);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    var(--glass-shadow-panel);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .ficha-panel {
+    -webkit-backdrop-filter: blur(24px) saturate(120%);
+    backdrop-filter: blur(24px) saturate(120%);
+  }
+}
+
+@media (min-width: 640px) {
+  .ficha-panel {
+    padding: 1.25rem 1.5rem;
+  }
+
+  /* Desktop with a photo: the data sit on the left, the image on the right fading into the colour. */
+  .ficha-head:has(.ficha-backdrop-a.is-photo) {
+    justify-items: start;
+    text-align: left;
+    grid-template-columns: minmax(0, 40rem);
+  }
+
+  .ficha-head:has(.ficha-backdrop-a.is-photo) .ficha-info-a {
+    align-items: flex-start;
+    margin-top: 9rem;
+  }
+
+  .ficha-head:has(.ficha-backdrop-a.is-photo) .ficha-chips-cascade {
+    justify-content: flex-start;
+  }
+
+  .ficha-backdrop-a.is-photo {
+    left: auto;
+    right: 0;
+    width: 68vw;
+    transform: none;
+    height: 36rem;
+  }
+
+  .ficha-backdrop-a.is-photo .ficha-backdrop-a-shade {
+    background:
+      linear-gradient(90deg, var(--ficha-bg, var(--canvas)) 0%, rgb(var(--ficha-tint, 14 17 20) / 0) 45%),
+      linear-gradient(180deg, rgb(var(--ficha-tint, 14 17 20) / 0.2) 0%, rgb(0 0 0 / 0) 25%, rgb(0 0 0 / 0) 60%, var(--ficha-bg, var(--canvas)) 100%);
   }
 }
 
