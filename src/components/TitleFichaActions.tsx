@@ -99,9 +99,9 @@ const sameActionState = (left: ActionState, right: ActionState) =>
 
 const groupItemClass = (active: boolean) =>
   cn(
-    "ficha-action press-scale flex min-h-[3.625rem] flex-col items-center justify-center gap-1 rounded-2xl px-1 text-[11px] font-semibold transition-[color,background-color,opacity] duration-[var(--duration-hover)] ease-[var(--ease-out)] sm:min-h-11 sm:flex-row sm:gap-2 sm:rounded-full sm:px-4 sm:text-[13px]",
+    "ficha-action ficha-circle liquid-glass press-scale relative flex size-12 shrink-0 items-center justify-center rounded-full transition-[color,background-color,opacity] duration-[var(--duration-hover)] ease-[var(--ease-out)]",
     focusRing,
-    active ? undefined : "text-paper/80 hover:bg-white/[0.06] hover:text-paper",
+    active ? undefined : "text-paper/80 hover:text-paper",
   );
 
 /**
@@ -236,18 +236,19 @@ export const TitleFichaActions = ({
     });
   };
 
-  const handleToggleWatchlist = () => {
+  const handleToggleWatchlist = (explicit?: boolean) => {
     // aria-disabled, not disabled, while it saves: a disabled button drops focus to <body> (UX-12).
     if (pendingAction === "watchlist") {
       return;
     }
-    const next = !state.inWatchlist;
+    const next = explicit ?? !state.inWatchlist;
     setPendingAction("watchlist");
     watchlistSpring.trigger();
     showToast({
       title: next ? TOAST_COPY.addedWatchlist : TOAST_COPY.removedWatchlist,
       description: titleName,
       poster,
+      action: { label: "Deshacer", onClick: () => handleToggleWatchlist(!next) },
     });
     run({ ...state, inWatchlist: next }, async () => {
       try {
@@ -340,10 +341,16 @@ export const TitleFichaActions = ({
     });
   };
 
-  const handleSaveRating = (next: { rating: number | null; review: string }) => {
+  const handleSaveRating = (next: { rating: number | null; review: string }, undoing = false) => {
+    const before = { rating: state.rating, review: state.review ?? "" };
     setPendingAction("rating");
     setRatingOpen(false);
-    showToast({ title: TOAST_COPY.ratingSaved, description: titleName, poster });
+    showToast({
+      title: TOAST_COPY.ratingSaved,
+      description: titleName,
+      poster,
+      action: undoing ? undefined : { label: "Deshacer", onClick: () => handleSaveRating(before, true) },
+    });
     run({ ...state, rating: next.rating, review: next.review || null }, async () => {
       try {
         const formData = new FormData();
@@ -464,7 +471,7 @@ export const TitleFichaActions = ({
       ) : displayedWatched ? null : beforeRelease ? (
         <button
           type="button"
-          onClick={handleToggleWatchlist}
+          onClick={() => handleToggleWatchlist()}
           aria-disabled={pendingAction === "watchlist" || undefined}
           aria-pressed={state.inWatchlist}
           className={cn(
@@ -510,12 +517,12 @@ export const TitleFichaActions = ({
               : undefined
           }
           className={cn(
-            "ficha-tonight tonight-pin press-scale relative flex h-[3.25rem] w-full items-center justify-center gap-2 overflow-hidden rounded-full bg-accent px-5 text-base font-semibold text-ink disabled:opacity-70 sm:w-auto sm:px-7",
+            "ficha-tonight tonight-pin press-scale relative flex h-[3.25rem] w-full items-center justify-center gap-2 overflow-hidden rounded-full bg-accent px-5 text-base font-semibold text-ink disabled:opacity-70 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1 sm:w-auto sm:px-7",
             focusRing,
           )}
         >
           <MoonIcon filled={false} />
-          {isPinning ? "Reservando…" : "Ver esta noche"}
+          {isPinning ? "Reservando…" : (<><span className="max-[479px]:hidden">Ver </span>esta noche</>)}
         </button>
       )}
 
@@ -523,27 +530,23 @@ export const TitleFichaActions = ({
         role="group"
         aria-label="Acciones del título"
         className={cn(
-          "ficha-action-group grid gap-1 p-1.5 sm:flex sm:gap-0.5 sm:rounded-full sm:p-1",
-          beforeRelease ? "grid-cols-1" : diaryLog ? "grid-cols-3" : "grid-cols-4",
+          "ficha-circles flex items-center gap-2",
         )}
       >
         {beforeRelease ? null : (
           <button
             type="button"
-            onClick={handleToggleWatchlist}
+            onClick={() => handleToggleWatchlist()}
             aria-disabled={pendingAction === "watchlist" || undefined}
             aria-pressed={state.inWatchlist}
+            aria-label={state.inWatchlist ? "En Quiero ver. Quitar" : "Agregar a Quiero ver"}
             className={cn(
               groupItemClass(state.inWatchlist),
               watchlistSpring.className,
-              state.inWatchlist && "bg-accent/14 text-accent-hover",
+              state.inWatchlist && "text-accent",
             )}
           >
             <BookmarkIcon filled={state.inWatchlist} />
-            <span>
-              {state.inWatchlist ? <span className="max-[359px]:hidden">En </span> : null}
-              Quiero ver
-            </span>
           </button>
         )}
 
@@ -558,11 +561,10 @@ export const TitleFichaActions = ({
               groupItemClass(displayedWatched),
               "spring-fill",
               watchedSpring.className,
-              displayedWatched && "bg-success/12 text-success",
+              displayedWatched && "text-success",
             )}
           >
             {displayedWatched ? <CheckIcon /> : <EyeIcon />}
-            {displayedWatched ? "Vista" : "Vi esto"}
             {tearKey > 0 ? <StubTear key={tearKey} /> : null}
           </button>
         )}
@@ -575,10 +577,14 @@ export const TitleFichaActions = ({
               setRatingOpen(true);
             }}
             aria-expanded={ratingOpen}
+            aria-label={state.rating != null ? `Tu calificación: ${formatStarScore(state.rating)}. Cambiar` : "Calificar"}
             className={cn(groupItemClass(state.rating != null), ratingSpring.className, state.rating != null && "text-star")}
           >
-            <StarIcon filled={state.rating != null} />
-            {state.rating != null ? formatStarScore(state.rating) : "Calificar"}
+            {state.rating != null ? (
+              <span className="text-[15px] font-bold tabular-nums">{formatStarScore(state.rating)}</span>
+            ) : (
+              <StarIcon filled={false} />
+            )}
           </button>
         )}
 
@@ -587,10 +593,15 @@ export const TitleFichaActions = ({
           onClick={() => setListsOpen((current) => !current)}
           aria-expanded={listsOpen}
           aria-controls={listsPanelId}
-          className={cn(groupItemClass(listsOpen), listsOpen && "bg-accent/14 text-accent-hover")}
+          aria-label={listCount > 0 ? `En ${listCount} ${listCount === 1 ? "lista" : "listas"}` : "Agregar a una lista"}
+          className={cn(groupItemClass(listsOpen), (listsOpen || listCount > 0) && "text-accent")}
         >
           <ListIcon />
-          {listCount > 0 ? `En ${listCount} ${listCount === 1 ? "lista" : "listas"}` : "Lista"}
+          {listCount > 0 ? (
+            <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold leading-4 text-ink" aria-hidden="true">
+              {listCount}
+            </span>
+          ) : null}
         </button>
       </div>
 
@@ -667,7 +678,7 @@ export const TitleFichaActions = ({
         review={state.review}
         pending={pendingAction === "rating"}
         onClose={() => setRatingOpen(false)}
-        onSave={handleSaveRating}
+        onSave={(next) => handleSaveRating(next)}
       />
     </div>
   );
