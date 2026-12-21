@@ -3406,18 +3406,22 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 /* Ficha on the phone (FIL-I21-8): the four-action group sits right under the synopsis and
    «Ver esta noche» stands alone below it, instead of two bars back to back. */
 @media (max-width: 639px) {
+  /* FIL-I91-2: «Esta noche» and the four glass circles share one row. */
   .ficha-actions-a {
     display: flex;
-    flex-direction: column;
-    gap: 0.875rem;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
   }
 
   .ficha-actions-a > * + * {
     margin-top: 0;
   }
 
-  .ficha-actions-a > [role="group"] {
-    order: -1;
+  .ficha-actions-a > [role="alert"],
+  .ficha-actions-a > div:not([role="group"]) {
+    flex-basis: 100%;
   }
 
   /* FIL-I44-7: the actions come before the synopsis, so «Ver esta noche» and the four-action
@@ -4814,6 +4818,32 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   }
 }
 
+/* FIL-I91-1: a film with a backdrop photo opens on it, full width, with the title over a gradient
+ * (no small poster). Without a photo the poster sits centred over its blurred copy (the rules above). */
+.ficha-head:has(.ficha-backdrop-a.is-photo) {
+  grid-template-areas: "info" "body";
+  padding-top: calc(env(safe-area-inset-top) + 15rem);
+}
+
+.ficha-backdrop-a.is-photo {
+  height: 29rem;
+}
+
+.ficha-backdrop-a.is-photo .ficha-backdrop-a-img {
+  opacity: 1;
+}
+
+.ficha-backdrop-a.is-photo .ficha-backdrop-a-shade {
+  background: linear-gradient(
+    180deg,
+    rgb(14 17 20 / 0.5) 0%,
+    rgb(14 17 20 / 0) 22%,
+    rgb(14 17 20 / 0.35) 50%,
+    rgb(14 17 20 / 0.9) 82%,
+    var(--canvas) 100%
+  );
+}
+
 .ficha-poster-a {
   grid-area: poster;
   position: relative;
@@ -4974,6 +5004,29 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   }
 }
 
+/* FIL-I91-2: one glass circle per ficha action, icon only. */
+.ficha-circle {
+  border: 1px solid var(--glass-border);
+  background-color: var(--glass-fill-solid);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    inset 0 0 6px -3px rgb(255 255 255 / 0.3),
+    var(--glass-shadow-panel);
+}
+
+.ficha-circle[aria-pressed="true"],
+.ficha-circle[aria-expanded="true"] {
+  border-color: rgb(255 255 255 / 0.28);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .ficha-circle {
+    background-color: var(--glass-fill);
+    -webkit-backdrop-filter: blur(28px) saturate(120%);
+    backdrop-filter: blur(28px) saturate(120%);
+  }
+}
+
 /* People rail (FIL-I79-1): Apple TV faces, no card; photos fade in over --duration-enter. */
 .person-face-circle {
   background-color: var(--well);
@@ -5061,6 +5114,28 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
     background:
       linear-gradient(90deg, rgb(14 17 20 / 0.85) 0%, rgb(14 17 20 / 0.2) 55%, rgb(14 17 20 / 0.5) 100%),
       linear-gradient(180deg, rgb(14 17 20 / 0.7) 0%, rgb(14 17 20 / 0.2) 25%, rgb(14 17 20 / 0.78) 70%, var(--canvas) 100%);
+  }
+
+  .ficha-head:has(.ficha-backdrop-a.is-photo) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "back" "info" "body";
+    grid-template-rows: auto auto auto;
+    padding-top: 1.5rem;
+    row-gap: 1.25rem;
+  }
+
+  .ficha-head:has(.ficha-backdrop-a.is-photo) .ficha-info-a {
+    margin-top: 16rem;
+  }
+
+  .ficha-backdrop-a.is-photo {
+    height: 42rem;
+  }
+
+  .ficha-backdrop-a.is-photo .ficha-backdrop-a-shade {
+    background:
+      linear-gradient(90deg, rgb(14 17 20 / 0.7) 0%, rgb(14 17 20 / 0) 55%),
+      linear-gradient(180deg, rgb(14 17 20 / 0.45) 0%, rgb(14 17 20 / 0) 22%, rgb(14 17 20 / 0.4) 55%, rgb(14 17 20 / 0.9) 82%, var(--canvas) 100%);
   }
 
   .ficha-topbar {

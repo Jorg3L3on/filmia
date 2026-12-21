@@ -94,7 +94,9 @@ export const heroProps = (
       ? tmdbBackdropUrl(extras.backdropPath, "w1280")
       : title.backdropPath
         ? tmdbBackdropUrl(title.backdropPath, "w1280")
-        : posterBackdrop(posterPath),
+        : null,
+    // No photo: the poster sits centred over its own blurred copy.
+    blurSrc: posterBackdrop(posterPath),
     year: title.year,
     runtimeLabel: formatRuntime(title.runtimeMinutes ?? extras?.runtimeMinutes),
     kindLabel: TITLE_KIND_LABEL[title.kind],

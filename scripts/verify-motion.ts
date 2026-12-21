@@ -38,9 +38,11 @@ assert(
   "Ficha mark-seen uses the deck eye sheet",
 );
 assert(
-  fichaActions.includes("grid-cols-4") &&
-    ["Quiero ver", "Vi esto", "Nota", "Lista"].every((label) => fichaActions.includes(label)),
-  "Ficha action group is four actions (Quiero ver · Vi esto · Nota · Lista), dirección A",
+  fichaActions.includes("ficha-circle") &&
+    ["Agregar a Quiero ver", "Marcar como visto", "Calificar", "Agregar a una lista"].every((label) =>
+      fichaActions.includes(label),
+    ),
+  "Ficha action group is four glass circles (Quiero ver · Vi esto · Calificar · Lista), icon only (FIL-I91-2)",
 );
 assert(
   fichaActions.includes("useStickyOptimistic") && fichaActions.includes("addToWatchlistById"),
