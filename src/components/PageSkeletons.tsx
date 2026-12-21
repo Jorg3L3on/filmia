@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 type SkeletonProps = {
@@ -490,14 +489,12 @@ export const TitleProvidersSkeleton = () => (
 
 export const FichaBodySkeleton = ({
   label = "Cargando ficha",
-  poster,
-}: SkeletonProps & { poster?: ReactNode }) => (
+}: SkeletonProps) => (
   <div className="space-y-8" aria-busy="true" aria-label={label}>
     <div className="ficha-head">
-      <div className="ficha-poster-a">
-        {poster ?? (
-          <ShimmerBlock className="aspect-[2/3] w-[42vw] max-w-[168px] rounded-poster sm:w-[280px] sm:max-w-none" />
-        )}
+      <div className="ficha-backdrop-a is-photo" aria-hidden="true">
+        <ShimmerBlock className="absolute inset-0 rounded-none" />
+        <div className="ficha-backdrop-a-shade" />
       </div>
       <div className="ficha-info-a">
         <ShimmerBlock className="mx-auto h-3 w-40 rounded-full sm:mx-0" />

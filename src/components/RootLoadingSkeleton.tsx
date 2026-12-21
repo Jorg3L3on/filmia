@@ -2,7 +2,6 @@
 
 import { usePathname } from "next/navigation";
 import { FichaBodySkeleton, InicioSkeleton, PageChromeSkeleton } from "@/components/PageSkeletons";
-import { FichaLoadingPoster } from "@/components/ficha/FichaLoadingPoster";
 import { titleIdFromHref } from "@/lib/poster-flight";
 
 /**
@@ -18,7 +17,7 @@ export const RootLoadingSkeleton = () => {
   }
   const titleId = titleIdFromHref(pathname);
   if (titleId) {
-    return <FichaBodySkeleton poster={<FichaLoadingPoster titleId={titleId} />} />;
+    return <FichaBodySkeleton />;
   }
   return <PageChromeSkeleton />;
 };

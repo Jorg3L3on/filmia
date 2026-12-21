@@ -1,7 +1,6 @@
 import { FichaBodySkeleton } from "@/components/PageSkeletons";
-import { FichaLoadingPoster } from "@/components/ficha/FichaLoadingPoster";
 
-/** The tapped poster lands in the skeleton, so the cut list → ficha never meets a grey block (FIL-I46-2). */
+/** The skeleton keeps the photo's final height, so nothing jumps when the ficha arrives (FIL-I91-1). */
 export default function TitleLoading() {
-  return <FichaBodySkeleton poster={<FichaLoadingPoster />} />;
+  return <FichaBodySkeleton />;
 }
