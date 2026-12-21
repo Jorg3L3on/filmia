@@ -484,7 +484,7 @@ export const TitleActionsSkeleton = () => (
 );
 
 export const TitleProvidersSkeleton = () => (
-  <ShimmerBlock className="h-28 w-full rounded-md" aria-hidden="true" />
+  <div className="ficha-glass-card h-28 w-full rounded-[1.375rem] motion-safe:animate-pulse" aria-hidden="true" />
 );
 
 export const FichaBodySkeleton = ({
