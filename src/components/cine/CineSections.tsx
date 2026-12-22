@@ -4,7 +4,7 @@ import { CineRail, GhostPoster, railItemClass, TicketStub, weekCountLabel } from
 import { FadeRail } from "@/components/cine/FadeRail";
 import { PlatformLogo } from "@/components/PlatformLogo";
 import type { CineFilm, HomeArrival } from "@/lib/cine";
-import { countdownLabel, formatShortDay, groupByWeek, premiereTag, watchlistFirst } from "@/lib/cine-core";
+import { countdownLabel, formatShortDay, groupByWeek, monthHeading, premiereTag, watchlistFirst } from "@/lib/cine-core";
 import { cn } from "@/lib/cn";
 import { PLATFORM_SERVICE_LABEL } from "@/lib/labels";
 import { focusRing } from "@/lib/ui";
@@ -63,7 +63,7 @@ export const UpcomingTimeline = ({
     return (
       <div className="flex items-center gap-4 rounded-2xl border border-white/8 bg-white/[0.02] p-4">
         <GhostPoster className="w-14 shrink-0" />
-        <p className="text-sm text-fog">Aún no hay estrenos anunciados hasta diciembre.</p>
+        <p className="text-sm text-fog">Aún no hay estrenos anunciados.</p>
       </div>
     );
   }
@@ -73,11 +73,14 @@ export const UpcomingTimeline = ({
     <ol className="space-y-5">
       {weeks.map((week, index) => {
         const lead = leadDay(week.items);
-        const newMonth = showMonths && (index === 0 || weeks[index - 1]?.month !== week.month);
+        // By year and month: with a horizon over a year long, two Decembers can be neighbors (FIL-94).
+        const monthOf = (group: (typeof weeks)[number]) => (group.items[0]?.mxReleaseDate ?? group.week).slice(0, 7);
+        const previous = weeks[index - 1];
+        const newMonth = showMonths && (!previous || monthOf(previous) !== monthOf(week));
         return (
           <li key={week.week} id={linkWeeks ? undefined : weekAnchor(week.week)} className="scroll-mt-24 space-y-3">
             {newMonth ? (
-              <h3 className="text-[11px] font-semibold uppercase tracking-[0.22em] text-cine">{week.month}</h3>
+              <h3 className="text-[11px] font-semibold uppercase tracking-[0.22em] text-cine">{monthHeading(week.items[0]?.mxReleaseDate ?? week.week, today)}</h3>
             ) : null}
             <div className="flex gap-3">
               <div className="flex shrink-0 flex-col items-center gap-2 pt-1">

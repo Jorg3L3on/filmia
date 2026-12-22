@@ -5,7 +5,7 @@ import { UpcomingTimeline } from "@/components/cine/CineSections";
 import { CineGridSkeleton } from "@/components/cine/CineSkeleton";
 import { loadCineActions } from "@/app/cine/cine-data";
 import { getUpcoming } from "@/lib/cine";
-import { mxToday } from "@/lib/cine-core";
+import { mxToday, upcomingHorizon } from "@/lib/cine-core";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +16,7 @@ export const metadata = {
 export default function ProximamentePage() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-8">
-      <CineMarquee title="Próximamente" subtitle="Estrenos en México hasta el 31 de diciembre" backHref="/cine" />
+      <CineMarquee title="Próximamente" subtitle={`Estrenos en México hasta diciembre de ${upcomingHorizon(mxToday()).slice(0, 4)}`} backHref="/cine" />
       <Suspense fallback={<CineGridSkeleton />}>
         <Timeline />
       </Suspense>

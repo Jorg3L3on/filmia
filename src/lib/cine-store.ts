@@ -15,6 +15,7 @@ import {
   mxToday,
   type CinemaVerdict,
   type StoredRelease,
+  upcomingHorizon,
 } from "@/lib/cine-core";
 import { parseImcineFile, type ImcineIssue } from "@/lib/cine-imcine";
 import { runPool } from "@/lib/run-pool";
@@ -29,6 +30,8 @@ import {
 /** New catalog rows enriched per run (details, credits, OMDb, providers); the rest next night. */
 const MAX_ENRICH_PER_RUN = 40;
 const DETAIL_CONCURRENCY = 6;
+/** Discover pages (20 films each, soonest first) for the upcoming window, which now reaches the end of next year (FIL-94). */
+const UPCOMING_MAX_PAGES = 30;
 const ENRICH_CONCURRENCY = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -142,7 +145,7 @@ export const countCinemaReleases = async () => {
 };
 
 /**
- * Daily cartelera step: TMDB now_playing (MX) + discover MX (types 2|3 from today to Dec 31,
+ * Daily cartelera step: TMDB now_playing (MX) + discover MX (types 2|3 from today to `upcomingHorizon`,
  * type 3 back six weeks) → per-film release dates → filter → Catalog + CinemaRelease. If a TMDB
  * list cannot be read the table is left as it was (the pages keep yesterday's cartelera).
  */
@@ -152,7 +155,7 @@ export const refreshCinemaReleases = async (now = new Date()): Promise<Cartelera
   try {
     const [nowPlaying, upcoming, recent] = await Promise.all([
       getTmdbNowPlayingIds("MX"),
-      discoverTmdbReleaseIds({ from: today, to: `${today.slice(0, 4)}-12-31`, types: "2|3" }),
+      discoverTmdbReleaseIds({ from: today, to: upcomingHorizon(today), types: "2|3", maxPages: UPCOMING_MAX_PAGES }),
       discoverTmdbReleaseIds({ from: addDays(today, -HOME_AFTER_DAYS), to: today, types: "3" }),
     ]);
     ids = [...new Set([...nowPlaying, ...upcoming, ...recent])];
