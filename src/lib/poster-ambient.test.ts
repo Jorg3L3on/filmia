@@ -8,6 +8,7 @@ import {
   normalizePosterAmbientPath,
   parseAmbientRgb,
   sampleAmbientFromImageData,
+  fichaToneRgb,
   softenAmbientRgb,
 } from "./poster-ambient";
 
@@ -135,5 +136,29 @@ describe("ambient fallback (FIL-I93-1)", () => {
     assert.equal(isLegacyAmbient("124 156 255"), true);
     assert.equal(isLegacyAmbient("180 90 40"), false);
     assert.equal(isLegacyAmbient(null), false);
+  });
+});
+
+describe("ficha tone (FIL-I93-3)", () => {
+  const lightness = ({ r, g, b }: { r: number; g: number; b: number }) =>
+    (Math.max(r, g, b) + Math.min(r, g, b)) / 2 / 255;
+
+  it("turns pure orange into a deep muted tone of the same hue", () => {
+    const tone = fichaToneRgb({ r: 255, g: 74, b: 15 });
+    assert.ok(tone.r > tone.g && tone.g > tone.b, "still orange-ish");
+    assert.ok(lightness(tone) <= 0.19, "deep");
+    assert.ok(tone.r <= 80, "no loud channel");
+  });
+
+  it("keeps a cold poster cold but dark", () => {
+    const tone = fichaToneRgb({ r: 40, g: 110, b: 190 });
+    assert.ok(tone.b > tone.r);
+    assert.ok(lightness(tone) <= 0.19);
+  });
+
+  it("grey or unreadable colour gives the warm neutral, never blue", () => {
+    const tone = fichaToneRgb({ r: 120, g: 121, b: 120 });
+    assert.ok(tone.r >= tone.b);
+    assert.ok(lightness(tone) <= 0.19);
   });
 });

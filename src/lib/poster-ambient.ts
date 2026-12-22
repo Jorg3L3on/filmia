@@ -206,6 +206,47 @@ export const softenAmbientRgb = (rgb: AmbientRgb): AmbientRgb => {
   };
 };
 
+/**
+ * The ficha's page colour (FIL-I93-3): the poster's hue as a deep, muted cinema tone,
+ * lightness about 15 % and saturation at most 42 %, never a button colour. A grey or
+ * unreadable sample gives the warm neutral, never a blue.
+ */
+export const fichaToneRgb = (rgb: AmbientRgb): AmbientRgb => {
+  const r = rgb.r / 255;
+  const g = rgb.g / 255;
+  const b = rgb.b / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const delta = max - min;
+  const sat = max === 0 ? 0 : delta / max;
+  const neutral = { r: 38, g: 31, b: 27 };
+  if (sat < 0.08) {
+    return neutral;
+  }
+  let hue: number;
+  if (max === r) {
+    hue = ((g - b) / delta + 6) % 6;
+  } else if (max === g) {
+    hue = (b - r) / delta + 2;
+  } else {
+    hue = (r - g) / delta + 4;
+  }
+  hue *= 60;
+  const lightness = 0.15;
+  const saturation = Math.min(0.42, Math.max(0.18, sat * 0.5));
+  const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation;
+  const x = chroma * (1 - Math.abs(((hue / 60) % 2) - 1));
+  const m = lightness - chroma / 2;
+  const [r1, g1, b1] =
+    hue < 60 ? [chroma, x, 0] : hue < 120 ? [x, chroma, 0] : hue < 180 ? [0, chroma, x]
+    : hue < 240 ? [0, x, chroma] : hue < 300 ? [x, 0, chroma] : [chroma, 0, x];
+  return {
+    r: clampByte((r1 + m) * 255),
+    g: clampByte((g1 + m) * 255),
+    b: clampByte((b1 + m) * 255),
+  };
+};
+
 /** Normalize a TMDB poster path for the ambient API (leading slash, no host). */
 export const normalizePosterAmbientPath = (
   posterPath: string | null | undefined,
