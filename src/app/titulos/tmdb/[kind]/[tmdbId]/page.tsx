@@ -51,6 +51,7 @@ import {
   TitlePeopleBlock,
   TitleProvidersBlock,
   TitleRelatedBlock,
+  fichaTintStyle,
   getFichaTrailer,
 } from "../../../[id]/title-sections";
 import TitleLoading from "./loading";
@@ -168,7 +169,7 @@ const TitlePreview = async ({
   );
 
   return (
-    <article className="ficha-page space-y-8">
+    <article className="ficha-page space-y-8" style={fichaTintStyle(title.posterAmbient)}>
       <FichaVisit
         titleId={null}
         name={title.name}

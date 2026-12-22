@@ -5234,10 +5234,13 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   }
 }
 
-/* FIL-I93-4: one fixed, near-black neutral for every film (Apple TV style), no poster tint.
- * Strip, page wash, sticky bar and photo fade all read --ficha-tint. */
+/* FIL-I93-5: the poster's colour as an ambient, tuned in OKLCH (poster-ambient.ts, fichaPalette).
+ * --ficha-tint is the top tone (status strip, sticky bar, photo fade); the page runs from it through
+ * --ficha-tint-mid down to --ficha-tint-low, almost black. Without a colour: warm neutral. */
 .ficha-page {
-  --ficha-tint: 12 12 14;
+  --ficha-tint: 52 44 38;
+  --ficha-tint-mid: 38 32 28;
+  --ficha-tint-low: 18 16 15;
   --ficha-bg: rgb(var(--ficha-tint));
   --ficha-glow: var(--ficha-tint);
   /* No orange on the ficha: «Más», links and marks turn white. */
@@ -5260,8 +5263,29 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(120% 50% at 50% 0%, rgb(255 255 255 / 0.04), transparent 70%),
-    var(--ficha-bg);
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.018'/></svg>"),
+    radial-gradient(90% 38% at 85% 30%, rgb(var(--ficha-tint-mid) / 0.7), transparent 70%),
+    linear-gradient(
+      180deg,
+      rgb(var(--ficha-tint)) 0%,
+      rgb(var(--ficha-tint)) 8%,
+      rgb(var(--ficha-tint-mid)) 34%,
+      rgb(var(--ficha-tint-low)) 68%,
+      rgb(10 10 11) 100%
+    );
+  animation: ficha-ambient-in 300ms var(--ease-out) backwards;
+}
+
+@keyframes ficha-ambient-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ficha-page::before {
+    animation: none;
+  }
 }
 
 /* Cards of glass over the colour: cast, saga and related. */

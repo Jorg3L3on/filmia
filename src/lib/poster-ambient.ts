@@ -206,44 +206,93 @@ export const softenAmbientRgb = (rgb: AmbientRgb): AmbientRgb => {
   };
 };
 
-/**
- * The ficha's page colour (FIL-I93-3): the poster's hue as a deep, muted cinema tone,
- * lightness about 15 % and saturation at most 42 %, never a button colour. A grey or
- * unreadable sample gives the warm neutral, never a blue.
- */
-export const fichaToneRgb = (rgb: AmbientRgb): AmbientRgb => {
-  const r = rgb.r / 255;
-  const g = rgb.g / 255;
-  const b = rgb.b / 255;
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const delta = max - min;
-  const sat = max === 0 ? 0 : delta / max;
-  const neutral = { r: 38, g: 31, b: 27 };
-  if (sat < 0.08) {
-    return neutral;
-  }
-  let hue: number;
-  if (max === r) {
-    hue = ((g - b) / delta + 6) % 6;
-  } else if (max === g) {
-    hue = (b - r) / delta + 2;
-  } else {
-    hue = (r - g) / delta + 4;
-  }
-  hue *= 60;
-  const lightness = 0.15;
-  const saturation = Math.min(0.42, Math.max(0.18, sat * 0.5));
-  const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation;
-  const x = chroma * (1 - Math.abs(((hue / 60) % 2) - 1));
-  const m = lightness - chroma / 2;
-  const [r1, g1, b1] =
-    hue < 60 ? [chroma, x, 0] : hue < 120 ? [x, chroma, 0] : hue < 180 ? [0, chroma, x]
-    : hue < 240 ? [0, x, chroma] : hue < 300 ? [x, 0, chroma] : [chroma, 0, x];
+/* ---- OKLCH helpers (FIL-I93-5) ---- */
+
+const toLinear = (v: number) => {
+  const c = v / 255;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+};
+const fromLinear = (v: number) => {
+  const c = Math.min(1, Math.max(0, v));
+  return 255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+};
+
+export type Oklch = { l: number; c: number; h: number };
+
+export const rgbToOklch = ({ r, g, b }: AmbientRgb): Oklch => {
+  const lr = toLinear(r);
+  const lg = toLinear(g);
+  const lb = toLinear(b);
+  const l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
+  const m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);
+  const s = Math.cbrt(0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb);
+  const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+  const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+  const B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  return { l: L, c: Math.hypot(A, B), h: ((Math.atan2(B, A) * 180) / Math.PI + 360) % 360 };
+};
+
+export const oklchToRgb = ({ l: L, c, h }: Oklch): AmbientRgb => {
+  const A = c * Math.cos((h * Math.PI) / 180);
+  const B = c * Math.sin((h * Math.PI) / 180);
+  const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
+  const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
+  const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
   return {
-    r: clampByte((r1 + m) * 255),
-    g: clampByte((g1 + m) * 255),
-    b: clampByte((b1 + m) * 255),
+    r: clampByte(fromLinear(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s)),
+    g: clampByte(fromLinear(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s)),
+    b: clampByte(fromLinear(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s)),
+  };
+};
+
+/** The warm neutral the ficha falls back to (OKLCH, never a blue). */
+const NEUTRAL_HUE = 55;
+
+/** Hue band where colour turns muddy (olive / yellow-green / dirty brown). */
+const isMuddyHue = (h: number) => h >= 70 && h <= 140;
+
+/**
+ * The ficha's ambient (FIL-I93-5), tuned the way Apple Music / TV do it: the poster's hue as
+ * a quiet glow, lightness L .18-.28 and chroma <= .08 in OKLCH, muddy hues (olive, yellow-green)
+ * pulled towards the warm neutral, grey or unreadable colour giving that neutral, never blue.
+ * Three tones: `top` (under the status strip, shared with the sticky bar), `mid`, and `bottom`
+ * (almost black), so the page runs as a soft gradient with no steps.
+ */
+export type FichaPalette = { top: AmbientRgb; mid: AmbientRgb; bottom: AmbientRgb };
+
+export const fichaPalette = (rgb: AmbientRgb | null | undefined): FichaPalette => {
+  const src = rgb ? rgbToOklch(rgb) : null;
+  let hue = NEUTRAL_HUE;
+  let chroma = 0.014;
+  if (src && src.c >= 0.03) {
+    hue = src.h;
+    chroma = Math.min(0.08, Math.max(0.035, src.c * 0.45));
+    if (isMuddyHue(hue)) {
+      // Pull the hue towards warm amber and drain most of the colour.
+      hue = hue < 105 ? hue - (hue - 62) * 0.6 : hue;
+      chroma = Math.min(chroma, 0.03);
+    }
+  }
+  // Blue-violet at low lightness reads as the old indigo: keep it, but quieter.
+  if (hue > 255 && hue < 300) {
+    chroma = Math.min(chroma, 0.06);
+  }
+  const tone = (l: number, k: number): AmbientRgb =>
+    oklchToRgb({ l, c: chroma * k, h: hue });
+  return {
+    top: tone(0.26, 1),
+    mid: tone(0.2, 0.8),
+    bottom: tone(0.135, 0.35),
+  };
+};
+
+/** CSS custom properties the ficha reads («r g b» each). */
+export const fichaPaletteVars = (rgb: AmbientRgb | null | undefined): Record<string, string> => {
+  const palette = fichaPalette(rgb);
+  return {
+    "--ficha-tint": formatAmbientRgb(palette.top),
+    "--ficha-tint-mid": formatAmbientRgb(palette.mid),
+    "--ficha-tint-low": formatAmbientRgb(palette.bottom),
   };
 };
 
