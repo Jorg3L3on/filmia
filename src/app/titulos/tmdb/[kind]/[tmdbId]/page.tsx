@@ -14,6 +14,7 @@ import { TitleHero } from "@/components/TitleHero";
 import { TitleSynopsis } from "@/components/TitleSynopsis";
 import type { ReactNode } from "react";
 import type { CatalogRow } from "@/db";
+import { ensurePosterAmbient } from "@/lib/catalog-enrich";
 import { fichaAffinity } from "@/lib/affinity-store";
 import type { TmdbTitleExtras } from "@/lib/tmdb";
 import {
@@ -45,12 +46,12 @@ import { SagaPillSlot, SagaSection } from "@/components/ficha/saga/SagaSection";
 import {
   AffinitySlot,
   affinityRowOf,
-  fichaTintStyle,
   CinemaSlot,
   heroProps,
   TitlePeopleBlock,
   TitleProvidersBlock,
   TitleRelatedBlock,
+  fichaTintStyle,
   getFichaTrailer,
 } from "../../../[id]/title-sections";
 import TitleLoading from "./loading";
@@ -129,6 +130,12 @@ const TitlePreview = async ({
   }
 
   const title = previewTitleFromCatalog(row);
+  // A row with no poster colour, or the old indigo reserve, takes its real one now (FIL-I93-1).
+  title.posterAmbient = await ensurePosterAmbient({
+    id: row.id,
+    posterPath: title.posterPath,
+    posterAmbient: title.posterAmbient,
+  });
   const posterKey = `tmdb-${kind}-${tmdbId}`;
   const pending = previewNeedsLookup(row);
   // TMDB (cached, fast) for backdrop and synopsis; TMDB + OMDb for the chips.

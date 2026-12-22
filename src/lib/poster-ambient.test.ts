@@ -4,9 +4,14 @@ import {
   AMBIENT_FALLBACK_RGB,
   clampByte,
   formatAmbientRgb,
+  isLegacyAmbient,
   normalizePosterAmbientPath,
   parseAmbientRgb,
   sampleAmbientFromImageData,
+  fichaPalette,
+  fichaPaletteVars,
+  oklchToRgb,
+  rgbToOklch,
   softenAmbientRgb,
 } from "./poster-ambient";
 
@@ -104,5 +109,86 @@ describe("ambient rgb", () => {
     assert.equal(parseAmbientRgb("122 146"), null);
     assert.equal(parseAmbientRgb("red"), null);
     assert.equal(parseAmbientRgb(null), null);
+  });
+});
+
+describe("ambient fallback (FIL-I93-1)", () => {
+  it("is a dark warm neutral, never blue", () => {
+    const { r, g, b } = AMBIENT_FALLBACK_RGB;
+    assert.ok(r >= b, "warm: red at least as strong as blue");
+    assert.ok(r < 130 && g < 130 && b < 130, "dark");
+  });
+
+  it("a poster without legible colour gives that neutral", () => {
+    const grays = makeImageData([
+      [118, 121, 120, 255],
+      [130, 128, 129, 255],
+    ]);
+    const soft = softenAmbientRgb(sampleAmbientFromImageData(grays));
+    assert.deepEqual(soft, AMBIENT_FALLBACK_RGB);
+    assert.deepEqual(sampleAmbientFromImageData(makeImageData([])), AMBIENT_FALLBACK_RGB);
+  });
+
+  it("an orange poster stays orange: no blue lift", () => {
+    const soft = softenAmbientRgb({ r: 180, g: 90, b: 40 });
+    assert.ok(soft.r > soft.g && soft.g > soft.b);
+    assert.ok(soft.b <= 60);
+  });
+
+  it("knows the old indigo reserve so it is sampled again", () => {
+    assert.equal(isLegacyAmbient("124 156 255"), true);
+    assert.equal(isLegacyAmbient("180 90 40"), false);
+    assert.equal(isLegacyAmbient(null), false);
+  });
+});
+
+describe("ficha palette (FIL-I93-5)", () => {
+  const ok = (c: { r: number; g: number; b: number }) => rgbToOklch(c);
+
+  it("keeps each tone dark with moderate chroma", () => {
+    for (const rgb of [
+      { r: 255, g: 74, b: 15 },
+      { r: 40, g: 110, b: 190 },
+      { r: 230, g: 200, b: 30 },
+      { r: 20, g: 220, b: 80 },
+      { r: 200, g: 40, b: 200 },
+    ]) {
+      const p = fichaPalette(rgb);
+      assert.ok(ok(p.top).l <= 0.3 && ok(p.top).l >= 0.17, "top lightness");
+      assert.ok(ok(p.top).c <= 0.09, "top chroma");
+      assert.ok(ok(p.mid).l < ok(p.top).l, "mid darker than top");
+      assert.ok(ok(p.bottom).l < ok(p.mid).l && ok(p.bottom).l <= 0.16, "bottom nearly black");
+    }
+  });
+
+  it("keeps the poster hue: orange stays orange, blue stays blue", () => {
+    const o = fichaPalette({ r: 255, g: 74, b: 15 }).top;
+    assert.ok(o.r > o.g && o.g > o.b);
+    const b = fichaPalette({ r: 40, g: 110, b: 190 }).top;
+    assert.ok(b.b > b.r);
+  });
+
+  it("mutes olive and muddy yellow-green", () => {
+    const olive = ok(fichaPalette({ r: 140, g: 140, b: 40 }).top);
+    assert.ok(olive.c <= 0.032, `olive chroma ${olive.c}`);
+  });
+
+  it("grey, missing or unreadable colour gives the warm neutral, never blue", () => {
+    for (const rgb of [{ r: 120, g: 121, b: 120 }, null, undefined]) {
+      const t = fichaPalette(rgb).top;
+      assert.ok(t.r >= t.b, "warm");
+      assert.ok(ok(t).c <= 0.03, "quiet");
+    }
+  });
+
+  it("round-trips OKLCH", () => {
+    const back = oklchToRgb(rgbToOklch({ r: 200, g: 100, b: 50 }));
+    assert.deepEqual(back, { r: 200, g: 100, b: 50 });
+  });
+
+  it("exposes css vars", () => {
+    const vars = fichaPaletteVars({ r: 255, g: 74, b: 15 });
+    assert.match(vars["--ficha-tint"]!, /^\d+ \d+ \d+$/);
+    assert.ok(vars["--ficha-tint-mid"] && vars["--ficha-tint-low"]);
   });
 });
