@@ -4,6 +4,7 @@ import {
   AMBIENT_FALLBACK_RGB,
   clampByte,
   formatAmbientRgb,
+  isLegacyAmbient,
   normalizePosterAmbientPath,
   parseAmbientRgb,
   sampleAmbientFromImageData,
@@ -104,5 +105,35 @@ describe("ambient rgb", () => {
     assert.equal(parseAmbientRgb("122 146"), null);
     assert.equal(parseAmbientRgb("red"), null);
     assert.equal(parseAmbientRgb(null), null);
+  });
+});
+
+describe("ambient fallback (FIL-I93-1)", () => {
+  it("is a dark warm neutral, never blue", () => {
+    const { r, g, b } = AMBIENT_FALLBACK_RGB;
+    assert.ok(r >= b, "warm: red at least as strong as blue");
+    assert.ok(r < 130 && g < 130 && b < 130, "dark");
+  });
+
+  it("a poster without legible colour gives that neutral", () => {
+    const grays = makeImageData([
+      [118, 121, 120, 255],
+      [130, 128, 129, 255],
+    ]);
+    const soft = softenAmbientRgb(sampleAmbientFromImageData(grays));
+    assert.deepEqual(soft, AMBIENT_FALLBACK_RGB);
+    assert.deepEqual(sampleAmbientFromImageData(makeImageData([])), AMBIENT_FALLBACK_RGB);
+  });
+
+  it("an orange poster stays orange: no blue lift", () => {
+    const soft = softenAmbientRgb({ r: 180, g: 90, b: 40 });
+    assert.ok(soft.r > soft.g && soft.g > soft.b);
+    assert.ok(soft.b <= 60);
+  });
+
+  it("knows the old indigo reserve so it is sampled again", () => {
+    assert.equal(isLegacyAmbient("124 156 255"), true);
+    assert.equal(isLegacyAmbient("180 90 40"), false);
+    assert.equal(isLegacyAmbient(null), false);
   });
 });

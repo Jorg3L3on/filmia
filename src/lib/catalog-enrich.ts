@@ -4,7 +4,7 @@ import { scheduleAfterResponse } from "@/lib/after-response";
 import { catalogEnrichmentPatch, catalogScorePatch, onlyMissingFields } from "@/lib/catalog-enrich-core";
 import { resolveTitleMetadata } from "@/lib/metadata";
 import { fetchImdbScore } from "@/lib/omdb";
-import { formatAmbientRgb } from "@/lib/poster-ambient";
+import { formatAmbientRgb, isLegacyAmbient } from "@/lib/poster-ambient";
 import { sampleAmbientFromPosterPath } from "@/lib/poster-ambient-server";
 import { revalidateTitlePages } from "@/lib/revalidate-surfaces";
 import { scheduleTonightRecompute } from "@/lib/tonight-store";
@@ -49,6 +49,29 @@ export const enrichCatalog = async (
   await db.update(catalog).set(patch).where(eq(catalog.id, row.id));
 
   return true;
+};
+
+/**
+ * The ficha's poster colour (FIL-I93-1). A row with no colour, or the old indigo
+ * reserve, is sampled again from its poster once and saved; the colour comes back
+ * so the same visit already shows it. Anything else is returned untouched.
+ */
+export const ensurePosterAmbient = async (
+  row: { id: string; posterPath: string | null; posterAmbient: string | null },
+): Promise<string | null> => {
+  if (row.posterAmbient && !isLegacyAmbient(row.posterAmbient)) {
+    return row.posterAmbient;
+  }
+  if (!row.posterPath) {
+    return row.posterAmbient && !isLegacyAmbient(row.posterAmbient) ? row.posterAmbient : null;
+  }
+  try {
+    const fresh = formatAmbientRgb(await sampleAmbientFromPosterPath(row.posterPath));
+    await db.update(catalog).set({ posterAmbient: fresh }).where(eq(catalog.id, row.id));
+    return fresh;
+  } catch {
+    return null;
+  }
 };
 
 /**

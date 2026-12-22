@@ -6,8 +6,14 @@ export type AmbientRgb = {
   b: number;
 };
 
-/** Fallback indigo matching `--accent` when sampling fails or poster is missing. */
-export const AMBIENT_FALLBACK_RGB: AmbientRgb = { r: 124, g: 156, b: 255 };
+/** Dark warm neutral when sampling fails or the poster has no legible colour: never a blue. */
+export const AMBIENT_FALLBACK_RGB: AmbientRgb = { r: 84, g: 70, b: 60 };
+
+/** The indigo older rows were saved with when sampling failed (FIL-I93-1): it is re-sampled on open. */
+const LEGACY_FALLBACK = "124 156 255";
+
+export const isLegacyAmbient = (value: string | null | undefined) =>
+  value?.trim() === LEGACY_FALLBACK;
 
 export const clampByte = (value: number) =>
   Math.min(255, Math.max(0, Math.round(value)));
@@ -171,7 +177,7 @@ export const softenAmbientRgb = (rgb: AmbientRgb): AmbientRgb => {
   const min = Math.min(rgb.r, rgb.g, rgb.b);
   const sat = max === 0 ? 0 : (max - min) / max;
 
-  // Near-gray sample → fall back to cinematic indigo instead of a dead puddle.
+  // Near-gray sample → the warm neutral instead of a dead puddle.
   if (sat < 0.08) {
     return { ...AMBIENT_FALLBACK_RGB };
   }
@@ -192,12 +198,6 @@ export const softenAmbientRgb = (rgb: AmbientRgb): AmbientRgb => {
     g *= scale;
     b *= scale;
   }
-
-  // Tiny accent lift only when chroma is weak — strong teal/gold stay themselves.
-  const accentMix = sat > 0.28 ? 0.04 : 0.1;
-  r = r * (1 - accentMix) + AMBIENT_FALLBACK_RGB.r * accentMix;
-  g = g * (1 - accentMix) + AMBIENT_FALLBACK_RGB.g * accentMix;
-  b = b * (1 - accentMix) + AMBIENT_FALLBACK_RGB.b * accentMix;
 
   return {
     r: clampByte(r),
