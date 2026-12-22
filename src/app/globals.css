@@ -4819,21 +4819,26 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   padding-top: calc(env(safe-area-inset-top) + 15rem);
 }
 
+/* FIL-I93-2: on a phone the clock, the arrow and share sit on a plain strip of the film's colour and
+ * the photo starts whole below it: sharp, no blur and no dark veil over its top. */
 .ficha-backdrop-a.is-photo {
-  height: 29rem;
+  top: 0;
+  height: calc(env(safe-area-inset-top) + 24rem);
 }
 
 .ficha-backdrop-a.is-photo .ficha-backdrop-a-img {
   opacity: 1;
+  object-position: center top;
 }
 
 .ficha-backdrop-a.is-photo .ficha-backdrop-a-shade {
   background: linear-gradient(
     180deg,
-    rgb(14 17 20 / 0.5) 0%,
-    rgb(14 17 20 / 0) 22%,
-    rgb(14 17 20 / 0.5) 46%,
-    rgb(14 17 20 / 0.9) 78%,
+    rgb(var(--ficha-tint) / 0) 0%,
+    rgb(var(--ficha-tint) / 0) 38%,
+    rgb(var(--ficha-tint) / 0.3) 50%,
+    rgb(var(--ficha-tint) / 0.62) 64%,
+    rgb(var(--ficha-tint) / 0.88) 80%,
     var(--ficha-bg, var(--canvas)) 100%
   );
 }
@@ -4933,11 +4938,31 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 
 .ficha-topbar-blur {
   position: absolute;
-  inset: 0;
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  -webkit-mask-image: linear-gradient(#000 40%, transparent);
-  mask-image: linear-gradient(#000 40%, transparent);
+  inset: 0 0 -0.75rem;
+  background: linear-gradient(180deg, rgb(var(--ficha-tint) / 0.92) 55%, rgb(var(--ficha-tint) / 0));
+  /* FIL-I93-3: at the top the photo stays whole; the tone fades in as you scroll. */
+  opacity: 0;
+}
+
+@supports (animation-timeline: scroll()) {
+  .ficha-topbar-blur {
+    animation: ficha-topbar-tone linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 40px 160px;
+  }
+}
+
+@keyframes ficha-topbar-tone {
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ficha-topbar-blur {
+    animation: none;
+    opacity: 0;
+  }
 }
 
 .back-pill {
@@ -5150,6 +5175,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   }
 
   .ficha-backdrop-a.is-photo {
+    top: 0;
     height: 42rem;
   }
 
@@ -5208,11 +5234,14 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   }
 }
 
-/* FIL-I92-2: the whole ficha takes the poster's colour (Catalog.posterAmbient), darkened, never black.
- * Without a poster colour it is a blue-grey. The wash spans the whole page, so it follows you down. */
+/* FIL-I93-5: the poster's colour as an ambient, tuned in OKLCH (poster-ambient.ts, fichaPalette).
+ * --ficha-tint is the top tone (status strip, sticky bar, photo fade); the page runs from it through
+ * --ficha-tint-mid down to --ficha-tint-low, almost black. Without a colour: warm neutral. */
 .ficha-page {
-  --ficha-tint: 72 86 108;
-  --ficha-bg: color-mix(in srgb, rgb(var(--ficha-tint)) 58%, #161d28);
+  --ficha-tint: 52 44 38;
+  --ficha-tint-mid: 38 32 28;
+  --ficha-tint-low: 18 16 15;
+  --ficha-bg: rgb(var(--ficha-tint));
   --ficha-glow: var(--ficha-tint);
   /* No orange on the ficha: «Más», links and marks turn white. */
   --accent: #ffffff;
@@ -5234,8 +5263,29 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(120% 60% at 50% 0%, rgb(var(--ficha-tint) / 0.55), transparent 70%),
-    var(--ficha-bg);
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.018'/></svg>"),
+    radial-gradient(90% 38% at 85% 30%, rgb(var(--ficha-tint-mid) / 0.7), transparent 70%),
+    linear-gradient(
+      180deg,
+      rgb(var(--ficha-tint)) 0%,
+      rgb(var(--ficha-tint)) 8%,
+      rgb(var(--ficha-tint-mid)) 34%,
+      rgb(var(--ficha-tint-low)) 68%,
+      rgb(10 10 11) 100%
+    );
+  animation: ficha-ambient-in 300ms var(--ease-out) backwards;
+}
+
+@keyframes ficha-ambient-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ficha-page::before {
+    animation: none;
+  }
 }
 
 /* Cards of glass over the colour: cast, saga and related. */
@@ -5282,6 +5332,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
     right: 0;
     width: 68vw;
     transform: none;
+    top: 0;
     height: 36rem;
   }
 

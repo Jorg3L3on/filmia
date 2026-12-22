@@ -3,6 +3,7 @@ import { titleWatchIds } from "@/lib/watch-ids";
 import { notFound, redirect } from "next/navigation";
 import { findCatalogById } from "@/lib/catalog";
 import { resolveMissingScore } from "@/lib/catalog-preview";
+import { ensurePosterAmbient } from "@/lib/catalog-enrich";
 import { previewFichaHref } from "@/lib/title-preview";
 import type { Metadata } from "next";
 import { FichaWatchedSection } from "@/components/FichaWatchedSection";
@@ -122,6 +123,13 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
     }
     notFound();
   }
+
+  // A row with no poster colour, or the old indigo reserve, takes its real one now (FIL-I93-1).
+  title.posterAmbient = await ensurePosterAmbient({
+    id: title.catalogId,
+    posterPath: title.posterPath,
+    posterAmbient: title.posterAmbient,
+  });
 
   const extrasPromise = resolveTitleExtras(title);
   // A row Para ti made has its IMDb id but no score yet (FIL-61).
