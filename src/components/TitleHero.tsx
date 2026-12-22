@@ -35,7 +35,7 @@ type TitleHeroProps = {
   /** «Te gustó» / «No tanto» from ¿Las viste?, when there are no stars of the person's own. */
   reaction?: string | null;
   watched: boolean;
-  /** Catalog.posterAmbient («r g b»): the poster's light on the backdrop. */
+  /** Kept for callers; the ficha no longer tints with the poster (FIL-I93-4). */
   posterAmbient?: string | null;
   /** «Para ti» (FIL-I9): streamed chip next to the IMDb one (unwatched films only). */
   affinity?: ReactNode;
@@ -44,11 +44,6 @@ type TitleHeroProps = {
   /** «Saga Alien · parte 2 de 5» (FIL-I77): streamed, under the ratings; nothing without a saga. */
   saga?: ReactNode;
 };
-
-const ambientStyle = (posterAmbient: string | null | undefined) =>
-  posterAmbient && /^\d{1,3} \d{1,3} \d{1,3}$/.test(posterAmbient)
-    ? ({ "--ficha-glow": posterAmbient } as CSSProperties)
-    : undefined;
 
 /**
  * Ficha hero, dirección A «Cartel» (FIL-I4-1): full-bleed backdrop with the
@@ -76,7 +71,6 @@ export const TitleHero = ({
   rating,
   reaction = null,
   watched,
-  posterAmbient,
   affinity,
   cinema,
   saga,
@@ -110,7 +104,7 @@ export const TitleHero = ({
       </div>
 
       {backdropSrc ? null : (
-        <div className="ficha-poster-a" style={ambientStyle(posterAmbient)}>
+        <div className="ficha-poster-a">
           <SharedPoster titleId={titleId} className="block w-[42vw] max-w-[168px] sm:w-[280px] sm:max-w-none">
             <PosterImage
               name={name}

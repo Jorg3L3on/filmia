@@ -1,4 +1,4 @@
-import { Suspense, type CSSProperties, type ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import type { WatchIds } from "@/lib/provider-links";
 import { AffinityChipSkeleton } from "@/components/affinity/AffinityChip";
 import { FichaAffinityBlock } from "@/components/affinity/FichaAffinityBlock";
@@ -14,7 +14,6 @@ import { CinemaBadge } from "@/components/cine/CinemaBadge";
 import { CinemaChip } from "@/components/cine/CinemaChip";
 import { TitleKind } from "@/db";
 import { awardChipLabel } from "@/lib/awards";
-import { fichaToneRgb, formatAmbientRgb, parseAmbientRgb } from "@/lib/poster-ambient";
 import { onlyMissingFields, type CatalogEnrichmentPatch } from "@/lib/catalog-enrich-core";
 import { toDateInput } from "@/lib/dates";
 import { parseStoredTmdbGenres } from "@/lib/diary-picks";
@@ -72,12 +71,6 @@ export type HeroSource = Pick<
   | "watchedAt"
   | "posterAmbient"
 >;
-
-/** The poster's colour («r g b») the whole ficha takes, as a deep muted tone (FIL-I93-3); none keeps the warm neutral. */
-export const fichaTintStyle = (posterAmbient: string | null | undefined) => {
-  const rgb = posterAmbient && /^\d{1,3} \d{1,3} \d{1,3}$/.test(posterAmbient) ? parseAmbientRgb(posterAmbient) : null;
-  return rgb ? ({ "--ficha-tint": formatAmbientRgb(fichaToneRgb(rgb)) } as CSSProperties) : undefined;
-};
 
 /** The data line's genres (FIL-I92-1): up to three, the stored ones first, TMDB's when the row has none. */
 const genreLine = (title: Pick<HeroSource, "tmdbGenres">, extras: TmdbTitleExtras | null | undefined) => {

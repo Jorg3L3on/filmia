@@ -4835,9 +4835,10 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   background: linear-gradient(
     180deg,
     rgb(var(--ficha-tint) / 0) 0%,
-    rgb(var(--ficha-tint) / 0) 45%,
-    rgb(var(--ficha-tint) / 0.55) 68%,
-    rgb(var(--ficha-tint) / 0.9) 88%,
+    rgb(var(--ficha-tint) / 0) 38%,
+    rgb(var(--ficha-tint) / 0.18) 52%,
+    rgb(var(--ficha-tint) / 0.5) 68%,
+    rgb(var(--ficha-tint) / 0.82) 84%,
     var(--ficha-bg, var(--canvas)) 100%
   );
 }
@@ -5233,10 +5234,10 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   }
 }
 
-/* FIL-I92-2: the whole ficha takes the poster's colour (Catalog.posterAmbient), darkened, never black.
- * Without a poster colour it is a dark warm neutral, never blue (FIL-I93-1). The wash spans the whole page, so it follows you down. */
+/* FIL-I93-4: one fixed, near-black neutral for every film (Apple TV style), no poster tint.
+ * Strip, page wash, sticky bar and photo fade all read --ficha-tint. */
 .ficha-page {
-  --ficha-tint: 38 31 27;
+  --ficha-tint: 12 12 14;
   --ficha-bg: rgb(var(--ficha-tint));
   --ficha-glow: var(--ficha-tint);
   /* No orange on the ficha: «Más», links and marks turn white. */
