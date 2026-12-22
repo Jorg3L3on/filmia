@@ -4819,23 +4819,36 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   padding-top: calc(env(safe-area-inset-top) + 15rem);
 }
 
+/* FIL-I93-2: on a phone the clock, the arrow and share sit on a plain strip of the film's colour and
+ * the photo starts whole below it: sharp, no blur and no dark veil over its top. */
 .ficha-backdrop-a.is-photo {
-  height: 29rem;
+  --ficha-strip: calc(env(safe-area-inset-top) + 3.75rem);
+  top: var(--ficha-strip);
+  height: 24rem;
 }
 
 .ficha-backdrop-a.is-photo .ficha-backdrop-a-img {
   opacity: 1;
+  object-position: center top;
 }
 
 .ficha-backdrop-a.is-photo .ficha-backdrop-a-shade {
   background: linear-gradient(
     180deg,
-    rgb(14 17 20 / 0.5) 0%,
-    rgb(14 17 20 / 0) 22%,
-    rgb(14 17 20 / 0.5) 46%,
-    rgb(14 17 20 / 0.9) 78%,
+    rgb(14 17 20 / 0) 0%,
+    rgb(14 17 20 / 0) 40%,
+    rgb(14 17 20 / 0.5) 62%,
+    rgb(14 17 20 / 0.9) 85%,
     var(--ficha-bg, var(--canvas)) 100%
   );
+}
+
+@media (max-width: 639px) {
+  .ficha-page:has(.ficha-backdrop-a.is-photo)::before {
+    background:
+      linear-gradient(var(--ficha-bg), var(--ficha-bg)) top / 100% calc(env(safe-area-inset-top) + 4.25rem) no-repeat,
+      var(--ficha-bg);
+  }
 }
 
 .ficha-poster-a {
@@ -5150,6 +5163,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   }
 
   .ficha-backdrop-a.is-photo {
+    top: 0;
     height: 42rem;
   }
 
@@ -5282,6 +5296,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
     right: 0;
     width: 68vw;
     transform: none;
+    top: 0;
     height: 36rem;
   }
 
