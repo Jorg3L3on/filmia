@@ -4836,9 +4836,9 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
     180deg,
     rgb(var(--ficha-tint) / 0) 0%,
     rgb(var(--ficha-tint) / 0) 38%,
-    rgb(var(--ficha-tint) / 0.18) 52%,
-    rgb(var(--ficha-tint) / 0.5) 68%,
-    rgb(var(--ficha-tint) / 0.82) 84%,
+    rgb(var(--ficha-tint) / 0.3) 50%,
+    rgb(var(--ficha-tint) / 0.62) 64%,
+    rgb(var(--ficha-tint) / 0.88) 80%,
     var(--ficha-bg, var(--canvas)) 100%
   );
 }
