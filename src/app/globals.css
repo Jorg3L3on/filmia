@@ -5209,10 +5209,10 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 }
 
 /* FIL-I92-2: the whole ficha takes the poster's colour (Catalog.posterAmbient), darkened, never black.
- * Without a poster colour it is a blue-grey. The wash spans the whole page, so it follows you down. */
+ * Without a poster colour it is a dark warm neutral, never blue (FIL-I93-1). The wash spans the whole page, so it follows you down. */
 .ficha-page {
   --ficha-tint: 70 60 54;
-  --ficha-bg: color-mix(in srgb, rgb(var(--ficha-tint)) 58%, #1c1815);
+  --ficha-bg: color-mix(in srgb, rgb(var(--ficha-tint)) 40%, #1c1815);
   --ficha-glow: var(--ficha-tint);
   /* No orange on the ficha: «Más», links and marks turn white. */
   --accent: #ffffff;
