@@ -9,6 +9,7 @@ import {
   isPremiereWeek,
   judgeCinemaCandidate,
   mergeRelease,
+  monthHeading,
   mxToday,
   parseCarteleraOrder,
   premiereTag,
@@ -21,6 +22,7 @@ import {
   watchlistFirst,
   staleLabel,
   ticketStub,
+  upcomingHorizon,
   weekStart,
   type CinemaCandidate,
 } from "./cine-core";
@@ -288,5 +290,18 @@ describe("watchlistFirst", () => {
     assert.deepEqual(watchlistFirst(films, [entry(3, true, true), entry(4, true, false, "SERIES")]).map((f) => f.tmdbId), [1, 2, 3, 4]);
     assert.deepEqual(watchlistFirst(films, []).map((f) => f.tmdbId), [1, 2, 3, 4]);
     assert.deepEqual(watchlistFirst([], [entry(1, true)]), []);
+  });
+});
+
+describe("upcomingHorizon (FIL-94)", () => {
+  it("ends on December 31 of the year after today's", () => {
+    assert.equal(upcomingHorizon("2026-12-22"), "2027-12-31");
+    assert.equal(upcomingHorizon("2027-01-01"), "2028-12-31");
+  });
+
+  it("names the year of a month only outside today's year", () => {
+    assert.equal(monthHeading("2026-12-25", "2026-12-22"), "diciembre");
+    assert.equal(monthHeading("2027-01-07", "2026-12-22"), "enero 2027");
+    assert.equal(monthHeading("2027-01-07"), "enero");
   });
 });

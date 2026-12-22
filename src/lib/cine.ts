@@ -80,7 +80,7 @@ export const getNowShowing = cache(async (limit?: number) => {
   return rows.map(toFilm);
 });
 
-/** Announced for MX theaters from tomorrow to `until` (default Dec 31), soonest first. */
+/** Announced for MX theaters from tomorrow to `until` (default: `upcomingHorizon`, Dec 31 of next year), soonest first. */
 export const getUpcoming = cache(async (until?: string) => {
   const today = mxToday();
   const rows = await selectFilms()

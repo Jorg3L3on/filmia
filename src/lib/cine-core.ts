@@ -206,8 +206,15 @@ export const groupByWeek = <T extends { mxReleaseDate: string }>(items: readonly
   }));
 };
 
-/** End of the Próximamente timeline: December 31 of the current MX year. */
-export const upcomingHorizon = (today: string) => `${today.slice(0, 4)}-12-31`;
+/**
+ * End of the Próximamente timeline: December 31 of the year after the current MX one (FIL-94), so
+ * December still shows a whole year ahead. The cron fetches up to the same day.
+ */
+export const upcomingHorizon = (today: string) => `${Number(today.slice(0, 4)) + 1}-12-31`;
+
+/** «enero», or «enero 2027» when the day is not in `today`'s year. */
+export const monthHeading = (day: string, today?: string) =>
+  today && day.slice(0, 4) !== today.slice(0, 4) ? `${monthName(day)} ${day.slice(0, 4)}` : monthName(day);
 
 /** «Actualizado hace 3 h» from the newest lastSeenAt; null when it is fresh (under 26 h). */
 export const staleLabel = (lastRunAt: Date | null, now = new Date()) => {
