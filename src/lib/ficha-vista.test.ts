@@ -8,7 +8,11 @@ test("solo una película vista cambia la ficha", () => {
   assert.equal(isYaLaViste({ kind: "SERIES", watchedAt: new Date() }), false);
 });
 
-test("hay cinco huecos en orden", () => {
-  assert.equal(YA_LA_VISTE_SECTIONS.length, 5);
+test("hay seis huecos en orden", () => {
+  assert.equal(YA_LA_VISTE_SECTIONS.length, 6);
   assert.equal(YA_LA_VISTE_SECTIONS[0].label, "Tu función");
+  assert.deepEqual(
+    YA_LA_VISTE_SECTIONS.map((section) => section.label),
+    ["Tu función", "Tú contra la crítica", "Ya los conocías", "Los tuyos", "Lo que sigue", "Si te gustó"],
+  );
 });

@@ -6,6 +6,7 @@ export const YA_LA_VISTE_SECTIONS = [
   { id: "tu-funcion", label: "Tu función" },
   { id: "tu-contra-la-critica", label: "Tú contra la crítica" },
   { id: "ya-los-conocias", label: "Ya los conocías" },
+  { id: "los-tuyos", label: "Los tuyos" },
   { id: "lo-que-sigue", label: "Lo que sigue" },
   { id: "si-te-gusto", label: "Si te gustó" },
 ] as const;
