@@ -379,6 +379,13 @@
       "when": 1797627563826,
       "tag": "0054_recien_llego_recorrido",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1798055899490,
+      "tag": "0055_sala_grupo",
+      "breakpoints": true
     }
   ]
 }
