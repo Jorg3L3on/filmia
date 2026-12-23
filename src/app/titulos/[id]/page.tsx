@@ -23,6 +23,8 @@ import {
 import { FichaVisit } from "@/components/FichaVisit";
 import { DiaryDayChip } from "@/components/ficha/DiaryDayChip";
 import { fichaTrailing } from "@/components/ficha/FichaShare";
+import { YaLaVisteSlots } from "@/components/ficha/YaLaVisteSlots";
+import { isYaLaViste } from "@/lib/ficha-vista";
 import { FichaTopBar } from "@/components/ficha/FichaTopBar";
 import { requireUserId } from "@/lib/session";
 import { sharePath } from "@/lib/share-token";
@@ -180,6 +182,8 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
     parseStoredTmdbGenres(title.tmdbGenres).map((genre) => genre.id),
   );
 
+  const yaLaViste = isYaLaViste(title);
+
   return (
     <article className="ficha-page space-y-8" style={fichaTintStyle(title.posterAmbient)}>
       <FichaVisit titleId={title.id} name={title.name} />
@@ -226,6 +230,9 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
         </div>
       </section>
 
+      {yaLaViste ? <YaLaVisteSlots /> : null}
+
+      <div className={yaLaViste ? "space-y-8 opacity-60" : "space-y-8"}>
       <Suspense fallback={null}>
         <TitlePeopleBlock peoplePromise={peoplePromise} kind={title.kind} />
       </Suspense>
@@ -240,6 +247,7 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
           kind={title.kind}
         />
       </Suspense>
+      </div>
 
       {isSeriesTitle(title) ? (
         <SeriesStatusPanel
