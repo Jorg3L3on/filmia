@@ -104,7 +104,7 @@ const partRuntime = async (tmdbId: number) => {
 };
 
 /** Your own Title for a part, and whether it sits in your Quiero ver. */
-const ownPart = async (userId: string, tmdbId: number) => {
+export const ownPart = async (userId: string, tmdbId: number) => {
   const [owned] = await db
     .select({ titleId: titles.id })
     .from(titles)
@@ -178,7 +178,7 @@ async function toggleSagaWatchlist(part: SagaTeTocaSnapshot, on: boolean): Promi
  * «limbo»): the button made it, so it goes when it is not watched, rated,
  * reviewed, in a list or used by Hoy. The shared Catalog row stays.
  */
-const dropIfEmpty = (userId: string, titleId: string) =>
+export const dropIfEmpty = (userId: string, titleId: string) =>
   db.execute(sql`
     delete from "Title" t
     where t.id = ${titleId}

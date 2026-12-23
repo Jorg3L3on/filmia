@@ -24,6 +24,8 @@ import { FichaVisit } from "@/components/FichaVisit";
 import { DiaryDayChip } from "@/components/ficha/DiaryDayChip";
 import { fichaTrailing } from "@/components/ficha/FichaShare";
 import { YaLaVisteSlots } from "@/components/ficha/vista/YaLaVisteSlots";
+import LoQueSigue from "@/components/ficha/vista/LoQueSigue";
+import SiTeGusto from "@/components/ficha/vista/SiTeGusto";
 import { TrailerAlFinal } from "@/components/ficha/vista/TrailerAlFinal";
 import { isYaLaViste } from "@/lib/ficha-vista";
 import { FichaTopBar } from "@/components/ficha/FichaTopBar";
@@ -252,7 +254,27 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
         </div>
       </section>
 
-      {yaLaViste ? <YaLaVisteSlots /> : null}
+      {yaLaViste ? (
+        <YaLaVisteSlots
+          filled={{
+            "lo-que-sigue": (
+              <Suspense fallback={null}>
+                <LoQueSigue
+                  tmdbId={title.tmdbId}
+                  sagaPromise={sagaPromise}
+                  peoplePromise={peoplePromise}
+                  userIdPromise={requireUserId()}
+                />
+              </Suspense>
+            ),
+            "si-te-gusto": (
+              <Suspense fallback={null}>
+                <SiTeGusto tmdbId={title.tmdbId} userIdPromise={requireUserId()} />
+              </Suspense>
+            ),
+          }}
+        />
+      ) : null}
 
       {yaLaViste ? null : (
         <>
