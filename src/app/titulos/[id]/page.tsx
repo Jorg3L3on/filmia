@@ -25,6 +25,7 @@ import { DiaryDayChip } from "@/components/ficha/DiaryDayChip";
 import { fichaTrailing } from "@/components/ficha/FichaShare";
 import { YaLaVisteSlots } from "@/components/ficha/vista/YaLaVisteSlots";
 import { TrailerAlFinal } from "@/components/ficha/vista/TrailerAlFinal";
+import { YaLosConocias } from "@/components/ficha/vista/YaLosConocias";
 import { isYaLaViste } from "@/lib/ficha-vista";
 import { FichaTopBar } from "@/components/ficha/FichaTopBar";
 import { requireUserId } from "@/lib/session";
@@ -252,7 +253,19 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
         </div>
       </section>
 
-      {yaLaViste ? <YaLaVisteSlots /> : null}
+      {yaLaViste ? (
+        <YaLaVisteSlots
+          filled={{
+            "ya-los-conocias": (
+              <YaLosConocias
+                catalogId={title.catalogId}
+                peoplePromise={peoplePromise}
+                userIdPromise={requireUserId()}
+              />
+            ),
+          }}
+        />
+      ) : null}
 
       {yaLaViste ? null : (
         <>
