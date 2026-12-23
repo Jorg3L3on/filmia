@@ -24,6 +24,8 @@ import { FichaVisit } from "@/components/FichaVisit";
 import { DiaryDayChip } from "@/components/ficha/DiaryDayChip";
 import { fichaTrailing } from "@/components/ficha/FichaShare";
 import { YaLaVisteSlots } from "@/components/ficha/vista/YaLaVisteSlots";
+import { LosTuyos } from "@/components/ficha/vista/LosTuyos";
+import { losTuyosOf } from "@/lib/ficha/los-tuyos";
 import { TrailerAlFinal } from "@/components/ficha/vista/TrailerAlFinal";
 import { isYaLaViste } from "@/lib/ficha-vista";
 import { FichaTopBar } from "@/components/ficha/FichaTopBar";
@@ -252,7 +254,17 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
         </div>
       </section>
 
-      {yaLaViste ? <YaLaVisteSlots /> : null}
+      {yaLaViste ? (
+        <YaLaVisteSlots
+          fills={{
+            "los-tuyos": (
+              <Suspense fallback={null}>
+                <LosTuyos rowsPromise={requireUserId().then((userId) => losTuyosOf(userId, title.catalogId))} />
+              </Suspense>
+            ),
+          }}
+        />
+      ) : null}
 
       {yaLaViste ? null : (
         <>
