@@ -1,5 +1,7 @@
+import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { db, verJuntosRooms } from "@/db";
 import { resolveRoomVoter } from "@/app/actions/ver-juntos";
 import { salaStep } from "@/app/ver-juntos/sala/step";
 import { SalaScreen } from "@/components/ver-juntos/SalaScreen";
@@ -25,6 +27,9 @@ const originOf = async () => {
  */
 export default async function SalaPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  // FIL-I94-2 · a group room has one shared screen, open to people without an account too.
+  const groupRoom = await db.query.verJuntosRooms.findFirst({ where: eq(verJuntosRooms.id, id), columns: { capacity: true } });
+  if (groupRoom && groupRoom.capacity > 2) redirect(`/ver-juntos/espera?sala=${id}`);
   const voter = await resolveRoomVoter(id);
   if (!voter) notFound();
   const [status, progress] = await Promise.all([loadRoomStatus(id, voter), loadRoomProgress(id, voter)]);

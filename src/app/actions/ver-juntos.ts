@@ -9,6 +9,7 @@ import { getLiveSessionUser, requireUserId } from "@/lib/session";
 import { newGuestKey } from "@/lib/ver-juntos/invite";
 import { GUEST_COOKIE, ROOM_TTL_HOURS, roomScreenPath, VER_JUNTOS_PATH, voterOf, type Voter } from "@/lib/ver-juntos/core";
 import { notifyAfterYes } from "@/lib/ver-juntos/notify";
+import { createGroupRoom, joinGroupRoom } from "@/lib/ver-juntos/group-store";
 import { createRoom, joinRoom } from "@/lib/ver-juntos/rooms-store";
 import { startNextRound } from "@/lib/ver-juntos/round-store";
 import { castVote, undoLastVote } from "@/lib/ver-juntos/votes";
@@ -77,4 +78,30 @@ export const joinRoomAction = async (token: string) => {
     });
   }
   redirect(`${VER_JUNTOS_PATH}/deslizar?sala=${result.roomId}`);
+};
+
+/** FIL-I94-2 · «Sala para grupo»: one link for up to 6 people; the room screen is the shared wait. */
+export const createGroupRoomAction = async (): Promise<{ roomId: string; path: string; roomPath: string; expiresAt: string }> => {
+  const userId = await requireUserId();
+  const made = await createGroupRoom(userId);
+  return { roomId: made.roomId, path: made.path, roomPath: `${VER_JUNTOS_PATH}/espera?sala=${made.roomId}`, expiresAt: made.expiresAt.toISOString() };
+};
+
+/** FIL-I94-2 · «Entrar» to a group room: an account sits by itself, anyone else gives a name. */
+export const joinGroupRoomAction = async (token: string, formData: FormData) => {
+  const user = await getLiveSessionUser();
+  const jar = await cookies();
+  const guestKey = user ? null : (jar.get(GUEST_COOKIE)?.value ?? newGuestKey());
+  const result = await joinGroupRoom(token, { userId: user?.id, guestKey, name: String(formData.get("nombre") ?? "") });
+  if (!result.ok) redirect(`/unirse-sala/${token}${result.reason === "falta-nombre" ? "?nombre=falta" : ""}`);
+  if (guestKey) {
+    jar.set(GUEST_COOKIE, guestKey, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: ROOM_TTL_HOURS * 3600 * 2,
+    });
+  }
+  redirect(`${VER_JUNTOS_PATH}/espera?sala=${result.roomId}`);
 };

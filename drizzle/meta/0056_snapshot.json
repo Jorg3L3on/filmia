@@ -1,6 +1,6 @@
 {
-  "id": "727d8fe7-3792-4f1f-95ff-92ad21efedeb",
-  "prevId": "47e63c53-f22a-41bb-8cf0-35561b1333fe",
+  "id": "e8bbefed-e522-4729-a706-1db149fee0c7",
+  "prevId": "ebb279ee-c410-4337-aa7e-cea8dfccb1ee",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -5525,6 +5525,147 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.VerJuntosMember": {
+      "name": "VerJuntosMember",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "roomId": {
+          "name": "roomId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "voter": {
+          "name": "voter",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "userId": {
+          "name": "userId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "guestKey": {
+          "name": "guestKey",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "finishedRound": {
+          "name": "finishedRound",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "joinedAt": {
+          "name": "joinedAt",
+          "type": "timestamp (3)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "VerJuntosMember_room_voter_key": {
+          "name": "VerJuntosMember_room_voter_key",
+          "columns": [
+            {
+              "expression": "roomId",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "voter",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "VerJuntosMember_roomId_idx": {
+          "name": "VerJuntosMember_roomId_idx",
+          "columns": [
+            {
+              "expression": "roomId",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "VerJuntosMember_userId_idx": {
+          "name": "VerJuntosMember_userId_idx",
+          "columns": [
+            {
+              "expression": "userId",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "VerJuntosMember_roomId_VerJuntosRoom_id_fk": {
+          "name": "VerJuntosMember_roomId_VerJuntosRoom_id_fk",
+          "tableFrom": "VerJuntosMember",
+          "tableTo": "VerJuntosRoom",
+          "columnsFrom": [
+            "roomId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "VerJuntosMember_userId_User_id_fk": {
+          "name": "VerJuntosMember_userId_User_id_fk",
+          "tableFrom": "VerJuntosMember",
+          "tableTo": "User",
+          "columnsFrom": [
+            "userId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.VerJuntosRoom": {
       "name": "VerJuntosRoom",
       "schema": "",
@@ -5571,6 +5712,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": 1
+        },
+        "capacity": {
+          "name": "capacity",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 2
         },
         "joinedAt": {
           "name": "joinedAt",
