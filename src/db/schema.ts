@@ -701,6 +701,23 @@ export const paraTiHoy = pgTable("ParaTiHoy", {
   createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
 });
 
+/**
+ * FIL-95 · Claude's last answer to a Para ti request, kept a few hours per person. `hash` is a
+ * sha256 of the request (never the words); `picks` are Claude's proposals (titles and reasons).
+ */
+export const pideCache = pgTable(
+  "PideCache",
+  {
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    hash: text("hash").notNull(),
+    picks: jsonb("picks").notNull().default([]),
+    createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.hash] }), index("PideCache_createdAt_idx").on(table.createdAt)],
+);
+
 /** Small app-wide settings an admin changes at run time (FIL-I62: the AI reader switch). */
 export const appSetting = pgTable("AppSetting", {
   key: text("key").primaryKey(),
