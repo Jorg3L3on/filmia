@@ -27,6 +27,7 @@ import { YaLaVisteSlots } from "@/components/ficha/vista/YaLaVisteSlots";
 import LoQueSigue from "@/components/ficha/vista/LoQueSigue";
 import SiTeGusto from "@/components/ficha/vista/SiTeGusto";
 import { TrailerAlFinal } from "@/components/ficha/vista/TrailerAlFinal";
+import { YaLosConocias } from "@/components/ficha/vista/YaLosConocias";
 import { isYaLaViste } from "@/lib/ficha-vista";
 import { FichaTopBar } from "@/components/ficha/FichaTopBar";
 import { requireUserId } from "@/lib/session";
@@ -257,6 +258,13 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
       {yaLaViste ? (
         <YaLaVisteSlots
           filled={{
+            "ya-los-conocias": (
+              <YaLosConocias
+                catalogId={title.catalogId}
+                peoplePromise={peoplePromise}
+                userIdPromise={requireUserId()}
+              />
+            ),
             "lo-que-sigue": (
               <Suspense fallback={null}>
                 <LoQueSigue
