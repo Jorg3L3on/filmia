@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { anthropic, classifyAnthropicError, pauseAi, readAiGate } from "@/lib/ai/store";
 import { recordApiCall } from "@/lib/api-usage";
+import { dbPideCache, loadLibraryVersion, pideFingerprint, withPideCache } from "@/lib/pide/cache";
 import { runPide, type PideDeps, type PideLine } from "@/lib/pide/engine";
 import { completePicks, PIDE_HISTORY_MAX, PIDE_SHOWN_MAX, PIDE_TEXT_MAX, type PideKind } from "@/lib/pide/request";
 import { saveHoy } from "@/lib/pide/hoy";
@@ -74,8 +75,11 @@ export const POST = async (request: Request) => {
       const timing = { claudeMs: 0 };
       try {
         const sets = await loadPideSets(userId);
-        const { deps, seenProviders } = livePideDeps(sets, streamClaude(timing));
         const gate = await readAiGate();
+        const wanted = { text, kind, history: strings(body.history, PIDE_HISTORY_MAX, PIDE_TEXT_MAX), shown: strings(body.shown, PIDE_SHOWN_MAX, 200) };
+        // FIL-95: the same request, same library, within hours reuses Claude's proposals (never with the switch off).
+        const hash = gate.state === "on" ? pideFingerprint(wanted, await loadLibraryVersion(userId)) : "";
+        const { deps, seenProviders } = livePideDeps(sets, withPideCache(streamClaude(timing), { enabled: gate.state === "on", hash, store: dbPideCache(userId) }));
         if (gate.state !== "on") {
           const titles = await runPideFallback(userId, deps, kind);
           await ensurePideCatalog(titles, seenProviders);
@@ -88,7 +92,7 @@ export const POST = async (request: Request) => {
         let firstAt = 0;
         const outcome = await runPide(
           library,
-          { text, kind, history: strings(body.history, PIDE_HISTORY_MAX, PIDE_TEXT_MAX), shown: strings(body.shown, PIDE_SHOWN_MAX, 200), unavailable: [], recent },
+          { ...wanted, unavailable: [], recent },
           deps,
           (title) => {
             firstAt ||= Date.now() - started;
