@@ -23,6 +23,7 @@ import { config as loadEnv } from "dotenv";
  */
 
 import { LAB_ACCOUNTS, labGenres, labWatchedAt } from "./fixtures/lab-accounts";
+import { BARBIE_CATALOG, BARBIE_TITLE_ID } from "./fixtures/barbie";
 import type { ArrivalOrigin } from "../src/lib/recien-llego/origins";
 
 loadEnv({ path: ".env.local" });
@@ -94,7 +95,7 @@ const F = {
   matrix: movie(603, "Matrix", 1999, "/8rT9kG2EYkZpJmYCuTJNnPDEube.jpg", "The Matrix"),
   chihiro: movie(129, "El viaje de Chihiro", 2001, "/4TfZdXABpM0j0FIyRSUQDUXxVwV.jpg", "千と千尋の神隠し"),
   oppenheimer: movie(872585, "Oppenheimer", 2023, "/mJRUREPjTqqMEKwEiM2sdmIGngz.jpg"),
-  barbie: movie(346698, "Barbie", 2023, "/lF3ViyfgJ8VEwQSlqPhuhm6WW43.jpg"),
+  barbie: movie(BARBIE_CATALOG.tmdbId, "Barbie", 2023, BARBIE_CATALOG.posterPath),
   everything: movie(545611, "Todo en todas partes al mismo tiempo", 2022, "/vbR5YirdyIQyLzWHALmdDAJshWC.jpg", "Everything Everywhere All at Once"),
   prestige: movie(1124, "El Gran Truco", 2006, "/6NHAZLR4AJhBAVU4qFzkucfyhVl.jpg", "The Prestige"),
   silence: movie(274, "El Silencio de los Inocentes", 1991, "/jrzX7TCmoD5gedFeqb1iB9sBaSn.jpg", "The Silence of the Lambs"),
@@ -631,6 +632,14 @@ const main = async () => {
       // Only a row this seed just created gets genres: shared rows are never updated.
       if (film.genres?.length) await db.update(catalog).set({ tmdbGenres: film.genres }).where(eq(catalog.id, row.id));
     }
+    if (film.tmdbId === F.barbie.tmdbId && film.kind === "MOVIE" && (!row.posterAmbient || !row.overview)) {
+      // Only fills the gaps: a colour or synopsis already there is left as it is.
+      await db
+        .update(catalog)
+        .set({ posterAmbient: row.posterAmbient ?? BARBIE_CATALOG.posterAmbient, overview: row.overview ?? BARBIE_CATALOG.overview })
+        .where(eq(catalog.id, row.id));
+      wrote("Catalog Barbie");
+    }
     catalogIds.set(key, row.id);
     return row.id;
   };
@@ -711,7 +720,8 @@ const main = async () => {
     if (!existing) {
       const createdAt = wanted.watchedAt ?? new Date("2026-09-01T12:00:00-06:00");
       // `Title.updatedAt` has no DB default (Prisma-era column): always set both stamps.
-      await db.insert(titles).values({ id: createId(), userId, catalogId, ...wanted, createdAt, updatedAt: createdAt });
+      const fixedId = userId === NORMAL.id && entry.film.tmdbId === F.barbie.tmdbId ? BARBIE_TITLE_ID : createId();
+      await db.insert(titles).values({ id: fixedId, userId, catalogId, ...wanted, createdAt, updatedAt: createdAt });
       wrote("Title");
       return catalogId;
     }

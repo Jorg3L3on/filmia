@@ -701,6 +701,23 @@ export const paraTiHoy = pgTable("ParaTiHoy", {
   createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
 });
 
+/**
+ * FIL-95 · Claude's last answer to a Para ti request, kept a few hours per person. `hash` is a
+ * sha256 of the request (never the words); `picks` are Claude's proposals (titles and reasons).
+ */
+export const pideCache = pgTable(
+  "PideCache",
+  {
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    hash: text("hash").notNull(),
+    picks: jsonb("picks").notNull().default([]),
+    createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.hash] }), index("PideCache_createdAt_idx").on(table.createdAt)],
+);
+
 /** Small app-wide settings an admin changes at run time (FIL-I62: the AI reader switch). */
 export const appSetting = pgTable("AppSetting", {
   key: text("key").primaryKey(),
@@ -1221,6 +1238,8 @@ export const verJuntosRooms = pgTable(
     /** FIL-IDEA46 · the room's link token, kept so the room screen can show the link again. Null on rooms made before it. */
     token: text("token"),
     round: integer("round").notNull().default(1),
+    /** FIL-IDEA58 · most people the room holds: 2 for rooms made before groups, up to 6 for a group room. */
+    capacity: integer("capacity").notNull().default(2),
     joinedAt: timestamp("joinedAt", { precision: 3, mode: "date" }),
     expiresAt: timestamp("expiresAt", { precision: 3, mode: "date" }).notNull(),
     createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
@@ -1229,6 +1248,34 @@ export const verJuntosRooms = pgTable(
     uniqueIndex("VerJuntosRoom_tokenHash_key").on(table.tokenHash),
     index("VerJuntosRoom_hostUserId_idx").on(table.hostUserId),
     index("VerJuntosRoom_expiresAt_idx").on(table.expiresAt),
+  ],
+);
+
+/**
+ * FIL-IDEA58 · «Ver juntos» for 3 to 6 people: one row per person in a room. `voter` is the key their
+ * votes are saved under in `VerJuntosVote` («host» and «guest» for the two people of rooms made before
+ * groups, the member id for everyone else). A person has an account (`userId`) or a cookie key
+ * (`guestKey`) and always a display name; only counts of their votes are ever shown to the others.
+ */
+export const verJuntosMembers = pgTable(
+  "VerJuntosMember",
+  {
+    id: text("id").primaryKey(),
+    roomId: text("roomId")
+      .notNull()
+      .references(() => verJuntosRooms.id, { onDelete: "cascade" }),
+    voter: text("voter").notNull(),
+    userId: text("userId").references(() => users.id, { onDelete: "set null" }),
+    guestKey: text("guestKey"),
+    name: text("name").notNull(),
+    /** Last round this person finished; null while they have not finished any. */
+    finishedRound: integer("finishedRound"),
+    joinedAt: timestamp("joinedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("VerJuntosMember_room_voter_key").on(table.roomId, table.voter),
+    index("VerJuntosMember_roomId_idx").on(table.roomId),
+    index("VerJuntosMember_userId_idx").on(table.userId),
   ],
 );
 
