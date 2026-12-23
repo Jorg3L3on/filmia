@@ -24,9 +24,11 @@ import { FichaVisit } from "@/components/FichaVisit";
 import { DiaryDayChip } from "@/components/ficha/DiaryDayChip";
 import { fichaTrailing } from "@/components/ficha/FichaShare";
 import { YaLaVisteSlots } from "@/components/ficha/vista/YaLaVisteSlots";
+import { VistaSection } from "@/components/ficha/vista/VistaSection";
 import { TuFuncion } from "@/components/ficha/vista/TuFuncion";
 import { hasCritica, TuVsCritica } from "@/components/ficha/vista/TuVsCritica";
 import { TrailerAlFinal } from "@/components/ficha/vista/TrailerAlFinal";
+import { YaLosConocias } from "@/components/ficha/vista/YaLosConocias";
 import { isYaLaViste } from "@/lib/ficha-vista";
 import { FichaTopBar } from "@/components/ficha/FichaTopBar";
 import { awardChipLabel } from "@/lib/awards";
@@ -286,6 +288,7 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
         <YaLaVisteSlots
           filled={{
             "tu-funcion": (
+              <VistaSection id="tu-funcion">
               <TuFuncion
                 titleId={title.id}
                 titleName={title.name}
@@ -297,6 +300,7 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
                 posterPath={title.posterPath}
                 sharePath={sharePath("resena", title.id)}
               />
+              </VistaSection>
             ),
             // No stored score and none on its way: the section is not drawn at all.
             "tu-contra-la-critica":
@@ -307,10 +311,19 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
                 metascore: title.metascore,
                 awardLabel: awardChipLabel(title.awards),
               }) ? null : (
-                <Suspense fallback={null}>
-                  <TuVsCriticaBlock title={title} scorePromise={scorePromise} />
-                </Suspense>
+                <VistaSection id="tu-contra-la-critica">
+                  <Suspense fallback={null}>
+                    <TuVsCriticaBlock title={title} scorePromise={scorePromise} />
+                  </Suspense>
+                </VistaSection>
               ),
+            "ya-los-conocias": (
+              <YaLosConocias
+                catalogId={title.catalogId}
+                peoplePromise={peoplePromise}
+                userIdPromise={requireUserId()}
+              />
+            ),
           }}
         />
       ) : null}
