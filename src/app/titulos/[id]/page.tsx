@@ -24,9 +24,13 @@ import { FichaVisit } from "@/components/FichaVisit";
 import { DiaryDayChip } from "@/components/ficha/DiaryDayChip";
 import { fichaTrailing } from "@/components/ficha/FichaShare";
 import { YaLaVisteSlots } from "@/components/ficha/vista/YaLaVisteSlots";
+import { TuFuncion } from "@/components/ficha/vista/TuFuncion";
+import { hasCritica, TuVsCritica } from "@/components/ficha/vista/TuVsCritica";
 import { TrailerAlFinal } from "@/components/ficha/vista/TrailerAlFinal";
 import { isYaLaViste } from "@/lib/ficha-vista";
 import { FichaTopBar } from "@/components/ficha/FichaTopBar";
+import { awardChipLabel } from "@/lib/awards";
+import { imdbTitleUrl } from "@/lib/labels";
 import { requireUserId } from "@/lib/session";
 import { sharePath } from "@/lib/share-token";
 import { getPinnedTonightTitleId } from "@/lib/tonight-store";
@@ -112,6 +116,32 @@ export default function TitleDetailPage({ params, searchParams }: TitlePageProps
     </Suspense>
   );
 }
+
+const TuVsCriticaBlock = async ({
+  title,
+  scorePromise,
+}: {
+  title: NonNullable<Awaited<ReturnType<typeof getTitleById>>>;
+  scorePromise: Promise<{
+    imdbRating?: number | null;
+    rtScore?: number | null;
+    metascore?: number | null;
+    awards?: string | null;
+  } | null> | null;
+}) => {
+  const patch = (await scorePromise) ?? {};
+  return (
+    <TuVsCritica
+      name={title.name}
+      rating={title.rating}
+      imdbRating={patch.imdbRating ?? title.imdbRating}
+      imdbHref={imdbTitleUrl(title.imdbId)}
+      rtScore={patch.rtScore ?? title.rtScore}
+      metascore={patch.metascore ?? title.metascore}
+      awardLabel={awardChipLabel(patch.awards ?? title.awards)}
+    />
+  );
+};
 
 const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
   const { id } = await params;
@@ -252,7 +282,38 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
         </div>
       </section>
 
-      {yaLaViste ? <YaLaVisteSlots /> : null}
+      {yaLaViste ? (
+        <YaLaVisteSlots
+          filled={{
+            "tu-funcion": (
+              <TuFuncion
+                titleId={title.id}
+                titleName={title.name}
+                watchedAt={title.watchedAt!}
+                undated={title.watchedUndated}
+                rating={title.rating}
+                review={title.review}
+                platform={title.platform}
+                posterPath={title.posterPath}
+                sharePath={sharePath("resena", title.id)}
+              />
+            ),
+            // No stored score and none on its way: the section is not drawn at all.
+            "tu-contra-la-critica":
+              scorePromise == null &&
+              !hasCritica({
+                imdbRating: title.imdbRating,
+                rtScore: title.rtScore,
+                metascore: title.metascore,
+                awardLabel: awardChipLabel(title.awards),
+              }) ? null : (
+                <Suspense fallback={null}>
+                  <TuVsCriticaBlock title={title} scorePromise={scorePromise} />
+                </Suspense>
+              ),
+          }}
+        />
+      ) : null}
 
       {yaLaViste ? null : (
         <>
