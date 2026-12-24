@@ -3,8 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { answerGustosPair } from "@/app/actions/retos";
-import { MayorTopBar, Squares } from "@/components/juegos/MayorGame";
-import { RetoAvatar } from "@/components/juegos/RetosUi";
+import { Encabezado } from "@/components/juegos/piezas/Encabezado";
+import { Squares } from "@/components/juegos/Piezas";
+import { Elenco, Monstruito } from "@/components/juegos/monstruitos/Monstruito";
+import { critterDe } from "@/components/juegos/monstruitos/quien";
 import { PosterImage } from "@/components/PosterImage";
 import { cn } from "@/lib/cn";
 import { DUELOS_PATH } from "@/lib/juegos/retos/core";
@@ -80,12 +82,18 @@ export const GustosGame = ({ initialView, rival }: { initialView: GustosView; ri
 
   return (
     <div className="flex flex-1 flex-col gap-4" data-gustos={view.cancelled ? "cancelado" : view.finished ? "fin" : reveal ? "contestado" : "par"}>
-      <MayorTopBar
-        eyebrow={`Par ${Math.min(view.index + (reveal ? 0 : 1), view.total)} de ${view.total} · llevas ${view.score}`}
-        title="Duelo de gustos"
-        backHref={DUELOS_PATH}
-        backLabel="Salir del duelo"
-        chip={<RetoAvatar initial={rival.initial} seed={rival.name} size="md" />}
+      <Encabezado
+        titulo="Duelo de gustos"
+        detalle={`${Math.min(view.index + (reveal ? 0 : 1), view.total)} de ${view.total}`}
+        volver={DUELOS_PATH}
+        volverLabel="Salir del duelo"
+        derecha={
+          <>
+            Llevas {view.score}
+            <Elenco critters={[critterDe(rival.name)]} />
+            <Monstruito critter={critterDe(rival.name)} seat={1} size={44} />
+          </>
+        }
       />
       {view.cancelled ? (
         <p className="rounded-2xl border border-line bg-surface px-4 py-4 text-[15px] text-fog">

@@ -11,14 +11,15 @@ const FAST_MS = 900;
 const SILENCE_MS = 480;
 const DROP_MS = 320;
 
-export const planCaida = (shown: number, hidden: number, floor = 0): Caida => {
+/** `ritmo` scales the whole climb: 1 is the drama of a room, less is a person playing alone. */
+export const planCaida = (shown: number, hidden: number, floor = 0, ritmo = 1): Caida => {
   // The line needs height to climb: a shown «0» (Ninguno) starts one gap below.
   const base = shown > floor ? Math.min(floor, hidden) : shown - Math.max(1, Math.abs(hidden - shown));
   const r = (hidden - base) / (shown - base);
   const fast = Math.min(r, 0.8);
   const slow = Math.min(r, 0.985);
   const close = Math.min(1, r) / Math.max(1, r);
-  const ms: Caida["ms"] = [FAST_MS, slow > fast ? 600 + 1500 * close * close : 0, SILENCE_MS, r > slow ? DROP_MS : 0];
+  const ms = [FAST_MS, slow > fast ? 600 + 1500 * close * close : 0, SILENCE_MS, r > slow ? DROP_MS : 0].map((each) => each * ritmo) as Caida["ms"];
   return { floor: base, shown, hidden, r, fast, slow, ms, total: ms[0] + ms[1] + ms[2] + ms[3] };
 };
 

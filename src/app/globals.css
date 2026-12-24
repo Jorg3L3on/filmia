@@ -11324,32 +11324,9 @@ html[data-que-ver-lite] .hoy-peek svg {
 }
 
 /* ---------------------------------------------------------------------------
- * Extras · piezas comunes (FIL-I56-1, board S-1-sistema). The medallion's gold ring beats once on
- * a hit and «+1» rises; a miss shakes the card 6 px; a square fills as its step resolves. Reduced
- * motion keeps only fades.
+ * The result squares of the retos (FIL-I56-1): a square fills as its step resolves. The games
+ * themselves are drawn in `components/juegos/*.css`.
  * ------------------------------------------------------------------------- */
-.juego-medallion {
-  box-shadow: 0 0 0 7px var(--canvas), 0 16px 30px -12px #000;
-  transition:
-    border-color var(--duration-tab) var(--ease-out),
-    box-shadow var(--duration-pop) var(--spring);
-}
-
-.juego-medallion[data-state="up"] {
-  box-shadow: 0 0 0 7px var(--canvas), 0 0 0 10px rgb(240 193 74 / 0.32), 0 16px 30px -12px #000;
-}
-
-.juego-medallion-pop {
-  animation: juego-pop var(--duration-pop) var(--spring);
-}
-
-.juego-plus-one {
-  animation: juego-plus-one var(--duration-sheet) var(--ease-out) both;
-}
-
-.juego-shake {
-  animation: juego-shake var(--duration-exit) var(--ease-out);
-}
 
 .juego-square {
   transition:
@@ -11357,150 +11334,9 @@ html[data-que-ver-lite] .hoy-peek svg {
     box-shadow var(--duration-press) var(--ease-out);
 }
 
-.juego-rise {
-  animation: juego-rise var(--duration-sheet) var(--ease-out) backwards;
-}
-
-@keyframes juego-pop {
-  0% {
-    transform: scale(1);
-  }
-  45% {
-    transform: scale(1.22);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-@keyframes juego-plus-one {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes juego-shake {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  25% {
-    transform: translateX(-6px);
-  }
-  50% {
-    transform: translateX(6px);
-  }
-  75% {
-    transform: translateX(-3px);
-  }
-}
-
-@keyframes juego-rise {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .juego-medallion,
   .juego-square {
     transition: opacity var(--duration-reduced) linear;
-  }
-
-  .juego-medallion-pop,
-  .juego-shake {
-    animation: none;
-  }
-
-  .juego-plus-one,
-  .juego-rise {
-    animation: juego-fade var(--duration-reduced) linear both;
-  }
-}
-
-@keyframes juego-fade {
-  from {
-    opacity: 0;
-  }
-}
-
-/* ---------------------------------------------------------------------------
- * Mayor o menor (FIL-I56-3, board Main): two stacked cards, 268 px tall (poster 160 × 240) on an
- * 844 px phone, shorter on short screens so the keys still fit; the medallion sits on the seam.
- * After a miss the cards fold to 112 px and the end screen rises (FIL-I56-4).
- * ------------------------------------------------------------------------- */
-.mayor-stack {
-  --mayor-card-h: clamp(12rem, calc((100dvh - 16rem) / 2), 16.75rem);
-}
-
-.mayor-stack-compact {
-  --mayor-card-h: 7rem;
-}
-
-.mayor-card {
-  height: var(--mayor-card-h);
-  transition:
-    height var(--duration-sheet) var(--ease-out),
-    border-color var(--duration-tab) var(--ease-out);
-}
-
-.mayor-poster {
-  height: calc(var(--mayor-card-h) - 26px);
-  aspect-ratio: 2 / 3;
-  transition: height var(--duration-sheet) var(--ease-out);
-}
-
-.mayor-stack-compact .mayor-poster {
-  height: 92px;
-}
-
-.mayor-medallion {
-  top: calc(var(--mayor-card-h) + 6px - 2.375rem);
-  transition:
-    top var(--duration-sheet) var(--ease-out),
-    border-color var(--duration-tab) var(--ease-out),
-    box-shadow var(--duration-pop) var(--spring);
-}
-
-.mayor-stack-compact .mayor-medallion {
-  top: calc(var(--mayor-card-h) + 6px - 1.625rem);
-}
-
-/* The play clock sits on the seam between the cards, opposite the streak medallion (FIL-I73-4). */
-.grupo-timer.mayor-timer {
-  position: absolute;
-  right: 0.5rem;
-  z-index: 4;
-  top: calc(var(--mayor-card-h) + 6px - 1.5rem);
-  border-radius: 9999px;
-  background: #10141a;
-}
-
-.mayor-relevo {
-  animation: mayor-relevo var(--duration-morph) var(--ease-out) backwards;
-}
-
-@keyframes mayor-relevo {
-  from {
-    transform: translateY(calc(var(--mayor-card-h) + 0.75rem));
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mayor-card,
-  .mayor-poster,
-  .mayor-medallion {
-    transition: none;
-  }
-
-  .mayor-relevo {
-    animation: juego-fade var(--duration-reduced) linear both;
   }
 }
 
@@ -12463,43 +12299,6 @@ html[data-que-ver-lite] .hoy-peek svg {
  * The clock ring of the timed games. The group game's own styles live with it, in
  * `components/juegos/grupo/grupo.css` (FIL-I96).
  * ------------------------------------------------------------------------- */
-
-.grupo-timer {
-  position: relative;
-  display: grid;
-  flex: none;
-  place-items: center;
-  --grupo-timer-beat: 1s;
-  color: var(--color-accent, #ff9466);
-}
-.grupo-timer > b {
-  position: absolute;
-  font-size: 0.95rem;
-  font-variant-numeric: tabular-nums;
-}
-.grupo-timer[data-urgent="true"] {
-  color: #ff453a;
-}
-.grupo-timer[data-urgent="true"]:not([data-reduced="true"]) .grupo-timer-svg {
-  animation: grupo-timer-beat var(--grupo-timer-beat) ease-in-out infinite;
-}
-@keyframes grupo-timer-beat {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  15% {
-    transform: scale(1.14);
-  }
-  35% {
-    transform: scale(1.02);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .grupo-timer .grupo-timer-svg {
-    animation: none !important;
-  }
-}
 
 /* FIL-I95: a watched film's head has no synopsis under the title, so on desktop it keeps the height
  * of the backdrop photo and the slots below start under it, not over it. */

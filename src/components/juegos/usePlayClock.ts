@@ -1,11 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { isUrgent, ringFraction, secondsLeft } from "@/lib/juegos/timer-ring";
-import { usePrefersReducedMotion } from "@/lib/motion";
-
-const RADIUS = 21;
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+import { isUrgent, secondsLeft } from "@/lib/juegos/timer-ring";
 
 type ClockInput = {
   seconds: number;
@@ -89,53 +85,4 @@ export const usePlayClock = ({ seconds, resetKey, paused = false, onTick, startE
   }, [seconds, resetKey, paused]);
 
   return reading.key === resetKey ? reading.ms : startElapsedMs;
-};
-
-/**
- * A play clock ring (FIL-I73-2), used by Mayor o menor's streak and challenges. It empties over
- * `seconds`, turns red and beats in the last 3 s, and calls `onTick` once per second there (the caller
- * plays the sound). With reduced motion it only changes colour. `seconds` 0 («Sin tiempo») renders nothing.
- */
-export const TimerRing = ({
-  seconds,
-  resetKey,
-  paused = false,
-  onTick,
-  startElapsedMs = 0,
-  onDone,
-  className,
-}: ClockInput & { className?: string }) => {
-  const reduced = usePrefersReducedMotion();
-  const shown = usePlayClock({ seconds, resetKey, paused, onTick, startElapsedMs, onDone });
-  if (seconds <= 0) return null;
-  const urgent = isUrgent(shown, seconds);
-  const left = secondsLeft(shown, seconds);
-  return (
-    <div
-      className={["grupo-timer", className].filter(Boolean).join(" ")}
-      role="timer"
-      aria-label={`${seconds} segundos por jugada`}
-      data-grupo="timer"
-      data-urgent={urgent ? "true" : undefined}
-      data-paused={paused ? "true" : undefined}
-      data-reduced={reduced ? "true" : undefined}
-    >
-      <svg viewBox="0 0 48 48" className="grupo-timer-svg size-12" aria-hidden>
-        <circle cx="24" cy="24" r={RADIUS} fill="none" stroke="currentColor" strokeOpacity={0.2} strokeWidth="3" />
-        <circle
-          cx="24"
-          cy="24"
-          r={RADIUS}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeDasharray={CIRCUMFERENCE}
-          strokeDashoffset={CIRCUMFERENCE * (1 - ringFraction(shown, seconds))}
-          transform="rotate(-90 24 24)"
-        />
-      </svg>
-      <b>{left}</b>
-    </div>
-  );
 };

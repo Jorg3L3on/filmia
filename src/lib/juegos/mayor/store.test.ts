@@ -309,7 +309,8 @@ describeWithDb("Mayor o menor store (FIL-I52-2/3/4/5)", () => {
     assert.deepEqual(outcome.view.timer, { seconds: 10, elapsedMs: 0 }, "the next pair has its whole time");
     const stored = await db.query.juegoPartidas.findFirst({ where: eq(juegoPartidas.id, view.partidaId) });
     const shownAt = (stored!.content as { shownAt: Record<string, number> }).shownAt;
-    assert.equal(shownAt["1"], answeredAt.getTime() + MAYOR_NEXT_SHOWN_DELAY_MS);
+    assert.ok(shownAt["1"]! >= answeredAt.getTime() + MAYOR_NEXT_SHOWN_DELAY_MS + 1_000, "it waits for the number to climb");
+    assert.ok(shownAt["1"]! <= answeredAt.getTime() + MAYOR_NEXT_SHOWN_DELAY_MS + 2_400);
     assert.equal(shownAt["0"], t0.getTime(), "the first stamp is kept");
   });
 

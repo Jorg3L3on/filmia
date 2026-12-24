@@ -134,11 +134,11 @@
   background: var(--jg-oro);
   color: #241a02;
   -webkit-mask:
-    radial-gradient(circle var(--muesca) at 0 50%, transparent 94%, #000) 0 0/51% 100% no-repeat,
-    radial-gradient(circle var(--muesca) at 100% 50%, transparent 94%, #000) 100% 0/51% 100% no-repeat;
+    radial-gradient(circle var(--muesca) at 0 50%, transparent 94%, #000) 0 0/calc(50% + 1px) 100% no-repeat,
+    radial-gradient(circle var(--muesca) at 100% 50%, transparent 94%, #000) 100% 0/calc(50% + 1px) 100% no-repeat;
   mask:
-    radial-gradient(circle var(--muesca) at 0 50%, transparent 94%, #000) 0 0/51% 100% no-repeat,
-    radial-gradient(circle var(--muesca) at 100% 50%, transparent 94%, #000) 100% 0/51% 100% no-repeat;
+    radial-gradient(circle var(--muesca) at 0 50%, transparent 94%, #000) 0 0/calc(50% + 1px) 100% no-repeat,
+    radial-gradient(circle var(--muesca) at 100% 50%, transparent 94%, #000) 100% 0/calc(50% + 1px) 100% no-repeat;
 }
 
 .jg-bo[data-tono="ahora"] {
@@ -440,3 +440,17 @@
   .jg-vidrio { background: #22282f; -webkit-backdrop-filter: none; backdrop-filter: none }
   .jg-cristal { background: #f0f2f4; -webkit-backdrop-filter: none; backdrop-filter: none }
 }
+
+.jg-confeti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.jg-confeti i {
+  position: absolute;
+  width: calc(var(--p) * 20);
+  height: calc(var(--p) * 12);
+  border-radius: 3px;
+}
+

@@ -2,9 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { searchTmdbDiscover } from "@/app/actions/metadata";
-import { cn } from "@/lib/cn";
+import { Ic } from "@/components/juegos/piezas/Ic";
 import type { TitleGuess } from "@/lib/juegos/diarias/core";
-import { focusRing } from "@/lib/ui";
 
 type Hit = { tmdbId: number; name: string; year: number | null };
 
@@ -64,13 +63,12 @@ export const DiariaTitleSearch = ({
 
   const showList = query.trim().length >= 2 && hits.length > 0;
 
+  const words = query.trim().length >= 2;
+
   return (
-    <div className="flex flex-col gap-1.5" data-diaria="buscador">
-      <label className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-line bg-surface px-3.5 focus-within:border-accent/60">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" className="size-5 shrink-0 text-fog">
-          <circle cx="11" cy="11" r="6.5" />
-          <path d="M16 16l4 4" />
-        </svg>
+    <div className="jg-buscador" data-diaria="buscador" data-abierto={words ? "true" : undefined}>
+      <label>
+        <Ic name="busca" size={22} />
         <span className="sr-only">{label}</span>
         <input
           type="search"
@@ -88,29 +86,23 @@ export const DiariaTitleSearch = ({
           autoComplete="off"
           enterKeyHint="search"
           aria-controls={listId}
-          className="min-w-0 flex-1 bg-transparent text-base text-paper placeholder:text-fog focus:outline-none disabled:opacity-50"
         />
       </label>
       {showList ? (
-        <ul id={listId} className="overflow-hidden rounded-2xl border border-line bg-surface" aria-label="Resultados">
+        <ul id={listId} aria-label="Resultados">
           {hits.map((hit) => (
-            <li key={hit.tmdbId} className="border-t border-line first:border-t-0">
-              <button
-                type="button"
-                disabled={disabled}
-                onClick={() => pick(hit)}
-                className={cn("flex min-h-12 w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-white/[0.04]", focusRing)}
-              >
-                <b className="min-w-0 flex-1 truncate text-[15px] font-semibold text-paper">{hit.name}</b>
-                {hit.year ? <span className="text-sm tabular-nums text-fog">{hit.year}</span> : null}
+            <li key={hit.tmdbId}>
+              <button type="button" disabled={disabled} onClick={() => pick(hit)}>
+                <b>{hit.name}</b>
+                {hit.year ? <span className="jg-num">{hit.year}</span> : null}
               </button>
             </li>
           ))}
         </ul>
       ) : null}
-      {query.trim().length >= 2 && status === "loading" && hits.length === 0 ? <p className="px-1 text-sm text-fog">Buscando…</p> : null}
-      {query.trim().length >= 2 && status === "empty" ? <p className="px-1 text-sm text-fog">No encontramos esa película.</p> : null}
-      {status === "error" ? <p className="px-1 text-sm text-danger">La búsqueda no respondió. Intenta otra vez.</p> : null}
+      {words && status === "loading" && hits.length === 0 ? <p>Buscando…</p> : null}
+      {words && status === "empty" ? <p>No encontramos esa película.</p> : null}
+      {status === "error" ? <p>La búsqueda no respondió. Intenta otra vez.</p> : null}
     </div>
   );
 };

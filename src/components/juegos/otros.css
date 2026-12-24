@@ -1,0 +1,2526 @@
+/*
+ * The games one plays alone or against one person (FIL-I96): Mayor o menor, Detalle, Línea de tiempo,
+ * Reparto misterioso, Duelo de trivia and every daily's result. Sizes go over `--p`, one pixel of a
+ * 390 × 844 board on a phone and of a 1280 × 720 one on a computer.
+ */
+
+:where(:root) {
+  --p: 1px;
+}
+
+.jg-juego {
+  --p: clamp(0.84px, min(100vw / 390, 100dvh / 800), 1.7px);
+  --orilla: calc(var(--p) * 20);
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  background: var(--jg-fondo);
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (orientation: landscape) {
+  .jg-juego {
+    --p: clamp(0.8px, min(100vw / 1280, 100dvh / 720), 2.6px);
+    --orilla: max(calc(var(--p) * 48), env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+}
+
+/* --- Header --------------------------------------------------------------- */
+.jg-cabeza {
+  position: relative;
+  z-index: 6;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--p) * 4);
+  min-height: calc(var(--p) * 60);
+  color: #f0f2f4;
+}
+
+.jg-cabeza h1 {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(var(--p) * 17);
+  font-weight: 600;
+}
+
+.jg-cabeza h1 span {
+  font-weight: 400;
+  color: #dfe3e7;
+}
+
+.jg-cabeza-boton {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: max(44px, calc(var(--p) * 44));
+  height: max(44px, calc(var(--p) * 44));
+  border-radius: 50%;
+}
+
+@media (hover: hover) {
+  .jg-cabeza-boton:hover {
+    background: rgb(255 255 255 / 0.12);
+  }
+}
+
+.jg-cabeza-derecha {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--p) * 8);
+  font-size: calc(var(--p) * 15);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+:is(.jg-juego, .jg-sala) > .jg-cabeza {
+  padding: env(safe-area-inset-top) calc(var(--p) * 8) 0;
+  text-shadow: 0 1px 10px rgb(0 0 0 / 0.7);
+}
+
+.jg-sala > .jg-cabeza {
+  position: absolute;
+  inset: 0 0 auto;
+}
+
+@media (orientation: landscape) {
+  :is(.jg-juego, .jg-sala) > .jg-cabeza {
+    padding: env(safe-area-inset-top) max(calc(var(--p) * 16), env(safe-area-inset-right)) 0 max(calc(var(--p) * 16), env(safe-area-inset-left));
+  }
+
+  :is(.jg-juego, .jg-sala[data-forma="tele"]) > .jg-cabeza {
+    min-height: calc(var(--p) * 72);
+  }
+
+  :is(.jg-juego, .jg-sala[data-forma="tele"]) > .jg-cabeza h1 {
+    font-size: calc(var(--p) * 20);
+  }
+
+  :is(.jg-juego, .jg-sala[data-forma="tele"]) > .jg-cabeza .jg-cabeza-derecha {
+    font-size: calc(var(--p) * 18);
+  }
+}
+
+.jg-pildora {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--p) * 6);
+  min-height: max(44px, calc(var(--p) * 40));
+  padding: 0 calc(var(--p) * 14);
+  border-radius: 999px;
+  background: rgb(14 17 20 / 0.62);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28);
+  text-shadow: none;
+}
+
+/* A round button keeps its shape beside the wide ones. */
+.jg-vidrio.jg-redondo {
+  flex: none;
+  padding: 0;
+}
+
+/* --- Mayor o menor alone: the duel of the group table with its own foot ---- */
+.jg-solo {
+  visibility: hidden;
+}
+
+.jg-solo[data-listo="true"] {
+  visibility: visible;
+}
+
+.jg-solo[data-forma="tel"] {
+  --pie: calc(calc(var(--p) * 214) + env(safe-area-inset-bottom));
+  --linea: calc((100dvh - var(--pie)) * 0.526);
+  --arriba: calc(var(--p) * 60);
+}
+
+.jg-solo[data-forma="tel"][data-modo="libre"] {
+  --pie: calc(calc(var(--p) * 196) + env(safe-area-inset-bottom));
+}
+
+.jg-solo[data-forma="tel"][data-modo="reto"] {
+  --pie: calc(calc(var(--p) * 272) + env(safe-area-inset-bottom));
+}
+
+.jg-solo[data-modo="diaria"]:not([data-forma="tel"]) {
+  --hueco: calc(var(--p) * 24);
+}
+
+.jg-solo[data-forma="tel"] .jg-dato {
+  --cifra: calc(var(--p) * 56);
+  --cifra-larga: calc(var(--p) * 44);
+}
+
+/* The strip of posters never shows under the foot, nor a seam on it. */
+[data-forma="tel"].jg-solo .jg-costura {
+  bottom: var(--pie);
+}
+
+.jg-rieles--uno {
+  width: 100%;
+}
+
+.jg-rieles--uno ~ .jg-costura {
+  display: none;
+}
+
+.jg-rieles--uno .jg-carril {
+  width: 100%;
+}
+
+.jg-solo-pie {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  text-align: center;
+}
+
+.jg-solo-pie h2 {
+  text-wrap: balance;
+}
+
+.jg-solo-pie p {
+  color: #dfe3e7;
+}
+
+.jg-solo-pie[data-tono="bien"] h2 {
+  color: #5fe0a4;
+}
+
+.jg-solo-pie[data-tono="mal"] h2 {
+  color: #ff8d99;
+}
+
+[data-forma="tel"] .jg-solo-pie {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--pie);
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0 calc(var(--p) * 20) calc(calc(var(--p) * 20) + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, transparent, var(--jg-fondo) calc(var(--p) * 14));
+}
+
+[data-forma="tel"] .jg-solo-pie h2 {
+  display: grid;
+  place-content: center;
+  min-height: calc(var(--p) * 62);
+  font-size: calc(var(--p) * 25);
+  line-height: 1.2;
+}
+
+[data-forma="tel"] .jg-solo-pie[data-tono] h2 {
+  font-size: calc(var(--p) * 32);
+}
+
+[data-forma="tel"] .jg-solo-pie > p {
+  font-size: calc(var(--p) * 17);
+}
+
+[data-forma="tel"]:is([data-modo="libre"], [data-modo="reto"]) .jg-solo-pie {
+  padding-top: calc(var(--p) * 58);
+}
+
+.jg-solo-pie .jg-tira {
+  --alto: calc(var(--p) * 26);
+}
+
+:is([data-forma="tele"], [data-forma="acostado"]) .jg-solo-pie {
+  left: var(--lado);
+  right: var(--lado);
+  bottom: calc(var(--p) * 20);
+  min-height: calc(var(--p) * 96);
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--p) * 32);
+  padding: calc(var(--p) * 12) calc(var(--p) * 30);
+  border-radius: calc(var(--p) * 30);
+  background: rgb(14 17 20 / 0.86);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+  text-align: left;
+}
+
+:is([data-forma="tele"], [data-forma="acostado"])[data-modo="diaria"] .jg-solo-pie {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+:is([data-forma="tele"], [data-forma="acostado"])[data-modo="diaria"] .jg-solo-pie > p {
+  text-align: right;
+}
+
+[data-forma="tele"] .jg-solo-pie h2 {
+  font-size: calc(var(--p) * 30);
+  line-height: 1.15;
+}
+
+[data-forma="tele"] .jg-solo-pie p {
+  font-size: calc(var(--p) * 20);
+}
+
+[data-forma="tele"] .jg-solo-pie .jg-tira {
+  flex: none;
+  width: calc(var(--p) * 420);
+}
+
+[data-forma="acostado"] .jg-solo-pie {
+  bottom: calc(var(--p) * 8);
+  min-height: calc(var(--p) * 62);
+  padding: calc(var(--p) * 6) calc(var(--p) * 20);
+  border-radius: calc(var(--p) * 24);
+}
+
+[data-forma="acostado"] .jg-solo-pie h2 {
+  font-size: calc(var(--p) * 19);
+  line-height: 1.15;
+}
+
+[data-forma="acostado"] .jg-solo-pie p {
+  font-size: calc(var(--p) * 15);
+}
+
+[data-forma="acostado"] .jg-solo-pie .jg-tira {
+  --alto: calc(var(--p) * 18);
+  flex: none;
+  width: calc(var(--p) * 250);
+}
+
+/* Muerte súbita: the monster on its way to where the rival fell. */
+.jg-carrera-pista {
+  position: relative;
+  height: calc(var(--p) * 58);
+  margin: 0 calc(var(--p) * 26);
+}
+
+.jg-carrera-pista::before,
+.jg-carrera-pista > i {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--p) * 4);
+  border-top: calc(var(--p) * 4) dashed rgb(255 255 255 / 0.4);
+}
+
+.jg-carrera-pista > i {
+  right: auto;
+  border-top-style: solid;
+  border-top-color: #fff;
+  box-shadow: 0 0 calc(var(--p) * 18) rgb(255 255 255 / 0.5);
+}
+
+.jg-carrera-quien {
+  position: absolute;
+  bottom: calc(var(--p) * 6);
+  width: calc(var(--p) * 48);
+  height: calc(var(--p) * 48);
+  transform: translateX(-50%);
+}
+
+.jg-carrera > p {
+  margin-top: calc(var(--p) * 8);
+  text-wrap: balance;
+  font-size: calc(var(--p) * 16);
+  line-height: 1.3;
+}
+
+:is([data-forma="tele"], [data-forma="acostado"]) .jg-carrera {
+  flex: none;
+  width: 46%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .jg-carrera-pista > i {
+    transition: width 0.5s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+
+  .jg-carrera-quien {
+    transition: left 0.5s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+}
+
+/* The streak is over. */
+.jg-cierre {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: calc(var(--p) * 24) calc(var(--p) * 20) calc(calc(var(--p) * 20) + env(safe-area-inset-bottom));
+  border-top: 1px solid rgb(255 255 255 / 0.16);
+  background: var(--jg-fondo);
+}
+
+.jg-cierre .jg-confeti {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 50%;
+  pointer-events: none;
+}
+
+.jg-cierre-cuenta {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--p) * 18);
+}
+
+.jg-cierre-cuenta > b {
+  font-size: calc(var(--p) * 104);
+  line-height: 0.86;
+  letter-spacing: -0.05em;
+  padding-right: 0.04em;
+}
+
+.jg-cierre-cuenta h2 {
+  font-size: calc(var(--p) * 29);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.jg-cierre-cuenta p {
+  margin-top: calc(var(--p) * 6);
+  font-size: calc(var(--p) * 16);
+  line-height: 1.35;
+  color: #dfe3e7;
+}
+
+.jg-cierre-botones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(var(--p) * 10);
+  margin-top: calc(var(--p) * 22);
+}
+
+.jg-cierre-botones > * {
+  min-height: calc(var(--p) * 54);
+  padding: 0 calc(var(--p) * 10);
+}
+
+.jg-cierre-botones > :first-child,
+.jg-cierre-botones > :nth-child(2):last-child {
+  grid-column: 1 / -1;
+}
+
+.jg-cierre-diaria {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--p) * 12);
+  margin-top: calc(var(--p) * 14);
+  padding: calc(var(--p) * 12) calc(var(--p) * 2) 0;
+  border-top: 1px solid rgb(255 255 255 / 0.14);
+}
+
+.jg-cierre-diaria > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.jg-cierre-diaria b {
+  display: block;
+  font-size: calc(var(--p) * 17);
+  font-weight: 600;
+}
+
+.jg-cierre-diaria > span > span {
+  font-size: calc(var(--p) * 15);
+  color: var(--jg-suave);
+}
+
+.jg-cierre-diaria em {
+  flex: none;
+  font-size: calc(var(--p) * 16);
+  font-style: normal;
+  font-weight: 600;
+  color: var(--jg-oro-claro);
+}
+
+/* On a wide screen it takes the place of the foot, so both numbers stay in sight. */
+:is([data-forma="tele"], [data-forma="acostado"]) .jg-cierre {
+  left: var(--lado);
+  right: var(--lado);
+  bottom: calc(var(--p) * 20);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 calc(var(--p) * 32);
+  padding: calc(var(--p) * 18) calc(var(--p) * 26);
+  border: 0;
+  border-radius: calc(var(--p) * 34);
+  background: rgb(14 17 20 / 0.92);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+
+:is([data-forma="tele"], [data-forma="acostado"]) .jg-cierre-botones {
+  display: flex;
+  margin: 0;
+}
+
+:is([data-forma="tele"], [data-forma="acostado"]) .jg-cierre-botones > * {
+  padding: 0 calc(var(--p) * 24);
+}
+
+:is([data-forma="tele"], [data-forma="acostado"]) .jg-cierre-diaria {
+  grid-column: 1 / -1;
+}
+
+[data-forma="tele"] .jg-cierre-diaria > span {
+  display: flex;
+  gap: calc(var(--p) * 12);
+  align-items: baseline;
+}
+
+[data-forma="acostado"] .jg-cierre {
+  bottom: calc(var(--p) * 8);
+  padding: calc(var(--p) * 8) calc(var(--p) * 16);
+}
+
+[data-forma="acostado"] .jg-cierre-cuenta > b {
+  font-size: calc(var(--p) * 58);
+}
+
+[data-forma="acostado"] .jg-cierre-cuenta h2 {
+  font-size: calc(var(--p) * 19);
+}
+
+[data-forma="acostado"] .jg-cierre-cuenta p {
+  margin-top: 0;
+  font-size: calc(var(--p) * 13);
+}
+
+[data-forma="acostado"] .jg-cierre-botones > * {
+  min-height: max(44px, calc(var(--p) * 46));
+  padding: 0 calc(var(--p) * 14);
+  font-size: calc(var(--p) * 15);
+}
+
+[data-forma="acostado"] .jg-cierre-diaria {
+  display: none;
+}
+
+/* --- Before a free streak ------------------------------------------------- */
+.jg-libre-cuerpo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: calc(var(--p) * 28);
+  padding: calc(var(--p) * 10) var(--orilla) calc(calc(var(--p) * 24) + env(safe-area-inset-bottom));
+}
+
+.jg-libre-marca {
+  flex: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+  background: radial-gradient(closest-side, rgb(255 122 69 / 0.2), transparent);
+}
+
+.jg-libre-marca b {
+  font-size: calc(var(--p) * min(300, 520 / var(--cifras)));
+  letter-spacing: -0.05em;
+}
+
+.jg-libre-marca p {
+  margin-top: calc(var(--p) * 34);
+  font-size: calc(var(--p) * 18);
+  font-weight: 600;
+}
+
+.jg-libre-reglas h2 {
+  font-size: calc(var(--p) * 30);
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.jg-libre-reglas > p {
+  margin: calc(var(--p) * 20) 0 calc(var(--p) * 8);
+  font-size: calc(var(--p) * 15);
+  font-weight: 600;
+  color: var(--jg-suave);
+}
+
+.jg-libre-reglas > .jg-libre-linea {
+  margin: calc(var(--p) * 10) 0 0;
+  font-weight: 400;
+}
+
+.jg-libre-reglas .jg-opciones button {
+  min-width: 0;
+  padding: 0 calc(var(--p) * 6);
+}
+
+.jg-libre-reglas > .jg-cristal {
+  width: 100%;
+  min-height: calc(var(--p) * 58);
+  margin-top: calc(var(--p) * 20);
+  font-size: calc(var(--p) * 19);
+}
+
+@media (orientation: landscape) {
+  .jg-libre-cuerpo {
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+    max-width: calc(var(--p) * 1120);
+    margin: 0 auto;
+    padding-bottom: calc(var(--p) * 60);
+  }
+
+  .jg-libre-reglas {
+    width: calc(var(--p) * 460);
+  }
+
+  .jg-libre-reglas h2 {
+    font-size: calc(var(--p) * 40);
+  }
+}
+
+/* --- What a hit is worth, what it was not, and the search ------------------ */
+.jg-escalera {
+  display: flex;
+  gap: calc(var(--p) * 5);
+}
+
+.jg-escalera .jg-bo {
+  flex: 1;
+  width: auto;
+  font-size: calc(var(--p) * 20);
+}
+
+.jg-fallos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--p) * 6);
+}
+
+.jg-fallos li {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: calc(var(--p) * 4) calc(var(--p) * 12);
+  border-radius: 999px;
+  background: rgb(255 107 122 / 0.2);
+  color: #ffb9c1;
+  font-size: calc(var(--p) * 14);
+  font-weight: 600;
+}
+
+.jg-fallos li[data-extra] {
+  padding: calc(var(--p) * 4) calc(var(--p) * 2);
+  background: none;
+  color: var(--jg-suave);
+  font-weight: 400;
+}
+
+.jg-buscador > label {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--p) * 12);
+  height: max(48px, calc(var(--p) * 58));
+  padding: 0 calc(var(--p) * 20);
+  border-radius: calc(var(--p) * 29);
+  background: #232a32;
+  color: var(--jg-suave);
+}
+
+.jg-buscador > label:focus-within {
+  box-shadow: 0 0 0 3px #fff;
+}
+
+.jg-buscador input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  background: none;
+  color: #fff;
+  /* Under 16 px iOS zooms into the field. */
+  font-size: max(16px, calc(var(--p) * 18));
+  font-weight: 500;
+}
+
+/* The ring goes around the whole field. */
+.jg-buscador label input:focus-visible {
+  outline: none;
+}
+
+.jg-buscador input::placeholder {
+  color: #a5adb6;
+}
+
+.jg-buscador input::-webkit-search-cancel-button {
+  filter: invert(1) grayscale(1);
+}
+
+.jg-buscador > ul {
+  margin-top: calc(var(--p) * 8);
+  border-radius: calc(var(--p) * 24);
+  background: #1a2027;
+  overflow: hidden;
+}
+
+.jg-buscador > ul li + li {
+  border-top: 1px solid rgb(255 255 255 / 0.1);
+}
+
+.jg-buscador > ul button {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--p) * 12);
+  width: 100%;
+  min-height: max(46px, calc(var(--p) * 48));
+  padding: calc(var(--p) * 6) calc(var(--p) * 20);
+  text-align: left;
+  font-size: calc(var(--p) * 17);
+}
+
+.jg-buscador > ul button:is(:hover, :focus-visible) {
+  background: rgb(255 255 255 / 0.1);
+  outline: none;
+}
+
+.jg-buscador > ul b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.jg-buscador > ul span {
+  color: var(--jg-suave);
+}
+
+.jg-buscador > p {
+  padding: calc(var(--p) * 10) calc(var(--p) * 20) 0;
+  font-size: calc(var(--p) * 15);
+  color: var(--jg-suave);
+}
+
+/* --- Detalle --------------------------------------------------------------- */
+.jg-detalle > .jg-cabeza {
+  position: absolute;
+  inset: 0 0 auto;
+}
+
+.jg-detalle-foto {
+  position: relative;
+  flex: 1 1 calc(var(--p) * 200);
+  min-height: calc(var(--p) * 150);
+  overflow: hidden;
+}
+
+.jg-detalle-foto > i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(8 10 13 / 0.8), transparent 22%, transparent 70%, var(--jg-fondo));
+}
+
+.jg-recorte,
+.jg-detalle-poster {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.jg-recorte-fondo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(26px) saturate(1.2);
+  transform: scale(1.2);
+}
+
+.jg-recorte-imagen {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.jg-detalle-poster {
+  display: grid;
+  place-items: center;
+  padding: calc(calc(var(--p) * 60) + env(safe-area-inset-top)) 0 0;
+  container-type: size;
+}
+
+.jg-detalle-cartel {
+  position: relative;
+  z-index: 1;
+  width: min(78cqw, 66.6cqh);
+  overflow: hidden;
+  border-radius: calc(var(--p) * 18);
+  box-shadow: 0 calc(var(--p) * 30) calc(var(--p) * 60) calc(var(--p) * -20) #000;
+}
+
+.jg-detalle-poster + i {
+  background: linear-gradient(180deg, rgb(8 10 13 / 0.7), transparent 22%);
+}
+
+.jg-detalle-juego {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--orilla) calc(calc(var(--p) * 24) + env(safe-area-inset-bottom));
+}
+
+.jg-detalle-juego h2 {
+  font-size: calc(var(--p) * 34);
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.jg-detalle-juego h2[data-largo] {
+  font-size: calc(var(--p) * 27);
+}
+
+.jg-detalle-juego .jg-escalera {
+  margin-top: calc(var(--p) * 16);
+}
+
+.jg-detalle-fallos {
+  display: flex;
+  align-items: center;
+  min-height: calc(var(--p) * 42);
+  padding: calc(var(--p) * 7) 0;
+}
+
+:is(.jg-detalle-juego, .jg-reparto-pie) > :is(.jg-vidrio, .jg-cristal) {
+  width: 100%;
+  min-height: calc(var(--p) * 56);
+  margin-top: calc(var(--p) * 10);
+  font-size: calc(var(--p) * 18);
+}
+
+.jg-detalle-veredicto {
+  margin-top: calc(var(--p) * 18);
+  font-size: calc(var(--p) * 18);
+  font-weight: 600;
+  color: var(--jg-mal);
+}
+
+[data-estado="acierto"] .jg-detalle-veredicto {
+  color: var(--jg-bien);
+}
+
+.jg-detalle-llevas {
+  margin: calc(var(--p) * 4) 0 calc(var(--p) * 12);
+  font-size: calc(var(--p) * 17);
+  color: #dfe3e7;
+}
+
+/* The keyboard is up: the picture gives its room to the field and the results. */
+@media (orientation: portrait) {
+  .jg-detalle:has(.jg-buscador:focus-within, .jg-buscador[data-abierto]) .jg-detalle-foto {
+    flex: 0 0 calc(var(--p) * 170);
+  }
+
+  .jg-detalle:has(.jg-buscador:focus-within, .jg-buscador[data-abierto]) h2 {
+    display: none;
+  }
+}
+
+@media (orientation: landscape) {
+  .jg-detalle {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(100%, auto);
+  }
+
+  .jg-detalle-foto {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+  }
+
+  .jg-detalle-foto > i {
+    background:
+      linear-gradient(180deg, rgb(8 10 13 / 0.7), transparent 18%),
+      linear-gradient(90deg, transparent 78%, var(--jg-fondo));
+  }
+
+  .jg-detalle-poster {
+    padding: calc(calc(var(--p) * 80) + env(safe-area-inset-top)) 0 calc(var(--p) * 48);
+  }
+
+  .jg-detalle-juego {
+    justify-content: center;
+    max-width: calc(var(--p) * 560);
+    padding: calc(var(--p) * 80) var(--orilla) calc(var(--p) * 48) calc(var(--p) * 48);
+  }
+
+  .jg-detalle-juego h2 {
+    font-size: calc(var(--p) * 54);
+    letter-spacing: -0.035em;
+  }
+
+  .jg-detalle-juego h2[data-largo] {
+    font-size: calc(var(--p) * 40);
+  }
+}
+
+/* --- Reparto misterioso ----------------------------------------------------- */
+.jg-juego > .jg-lavado {
+  position: fixed;
+}
+
+.jg-reparto-juego {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--p) * 20);
+  padding: calc(var(--p) * 10) var(--orilla) calc(calc(var(--p) * 24) + env(safe-area-inset-bottom));
+}
+
+.jg-reparto-pregunta,
+.jg-reparto-era h2 {
+  font-size: calc(var(--p) * 40);
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.jg-reparto-era h2[data-largo] {
+  font-size: calc(var(--p) * 30);
+}
+
+.jg-reparto-era p {
+  font-size: calc(var(--p) * 18);
+  font-weight: 600;
+  color: var(--jg-mal);
+}
+
+[data-estado="acierto"] .jg-reparto-era p {
+  color: var(--jg-bien);
+}
+
+.jg-caras {
+  --foto: calc(var(--p) * 158);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(var(--p) * 12) calc(var(--p) * 10);
+}
+
+.jg-caras > li > b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin-top: calc(var(--p) * 8);
+  font-size: calc(var(--p) * 16);
+  line-height: 1.22;
+}
+
+.jg-caras > li > b + span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(var(--p) * 14);
+  line-height: 1.3;
+  color: #dfe3e7;
+}
+
+.jg-cara-foto {
+  display: block;
+  height: var(--foto);
+  overflow: hidden;
+  border-radius: calc(var(--p) * 16);
+}
+
+.jg-cara-foto img {
+  object-position: 50% 20%;
+}
+
+.jg-cara-tapada {
+  display: grid;
+  place-items: center;
+  border: 2px dashed rgb(255 255 255 / 0.3);
+  font-size: calc(var(--p) * 30);
+  color: #dfe3e7;
+}
+
+[data-nueva="true"] > .jg-cara-foto {
+  box-shadow: 0 0 0 calc(var(--p) * 3) var(--jg-oro-claro);
+}
+
+.jg-reparto-pie {
+  display: flex;
+  flex-direction: column;
+  margin-top: auto;
+}
+
+.jg-reparto-pie > .jg-fallos {
+  margin-bottom: calc(var(--p) * 12);
+}
+
+.jg-reparto-pie > .jg-escalera {
+  margin-bottom: calc(var(--p) * 14);
+}
+
+@media (orientation: portrait) {
+  .jg-reparto:has(.jg-cara-foto + b) .jg-caras {
+    --foto: min(calc(var(--p) * 158), 18dvh);
+  }
+
+  .jg-reparto:has(.jg-buscador:focus-within, .jg-buscador[data-abierto]) .jg-reparto-pregunta {
+    display: none;
+  }
+
+  .jg-reparto:has(.jg-buscador:focus-within, .jg-buscador[data-abierto]) .jg-caras {
+    --foto: calc(var(--p) * 84);
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: calc(var(--p) * 6);
+  }
+
+  .jg-reparto:has(.jg-buscador:focus-within, .jg-buscador[data-abierto]) .jg-caras > li > b {
+    font-size: calc(var(--p) * 11);
+  }
+
+  .jg-reparto:has(.jg-buscador:focus-within, .jg-buscador[data-abierto]) .jg-caras > li > b + span {
+    display: none;
+  }
+
+  .jg-reparto:has(.jg-buscador:focus-within, .jg-buscador[data-abierto]) .jg-reparto-pie {
+    margin-top: 0;
+  }
+}
+
+@media (orientation: landscape) {
+  .jg-reparto-juego {
+    display: grid;
+    grid-template-columns: calc(var(--p) * 460) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: center;
+    gap: calc(var(--p) * 28) calc(var(--p) * 72);
+    width: 100%;
+    max-width: calc(var(--p) * 1240);
+    margin: 0 auto;
+    padding-bottom: calc(var(--p) * 40);
+  }
+
+  .jg-reparto-pregunta,
+  .jg-reparto-era {
+    align-self: end;
+  }
+
+  .jg-reparto-pregunta,
+  .jg-reparto-era h2 {
+    font-size: calc(var(--p) * 62);
+  }
+
+  .jg-reparto-era h2[data-largo] {
+    font-size: calc(var(--p) * 44);
+  }
+
+  .jg-caras {
+    --foto: calc(var(--p) * 214);
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    gap: calc(var(--p) * 18) calc(var(--p) * 16);
+  }
+
+  .jg-reparto-pie {
+    align-self: start;
+    margin-top: 0;
+  }
+}
+
+/* --- Línea de tiempo --------------------------------------------------------- */
+.jg-vidas {
+  display: flex;
+  gap: calc(var(--p) * 5);
+}
+
+.jg-vidas svg {
+  width: calc(var(--p) * 22);
+  height: calc(var(--p) * 22);
+  fill: none;
+  stroke: var(--jg-suave);
+  stroke-width: 2;
+}
+
+.jg-vidas svg[data-viva] {
+  fill: #ff6b7a;
+  stroke: none;
+}
+
+.jg-tiempo-juego {
+  --carta: calc(var(--p) * 126);
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: calc(var(--p) * 16);
+  padding: calc(var(--p) * 14) 0 calc(calc(var(--p) * 20) + env(safe-area-inset-bottom));
+}
+
+.jg-tiempo-carta {
+  text-align: center;
+  padding: 0 var(--orilla);
+}
+
+.jg-tiempo-poster {
+  width: min(calc(var(--p) * 186), 24dvh);
+  margin: 0 auto;
+  transform: rotate(-2deg);
+}
+
+.jg-tiempo-poster > div {
+  overflow: hidden;
+  border-radius: calc(var(--p) * 16);
+  box-shadow: 0 calc(var(--p) * 30) calc(var(--p) * 60) calc(var(--p) * -20) #000;
+}
+
+.jg-tiempo-carta h2 {
+  margin-top: calc(var(--p) * 18);
+  font-size: calc(var(--p) * 36);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.jg-tiempo-carta h2[data-largo] {
+  font-size: calc(var(--p) * 27);
+}
+
+.jg-tiempo-carta p {
+  margin-top: calc(var(--p) * 2);
+  font-size: calc(var(--p) * 18);
+  line-height: 1.45;
+  color: #dfe3e7;
+}
+
+[data-estado="acierto"] .jg-tiempo-carta p {
+  font-weight: 600;
+  color: var(--jg-bien);
+}
+
+[data-estado="fallo"] .jg-tiempo-carta p {
+  font-weight: 600;
+  color: var(--jg-mal);
+}
+
+.jg-tiempo-linea {
+  position: relative;
+}
+
+/* The line runs from edge to edge under the posters, whatever the scroll. */
+.jg-tiempo-linea::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--carta) + calc(var(--p) * 14));
+  border-top: calc(var(--p) * 4) solid #fff;
+  box-shadow: 0 0 calc(var(--p) * 20) rgb(255 255 255 / 0.55);
+  pointer-events: none;
+}
+
+.jg-tiempo-linea ol {
+  display: flex;
+  align-items: flex-start;
+  overflow: auto hidden;
+  padding: calc(var(--p) * 6) calc(var(--p) * 10) 0;
+  scrollbar-width: none;
+}
+
+.jg-tiempo-linea ol::-webkit-scrollbar {
+  display: none;
+}
+
+/* Centered while it fits, scrollable from the start when it does not. */
+.jg-tiempo-linea ol::before,
+.jg-tiempo-linea ol::after {
+  content: "";
+  margin: auto;
+}
+
+.jg-carta {
+  flex: none;
+  width: calc(var(--carta) * 0.49);
+  margin: 0 calc(var(--p) * 1);
+  text-align: center;
+}
+
+.jg-tiempo[data-estado] .jg-carta {
+  width: calc(var(--carta) * 0.65);
+  margin: 0 calc(var(--p) * 3);
+}
+
+.jg-carta > span {
+  display: block;
+  height: var(--carta);
+  overflow: hidden;
+  border-radius: calc(var(--p) * 10);
+}
+
+.jg-carta > b {
+  display: block;
+  margin-top: calc(var(--p) * 20);
+  padding-bottom: calc(var(--p) * 6);
+  font-size: calc(var(--p) * 21);
+  line-height: 1.25;
+}
+
+.jg-carta[data-nueva] > span {
+  outline: calc(var(--p) * 3) solid #5fe0a4;
+  outline-offset: calc(var(--p) * -3);
+}
+
+.jg-carta[data-nueva] > b {
+  color: var(--jg-bien);
+}
+
+.jg-carta[data-nueva][data-ok="false"] > span {
+  outline-color: #ff6b7a;
+}
+
+.jg-carta[data-ok="false"] > b {
+  color: var(--jg-mal);
+}
+
+.jg-hueco {
+  flex: none;
+}
+
+.jg-hueco button {
+  display: grid;
+  place-items: center;
+  width: max(44px, calc(var(--p) * 46));
+  height: var(--carta);
+}
+
+.jg-hueco span {
+  display: grid;
+  place-items: center;
+  width: calc(100% - calc(var(--p) * 6));
+  height: 100%;
+  border: 2px dashed #fff;
+  border-radius: calc(var(--p) * 12);
+  background: rgb(255 255 255 / 0.12);
+}
+
+.jg-hueco button:is(:hover, [data-elegido]) span {
+  background: rgb(255 255 255 / 0.32);
+}
+
+.jg-tiempo-pie {
+  display: grid;
+  align-content: center;
+  min-height: calc(var(--p) * 56);
+  padding: 0 var(--orilla);
+  text-align: center;
+  font-size: calc(var(--p) * 16);
+  line-height: 1.4;
+  color: #dfe3e7;
+}
+
+.jg-tiempo-pie p span {
+  display: block;
+  color: var(--jg-suave);
+}
+
+.jg-tiempo-pie button {
+  min-height: calc(var(--p) * 56);
+  font-size: calc(var(--p) * 18);
+}
+
+@media (orientation: landscape) {
+  .jg-tiempo-juego {
+    --carta: calc(var(--p) * 186);
+    gap: calc(var(--p) * 20);
+    padding-top: 0;
+  }
+
+  .jg-tiempo-carta {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--p) * 44);
+    text-align: left;
+  }
+
+  .jg-tiempo-carta > div:last-child {
+    width: calc(var(--p) * 480);
+  }
+
+  .jg-tiempo-poster {
+    flex: none;
+    width: calc(var(--p) * 172);
+    margin: 0;
+  }
+
+  .jg-tiempo-carta h2 {
+    margin: 0;
+    font-size: calc(var(--p) * 58);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+  }
+
+  .jg-tiempo-carta h2[data-largo] {
+    font-size: calc(var(--p) * 40);
+  }
+
+  .jg-tiempo-carta p {
+    margin-top: calc(var(--p) * 10);
+    font-size: calc(var(--p) * 24);
+  }
+
+  .jg-hueco button {
+    width: calc(var(--p) * 58);
+  }
+
+  .jg-carta > b {
+    font-size: calc(var(--p) * 25);
+  }
+
+  .jg-tiempo-pie {
+    font-size: calc(var(--p) * 18);
+  }
+
+  .jg-tiempo-pie button {
+    justify-self: center;
+    min-width: calc(var(--p) * 320);
+  }
+}
+
+/* --- Duelo de trivia ----------------------------------------------------------- */
+.jg-trivia-fondo {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--p) * 480);
+  overflow: hidden;
+}
+
+.jg-trivia-fondo > div {
+  position: absolute;
+  inset: 0;
+}
+
+.jg-trivia-fondo img {
+  object-position: 50% 40%;
+}
+
+.jg-trivia-fondo > i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(8 10 13 / 0.84), rgb(8 10 13 / 0.35) 34%, rgb(8 10 13 / 0.6) 62%, var(--jg-fondo) 97%);
+}
+
+.jg-trivia-juego {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: calc(var(--p) * 1080);
+  margin: 0 auto;
+  padding: calc(var(--p) * 14) var(--orilla) calc(calc(var(--p) * 22) + env(safe-area-inset-bottom));
+}
+
+.jg-trivia-marcador {
+  display: flex;
+  justify-content: space-between;
+  gap: calc(var(--p) * 10);
+  width: 100%;
+}
+
+.jg-trivia-marcador li {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--p) * 8);
+  min-width: 0;
+  height: calc(var(--p) * 54);
+  padding: 0 calc(var(--p) * 16);
+  border-radius: calc(var(--p) * 27);
+  background: #ff7a45;
+  color: #2a1206;
+  font-size: calc(var(--p) * 18);
+  font-weight: 600;
+}
+
+.jg-trivia-marcador li[data-lado="yo"] {
+  flex: none;
+}
+
+.jg-trivia-marcador li[data-lado="rival"] {
+  background: #8fb4ff;
+  color: #0b1630;
+}
+
+.jg-trivia-marcador li[data-lado="nadie"] {
+  background: rgb(14 17 20 / 0.6);
+  color: #dfe3e7;
+  font-size: calc(var(--p) * 15);
+}
+
+.jg-trivia-marcador .jg-mon {
+  width: calc(var(--p) * 58);
+  height: calc(var(--p) * 58);
+  margin: calc(var(--p) * -14) 0 0 calc(var(--p) * -14);
+}
+
+.jg-trivia-marcador li[data-lado="rival"] .jg-mon {
+  margin: calc(var(--p) * -14) calc(var(--p) * -14) 0 0;
+}
+
+.jg-trivia-marcador span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jg-trivia-marcador b {
+  font-size: calc(var(--p) * 29);
+}
+
+.jg-trivia-reloj {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: calc(var(--p) * 100);
+  height: calc(var(--p) * 100);
+  margin: auto 0 calc(var(--p) * 18);
+  border-radius: 50%;
+  background: #10141a;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.2);
+}
+
+.jg-trivia-reloj svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.jg-trivia-reloj circle {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.12);
+  stroke-width: 5;
+}
+
+.jg-trivia-reloj .jg-medidor-arco {
+  stroke: var(--jg-oro);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.2s linear;
+}
+
+.jg-trivia-reloj[data-urgente] .jg-medidor-arco {
+  stroke: #ff6b7a;
+}
+
+.jg-trivia-reloj b {
+  font-size: calc(var(--p) * 44);
+  line-height: 1;
+}
+
+.jg-trivia-reloj[data-tono="ganado"] b {
+  font-size: calc(var(--p) * 34);
+  color: var(--jg-bien);
+}
+
+.jg-trivia-reloj[data-tono="perdido"] b {
+  color: var(--jg-mal);
+}
+
+.jg-trivia-pregunta {
+  text-align: center;
+  font-size: calc(var(--p) * 36);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.jg-trivia-pregunta[data-largo] {
+  font-size: calc(var(--p) * 28);
+}
+
+.jg-trivia-dice {
+  min-height: calc(var(--p) * 24);
+  margin: calc(var(--p) * 6) 0 auto;
+  text-align: center;
+  font-size: calc(var(--p) * 16);
+  line-height: calc(var(--p) * 24);
+  color: #dfe3e7;
+}
+
+.jg-opciones-trivia {
+  display: grid;
+  gap: calc(var(--p) * 9);
+  width: 100%;
+  margin-top: calc(var(--p) * 12);
+}
+
+.jg-opciones-trivia button {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--p) * 14);
+  width: 100%;
+  min-height: calc(var(--p) * 68);
+  padding: calc(var(--p) * 8) calc(var(--p) * 20) calc(var(--p) * 8) calc(var(--p) * 12);
+  border-radius: calc(var(--p) * 22);
+  background: #1f252c;
+  text-align: left;
+  font-size: calc(var(--p) * 19);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+@media (hover: hover) {
+  .jg-opciones-trivia button:enabled:hover {
+    background: #2c343d;
+  }
+}
+
+.jg-opciones-trivia .jg-bo {
+  width: calc(var(--p) * 46);
+  height: calc(var(--p) * 46);
+  font-size: calc(var(--p) * 21);
+  background: #f0f2f4;
+  color: #14181d;
+}
+
+.jg-opciones-trivia button > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.jg-opciones-trivia em {
+  flex: none;
+  font-size: calc(var(--p) * 15);
+  font-style: normal;
+}
+
+.jg-opciones-trivia button[data-tono="bien"] {
+  background: #3dd68c;
+  color: #05200f;
+}
+
+.jg-opciones-trivia button[data-tono="bien"] .jg-bo {
+  background: #05200f;
+  color: var(--jg-bien);
+}
+
+.jg-opciones-trivia button[data-tono="mal"] {
+  background: #4a1d26;
+  color: #ffd3d8;
+}
+
+.jg-opciones-trivia button[data-tono="nada"] {
+  opacity: 0.6;
+}
+
+.jg-trivia-rival {
+  flex: none;
+  width: calc(var(--p) * 42);
+  height: calc(var(--p) * 42);
+  margin: calc(var(--p) * -6) 0;
+}
+
+.jg-trivia-intro {
+  margin: auto 0;
+  text-align: center;
+}
+
+.jg-trivia-intro h2 {
+  font-size: calc(var(--p) * 42);
+  line-height: 1.06;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.jg-trivia-intro p {
+  margin: calc(var(--p) * 16) auto 0;
+  max-width: calc(var(--p) * 420);
+  text-wrap: balance;
+  font-size: calc(var(--p) * 18);
+  color: #dfe3e7;
+}
+
+.jg-trivia-intro .jg-tira {
+  max-width: calc(var(--p) * 300);
+  margin: calc(var(--p) * 28) auto 0;
+}
+
+.jg-trivia-pie {
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  width: 100%;
+  margin-top: calc(var(--p) * 12);
+}
+
+.jg-trivia-pie p {
+  font-size: calc(var(--p) * 16);
+  color: #dfe3e7;
+}
+
+.jg-trivia-pie button {
+  width: 100%;
+  min-height: calc(var(--p) * 56);
+  font-size: calc(var(--p) * 18);
+}
+
+@media (orientation: portrait) {
+  /* The button that comes after an answer keeps its room, so the options never jump. */
+  .jg-trivia:is([data-trivia="pregunta"], [data-trivia="contestada"]) .jg-trivia-pie {
+    min-height: calc(var(--p) * 56);
+  }
+}
+
+@media (orientation: landscape) {
+  .jg-trivia-fondo {
+    height: 100%;
+  }
+
+  .jg-trivia-fondo img {
+    object-position: 50% 28%;
+  }
+
+  .jg-trivia-reloj {
+    width: calc(var(--p) * 124);
+    height: calc(var(--p) * 124);
+    margin-top: 0;
+  }
+
+  .jg-trivia-reloj b {
+    font-size: calc(var(--p) * 54);
+  }
+
+  .jg-trivia-marcador li {
+    height: calc(var(--p) * 62);
+    border-radius: calc(var(--p) * 31);
+    font-size: calc(var(--p) * 21);
+  }
+
+  .jg-trivia-marcador .jg-mon {
+    width: calc(var(--p) * 68);
+    height: calc(var(--p) * 68);
+  }
+
+  .jg-trivia-pregunta {
+    max-width: calc(var(--p) * 900);
+    font-size: calc(var(--p) * 52);
+  }
+
+  .jg-trivia-pregunta[data-largo] {
+    font-size: calc(var(--p) * 40);
+  }
+
+  .jg-trivia-dice {
+    font-size: calc(var(--p) * 20);
+  }
+
+  .jg-opciones-trivia {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: calc(var(--p) * 14);
+  }
+
+  .jg-opciones-trivia button {
+    min-height: calc(var(--p) * 78);
+    font-size: calc(var(--p) * 22);
+  }
+
+  .jg-trivia-pie {
+    min-height: calc(var(--p) * 56);
+    margin-top: calc(var(--p) * 18);
+  }
+
+  .jg-trivia-pie button {
+    width: calc(var(--p) * 360);
+  }
+
+  .jg-trivia-intro h2 {
+    font-size: calc(var(--p) * 64);
+    max-width: calc(var(--p) * 800);
+  }
+
+  .jg-trivia-intro p {
+    font-size: calc(var(--p) * 22);
+    max-width: calc(var(--p) * 560);
+  }
+}
+
+/* --- The day's result ------------------------------------------------------------ */
+.jg-resultado-cuerpo {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--p) * 26);
+  padding: calc(var(--p) * 12) var(--orilla) calc(calc(var(--p) * 14) + env(safe-area-inset-bottom));
+}
+
+.jg-resultado-cuenta {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--p) * 14);
+}
+
+.jg-resultado-cuenta > b {
+  --cifra: calc(var(--p) * min(210, 330 / var(--cifras)));
+  font-size: var(--cifra);
+  line-height: 0.86;
+  letter-spacing: -0.05em;
+  padding-right: calc(var(--p) * 6);
+}
+
+.jg-resultado-cuenta > span > .jg-sf {
+  display: block;
+  font-size: calc(var(--p) * 54);
+  line-height: 1;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+}
+
+.jg-resultado-cuenta em {
+  display: block;
+  margin-bottom: calc(var(--p) * 6);
+  font-size: calc(var(--p) * 16);
+  font-style: normal;
+  font-weight: 600;
+  color: var(--jg-oro-claro);
+}
+
+.jg-tira--grande {
+  --alto: calc(var(--p) * 34);
+  margin-top: calc(var(--p) * 30);
+}
+
+.jg-tira--grande::before {
+  border-color: rgb(255 255 255 / 0.55);
+}
+
+.jg-resultado-acciones {
+  display: flex;
+  gap: calc(var(--p) * 10);
+  margin-top: calc(var(--p) * 26);
+}
+
+.jg-resultado-acciones > * {
+  flex: 1;
+  padding: 0 calc(var(--p) * 8);
+}
+
+.jg-resultado-acciones > .jg-redondo {
+  flex: none;
+  width: calc(var(--p) * 52);
+  order: 1;
+}
+
+.jg-resultado-mio > .jg-resultado-acciones ~ * {
+  margin-top: calc(var(--p) * 22);
+}
+
+.jg-resultado-era {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--p) * 14);
+  font-size: calc(var(--p) * 16);
+  color: #dfe3e7;
+}
+
+.jg-resultado-era b {
+  display: block;
+  font-size: calc(var(--p) * 19);
+  color: #f0f2f4;
+}
+
+.jg-resultado-tabla {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.jg-resultado-tabla > h2 {
+  font-size: calc(var(--p) * 25);
+  line-height: 1.2;
+}
+
+.jg-resultado-tabla > p {
+  text-wrap: balance;
+  margin-top: calc(var(--p) * 6);
+  font-size: calc(var(--p) * 16);
+  color: #dfe3e7;
+}
+
+.jg-resultado-tabla > ol {
+  margin-top: calc(var(--p) * 6);
+}
+
+.jg-resultado-tabla li {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--p) * 14);
+  min-height: calc(var(--p) * 60);
+}
+
+.jg-resultado-tabla li + li {
+  border-top: 1px solid rgb(255 255 255 / 0.14);
+}
+
+.jg-resultado-tabla li > b:first-child {
+  flex: none;
+  min-width: calc(var(--p) * 18);
+  font-size: calc(var(--p) * 22);
+}
+
+.jg-resultado-tabla li > .jg-mon {
+  width: calc(var(--p) * 52);
+  height: calc(var(--p) * 52);
+}
+
+.jg-resultado-tabla li > span {
+  flex: 1;
+  min-width: 0;
+  font-size: calc(var(--p) * 18);
+}
+
+.jg-resultado-tabla li > span > b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jg-resultado-tabla li[data-yo] > span > b {
+  color: var(--jg-oro-claro);
+}
+
+.jg-resultado-tabla li em {
+  display: block;
+  font-size: calc(var(--p) * 14);
+  font-style: normal;
+  color: var(--jg-suave);
+}
+
+.jg-resultado-tabla li > b:last-child {
+  font-size: calc(var(--p) * 27);
+}
+
+.jg-resultado-sigue a {
+  font-weight: 600;
+  color: var(--jg-oro-claro);
+  white-space: nowrap;
+}
+
+.jg-resultado-volver {
+  display: grid;
+  place-items: center;
+  min-height: max(48px, calc(var(--p) * 48));
+  margin-top: auto;
+  font-size: calc(var(--p) * 17);
+  font-weight: 600;
+}
+
+@media (orientation: landscape) {
+  .jg-resultado-cuerpo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-content: center;
+    align-items: center;
+    gap: calc(var(--p) * 90);
+    width: 100%;
+    max-width: calc(var(--p) * 1200);
+    margin: 0 auto;
+    padding-bottom: calc(var(--p) * 50);
+  }
+
+  .jg-resultado-cuenta > b {
+    --cifra: calc(var(--p) * min(300, 480 / var(--cifras)));
+  }
+
+  .jg-resultado-cuenta > span > .jg-sf {
+    font-size: calc(var(--p) * 72);
+  }
+
+  .jg-tira--grande {
+    --alto: calc(var(--p) * 44);
+  }
+
+  .jg-resultado-tabla > h2 {
+    font-size: calc(var(--p) * 34);
+  }
+
+  .jg-resultado-volver {
+    justify-self: start;
+    align-self: flex-start;
+    margin-top: calc(var(--p) * 18);
+  }
+}
+
+/* A list of films in a sheet. */
+.jg-repaso {
+  display: flex;
+  flex-direction: column;
+  max-height: 78dvh;
+  padding: 12px 20px 0;
+}
+
+.jg-repaso h2 {
+  margin: 10px 0 8px;
+  font-size: 28px;
+  line-height: 1.15;
+}
+
+.jg-repaso-lista {
+  overflow-y: auto;
+  padding: 4px 0 20px;
+}
+
+.jg-linea-lista li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 74px;
+}
+
+.jg-linea-lista li + li {
+  border-top: 1px solid rgb(255 255 255 / 0.14);
+}
+
+.jg-linea-mini {
+  flex: none;
+  display: block;
+  width: 40px;
+  height: 60px;
+  overflow: hidden;
+  border-radius: 7px;
+}
+
+.jg-linea-lista li > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  font-size: 17px;
+  line-height: 1.25;
+}
+
+.jg-linea-lista em {
+  display: block;
+  font-size: 14px;
+  font-style: normal;
+  color: var(--jg-mal);
+}
+
+.jg-linea-lista li > b {
+  flex: none;
+  max-width: 45%;
+  text-align: right;
+  font-size: 21px;
+  line-height: 1.2;
+}
+
+.jg-linea-lista [data-ok="true"] {
+  color: var(--jg-bien);
+}
+
+.jg-linea-lista [data-ok="false"] {
+  color: var(--jg-mal);
+}
+
+/* --- How a duel ended --------------------------------------------------------------- */
+.jg-final-duelo {
+  background:
+    radial-gradient(ellipse 70% 46% at 12% 24%, rgb(255 122 69 / 0.34), transparent),
+    radial-gradient(ellipse 70% 46% at 88% 24%, rgb(143 180 255 / 0.32), transparent),
+    var(--jg-fondo);
+}
+
+.jg-final-duelo > .jg-confeti {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.jg-final-duelo > .jg-confeti i {
+  width: calc(var(--p) * 9);
+  height: calc(var(--p) * 13);
+}
+
+.jg-final-duelo-cuerpo {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--p) * 26);
+  padding: calc(var(--p) * 8) var(--orilla) calc(calc(var(--p) * 24) + env(safe-area-inset-bottom));
+}
+
+.jg-final-duelo-cuerpo > section > h2 {
+  font-size: calc(var(--p) * 38);
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.jg-final-duelo-lados {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: calc(var(--p) * 30);
+  text-align: center;
+}
+
+.jg-final-duelo-lados li {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+}
+
+.jg-final-duelo-lados .jg-mon {
+  width: calc(var(--p) * 128);
+  height: calc(var(--p) * 128);
+}
+
+.jg-final-duelo-lados b {
+  margin-top: calc(var(--p) * 6);
+  font-size: calc(var(--p) * 88);
+  line-height: 1;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+
+.jg-final-duelo:has(td) .jg-final-duelo-lados {
+  margin-top: calc(var(--p) * 18);
+}
+
+.jg-final-duelo:has(td) .jg-final-duelo-lados .jg-mon {
+  width: calc(var(--p) * 104);
+  height: calc(var(--p) * 104);
+}
+
+.jg-final-duelo:has(td) .jg-final-duelo-lados b {
+  font-size: calc(var(--p) * 58);
+}
+
+.jg-final-duelo-lados li[data-lado="yo"][data-gana] b {
+  color: #ff9a6e;
+}
+
+.jg-final-duelo-lados li[data-lado="rival"][data-gana] b {
+  color: #a9c4ff;
+}
+
+.jg-final-duelo-lados li[data-pierde] b {
+  color: var(--jg-suave);
+}
+
+.jg-final-duelo-lados span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(var(--p) * 19);
+  font-weight: 600;
+}
+
+.jg-final-duelo-pie {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--p) * 12);
+}
+
+.jg-final-duelo-pie > p {
+  font-size: calc(var(--p) * 15);
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+  color: #dfe3e7;
+}
+
+.jg-final-duelo-pie > :is(.jg-cristal, .jg-vidrio),
+.jg-final-duelo-invita > a {
+  width: 100%;
+  min-height: calc(var(--p) * 56);
+  font-size: calc(var(--p) * 18);
+}
+
+.jg-final-duelo-pie > .jg-cristal {
+  margin-top: auto;
+}
+
+.jg-final-duelo-tiras > li {
+  display: grid;
+  grid-template-columns: calc(var(--p) * 84) minmax(0, 1fr);
+  align-items: center;
+  gap: calc(var(--p) * 14);
+  min-height: calc(var(--p) * 66);
+  font-size: calc(var(--p) * 17);
+  font-weight: 600;
+}
+
+.jg-final-duelo-tiras > li > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jg-final-duelo-tiras em {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--jg-suave);
+}
+
+.jg-final-duelo-tiras .jg-tira {
+  --alto: calc(var(--p) * 22);
+}
+
+.jg-final-duelo-pie > .jg-final-duelo-historial {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: calc(var(--p) * 10);
+  font-size: calc(var(--p) * 17);
+}
+
+.jg-final-duelo-historial b {
+  font-size: calc(var(--p) * 24);
+  color: #f0f2f4;
+}
+
+.jg-final-duelo-tabla {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: calc(var(--p) * 16);
+}
+
+.jg-final-duelo-tabla th {
+  padding: calc(var(--p) * 10) calc(var(--p) * 10) calc(var(--p) * 10) 0;
+  text-align: left;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.jg-final-duelo-tabla thead th {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(var(--p) * 14);
+  color: var(--jg-suave);
+}
+
+.jg-final-duelo-tabla :is(td, thead th:not(:first-child)) {
+  width: calc(var(--p) * 66);
+  padding-right: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.jg-final-duelo-tabla td {
+  font-weight: 700;
+}
+
+.jg-final-duelo-tabla td[data-ok="true"] {
+  color: var(--jg-bien);
+}
+
+.jg-final-duelo-tabla td[data-ok="false"] {
+  color: var(--jg-mal);
+}
+
+.jg-final-duelo-tabla tbody tr {
+  border-top: 1px solid rgb(255 255 255 / 0.14);
+}
+
+.jg-final-duelo-invita {
+  display: grid;
+  gap: calc(var(--p) * 10);
+}
+
+.jg-final-duelo-invita h2 {
+  font-size: calc(var(--p) * 27);
+}
+
+.jg-final-duelo-invita p {
+  margin-bottom: calc(var(--p) * 6);
+  font-size: calc(var(--p) * 16);
+  line-height: 1.4;
+  color: #dfe3e7;
+}
+
+.jg-aceptar {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: calc(var(--p) * 14);
+  width: 100%;
+  max-width: calc(var(--p) * 560);
+  margin: 0 auto;
+  padding: 0 var(--orilla) calc(calc(var(--p) * 24) + env(safe-area-inset-bottom));
+  text-align: center;
+}
+
+.jg-aceptar .jg-mon {
+  width: calc(var(--p) * 180);
+  height: calc(var(--p) * 180);
+}
+
+.jg-aceptar h2 {
+  font-size: calc(var(--p) * 44);
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+}
+
+.jg-aceptar p {
+  font-size: calc(var(--p) * 18);
+  line-height: 1.45;
+  text-wrap: balance;
+  color: #dfe3e7;
+}
+
+.jg-aceptar p b {
+  color: var(--jg-oro-claro);
+  font-size: calc(var(--p) * 24);
+}
+
+.jg-aceptar .jg-cristal {
+  width: 100%;
+  min-height: calc(var(--p) * 58);
+  margin-top: calc(var(--p) * 14);
+  font-size: calc(var(--p) * 19);
+}
+
+@media (orientation: landscape) {
+  .jg-final-duelo-cuerpo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-content: center;
+    align-items: center;
+    gap: calc(var(--p) * 90);
+    width: 100%;
+    max-width: calc(var(--p) * 1200);
+    margin: 0 auto;
+    padding-bottom: calc(var(--p) * 60);
+  }
+
+  .jg-final-duelo-cuerpo > section > h2 {
+    font-size: calc(var(--p) * 54);
+  }
+
+  .jg-final-duelo-lados .jg-mon,
+  .jg-final-duelo:has(td) .jg-final-duelo-lados .jg-mon {
+    width: calc(var(--p) * 180);
+    height: calc(var(--p) * 180);
+  }
+
+  .jg-final-duelo-lados b,
+  .jg-final-duelo:has(td) .jg-final-duelo-lados b {
+    font-size: calc(var(--p) * 110);
+  }
+
+  .jg-final-duelo-pie > .jg-cristal {
+    margin-top: calc(var(--p) * 14);
+  }
+}
+
+/* --- Nothing to play, and while it loads ------------------------------------------- */
+.jg-sin {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--p) * 24);
+  max-width: calc(var(--p) * 560);
+  margin: auto;
+  padding: 0 var(--orilla) calc(var(--p) * 60);
+}
+
+.jg-sin p {
+  font-size: calc(var(--p) * 21);
+  line-height: 1.4;
+}
+
+.jg-carga-cuerpo {
+  position: absolute;
+  inset: 0;
+  display: grid;
+}
+
+.jg-carga-cuerpo i {
+  background: linear-gradient(180deg, #1a2027, #12161b 70%, var(--jg-fondo));
+}
+
+[data-forma-carga="duelo"] .jg-carga-cuerpo {
+  bottom: 24%;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+}
+
+[data-forma-carga="foto"] .jg-carga-cuerpo {
+  bottom: 34%;
+}
+
+[data-forma-carga="caras"] .jg-carga-cuerpo {
+  inset: calc(var(--p) * 182) calc(var(--p) * 20) auto;
+  grid-template-columns: repeat(3, 1fr);
+  gap: calc(var(--p) * 56) calc(var(--p) * 10);
+}
+
+[data-forma-carga="caras"] .jg-carga-cuerpo i {
+  height: calc(var(--p) * 158);
+  border-radius: calc(var(--p) * 16);
+}
+
+[data-forma-carga="linea"] .jg-carga-cuerpo {
+  inset: calc(var(--p) * 74) auto auto calc(50% - calc(var(--p) * 93));
+}
+
+[data-forma-carga="linea"] .jg-carga-cuerpo i {
+  width: calc(var(--p) * 186);
+  height: calc(var(--p) * 279);
+  border-radius: calc(var(--p) * 16);
+}
+
+@media (orientation: landscape) {
+  [data-forma-carga="foto"] .jg-carga-cuerpo {
+    inset: 0 50% 0 0;
+  }
+
+  [data-forma-carga="caras"] .jg-carga-cuerpo {
+    inset: calc(var(--p) * 110) calc(var(--p) * 60) auto 52%;
+  }
+}
+
+/* --- A phone on its side: the same screens in half the height ---------------------- */
+[data-forma="acostado"] .jg-carrera-pista {
+  height: calc(var(--p) * 36);
+}
+
+[data-forma="acostado"] .jg-carrera-quien {
+  width: calc(var(--p) * 34);
+  height: calc(var(--p) * 34);
+}
+
+[data-forma="acostado"] .jg-carrera > p {
+  margin-top: calc(var(--p) * 2);
+  font-size: calc(var(--p) * 13);
+  line-height: 1.2;
+}
+
+@media (orientation: portrait) and (max-height: 700px) {
+  .jg-reparto-juego {
+    gap: calc(var(--p) * 14);
+  }
+
+  .jg-reparto:has(.jg-cara-foto + b) .jg-caras {
+    --foto: 14dvh;
+  }
+
+  .jg-reparto-pregunta {
+    font-size: calc(var(--p) * 32);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  .jg-trivia-juego {
+    padding-top: calc(var(--p) * 6);
+    padding-bottom: calc(var(--p) * 12);
+  }
+
+  .jg-trivia-reloj {
+    width: calc(var(--p) * 88);
+    height: calc(var(--p) * 88);
+    margin: calc(var(--p) * -62) auto calc(var(--p) * 8);
+  }
+
+  .jg-trivia-reloj b {
+    font-size: calc(var(--p) * 38);
+  }
+
+  .jg-trivia-pregunta,
+  .jg-trivia-pregunta[data-largo] {
+    font-size: calc(var(--p) * 32);
+  }
+
+  .jg-trivia-dice {
+    font-size: calc(var(--p) * 17);
+  }
+
+  .jg-opciones-trivia {
+    gap: calc(var(--p) * 8);
+    margin-top: calc(var(--p) * 6);
+  }
+
+  .jg-opciones-trivia button {
+    min-height: calc(var(--p) * 58);
+    padding-block: calc(var(--p) * 4);
+    font-size: calc(var(--p) * 20);
+  }
+
+  .jg-trivia-pie {
+    margin-top: calc(var(--p) * 8);
+  }
+
+  .jg-trivia-intro h2 {
+    font-size: calc(var(--p) * 44);
+  }
+
+  .jg-reparto-juego {
+    gap: calc(var(--p) * 14) calc(var(--p) * 48);
+    padding: 0 var(--orilla) calc(var(--p) * 12);
+  }
+
+  .jg-reparto-pregunta,
+  .jg-reparto-era h2,
+  .jg-reparto-era h2[data-largo] {
+    font-size: calc(var(--p) * 40);
+  }
+
+  .jg-caras {
+    --foto: calc(var(--p) * 118);
+    gap: calc(var(--p) * 10) calc(var(--p) * 14);
+  }
+
+  .jg-caras > li > b {
+    -webkit-line-clamp: 1;
+    margin-top: calc(var(--p) * 4);
+  }
+
+  :is(.jg-reparto, .jg-detalle):has(.jg-buscador:focus-within, .jg-buscador[data-abierto]) :is(h2, .jg-escalera, .jg-detalle-fallos, .jg-fallos) {
+    display: none;
+  }
+
+  .jg-detalle-juego {
+    padding-bottom: calc(var(--p) * 16);
+  }
+
+  .jg-detalle:has(.jg-buscador:focus-within, .jg-buscador[data-abierto]) .jg-cabeza-derecha {
+    visibility: hidden;
+  }
+
+  .jg-tiempo-juego {
+    --carta: calc(var(--p) * 112);
+    gap: calc(var(--p) * 8);
+    padding-bottom: calc(var(--p) * 10);
+  }
+
+  .jg-tiempo-poster {
+    width: calc(var(--p) * 100);
+  }
+
+  .jg-tiempo-carta h2,
+  .jg-tiempo-carta h2[data-largo] {
+    font-size: calc(var(--p) * 34);
+  }
+
+  .jg-tiempo-carta p {
+    margin-top: calc(var(--p) * 4);
+    font-size: calc(var(--p) * 20);
+  }
+
+  .jg-carta > b {
+    padding-bottom: 0;
+  }
+
+  .jg-tiempo-pie p span {
+    display: inline;
+  }
+
+  .jg-tiempo-pie,
+  .jg-tiempo-pie button {
+    min-height: max(44px, calc(var(--p) * 48));
+  }
+
+  .jg-resultado-cuerpo,
+  .jg-final-duelo-cuerpo {
+    gap: calc(var(--p) * 60);
+    padding: 0 var(--orilla) calc(var(--p) * 16);
+  }
+
+  .jg-resultado-cuenta > b {
+    --cifra: calc(var(--p) * min(190, 330 / var(--cifras)));
+  }
+
+  .jg-resultado-cuenta > span > .jg-sf {
+    font-size: calc(var(--p) * 50);
+  }
+
+  .jg-tira--grande {
+    --alto: calc(var(--p) * 26);
+    margin-top: calc(var(--p) * 18);
+  }
+
+  .jg-resultado-acciones {
+    margin-top: calc(var(--p) * 16);
+  }
+
+  .jg-resultado-mio > .jg-resultado-acciones ~ * {
+    margin-top: calc(var(--p) * 12);
+  }
+
+  .jg-resultado-volver {
+    margin-top: calc(var(--p) * 4);
+  }
+
+  .jg-final-duelo-cuerpo > section > h2 {
+    font-size: calc(var(--p) * 36);
+  }
+
+  .jg-final-duelo .jg-final-duelo-lados {
+    margin-top: calc(var(--p) * 12);
+  }
+
+  .jg-final-duelo .jg-final-duelo-lados .jg-mon,
+  .jg-final-duelo:has(td) .jg-final-duelo-lados .jg-mon {
+    width: calc(var(--p) * 124);
+    height: calc(var(--p) * 124);
+  }
+
+  .jg-final-duelo .jg-final-duelo-lados b,
+  .jg-final-duelo:has(td) .jg-final-duelo-lados b {
+    font-size: calc(var(--p) * 70);
+  }
+
+  .jg-final-duelo-tabla th {
+    padding-block: calc(var(--p) * 5);
+  }
+
+  .jg-aceptar .jg-mon {
+    width: calc(var(--p) * 90);
+    height: calc(var(--p) * 90);
+  }
+
+  .jg-aceptar {
+    gap: calc(var(--p) * 6);
+  }
+}
+
+/* --- Motion ---------------------------------------------------------------------- */
+@keyframes jg-abre { 0% { transform: scale(1.4); opacity: 0 } 40% { opacity: 1 } 100% { transform: none } }
+@keyframes jg-voltea { 0% { transform: perspective(700px) rotateY(88deg) } 60% { transform: perspective(700px) rotateY(-9deg) } 100% { transform: none } }
+@keyframes jg-aparece { 0% { opacity: 0 } 100% { opacity: 1 } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .jg-abre { animation: jg-abre 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) }
+  .jg-voltea { animation: jg-voltea 0.55s cubic-bezier(0.2, 0.8, 0.3, 1) }
+  .jg-aparece,
+  .jg-lavado-entra { animation: jg-aparece 0.6s ease-out }
+  .jg-cierre { animation: jg-sube 0.42s cubic-bezier(0.2, 0.8, 0.3, 1) backwards }
+  .jg-detalle-foto { transition: flex-basis 0.25s }
+  .jg-trivia-reloj[data-late="a"] { animation: jg-latido 0.9s ease-out }
+  .jg-trivia-reloj[data-late="b"] { animation: jg-latido-b 0.9s ease-out }
+}

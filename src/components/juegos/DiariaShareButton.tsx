@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { ShareIcon } from "@/components/share/ShareButton";
+import { Ic } from "@/components/juegos/piezas/Ic";
 import { JUEGOS_PATH } from "@/lib/juegos/core";
 import { DIARIAS, diariaShareText, type DiariaId } from "@/lib/juegos/diarias/core";
 import { showToast } from "@/lib/toast";
 import { showActionError } from "@/lib/toast-alerts";
-import { buttonClass } from "@/lib/ui";
 
 const isAbort = (error: unknown) => error instanceof DOMException && error.name === "AbortError";
 
@@ -71,11 +70,11 @@ export const DiariaShareButton = ({ id, partidaId, day, score, marks }: { id: Di
       ref={buttonRef}
       type="button"
       onClick={share}
-      className={buttonClass({ variant: "primary", size: "lg", className: "mt-4 w-full gap-2" })}
+      className="jg-cristal jg-press"
       data-diaria="compartir"
     >
-      <ShareIcon className="size-5" />
-      Compartir resultado
+      <Ic name="share" size={20} />
+      Compartir
     </button>
   );
 };

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { usePlayClock } from "@/components/juegos/TimerRing";
+import { usePlayClock } from "@/components/juegos/usePlayClock";
 import { cn } from "@/lib/cn";
 import { leerCaida, planCaida, valorCaida, type CaidaFase } from "@/lib/juegos/caida";
 import { isUrgent, ringFraction, secondsLeft } from "@/lib/juegos/timer-ring";
@@ -138,6 +138,7 @@ export const NumeroQueCae = ({
   hidden,
   floor,
   corre,
+  ritmo,
   format,
   tono,
   golpe,
@@ -150,6 +151,8 @@ export const NumeroQueCae = ({
   hidden: number;
   floor?: number;
   corre: boolean;
+  /** See `planCaida`. */
+  ritmo?: number;
   format: (value: number) => string;
   tono?: "bien" | "mal";
   /** Lands with a bounce. */
@@ -159,7 +162,7 @@ export const NumeroQueCae = ({
   onTic?: (r: number) => void;
   onLanded?: () => void;
 }) => {
-  const plan = planCaida(shown, hidden, floor);
+  const plan = planCaida(shown, hidden, floor, ritmo);
   const [now, setNow] = useState({ r: 0, fase: "sube" as CaidaFase });
   const calls = useRef({ onFase, onTic, onLanded });
   useEffect(() => {
@@ -167,7 +170,7 @@ export const NumeroQueCae = ({
   });
   useEffect(() => {
     if (!corre) return;
-    const fixed = planCaida(shown, hidden, floor);
+    const fixed = planCaida(shown, hidden, floor, ritmo);
     const [t1, t2] = fixed.ms;
     const started = performance.now();
     let frame = 0;
@@ -190,7 +193,7 @@ export const NumeroQueCae = ({
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, [corre, shown, hidden, floor]);
+  }, [corre, shown, hidden, floor, ritmo]);
 
   const r = corre ? now.r : plan.r;
   const over = corre ? r > 1 : hidden > shown;
@@ -269,6 +272,30 @@ export const Opciones = <T extends string>({
     ))}
   </div>
 );
+
+/** What a hit is worth now: the spent tickets struck out, the current one in gold (Detalle, Reparto). */
+export const Escalera = ({ total, vale, className }: { total: number; vale: number; className?: string }) => (
+  <ol className={cn("jg-escalera", className)} aria-label={`Si aciertas ahora ganas ${vale}`} data-vale={vale}>
+    {Array.from({ length: total }, (_, index) => total - index).map((value) => (
+      <Boleto key={`${value}${value > vale}`} tono={value > vale ? "gastado" : value === vale ? "ganado" : "vale"} className={value === vale ? "jg-golpe" : undefined}>
+        {value}
+      </Boleto>
+    ))}
+  </ol>
+);
+
+/** What it was not. */
+export const Fallos = ({ names, extra }: { names: readonly string[]; extra?: string | null }) =>
+  names.length === 0 && !extra ? null : (
+    <ul className="jg-fallos" aria-label="Lo que no era">
+      {names.map((name, index) => (
+        <li key={`${name}-${index}`}>
+          <s>{name}</s>
+        </li>
+      ))}
+      {extra ? <li data-extra="">{extra}</li> : null}
+    </ul>
+  );
 
 const COLORES = ["#ff7a45", "#8fb4ff", "#3dd68c", "#f2c14e", "#ff8fc0", "#b79cff", "#5fd4d4", "#ff9466"];
 /** Confetti: fixed places, so it is the same on every render. */

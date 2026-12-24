@@ -1,4 +1,5 @@
 import { addDays } from "@/lib/cine-core";
+import { planCaida } from "@/lib/juegos/caida";
 import { seededShuffle } from "@/lib/juegos/seed";
 
 /**
@@ -26,7 +27,8 @@ export const isMayorTimer = (value: unknown): value is MayorTimer => MAYOR_TIMER
 export const MAYOR_TIMER_MARGIN_MS = 1000;
 /**
  * The next pair's clock starts this long after the answer is judged: the person sees the reveal and
- * the count first (the screen holds 900 ms), so they never lose time to the animation.
+ * the count first (`mayorRevealMs` on top of this; the screen then holds 900 ms), so they never lose
+ * time to the animation.
  */
 export const MAYOR_NEXT_SHOWN_DELAY_MS = 1000;
 
@@ -166,6 +168,19 @@ export const MAYOR_LENSES: Record<MayorLensId, MayorLens> = {
     higher: "Más",
     maxGap: Infinity,
   },
+};
+
+/** Alone, the hidden number climbs faster than in front of a room. */
+export const MAYOR_RITMO = 0.6;
+/** A lens's number in whole units: tenths for IMDb. */
+export const mayorUnits = (lens: MayorLensId, value: number) => (lens === "imdb" ? Math.round(value * 10) : Math.round(value));
+/** Where the climb starts: ratings and years live in a narrow band, the rest starts at zero. */
+export const mayorPiso = (lens: MayorLensId, shown: number) => (lens === "imdb" ? Math.max(0, shown - 30) : lens === "year" ? shown - 40 : 0);
+/** How long the hidden number takes to reach its place (FIL-I96). The next pair's clock waits for it. */
+export const mayorRevealMs = (lens: MayorLensId, left: number | null, right: number | null) => {
+  if (left == null || right == null) return 0;
+  const shown = mayorUnits(lens, left);
+  return Math.round(planCaida(shown, mayorUnits(lens, right), mayorPiso(lens, shown), MAYOR_RITMO).total);
 };
 
 /** A film can play in a lens: well known, with a poster and with that lens's number. */

@@ -1851,19 +1851,6 @@
   right: calc(50% - calc(var(--p) * 340));
 }
 
-.jg-confeti {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.jg-confeti i {
-  position: absolute;
-  width: calc(var(--p) * 20);
-  height: calc(var(--p) * 12);
-  border-radius: 3px;
-}
-
 [data-forma="tel"] .jg-confeti i,
 [data-forma="acostado"] .jg-confeti i {
   width: calc(var(--p) * 15);
