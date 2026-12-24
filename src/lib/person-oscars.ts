@@ -116,12 +116,3 @@ export const oscarTickets = ({ wins, nominated }: PersonOscars): OscarTicket[] =
   [...wins.map((row) => ({ row, won: true })), ...nominated.map((row) => ({ row, won: false }))].sort(
     (a, b) => b.row.year - a.row.year || Number(b.won) - Number(a.won),
   );
-
-/** «2 Óscar · 16 nominaciones», «4 nominaciones · ninguno ganado», «1 Óscar». */
-export const oscarsSummaryLine = ({ wins, nominations }: PersonOscars) => {
-  const noms = `${nominations} ${nominationsWord(nominations)}`;
-  if (wins.length === 0) {
-    return `${noms} · ninguno ganado`;
-  }
-  return nominations > wins.length ? `${wins.length} Óscar · ${noms}` : `${wins.length} Óscar`;
-};

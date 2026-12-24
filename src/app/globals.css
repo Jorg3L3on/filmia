@@ -6472,213 +6472,581 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   }
 }
 
-/* ── Persona «Tu recorrido» (FIL-I45) ───────────────────────────────────────────────────────── */
+/* ── Persona «su carrera es la página» (FIL-99) ─────────────────────────────────────────────── */
 
-/* The hero's wall: the person's own posters, 5 × 3, tilted −9°, drifting at 0.6× while scrolling. */
-.persona-wall {
-  --wall-drift: 0px;
-  position: absolute;
-  left: -46px;
-  top: -44px;
-  display: grid;
-  grid-template-columns: repeat(5, 100px);
-  gap: 10px;
-  transform: translate3d(0, var(--wall-drift), 0) rotate(-9deg) scale(1.02);
-  transform-origin: 50% 40%;
-  will-change: transform;
-  /* Gone before the hero's clipped bottom edge: a composited layer can leak a pixel row there. */
-  mask-image: linear-gradient(to bottom, #000 50%, transparent 80%);
+@property --persona-glow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgb(84 70 60);
 }
 
-.persona-wall-tile {
-  display: block;
-  width: 100px;
-  aspect-ratio: 2 / 3;
-  overflow: hidden;
-  border-radius: 8px;
-  background: var(--well);
-  box-shadow: 0 20px 40px -18px rgb(0 0 0 / 0.9);
-  animation: persona-blur-in 520ms var(--ease-out) backwards;
-  animation-delay: calc(var(--row, 0) * 120ms);
+body:has([data-persona-view]) {
+  --persona-bg: rgb(23 20 18);
+  /* Buscar's sticky chips and the status-bar scrim sit on the page's colour. */
+  --canvas: var(--persona-bg);
+  background: var(--persona-bg);
 }
 
-.persona-wall-tile img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.persona-glow {
-  background:
-    radial-gradient(55% 40% at 12% 70%, rgb(var(--accent-rgb) / 0.32), transparent 70%),
-    radial-gradient(45% 35% at 95% 12%, rgb(var(--affinity-rgb) / 0.18), transparent 70%);
-  /* The glow (and the grain over it) fade out before the hero's bottom edge: no seam under the name. */
-  mask-image: linear-gradient(to bottom, #000 70%, transparent 98%);
-}
-
-/* The name: white to silver, one shine from left to right when it enters. */
-.persona-name {
-  background: linear-gradient(100deg, #fff 0%, var(--paper) 40%, #b9bec5 60%, #fff 75%, #b9bec5 100%);
-  background-size: 250% 100%;
-  background-position: 100% 0;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: persona-shine 1100ms var(--ease-out) 200ms both;
-}
-
-.persona-tick {
-  display: inline-block;
-  animation: persona-rise 520ms var(--ease-out) 300ms backwards;
-}
-
-/* The ring draws from 0 to its value. */
-.persona-ring-arc {
-  animation: persona-ring 900ms var(--ease-out) 360ms backwards;
-}
-
-/* The film strip: sprocket holes on both edges, frames slide in from the right. */
-.persona-strip {
+.persona-page {
   position: relative;
-  padding: 16px 0;
-  background: #07090b;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.06),
-    inset 0 -1px 0 rgb(255 255 255 / 0.06);
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
 }
 
-.persona-strip::before,
-.persona-strip::after {
+.persona-glass {
+  border: 1px solid rgb(255 255 255 / 0.12);
+  background-color: rgb(16 20 28 / 0.52);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
+  -webkit-backdrop-filter: blur(20px) saturate(120%);
+  backdrop-filter: blur(20px) saturate(120%);
+}
+
+.persona-roles {
+  background: rgb(12 10 9 / 0.55);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+
+.glass-panel.glass-sheet.persona-sheet {
+  background-color: rgb(42 36 32 / 0.97);
+}
+
+/* The portrait: black and white, melting into the page on every side the name or a poster needs. */
+.persona-hero {
+  position: relative;
+  display: flex;
+  min-height: 28.125rem;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+/* The Óscar line and the role switch push the name down, never over the eyes. */
+.persona-hero:has(.persona-hero-extras) {
+  min-height: 35.75rem;
+}
+
+.persona-hero.is-plain,
+.persona-page[data-persona-view="embedded"] .persona-hero.is-plain {
+  min-height: 0;
+  padding-top: calc(env(safe-area-inset-top) + 7.5rem);
+}
+
+/* A black studio photo disappears into the page; one with a light background is dimmed and fades out. */
+.persona-portrait {
+  --photo: min(100vw, 27rem);
+  position: absolute;
+  inset: 0 0 auto;
+  height: 29.375rem;
+  overflow: hidden;
+}
+
+.persona-portrait::after {
   content: "";
   position: absolute;
-  left: 0;
-  right: 0;
-  height: 8px;
-  background: repeating-linear-gradient(90deg, transparent 0 9px, var(--surface) 9px 20px, transparent 20px 29px);
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgb(23 20 18 / 0.3),
+    rgb(23 20 18 / 0) 30%,
+    rgb(23 20 18 / 0) 56%,
+    rgb(23 20 18 / 0.8) 86%
+  );
+}
+
+.persona-portrait img {
+  --fade: linear-gradient(#000 38%, transparent 78%);
+  position: absolute;
+  left: 50%;
+  top: calc(var(--photo) * -0.113);
+  width: var(--photo);
+  max-width: none;
+  height: auto;
+  margin-left: calc(var(--photo) / -2);
+  filter: grayscale(1) contrast(1.06) brightness(var(--photo-brightness));
+  -webkit-mask-image: var(--fade);
+  mask-image: var(--fade);
+  transition: opacity 300ms var(--ease-out);
+}
+
+.persona-portrait[data-waiting] img {
+  opacity: 0;
+}
+
+.persona-portrait[data-tone="dark"] img {
+  --fade: radial-gradient(58% 62% at 50% 42%, #000 58%, transparent 100%);
+  top: calc(var(--photo) * -0.0974);
+  width: calc(var(--photo) * 0.846);
+  margin-left: calc(var(--photo) * -0.423);
+  mix-blend-mode: screen;
+}
+
+.persona-hero-nav {
+  position: absolute;
+  z-index: 30;
+  inset: calc(env(safe-area-inset-top) + 0.75rem) 1.25rem auto;
+}
+
+.persona-hero-text {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.625rem;
+  padding-inline: 1rem;
+  text-align: center;
+}
+
+.persona-name {
+  /* Two lines the size of a film title; a long family name shrinks until it fits. */
+  font-size: min(3.625rem, calc((100vw - 2rem) / (var(--name-len) * 0.62)));
+  font-weight: 600;
+  line-height: 0.92;
+  letter-spacing: -0.035em;
+  color: var(--paper);
+}
+
+.persona-line {
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+  color: rgb(240 242 244 / 0.82);
+}
+
+.persona-hero-extras {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.625rem;
+  max-width: 100%;
+}
+
+/* The row of posters. The page takes the colour of the film in the middle. */
+.persona-career {
+  --card: 14rem;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1.625rem;
+  padding-block: 2.125rem 2rem;
+  /* The far posters end at the edge of the page. */
+  overflow-x: clip;
+  transition: --persona-glow 600ms var(--ease-out);
+}
+
+.persona-career::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: calc(2.125rem + var(--card) * 0.75);
+  width: max(51rem, 118vw);
+  height: 54rem;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--persona-glow) 46%, transparent),
+    color-mix(in srgb, var(--persona-glow) 21%, transparent) 48%,
+    transparent
+  );
   pointer-events: none;
 }
 
-.persona-strip::before {
-  top: 3px;
+.persona-track {
+  position: relative;
+  height: calc(var(--card) * 1.5);
+  /* The posters' shadows stay under the text below. */
+  isolation: isolate;
+  touch-action: pan-y;
+  user-select: none;
+  outline: none;
 }
 
-.persona-strip::after {
-  bottom: 3px;
-}
-
-.persona-strip-in {
-  animation: persona-slide-in 520ms var(--ease-out) 540ms backwards;
-}
-
-/* The Óscar axis draws itself, then the tickets rise one by one. */
-.persona-axis {
-  transform-origin: left center;
-  animation: persona-axis 620ms var(--ease-out) 720ms backwards;
-}
-
-.persona-tickets > li {
-  animation: persona-rise 420ms var(--ease-out) backwards;
-  animation-delay: calc(820ms + min(var(--i, 0), 6) * 60ms);
-}
-
-.persona-bar {
+.persona-card {
+  --x: var(--x-phone);
+  --s: var(--s-phone);
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: block;
+  width: var(--card);
+  height: 100%;
+  margin-left: calc(var(--card) / -2);
+  border-radius: 1rem;
+  transform: perspective(1100px) translateX(calc(var(--x) * var(--card))) rotateY(var(--turn)) scale(var(--s));
   transition:
-    opacity 200ms var(--ease-out),
-    transform 200ms var(--ease-out);
+    transform 420ms var(--ease-out),
+    opacity 300ms var(--ease-out);
+  -webkit-touch-callout: none;
+}
+
+.persona-track[data-dragging] {
+  cursor: grabbing;
+}
+
+.persona-track[data-dragging] .persona-card,
+.persona-track[data-dragging] .persona-card-face::after {
+  transition: none;
+}
+
+.persona-card-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: #1a1816;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.12),
+    0 40px 70px -24px rgb(0 0 0 / 0.95);
+}
+
+.persona-card-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(10 9 8);
+  opacity: var(--dim);
+  transition: opacity 300ms var(--ease-out);
+}
+
+/* IMDb and platform hang from the corners of the middle poster only. */
+.persona-badge {
+  position: absolute;
+  top: -9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 1.9375rem;
+  padding-inline: 0.6875rem;
+  border-radius: 999px;
+  background: rgb(14 14 15);
+  color: var(--paper);
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  box-shadow:
+    0 0 0 1.5px rgb(14 17 20 / 0.9),
+    inset 0 0 0 1px rgb(255 255 255 / 0.16),
+    0 6px 14px -4px rgb(0 0 0 / 0.8);
+  opacity: 0;
+  transform: scale(0.85);
+  transition:
+    opacity 240ms var(--ease-out),
+    transform 240ms var(--ease-out);
+}
+
+[data-career-poster="center"] > .persona-badge {
+  opacity: 1;
+  transform: none;
+}
+
+.persona-badge.is-imdb {
+  left: -9px;
+}
+
+.persona-badge.is-logo,
+.persona-badge.is-name {
+  right: -9px;
+}
+
+.persona-badge.is-name {
+  font-size: 0.78125rem;
+  font-weight: 600;
+}
+
+.persona-badge.is-logo {
+  height: auto;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 9px;
+}
+
+.persona-details {
+  position: relative;
+  min-height: 12.5rem;
+  padding-inline: 1.25rem;
+}
+
+.persona-film {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4375rem;
+}
+
+.persona-film-title {
+  max-width: 20ch;
+  font-size: 2.125rem;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  color: var(--paper);
+}
+
+/* Phones swipe; the arrows are there for screen readers and keyboards. */
+.persona-arrow {
+  position: absolute;
+  top: 50%;
+  margin-top: -1.625rem;
+  display: flex;
+  width: 3.25rem;
+  height: 3.25rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--paper);
+}
+
+.persona-arrow[aria-disabled] {
+  opacity: 0.35;
+}
+
+@media (max-width: 47.999rem) {
+  .persona-arrow:not(:focus-visible) {
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.persona-arrow.is-prev {
+  left: max(1.25rem, calc(50% - 23.75rem));
+}
+
+.persona-arrow.is-next {
+  right: max(1.25rem, calc(50% - 23.75rem));
+}
+
+.persona-footer {
+  position: relative;
+  display: flex;
+  width: 100%;
+  max-width: 53.25rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+/* «Ver las N» */
+.persona-wall {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  max-width: 64rem;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-inline: auto;
+  padding: 0.75rem 1rem 2rem;
+}
+
+.persona-wall::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -6rem;
+  left: 50%;
+  width: 100vw;
+  height: 50rem;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, rgb(52 44 38), rgb(30 26 23) 45%, var(--persona-bg));
+}
+
+.persona-chips {
+  display: flex;
+  gap: 0.5rem;
+  margin-inline: -1rem;
+  padding-inline: 1rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.persona-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.persona-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.875rem;
+}
+
+@media (min-width: 40rem) {
+  .persona-grid {
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    gap: 1.25rem;
+  }
+}
+
+/* Between a phone and a tablet the portrait keeps its phone size, centred; a light one fades at the sides. */
+@media (min-width: 27.001rem) and (max-width: 47.999rem) {
+  .persona-portrait[data-tone="light"] img {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent), var(--fade);
+    mask-image: linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent), var(--fade);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+  }
+}
+
+/* Wider screens: the name on the left, the portrait on the right, the fan across the page. */
+@media (min-width: 48rem) {
+  .persona-hero,
+  .persona-hero.is-plain,
+  .persona-hero:has(.persona-hero-extras) {
+    width: min(80rem, 100%);
+    min-height: 22rem;
+    margin-inline: auto;
+    padding: 4rem clamp(1.5rem, 5vw, 4rem) 0;
+    justify-content: flex-start;
+  }
+
+  .persona-hero.is-plain {
+    min-height: 0;
+  }
+
+  .persona-hero:has(.persona-hero-extras) {
+    min-height: 24.75rem;
+  }
+
+  .persona-portrait {
+    --photo: min(35rem, 48vw);
+    inset: 0 0 auto auto;
+    width: var(--photo);
+    height: 40rem;
+  }
+
+  .persona-portrait::after {
+    content: none;
+  }
+
+  .persona-portrait img {
+    --fade: linear-gradient(#000 38%, transparent 84%);
+    left: 0;
+    top: calc(var(--photo) * -0.125);
+    margin-left: 0;
+    filter: grayscale(1) contrast(1.06) brightness(calc(var(--photo-brightness) * 0.91));
+    -webkit-mask-image: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.5) 24%, #000 50%, #000 78%, transparent), var(--fade);
+    mask-image: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.5) 24%, #000 50%, #000 78%, transparent), var(--fade);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+  }
+
+  .persona-portrait[data-tone="dark"] img {
+    left: 7.14%;
+    top: calc(var(--photo) * -0.1714);
+    width: calc(var(--photo) * 0.8214);
+    margin-left: 0;
+    filter: grayscale(1) contrast(1.06) brightness(var(--photo-brightness));
+    -webkit-mask-image: var(--fade);
+    mask-image: var(--fade);
+  }
+
+  .persona-hero-nav {
+    inset: 0.75rem clamp(1.5rem, 5vw, 4rem) auto;
+  }
+
+  .persona-hero-text {
+    align-items: flex-start;
+    gap: 0;
+    padding: 0;
+    text-align: left;
+  }
+
+  .persona-name {
+    font-size: min(10vw, 8rem, calc(62vw / (var(--name-len) * 0.55)));
+    line-height: 0.88;
+    letter-spacing: -0.045em;
+  }
+
+  .persona-line {
+    margin-top: 2.25rem;
+    font-size: 1.0625rem;
+    line-height: 1.5rem;
+  }
+
+  /* With roles or an Óscar the name gives them room. */
+  .persona-hero-text:has(.persona-hero-extras) .persona-name {
+    font-size: min(9vw, 7.25rem, calc(62vw / (var(--name-len) * 0.55)));
+  }
+
+  .persona-hero-text:has(.persona-hero-extras) .persona-line {
+    margin-top: 1.375rem;
+  }
+
+  .persona-hero-extras {
+    flex-flow: row-reverse wrap;
+    justify-content: flex-end;
+    gap: 0.625rem 1.5rem;
+    margin-top: 0.75rem;
+    /* On a tablet the Óscar line goes under the roles, never over the portrait. */
+    max-width: 48vw;
+  }
+
+  .persona-career {
+    --card: 15rem;
+    gap: 1.5rem;
+    padding-top: 0.5rem;
+  }
+
+  .persona-career::before {
+    top: calc(0.5rem + var(--card) * 0.75);
+  }
+
+  .persona-card {
+    --x: var(--x-wide);
+    --s: var(--s-wide);
+  }
+
+  .persona-film-title {
+    font-size: 2.75rem;
+  }
+}
+
+/* Up to the header: main keeps 2 rem of room above every page. */
+@media (min-width: 40rem) {
+  .persona-page[data-persona-view="page"] {
+    margin-top: -2rem;
+  }
 }
 
 /*
- * Phones: the person view runs its hero to the top of the screen (FIL-I45). Buscar's top field
- * and the «Filmia» header step aside: the hero carries «atrás» and a search disc, and the sticky
- * bar takes the top once the name has scrolled away.
+ * Phones: the page runs to the top of the screen. Buscar's top field steps aside (the page has its
+ * own «atrás» and search discs) and Buscar's second tab dock shows at the bottom (FIL-I44-9).
  */
 @media (max-width: 39.999rem) {
-  body:has([data-persona-view]) nav:has([data-search-dock]) {
+  body:has([data-persona-view="page"]) nav:has([data-search-dock]) {
     display: none;
   }
 
-  /* Measured: Buscar's 3.5 rem room for its field, main's 24 px and the notch put the hero that
-     far down; it moves back to the top of the screen (the hero pads for the notch itself). */
-  .persona-hero {
+  /* Measured: Buscar's 3.5 rem room for its field, main's 24 px and the notch. */
+  .persona-page[data-persona-view="page"] {
     margin-top: calc(-80px - env(safe-area-inset-top));
   }
 
-  /* The tab dock Buscar keeps for this view (FIL-I44-9): main keeps its usual room for it. */
-  body:has([data-persona-view]) nav[data-persona-dock] {
+  .persona-wall {
+    padding-top: calc(env(safe-area-inset-top) + 0.75rem);
+  }
+
+  body:has([data-persona-view="page"]) nav[data-persona-dock] {
     display: block;
   }
 
-  /* The status-bar scrim stays off while the wall is under the notch. */
-  body:has([data-persona-view]):not([data-persona-scrolled])::before {
+  /* The status-bar scrim stays off while the portrait is under the notch. */
+  body:has([data-persona-view="page"])::before {
+    background: linear-gradient(to bottom, var(--persona-bg) 55%, rgb(0 0 0 / 0));
+  }
+
+  body:has([data-persona-view="page"]):not([data-persona-scrolled])::before {
     content: none;
   }
 }
 
-@keyframes persona-blur-in {
-  from {
-    opacity: 0;
-    filter: blur(10px);
-  }
-}
-
-@keyframes persona-shine {
-  from {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: 0 0;
-  }
-}
-
-@keyframes persona-rise {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-
-@keyframes persona-ring {
-  from {
-    stroke-dashoffset: var(--ring-c);
-  }
-}
-
-@keyframes persona-slide-in {
-  from {
-    opacity: 0;
-    transform: translateX(32px);
-  }
-}
-
-@keyframes persona-axis {
-  from {
-    transform: scaleX(0);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .persona-wall-tile,
-  .persona-name,
-  .persona-tick,
-  .persona-ring-arc,
-  .persona-strip-in,
-  .persona-axis,
-  .persona-tickets > li {
-    animation: none;
-    filter: none;
-  }
-
-  .persona-name {
-    background-position: 0 0;
-  }
-
-  .persona-wall {
-    transform: rotate(-9deg) scale(1.02);
-    will-change: auto;
-  }
-
-  .persona-bar {
+  .persona-career,
+  .persona-card,
+  .persona-card-face::after,
+  .persona-badge {
     transition: none;
   }
 }

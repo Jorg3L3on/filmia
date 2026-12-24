@@ -117,6 +117,7 @@ export const useTmdbSearchAdd = ({
     justPinnedKey,
     tonightError,
     handleAdd,
+    handleRemoveWatchlist,
     handleSaveLists,
     handlePinTonight,
   } = useTmdbTitleActions({
@@ -227,6 +228,7 @@ export const useTmdbSearchAdd = ({
     handleSearch,
     handleQueryChange,
     handleAdd,
+    handleRemoveWatchlist,
     handleSaveLists,
     handlePinTonight,
   };

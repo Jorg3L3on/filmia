@@ -6,7 +6,6 @@ import {
   oscarNominationsLine,
   oscarRowMeta,
   oscarsHeader,
-  oscarsSummaryLine,
   oscarTickets,
   resolvePersonOscars,
   visibleOscarRows,
@@ -201,11 +200,5 @@ describe("person-oscars/tickets (FIL-I45-4)", () => {
         ["Sicario", false],
       ],
     );
-  });
-
-  it("summary line", () => {
-    assert.equal(oscarsSummaryLine({ wins: rows(2), nominated: rows(14), nominations: 16 }), "2 Óscar · 16 nominaciones");
-    assert.equal(oscarsSummaryLine({ wins: [], nominated: rows(4), nominations: 4 }), "4 nominaciones · ninguno ganado");
-    assert.equal(oscarsSummaryLine({ wins: rows(1), nominated: [], nominations: 1 }), "1 Óscar");
   });
 });

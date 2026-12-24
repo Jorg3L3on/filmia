@@ -72,6 +72,36 @@ const loadPosterBytes = async (
   }
 };
 
+/**
+ * How light the background of a portrait is, 0 to 1 (FIL-99): the average of the left and right
+ * edges of its upper half, where the face never reaches. Null when the photo cannot be read.
+ */
+export const samplePhotoEdge = async (profilePath: string | null | undefined): Promise<number | null> => {
+  const source = resolvePosterAmbientSource(profilePath);
+  const bytes = source ? await loadPosterBytes(source) : null;
+  if (!bytes) {
+    return null;
+  }
+  try {
+    const { data, info } = await sharp(bytes)
+      .greyscale()
+      .resize(20, 30, { fit: "fill" })
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    let sum = 0;
+    let count = 0;
+    for (let y = 0; y < info.height / 2; y += 1) {
+      for (const x of [0, 1, info.width - 2, info.width - 1]) {
+        sum += data[(y * info.width + x) * info.channels] ?? 0;
+        count += 1;
+      }
+    }
+    return Math.round((sum / count / 255) * 100) / 100;
+  } catch {
+    return null;
+  }
+};
+
 export const sampleAmbientFromPosterPath = async (
   rawPath: string | null | undefined,
 ): Promise<AmbientRgb> => {
