@@ -1,13 +1,15 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { startMayorFree } from "@/app/actions/juegos";
-import { LensPill, LensSheet, MayorGame, MayorTopBar } from "@/components/juegos/MayorGame";
-import { Segmented } from "@/components/juegos/grupo/GrupoParts";
+import { LensPill, LensSheet } from "@/components/juegos/MayorLentes";
+import { MayorGame } from "@/components/juegos/MayorGame";
+import { Encabezado, Juego } from "@/components/juegos/piezas/Encabezado";
+import { Opciones } from "@/components/juegos/piezas/Piezas";
+import { useSuena } from "@/components/juegos/piezas/Sonido";
 import { MAYOR_LENSES, MAYOR_TIMER_DEFAULT, MAYOR_TIMER_OPTIONS, type MayorLensId, type MayorTimer } from "@/lib/juegos/mayor/core";
 import type { MayorView } from "@/lib/juegos/mayor/store";
 import { showActionError } from "@/lib/toast-alerts";
-import { buttonClass } from "@/lib/ui";
 
 const TIMER_CHOICES = MAYOR_TIMER_OPTIONS.map((seconds) => ({ value: String(seconds), label: seconds === 0 ? "Sin tiempo" : `${seconds} s` }));
 
@@ -28,6 +30,7 @@ export const MayorFree = ({
   endExtra?: ReactNode;
   lensRecords: Partial<Record<MayorLensId, number>>;
 }) => {
+  const son = useSuena();
   const [view, setView] = useState(initialView);
   const [seconds, setSeconds] = useState<MayorTimer>(
     initialView?.timer && (MAYOR_TIMER_OPTIONS as readonly number[]).includes(initialView.timer.seconds)
@@ -43,6 +46,7 @@ export const MayorFree = ({
 
   const start = async () => {
     setStarting(true);
+    son("turno", { k: 0 });
     try {
       const outcome = await startMayorFree(lens, seconds);
       if (!outcome.ok) {
@@ -59,37 +63,28 @@ export const MayorFree = ({
 
   const best = lensRecords[lens] ?? 0;
   return (
-    <div className="flex flex-1 flex-col" data-mayor="tiempo">
-      <MayorTopBar eyebrow="Racha libre" title="Mayor o menor" chip={<LensPill label={MAYOR_LENSES[lens].short} onOpen={() => setLensOpen(true)} open={lensOpen} />} />
-      <div className="juego-rise mt-8 flex flex-col gap-4">
-        <section aria-labelledby="mayor-tiempo" className="flex flex-col gap-2">
-          <h2 id="mayor-tiempo" className="px-1 text-xs font-semibold uppercase tracking-[0.14em] text-fog">
-            Tiempo por jugada
-          </h2>
-          <Segmented
-            label="Tiempo por jugada"
-            value={String(seconds)}
-            options={TIMER_CHOICES}
-            onChange={(value) => setSeconds(Number(value) as MayorTimer)}
-          />
-          <p className="px-1 text-sm leading-snug text-fog" aria-live="polite" data-mayor="tiempo-linea">
-            {seconds === 0
-              ? "Sin reloj: juega a tu ritmo hasta el primer fallo."
-              : `Tienes ${seconds} segundos en cada par. Si se acaba el tiempo, la racha termina como un fallo.`}
+    <Juego className="jg-libre" data-mayor="tiempo">
+      <Encabezado titulo="Mayor o menor" derecha={<LensPill label={MAYOR_LENSES[lens].short} onOpen={() => setLensOpen(true)} open={lensOpen} />} sonido />
+      <main className="jg-libre-cuerpo">
+        <div className="jg-libre-marca jg-sube">
+          <b className="jg-sf jg-num jg-neon" style={{ "--cifras": String(best).length } as CSSProperties}>
+            {best}
+          </b>
+          <p>{best > 0 ? `Tu récord con ${MAYOR_LENSES[lens].short}` : `Aún no tienes récord con ${MAYOR_LENSES[lens].short}`}</p>
+        </div>
+        <section className="jg-libre-reglas" aria-labelledby="mayor-tiempo">
+          <h2 className="jg-sf">{MAYOR_LENSES[lens].line} Sigue hasta el primer fallo.</h2>
+          <p id="mayor-tiempo">Tiempo por jugada</p>
+          <Opciones label="Tiempo por jugada" value={String(seconds)} options={TIMER_CHOICES} onChange={(value) => setSeconds(Number(value) as MayorTimer)} />
+          <p className="jg-libre-linea" aria-live="polite" data-mayor="tiempo-linea">
+            {seconds === 0 ? "Sin reloj: juega a tu ritmo." : "Si se acaba el tiempo, la racha termina."}
           </p>
+          <button type="button" onClick={start} disabled={starting} className="jg-cristal jg-press" data-mayor="empezar">
+            Empezar
+          </button>
         </section>
-        <p className="px-1 text-sm text-fog">{best > 0 ? `Tu récord con ${MAYOR_LENSES[lens].short} es ${best}.` : `Aún no tienes récord con ${MAYOR_LENSES[lens].short}.`}</p>
-        <button
-          type="button"
-          onClick={start}
-          disabled={starting}
-          className={buttonClass({ variant: "primary", size: "lg", className: "mt-1 w-full" })}
-          data-mayor="empezar"
-        >
-          Empezar
-        </button>
-      </div>
+      </main>
       <LensSheet open={lensOpen} onClose={() => setLensOpen(false)} current={lens} records={lensRecords} />
-    </div>
+    </Juego>
   );
 };

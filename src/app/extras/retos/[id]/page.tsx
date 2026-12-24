@@ -4,6 +4,9 @@ import { after } from "next/server";
 import { NavLabel } from "@/components/NavOriginTracker";
 import { GustosGame } from "@/components/juegos/GustosGame";
 import { MayorGame } from "@/components/juegos/MayorGame";
+import { Elenco, Monstruito } from "@/components/juegos/monstruitos/Monstruito";
+import { critterDe } from "@/components/juegos/monstruitos/quien";
+import { Encabezado, Juego } from "@/components/juegos/piezas/Encabezado";
 import { RematchButton } from "@/components/juegos/RematchButton";
 import { RetoResultView } from "@/components/juegos/RetosUi";
 import { TriviaGame } from "@/components/juegos/TriviaGame";
@@ -17,7 +20,6 @@ import { loadRetoResult, loadRival } from "@/lib/juegos/retos/result";
 import { expireRetos, readRetoFor, settleRetoPartida, type RetoRow } from "@/lib/juegos/retos/store";
 import { openTriviaSide, rivalTriviaAnswers } from "@/lib/juegos/retos/trivia";
 import { requireUserId } from "@/lib/session";
-import { buttonClass } from "@/lib/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -70,27 +72,29 @@ export default async function RetoPage({
       const seconds = mayorRetoTimer(reto);
       if (seconds > 0 && reto.toUserId === userId && !reto.toPartidaId && jugar !== "1") {
         return (
-          <div className="tanda-screen mx-auto flex w-full max-w-md flex-1 flex-col gap-5" data-retos="aceptar">
+          <Juego data-retos="aceptar">
             <NavLabel label="Reto" />
-            <h1 className="font-serif text-[1.6rem] font-semibold leading-tight text-paper">{rival?.name ?? "Alguien"} te retó</h1>
-            {rival?.score != null ? <p className="text-[15px] text-fog">Llegó a {rival.score} en Mayor o menor.</p> : null}
-            <div className="rounded-2xl border border-line bg-surface px-4 py-4" data-retos="reloj">
-              <b className="font-serif text-[2.5rem] font-semibold leading-none text-star tabular-nums">{seconds} s</b>
-              <p className="mt-2 text-[15px] leading-snug text-fog">
-                por jugada. Los dos juegan con el mismo reloj: si se acaba el tiempo, tu racha termina como un fallo. El reloj empieza cuando aceptes.
+            <Elenco critters={[critterDe(rival?.name ?? "")]} />
+            <Encabezado titulo="Mayor o menor" volver={DUELOS_PATH} volverLabel="Volver a Duelos" />
+            <main className="jg-aceptar">
+              <Monstruito critter={critterDe(rival?.name ?? "")} seat={1} className="jg-estampa" />
+              <h2 className="jg-sf">{rival?.name ?? "Alguien"} te retó</h2>
+              {rival?.score != null ? <p>Llegó a {rival.score}.</p> : null}
+              <p data-retos="reloj">
+                <b className="jg-sf jg-num">{seconds} s</b> por jugada, el mismo reloj para los dos. Si se acaba el tiempo, tu racha termina como un fallo. Empieza cuando aceptes.
               </p>
-            </div>
-            <Link href={`${retoPath(reto.id)}?jugar=1`} className={buttonClass({ variant: "primary", size: "lg", className: "w-full" })} data-retos="aceptar-boton">
-              Aceptar y jugar
-            </Link>
-          </div>
+              <Link href={`${retoPath(reto.id)}?jugar=1`} className="jg-cristal jg-press" data-retos="aceptar-boton">
+                Aceptar y jugar
+              </Link>
+            </main>
+          </Juego>
         );
       }
       const view = await openMayorRetoSide(userId, reto, now);
       if (view && !view.finished) {
         const receiving = reto.toUserId === userId && rival?.score != null;
         return (
-          <div className="tanda-screen mx-auto flex w-full max-w-md flex-1 flex-col">
+          <>
             <NavLabel label="Reto" />
             <MayorGame
               key={view.partidaId}
@@ -102,7 +106,7 @@ export default async function RetoPage({
               backHref={DUELOS_PATH}
               backLabel="Volver a Duelos"
             />
-          </div>
+          </>
         );
       }
     }
@@ -111,7 +115,7 @@ export default async function RetoPage({
       if (view && !view.finished) {
         const rivalPartidaId = reto.fromUserId === userId ? reto.toPartidaId : reto.fromPartidaId;
         return (
-          <div className="tanda-screen mx-auto flex w-full max-w-md flex-1 flex-col">
+          <>
             <NavLabel label="Duelo de trivia" />
             <TriviaGame
               key={view.partidaId}
@@ -119,7 +123,7 @@ export default async function RetoPage({
               rival={rival && reto.toUserId === userId ? { name: rival.name, initial: rival.initial } : null}
               rivalAnswers={await rivalTriviaAnswers(rivalPartidaId, view.index)}
             />
-          </div>
+          </>
         );
       }
     }
@@ -139,7 +143,7 @@ export default async function RetoPage({
   const result = await loadRetoResult(userId, (await readRetoFor(userId, reto.id)) ?? reto, now);
   if (!result) notFound();
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col pb-10">
+    <>
       <NavLabel label="Reto" />
       <RetoResultView
         result={result}
@@ -150,6 +154,6 @@ export default async function RetoPage({
           ) : null
         }
       />
-    </div>
+    </>
   );
 }

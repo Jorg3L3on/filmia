@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { NavLabel } from "@/components/NavOriginTracker";
-import { MayorTopBar, Squares } from "@/components/juegos/MayorGame";
+import { Encabezado } from "@/components/juegos/piezas/Encabezado";
+import { Squares } from "@/components/juegos/Piezas";
 import { RetoPicker } from "@/components/juegos/RetoPicker";
 import { cn } from "@/lib/cn";
 import { MAYOR_LENSES, parseMayorLens } from "@/lib/juegos/mayor/core";
@@ -40,7 +41,7 @@ export default async function RetarPage({ searchParams }: { searchParams: Promis
       return (
         <div className="tanda-screen mx-auto flex w-full max-w-md flex-1 flex-col gap-5">
           <NavLabel label="Retar a alguien" />
-          <MayorTopBar eyebrow={RETO_JUEGOS.gustos.name} title="Retar a alguien" backHref={DUELOS_PATH} backLabel="Volver a Duelos" />
+          <Encabezado titulo="Retar a alguien" detalle={RETO_JUEGOS.gustos.name} volver={DUELOS_PATH} volverLabel="Volver a Duelos" />
           <div className="rounded-2xl border border-line bg-surface px-4 py-4 text-[15px] leading-snug text-fog" data-retos="gustos-falta">
             {!readiness.notas ? (
               <>
@@ -65,12 +66,7 @@ export default async function RetarPage({ searchParams }: { searchParams: Promis
   return (
     <div className="tanda-screen mx-auto flex w-full max-w-md flex-1 flex-col gap-5">
       <NavLabel label="Retar a alguien" />
-      <MayorTopBar
-        eyebrow={juego === "mayor" ? `Mayor o menor · ${MAYOR_LENSES[lens].short}` : RETO_JUEGOS[juego].name}
-        title="Retar a alguien"
-        backHref={DUELOS_PATH}
-        backLabel="Volver a Duelos"
-      />
+      <Encabezado titulo="Retar a alguien" detalle={juego === "mayor" ? `Mayor o menor · ${MAYOR_LENSES[lens].short}` : RETO_JUEGOS[juego].name} volver={DUELOS_PATH} volverLabel="Volver a Duelos" />
       {sendable ? (
         <div className="flex items-center gap-3.5 rounded-[1.4rem] border border-line bg-surface p-4" data-retos="racha">
           <span className="font-serif text-[2.5rem] font-semibold leading-none text-star tabular-nums">{sendable.score}</span>

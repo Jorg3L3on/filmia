@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { ShareIcon } from "@/components/share/ShareButton";
+import { Ic } from "@/components/juegos/piezas/Ic";
 import { JUEGOS_PATH } from "@/lib/juegos/core";
 import { shareText, type MayorLensId } from "@/lib/juegos/mayor/core";
 import { showToast } from "@/lib/toast";
 import { showActionError } from "@/lib/toast-alerts";
-import { buttonClass } from "@/lib/ui";
 
 const isAbort = (error: unknown) => error instanceof DOMException && error.name === "AbortError";
 
@@ -78,27 +77,27 @@ export const MayorShareButton = ({
     });
   };
 
-  // FIL-I56-5 (board M-6-resultado): «Compartir» leads; «Copiar texto» copies the same text.
   return (
-    <div className="flex gap-2.5">
+    <>
       <button
         ref={buttonRef}
         type="button"
         onClick={share}
-        className={buttonClass({ variant: "primary", size: "lg", className: "flex-1 gap-2" })}
+        className="jg-cristal jg-press"
         data-mayor="compartir"
       >
-        <ShareIcon className="size-5" />
-        Compartir
+        <Ic name="share" size={20} />
+      Compartir
       </button>
       <button
         type="button"
         onClick={() => void copy(textOf())}
-        className={buttonClass({ variant: "secondary", size: "lg", className: "shrink-0 px-5" })}
+        className="jg-vidrio jg-redondo jg-press"
+        aria-label="Copiar el resultado"
         data-mayor="copiar"
       >
-        Copiar texto
+        <Ic name="copia" size={20} />
       </button>
-    </div>
+    </>
   );
 };

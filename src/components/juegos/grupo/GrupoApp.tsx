@@ -4,11 +4,17 @@ import { useCallback, useEffect, useReducer, useState } from "react";
 import { startGrupoPartida } from "@/app/extras/mayor-o-menor/grupo/actions";
 import { GrupoPodium } from "@/components/juegos/grupo/GrupoPodium";
 import { GrupoSetupScreen } from "@/components/juegos/grupo/GrupoSetup";
-import { GearSheet, GrupoTable } from "@/components/juegos/grupo/GrupoTable";
+import { GrupoAjustes } from "@/components/juegos/grupo/GrupoAjustes";
+import { GrupoTable } from "@/components/juegos/grupo/GrupoTable";
+import { useForma } from "@/components/juegos/grupo/forma";
+import "@/components/juegos/juegos.css";
+import "@/components/juegos/grupo/grupo.css";
 import {
+  critterOf,
   GRUPO_CATEGORY_IDS,
   GRUPO_DEFAULT_CATEGORY_IDS,
   GRUPO_GROUP_KEY,
+  GRUPO_MEMORY_KEY,
   GRUPO_STORAGE_KEY,
   GRUPO_TIMER_DEFAULT,
   isGrupoTimer,
@@ -18,7 +24,10 @@ import {
   isGrupoLength,
   isGrupoMode,
   isGrupoTeam,
+  parseMemory,
   parseStoredPartida,
+  rememberShown,
+  settleCritters,
   splitNames,
   type GrupoAction,
   type GrupoSetup,
@@ -28,7 +37,8 @@ import {
 /**
  * Mayor o menor en grupo (FIL-I70): setup → table → podium on one screen. The partida is saved in
  * this browser after every change, so a reload or a locked phone picks it up where it was; the
- * group and its choices are remembered for the next night.
+ * group and its choices are remembered for the next night, and so are the films the last partidas
+ * showed, so the next one deals others (FIL-101).
  */
 
 const DEFAULT_SETUP: GrupoSetup = { names: [], categories: [...GRUPO_DEFAULT_CATEGORY_IDS], length: "corta", fame: "todos", mode: "bote", timer: GRUPO_TIMER_DEFAULT };
@@ -48,11 +58,20 @@ const readGroup = (): { setup: GrupoSetup; remembered: boolean } => {
         mode: isGrupoMode(raw.mode) ? raw.mode : DEFAULT_SETUP.mode,
         timer: isGrupoTimer(raw.timer) ? raw.timer : GRUPO_TIMER_DEFAULT,
         teams: Array.isArray(raw.teams) && raw.teams.length === names.length && raw.teams.every(isGrupoTeam) ? raw.teams : undefined,
+        critters: settleCritters(names.length, raw.critters),
       },
       remembered: names.length > 0,
     };
   } catch {
     return { setup: DEFAULT_SETUP, remembered: false };
+  }
+};
+
+const readMemory = () => {
+  try {
+    return parseMemory(localStorage.getItem(GRUPO_MEMORY_KEY));
+  } catch {
+    return [];
   }
 };
 
@@ -64,7 +83,16 @@ const holderReducer = (holder: Holder, action: HolderAction): Holder => {
   return holder.state ? { state: grupoReducer(holder.state, action) } : holder;
 };
 
+/** The people of a partida as a setup: names, monstruitos and teams, in their order. */
+const groupOf = (state: GrupoState) => ({
+  names: state.players.map((player) => player.name),
+  critters: state.players.map((player) => critterOf(state.players, player)),
+  mode: state.mode,
+  teams: state.mode === "equipos" ? state.players.map((player) => player.team ?? "naranja") : undefined,
+});
+
 export const GrupoApp = () => {
+  const forma = useForma();
   // Rendered only in the browser (see GrupoLoader), so storage can be read on the first render.
   const [holder, dispatch] = useReducer(holderReducer, null, (): Holder => ({ state: parseStoredPartida(localStorage.getItem(GRUPO_STORAGE_KEY)) }));
   const [group, setGroup] = useState(readGroup);
@@ -72,6 +100,8 @@ export const GrupoApp = () => {
   const [error, setError] = useState<string | null>(null);
   const [gear, setGear] = useState(false);
   const state = holder.state;
+  /** The partida that ended before this page opened: its podium shows without the reveal. */
+  const [endedBefore] = useState(() => (state?.phase === "end" ? state.id : null));
 
   useEffect(() => {
     try {
@@ -82,11 +112,23 @@ export const GrupoApp = () => {
     }
   }, [state]);
 
+  const partidaId = state?.id;
+  const shown = state?.shown;
+  useEffect(() => {
+    if (!partidaId || !shown?.length) return;
+    try {
+      const memory = parseMemory(localStorage.getItem(GRUPO_MEMORY_KEY));
+      localStorage.setItem(GRUPO_MEMORY_KEY, JSON.stringify(rememberShown(memory, { id: partidaId, shown })));
+    } catch {
+      // Without storage the next partida may repeat films.
+    }
+  }, [partidaId, shown]);
+
   const start = useCallback(async (setup: GrupoSetup) => {
     setStarting(true);
     setError(null);
     try {
-      const outcome = await startGrupoPartida(setup);
+      const outcome = await startGrupoPartida({ ...setup, memory: readMemory() });
       if (!outcome.ok) {
         setError(outcome.error);
         return;
@@ -110,20 +152,18 @@ export const GrupoApp = () => {
     if (!state) return;
     void start({
       ...group.setup,
-      names: state.players.map((player) => player.name),
+      ...groupOf(state),
       categories: state.categories,
       length: state.length,
       fame: state.fame,
       timer: state.timer,
-      mode: state.mode,
-      teams: state.mode === "equipos" ? state.players.map((player) => player.team ?? "naranja") : undefined,
     });
   };
 
   const newGroup = () => {
     if (state) {
       setGroup({
-        setup: { ...group.setup, names: state.players.map((player) => player.name), mode: state.mode, teams: state.mode === "equipos" ? state.players.map((player) => player.team ?? "naranja") : undefined },
+        setup: { ...group.setup, ...groupOf(state) },
         remembered: true,
       });
     }
@@ -132,16 +172,16 @@ export const GrupoApp = () => {
   };
 
   return (
-    <div className={state ? "grupo-screen grupo-screen--play" : "grupo-screen grupo-screen--setup"}>
+    <div className="jg jg-sala" data-forma={state ? forma : "montaje"}>
       {!state ? (
         <GrupoSetupScreen key={group.setup.names.join("|")} initial={group.setup} remembered={group.remembered} starting={starting} error={error} onStart={(setup) => void start(setup)} />
       ) : state.phase === "end" ? (
         <>
-          <GrupoPodium state={state} onGear={() => setGear(true)} onAgain={again} onNewGroup={newGroup} starting={starting} />
-          {gear ? <GearSheet state={state} dispatch={dispatch} onClose={() => setGear(false)} /> : null}
+          <GrupoPodium key={state.id} state={state} forma={forma} fresh={state.id !== endedBefore} onGear={() => setGear(true)} onAgain={again} onNewGroup={newGroup} starting={starting} />
+          {gear ? <GrupoAjustes state={state} dispatch={dispatch} onClose={() => setGear(false)} /> : null}
         </>
       ) : (
-        <GrupoTable state={state} dispatch={dispatch} />
+        <GrupoTable state={state} dispatch={dispatch} forma={forma} />
       )}
     </div>
   );

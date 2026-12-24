@@ -1,113 +1,94 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { placeLineaCard } from "@/app/actions/diarias";
-import { MayorTopBar } from "@/components/juegos/MayorGame";
+import { Encabezado, Juego, Lavado } from "@/components/juegos/piezas/Encabezado";
+import { Ic } from "@/components/juegos/piezas/Ic";
+import { useSuena } from "@/components/juegos/piezas/Sonido";
 import { PosterImage } from "@/components/PosterImage";
-import { cn } from "@/lib/cn";
-import { JUEGOS_PATH } from "@/lib/juegos/core";
 import { gapLabel } from "@/lib/juegos/diarias/linea";
 import type { LineaView } from "@/lib/juegos/diarias/linea-store";
+import { tmdbPosterUrl } from "@/lib/tmdb-images";
 import { showActionError } from "@/lib/toast-alerts";
-import { buttonClass, focusRing } from "@/lib/ui";
 
-const Heart = ({ full }: { full: boolean }) => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" className={cn("size-5", full ? "fill-danger text-danger" : "fill-none text-danger/40")} stroke="currentColor" strokeWidth={full ? 0 : 2}>
-    <path d="M12 21s-7.5-4.6-9.5-9.2C1 8 3.2 4.5 6.6 4.5c2 0 3.6 1.1 5.4 3.1 1.8-2 3.4-3.1 5.4-3.1 3.4 0 5.6 3.5 4.1 7.3C19.5 16.4 12 21 12 21z" />
-  </svg>
-);
+/** The placed card stays on the line before the next one comes. */
+const HOLD_MS = 2000;
+const HOLD_MISS_MS = 2600;
 
-export const Hearts = ({ lives, max }: { lives: number; max: number }) => (
-  <span className="flex shrink-0 gap-1" aria-label={`Te quedan ${lives} de ${max} vidas`} data-linea="vidas">
+type LineaCard = NonNullable<LineaView["card"]>;
+
+const Vidas = ({ lives, max }: { lives: number; max: number }) => (
+  <span className="jg-vidas" role="img" aria-label={`Te quedan ${lives} de ${max} vidas`} data-linea="vidas">
     {Array.from({ length: max }, (_, index) => (
-      <Heart key={index} full={index < lives} />
+      <svg key={`${index}${index < lives}`} viewBox="0 0 24 24" aria-hidden="true" data-viva={index < lives ? "true" : undefined}>
+        <path d="M12 20.5s-8-5-8-11A4.5 4.5 0 0 1 12 6.6a4.5 4.5 0 0 1 8 2.9c0 6-8 11-8 11z" />
+      </svg>
     ))}
   </span>
 );
 
-/** One film on the line: year, small poster, name; a misplaced card is marked. */
-export const LineaItem = ({ item }: { item: LineaView["line"][number] }) => (
-  <li className="relative flex min-h-[3.75rem] items-center gap-3 before:absolute before:-left-[1.5625rem] before:top-1/2 before:size-2.5 before:-translate-y-1/2 before:rounded-full before:bg-paper">
-    <span className={cn("w-12 shrink-0 font-serif text-[1.15rem] font-semibold tabular-nums", item.ok === false ? "text-danger" : "text-paper")}>{item.year}</span>
-    <span className="block h-[3.1875rem] w-[2.125rem] shrink-0 overflow-hidden rounded-md">
-      <PosterImage name={item.name} posterPath={item.posterPath} sizes="34px" tmdbSize="w185" ratio="fill" />
+const Carta = ({ item, nueva = false }: { item: LineaView["line"][number]; nueva?: boolean }) => (
+  <li className="jg-carta" data-ok={item.ok == null ? undefined : String(item.ok)} data-nueva={nueva ? "true" : undefined}>
+    <span className={nueva ? "jg-estampa" : undefined}>
+      <PosterImage name={item.name} posterPath={item.posterPath} ratio="fill" sizes="130px" tmdbSize="w342" />
     </span>
-    <b className="min-w-0 flex-1 truncate text-[15px] font-semibold text-paper">{item.name}</b>
-    {item.ok === false ? <span className="shrink-0 text-xs font-semibold text-danger">−1 vida</span> : null}
+    <b className="jg-sf jg-num">{item.year}</b>
   </li>
 );
 
-/** A gap not chosen: a dashed button with its range («entre 1972 y 1994»). */
-const GapButton = ({ label, index, onPick }: { label: string; index: number; onPick: (gap: number) => void }) => (
-  <li>
-    <button
-      type="button"
-      aria-pressed={false}
-      onClick={() => onPick(index)}
-      className={cn("my-0.5 flex min-h-11 w-full items-center justify-center rounded-[0.875rem] border-[1.5px] border-dashed border-line px-3 text-[13px] text-fog", focusRing)}
-      data-linea-hueco={index}
-    >
-      {label}
-    </button>
-  </li>
-);
-
-/** The chosen gap: the card goes in on trial, with «Poner aquí» right there. */
-const ChosenGap = ({
-  card,
-  label,
-  index,
-  pending,
-  onPlace,
-}: {
-  card: NonNullable<LineaView["card"]>;
-  label: string;
-  index: number;
-  pending: boolean;
-  onPlace: () => void;
-}) => (
-  <li
-    className="my-0.5 flex min-h-[5.125rem] items-center gap-2.5 rounded-[0.875rem] border-[1.5px] border-accent bg-accent/10 py-2 pl-2.5 pr-2"
-    data-linea-hueco={index}
-    data-linea-elegido="true"
-  >
-    <span className="block h-[3.75rem] w-10 shrink-0 overflow-hidden rounded-[7px] ring-2 ring-accent">
-      <PosterImage name={card.name} posterPath={card.posterPath} sizes="40px" tmdbSize="w185" ratio="fill" />
-    </span>
-    <span className="flex min-w-0 flex-1 flex-col gap-px">
-      <b className="truncate text-[15px] font-semibold text-paper">{card.name}</b>
-      <span className="text-xs text-fog">{label}</span>
-    </span>
-    <button
-      type="button"
-      disabled={pending}
-      onClick={onPlace}
-      className={buttonClass({ variant: "primary", size: "md", className: "min-h-[2.875rem] shrink-0 px-4" })}
-      data-linea="colocar"
-    >
-      Poner aquí
-    </button>
-  </li>
+/** The line as it ended: the films by year, the misplaced ones in red. */
+export const LineaFinal = ({ line }: { line: LineaView["line"] }) => (
+  <ol className="jg-linea-lista">
+    {line.map((item) => (
+      <li key={`${item.year}-${item.name}`}>
+        <span className="jg-linea-mini">
+          <PosterImage name={item.name} posterPath={item.posterPath} ratio="fill" sizes="44px" tmdbSize="w185" />
+        </span>
+        <span>
+          <b>{item.name}</b>
+          {item.ok === false ? <em>Costó una vida</em> : null}
+        </span>
+        <b className="jg-sf jg-num" data-ok={item.ok === false ? "false" : undefined}>
+          {item.year}
+        </b>
+      </li>
+    ))}
+  </ol>
 );
 
 /**
- * Línea de tiempo's play screen (board J-2-linea): the line with a gap between every two films and
- * the card to place anchored at the bottom, within the thumb's reach. Tapping a gap puts the card
- * in it on trial with «Poner aquí» in the gap itself; tapping another gap moves it, free. The server
- * says the year only after the card is placed; a miss still costs a life.
+ * Línea de tiempo (FIL-I54-2, drawn in FIL-I96 on the board «Línea»): the poster to place and, under it,
+ * the line with a gap between every two films. Tapping a gap places it. The server says the year only
+ * after that; a miss costs a life and the film goes to where it belonged.
  */
 export const LineaGame = ({ initialView }: { initialView: LineaView }) => {
   const router = useRouter();
+  const son = useSuena();
   const [view, setView] = useState(initialView);
-  const [gap, setGap] = useState<number | null>(null);
-  const [pending, setPending] = useState(false);
-  const [last, setLast] = useState<{ name: string; year: number; correct: boolean } | null>(null);
+  const [pending, setPending] = useState<number | null>(null);
+  /** The card just placed, on screen until the next one comes. */
+  const [last, setLast] = useState<{ card: LineaCard; year: number; correct: boolean } | null>(null);
+  const timer = useRef<number | null>(null);
+  const riel = useRef<HTMLOListElement>(null);
 
-  const place = () => {
-    if (gap == null || pending || !view.card) return;
-    setPending(true);
-    const name = view.card.name;
+  useEffect(
+    () => () => {
+      if (timer.current) window.clearTimeout(timer.current);
+    },
+    [],
+  );
+
+  const siguiente = () => {
+    if (timer.current) window.clearTimeout(timer.current);
+    setLast(null);
+  };
+
+  const place = (gap: number) => {
+    const card = view.card;
+    if (pending != null || last || !card) return;
+    setPending(gap);
+    son("toque");
     placeLineaCard(view.partidaId, view.step, gap)
       .then((outcome) => {
         if (!outcome.ok) {
@@ -115,68 +96,91 @@ export const LineaGame = ({ initialView }: { initialView: LineaView }) => {
           showActionError({ title: outcome.error });
           return;
         }
-        setLast({ name, year: outcome.year, correct: outcome.correct });
+        if (outcome.correct) son("acierto", { paso: Math.min(outcome.view.score, 6), k: 0 });
+        else son("fallo", { k: 0 });
+        setLast({ card, year: outcome.year, correct: outcome.correct });
         setView(outcome.view);
-        setGap(null);
+        if (!outcome.view.finished) timer.current = window.setTimeout(() => setLast(null), outcome.correct ? HOLD_MS : HOLD_MISS_MS);
       })
       .catch(() => showActionError({ title: "No se pudo colocar", description: "Revisa tu conexión e intenta otra vez." }))
-      .finally(() => setPending(false));
+      .finally(() => setPending(null));
   };
 
-  const card = view.card;
-  const gapAt = (index: number) =>
-    card && gap === index ? (
-      <ChosenGap key={`hueco-${index}`} card={card} label={gapLabel(view.line, index)} index={index} pending={pending} onPlace={place} />
-    ) : card ? (
-      <GapButton key={`hueco-${index}`} label={gapLabel(view.line, index)} index={index} onPick={setGap} />
+  // The line is wider than a phone after a few films: the new one comes to the middle.
+  useEffect(() => {
+    const list = riel.current;
+    if (!list) return;
+    const nueva = list.querySelector<HTMLElement>("[data-nueva]");
+    if (nueva) list.scrollTo({ left: nueva.offsetLeft + nueva.offsetWidth / 2 - list.clientWidth / 2, behavior: "smooth" });
+    else if (!last && list.scrollLeft === 0) list.scrollLeft = (list.scrollWidth - list.clientWidth) / 2;
+  }, [last]);
+
+  const card = last?.card ?? view.card;
+  const asking = !last && view.card != null;
+  const placed = view.line.length;
+  const hueco = (index: number) =>
+    asking ? (
+      <li key={`hueco-${index}`} className="jg-hueco">
+        <button type="button" className="jg-press" aria-label={gapLabel(view.line, index)} disabled={pending != null} onClick={() => place(index)} data-linea-hueco={index} data-elegido={pending === index ? "true" : undefined}>
+          <span aria-hidden="true">
+            <Ic name="plus" size={20} />
+          </span>
+        </button>
+      </li>
     ) : null;
 
   return (
-    <div className="flex flex-1 flex-col gap-3" data-linea="juego">
-      <MayorTopBar
-        eyebrow={view.finished ? `n.º ${view.number}` : `n.º ${view.number} · carta ${view.cardNumber} de ${view.total}`}
-        title="Línea de tiempo"
-        backHref={JUEGOS_PATH}
-        chip={<Hearts lives={view.lives} max={view.maxLives} />}
-      />
-
-      {last ? (
-        <p className={cn("rounded-xl px-3 py-2 text-sm font-semibold", last.correct ? "bg-success/10 text-success" : "bg-danger/10 text-danger")} role="status" data-linea="aviso">
-          {last.correct ? `¡Bien! ${last.name} es de ${last.year}.` : `${last.name} es de ${last.year}: pierdes una vida.`}
-        </p>
-      ) : null}
-
-      <ol className="relative ml-1 pl-[2.125rem] before:absolute before:bottom-1.5 before:left-3.5 before:top-1.5 before:w-0.5 before:bg-line" aria-label="La línea" data-linea="linea">
-        {view.line.map((item, index) => (
-          <Fragment key={`${item.year}-${item.name}`}>
-            {gapAt(index)}
-            <LineaItem item={item} />
-          </Fragment>
-        ))}
-        {gapAt(view.line.length)}
-      </ol>
-
-      <div className="flex-1" />
-      <div className="sticky bottom-0 -mx-4 bg-gradient-to-t from-canvas via-canvas to-transparent px-4 pb-2 pt-4" data-linea="abajo">
-        {view.finished || !card ? (
-          <button type="button" onClick={() => router.refresh()} className={buttonClass({ variant: "primary", size: "lg", className: "w-full" })}>
-            Ver resultado
-          </button>
-        ) : (
-          <div className="flex items-center gap-3 rounded-[1.375rem] border border-accent/40 bg-[#171c21] p-3" data-linea="carta">
-            <span className="block h-[5.25rem] w-14 shrink-0 overflow-hidden rounded-lg">
-              <PosterImage name={card.name} posterPath={card.posterPath} sizes="56px" tmdbSize="w185" ratio="fill" priority />
-            </span>
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">La que sigue</span>
-              <b className="line-clamp-2 font-serif text-[1.1rem] font-semibold leading-tight text-paper">{card.name}</b>
-              <span className="text-sm leading-snug text-fog">
-                {gap == null ? "Toca el hueco de su año." : "Toca otro hueco para moverla."} Un fallo cuesta una vida.
-              </span>
+    <Juego className="jg-tiempo" data-linea="juego" data-estado={last ? (last.correct ? "acierto" : "fallo") : undefined}>
+      <Lavado src={tmdbPosterUrl(card?.posterPath ?? view.line.at(-1)?.posterPath, "w185")} />
+      <Encabezado titulo="Línea de tiempo" detalle={`n.º ${view.number}`} derecha={<Vidas lives={view.lives} max={view.maxLives} />} sonido />
+      <main className="jg-tiempo-juego">
+        {card ? (
+          <section className="jg-tiempo-carta" data-linea="carta">
+            <div className="jg-tiempo-poster" key={card.name}>
+              <div className="jg-entra">
+                <PosterImage name={card.name} posterPath={card.posterPath} responsive sizes="(orientation: landscape) 20vw, 50vw" priority />
+              </div>
             </div>
-          </div>
-        )}
-      </div>
-    </div>
+            <div>
+              <h2 className="jg-sf" data-largo={card.name.length > 20 ? "true" : undefined}>
+                {card.name}
+              </h2>
+              <p aria-live="polite" data-linea="aviso">
+                {last ? (last.correct ? `¡Bien! Es del ${last.year}` : `Ahí no, es del ${last.year}. Se va una vida`) : "¿Dónde va?"}
+              </p>
+            </div>
+          </section>
+        ) : null}
+        <section className="jg-tiempo-linea" aria-label="La línea">
+          <ol ref={riel} data-linea="linea" data-cartas={placed > 3 ? "muchas" : undefined}>
+            {view.line.map((item, index) => (
+              <Fragment key={`${item.year}-${item.name}`}>
+                {hueco(index)}
+                <Carta item={item} nueva={last != null && item.name === last.card.name && item.year === last.year} />
+              </Fragment>
+            ))}
+            {hueco(placed)}
+          </ol>
+        </section>
+        <footer className="jg-tiempo-pie">
+          {view.finished || !card ? (
+            <button type="button" onClick={() => router.refresh()} className="jg-cristal jg-press">
+              Ver resultado
+            </button>
+          ) : last ? (
+            <button type="button" onClick={siguiente} className="jg-vidrio jg-press">
+              Siguiente película
+            </button>
+          ) : (
+            <p>
+              Toca su hueco. Un fallo cuesta una vida.{" "}
+              <span>
+                Película {view.cardNumber} de {view.total}
+              </span>
+            </p>
+          )}
+        </footer>
+      </main>
+    </Juego>
   );
 };

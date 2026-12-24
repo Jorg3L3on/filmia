@@ -45,13 +45,16 @@ const revalidateRetos = () => {
   revalidatePath(DUELOS_PATH);
 };
 
-/** After a partida of a reto ends: send or close the reto. Safe to call twice. */
+/**
+ * After a partida of a reto ends: send or close the reto. Safe to call twice. No revalidatePath: it would
+ * re-render the reto's route and swap the last answer for the result before anyone sees it; the screen
+ * calls `router.refresh()` by itself, which also drops what the browser kept of Extras and Duelos.
+ */
 const settle = async (userId: string, partidaId: string) => {
   const partida = await readPartida(userId, partidaId);
   if (!partida?.finishedAt) return;
   const sent = await settleRetoPartida(partida);
   pushLater(sent);
-  revalidateRetos();
 };
 
 /** «Retar a alguien» after a free streak of Mayor o menor: sent right away. */

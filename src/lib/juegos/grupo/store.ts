@@ -4,12 +4,13 @@ import { catalog, db } from "@/db";
 import { loadActorPool } from "@/lib/juegos/grupo/actor-pool";
 import { oscarNominationsFor } from "@/lib/oscars-films";
 import {
-  buildChain,
+  dealDecks,
   filmsPerCategory,
   GRUPO_CATEGORIES,
   GRUPO_FAME,
   type GrupoCandidate,
   type GrupoDecks,
+  type GrupoMemory,
   type GrupoSetup,
 } from "@/lib/juegos/grupo/core";
 
@@ -48,6 +49,7 @@ export const loadGrupoPool = async (minVotes: number): Promise<GrupoCandidate[]>
 export const buildGrupoDecks = async (
   setup: Pick<GrupoSetup, "categories" | "length" | "fame">,
   seed: string,
+  memory: GrupoMemory = [],
   load: (minVotes: number) => Promise<GrupoCandidate[]> = loadGrupoPool,
   loadActors: (minVotes: number, seed: string) => Promise<GrupoCandidate[]> = loadActorPool,
 ): Promise<GrupoDecks> => {
@@ -58,11 +60,12 @@ export const buildGrupoDecks = async (
     films.length > 0 ? load(minVotes) : Promise.resolve([]),
     wantsActors ? loadActors(minVotes, seed) : Promise.resolve([]),
   ]);
-  const length = filmsPerCategory(setup.length);
-  return Object.fromEntries(
-    setup.categories.map((category) => [
-      category,
-      buildChain({ pool: GRUPO_CATEGORIES[category].subject === "person" ? actors : pool, category, seed, length, minVotes }),
-    ]),
-  );
+  return dealDecks({
+    categories: setup.categories,
+    poolOf: (category) => (GRUPO_CATEGORIES[category].subject === "person" ? actors : pool),
+    seed,
+    length: filmsPerCategory(setup.length),
+    minVotes,
+    memory,
+  });
 };
