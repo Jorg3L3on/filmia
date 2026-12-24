@@ -3,8 +3,8 @@
 import { useEffect, useRef, type ReactNode } from "react";
 
 /**
- * Listas «Abanico» (FIL-I46-3): sets `data-fan` once the card is mostly in view, and again on a
- * tap, so its posters fan out and the live cover runs — once per entry, never in a loop.
+ * Listas «Abanico» (FIL-I46-3): sets `data-fan` once the card is mostly in view, so its back
+ * posters fan out — once per entry, never in a loop. The cover itself never changes.
  */
 export const FanOnView = ({ children, className }: { children: ReactNode; className?: string }) => {
   const ref = useRef<HTMLDivElement>(null);
@@ -24,18 +24,8 @@ export const FanOnView = ({ children, className }: { children: ReactNode; classN
     return () => observer.disconnect();
   }, []);
 
-  const replay = () => {
-    const node = ref.current;
-    if (!node) return;
-    delete node.dataset.fan;
-    // Next frame: the browser sees the attribute come back and plays the fan once more.
-    window.requestAnimationFrame(() => {
-      node.dataset.fan = "";
-    });
-  };
-
   return (
-    <div ref={ref} className={className} data-fan-card onPointerDown={replay}>
+    <div ref={ref} className={className} data-fan-card>
       {children}
     </div>
   );

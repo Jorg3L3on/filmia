@@ -339,3 +339,79 @@ export const countdownLabel = (mxReleaseDate: string, today: string) => {
   if (days === 1) return "Mañana";
   return `En ${days} días`;
 };
+
+/** Cine's big ticket (FIL-100) goes through this many films. */
+export const CARTELERA_PICKS = 5;
+
+/**
+ * Which films get the big ticket: not the ones you saw, first the ones in Quiero ver, then the
+ * ones with someone you follow, then by popularity. If you saw them all, the popular ones stay.
+ */
+export const pickCartelera = <T extends { tmdbId: number; popularity: number; known: unknown }>(
+  films: readonly T[],
+  entries: Parameters<typeof watchlistFirst>[1],
+  limit = CARTELERA_PICKS,
+): T[] => {
+  const seen = new Set(entries.filter((entry) => entry.kind === "MOVIE" && entry.watched).map((entry) => entry.tmdbId));
+  const unseen = films.filter((film) => !seen.has(film.tmdbId));
+  const ranked = [...(unseen.length > 0 ? unseen : films)].sort(
+    (a, b) => Number(b.known != null) - Number(a.known != null) || b.popularity - a.popularity,
+  );
+  return watchlistFirst(ranked, entries).slice(0, limit);
+};
+
+/** The day most of a week's films open on (Thursday, usually). */
+export const leadDay = (films: readonly { mxReleaseDate: string }[]) => {
+  const counts = new Map<string, number>();
+  for (const film of films) {
+    counts.set(film.mxReleaseDate, (counts.get(film.mxReleaseDate) ?? 0) + 1);
+  }
+  return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? "";
+};
+
+/** «7.ª semana en cines», from the premiere day; its first week reads «Recién estrenada». */
+export const weeksInTheaters = (mxReleaseDate: string, today: string) => {
+  const week = Math.floor(Math.max(0, -daysUntilPremiere(mxReleaseDate, today)) / 7) + 1;
+  return week === 1 ? "Recién estrenada" : `${week}.ª semana en cines`;
+};
+
+const WEEKDAYS_LONG = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+
+/** «jueves» */
+export const weekdayName = (day: string) => WEEKDAYS_LONG[parts(day).weekday] ?? "";
+
+/** «Jueves 28 de enero» */
+export const formatLongDay = (day: string) => {
+  const name = weekdayName(day);
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${parts(day).dayOfMonth} de ${monthName(day)}`;
+};
+
+/** The two lines of a date block: `{ day: 28, month: "ene" }`. */
+export const dateBlock = (day: string) => {
+  const { dayOfMonth, month } = parts(day);
+  return { day: dayOfMonth, month: MONTHS_SHORT[month] ?? "" };
+};
+
+export type PremiereWeek<T> = { week: string; lead: string; items: T[]; more: number };
+
+/**
+ * Próximos jueves (FIL-100): the next `maxWeeks` weeks with premieres, each with the day most of
+ * them open and its first `perWeek` films: Quiero ver, then someone you follow, then popularity.
+ */
+export const premiereWeeks = <T extends { tmdbId: number; mxReleaseDate: string; popularity: number; known: unknown }>(
+  films: readonly T[],
+  today: string,
+  entries: Parameters<typeof watchlistFirst>[1],
+  { maxWeeks = 6, perWeek = 4 }: { maxWeeks?: number; perWeek?: number } = {},
+): PremiereWeek<T>[] =>
+  groupByWeek(films.filter((film) => film.mxReleaseDate > today))
+    .slice(0, maxWeeks)
+    .map(({ week, items }) => {
+      const ranked = [...items].sort((a, b) => Number(b.known != null) - Number(a.known != null) || b.popularity - a.popularity);
+      return {
+        week,
+        lead: leadDay(items),
+        items: watchlistFirst(ranked, entries).slice(0, perWeek),
+        more: Math.max(0, items.length - perWeek),
+      };
+    });

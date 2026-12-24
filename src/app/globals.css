@@ -78,7 +78,6 @@
   --affinity-step: 140ms;
   --duration-chase: 1.6s;
   --duration-fan: 560ms;
-  --live-cover-step: 420ms;
   --duration-neon: 1.1s;
   --duration-ribbon: 640ms;
   --duration-bar: 720ms;
@@ -6473,213 +6472,581 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   }
 }
 
-/* ── Persona «Tu recorrido» (FIL-I45) ───────────────────────────────────────────────────────── */
+/* ── Persona «su carrera es la página» (FIL-99) ─────────────────────────────────────────────── */
 
-/* The hero's wall: the person's own posters, 5 × 3, tilted −9°, drifting at 0.6× while scrolling. */
-.persona-wall {
-  --wall-drift: 0px;
-  position: absolute;
-  left: -46px;
-  top: -44px;
-  display: grid;
-  grid-template-columns: repeat(5, 100px);
-  gap: 10px;
-  transform: translate3d(0, var(--wall-drift), 0) rotate(-9deg) scale(1.02);
-  transform-origin: 50% 40%;
-  will-change: transform;
-  /* Gone before the hero's clipped bottom edge: a composited layer can leak a pixel row there. */
-  mask-image: linear-gradient(to bottom, #000 50%, transparent 80%);
+@property --persona-glow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgb(84 70 60);
 }
 
-.persona-wall-tile {
-  display: block;
-  width: 100px;
-  aspect-ratio: 2 / 3;
-  overflow: hidden;
-  border-radius: 8px;
-  background: var(--well);
-  box-shadow: 0 20px 40px -18px rgb(0 0 0 / 0.9);
-  animation: persona-blur-in 520ms var(--ease-out) backwards;
-  animation-delay: calc(var(--row, 0) * 120ms);
+body:has([data-persona-view]) {
+  --persona-bg: rgb(23 20 18);
+  /* Buscar's sticky chips and the status-bar scrim sit on the page's colour. */
+  --canvas: var(--persona-bg);
+  background: var(--persona-bg);
 }
 
-.persona-wall-tile img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.persona-glow {
-  background:
-    radial-gradient(55% 40% at 12% 70%, rgb(var(--accent-rgb) / 0.32), transparent 70%),
-    radial-gradient(45% 35% at 95% 12%, rgb(var(--affinity-rgb) / 0.18), transparent 70%);
-  /* The glow (and the grain over it) fade out before the hero's bottom edge: no seam under the name. */
-  mask-image: linear-gradient(to bottom, #000 70%, transparent 98%);
-}
-
-/* The name: white to silver, one shine from left to right when it enters. */
-.persona-name {
-  background: linear-gradient(100deg, #fff 0%, var(--paper) 40%, #b9bec5 60%, #fff 75%, #b9bec5 100%);
-  background-size: 250% 100%;
-  background-position: 100% 0;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: persona-shine 1100ms var(--ease-out) 200ms both;
-}
-
-.persona-tick {
-  display: inline-block;
-  animation: persona-rise 520ms var(--ease-out) 300ms backwards;
-}
-
-/* The ring draws from 0 to its value. */
-.persona-ring-arc {
-  animation: persona-ring 900ms var(--ease-out) 360ms backwards;
-}
-
-/* The film strip: sprocket holes on both edges, frames slide in from the right. */
-.persona-strip {
+.persona-page {
   position: relative;
-  padding: 16px 0;
-  background: #07090b;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.06),
-    inset 0 -1px 0 rgb(255 255 255 / 0.06);
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
 }
 
-.persona-strip::before,
-.persona-strip::after {
+.persona-glass {
+  border: 1px solid rgb(255 255 255 / 0.12);
+  background-color: rgb(16 20 28 / 0.52);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
+  -webkit-backdrop-filter: blur(20px) saturate(120%);
+  backdrop-filter: blur(20px) saturate(120%);
+}
+
+.persona-roles {
+  background: rgb(12 10 9 / 0.55);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+
+.glass-panel.glass-sheet.persona-sheet {
+  background-color: rgb(42 36 32 / 0.97);
+}
+
+/* The portrait: black and white, melting into the page on every side the name or a poster needs. */
+.persona-hero {
+  position: relative;
+  display: flex;
+  min-height: 28.125rem;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+/* The Óscar line and the role switch push the name down, never over the eyes. */
+.persona-hero:has(.persona-hero-extras) {
+  min-height: 35.75rem;
+}
+
+.persona-hero.is-plain,
+.persona-page[data-persona-view="embedded"] .persona-hero.is-plain {
+  min-height: 0;
+  padding-top: calc(env(safe-area-inset-top) + 7.5rem);
+}
+
+/* A black studio photo disappears into the page; one with a light background is dimmed and fades out. */
+.persona-portrait {
+  --photo: min(100vw, 27rem);
+  position: absolute;
+  inset: 0 0 auto;
+  height: 29.375rem;
+  overflow: hidden;
+}
+
+.persona-portrait::after {
   content: "";
   position: absolute;
-  left: 0;
-  right: 0;
-  height: 8px;
-  background: repeating-linear-gradient(90deg, transparent 0 9px, var(--surface) 9px 20px, transparent 20px 29px);
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgb(23 20 18 / 0.3),
+    rgb(23 20 18 / 0) 30%,
+    rgb(23 20 18 / 0) 56%,
+    rgb(23 20 18 / 0.8) 86%
+  );
+}
+
+.persona-portrait img {
+  --fade: linear-gradient(#000 38%, transparent 78%);
+  position: absolute;
+  left: 50%;
+  top: calc(var(--photo) * -0.113);
+  width: var(--photo);
+  max-width: none;
+  height: auto;
+  margin-left: calc(var(--photo) / -2);
+  filter: grayscale(1) contrast(1.06) brightness(var(--photo-brightness));
+  -webkit-mask-image: var(--fade);
+  mask-image: var(--fade);
+  transition: opacity 300ms var(--ease-out);
+}
+
+.persona-portrait[data-waiting] img {
+  opacity: 0;
+}
+
+.persona-portrait[data-tone="dark"] img {
+  --fade: radial-gradient(58% 62% at 50% 42%, #000 58%, transparent 100%);
+  top: calc(var(--photo) * -0.0974);
+  width: calc(var(--photo) * 0.846);
+  margin-left: calc(var(--photo) * -0.423);
+  mix-blend-mode: screen;
+}
+
+.persona-hero-nav {
+  position: absolute;
+  z-index: 30;
+  inset: calc(env(safe-area-inset-top) + 0.75rem) 1.25rem auto;
+}
+
+.persona-hero-text {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.625rem;
+  padding-inline: 1rem;
+  text-align: center;
+}
+
+.persona-name {
+  /* Two lines the size of a film title; a long family name shrinks until it fits. */
+  font-size: min(3.625rem, calc((100vw - 2rem) / (var(--name-len) * 0.62)));
+  font-weight: 600;
+  line-height: 0.92;
+  letter-spacing: -0.035em;
+  color: var(--paper);
+}
+
+.persona-line {
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+  color: rgb(240 242 244 / 0.82);
+}
+
+.persona-hero-extras {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.625rem;
+  max-width: 100%;
+}
+
+/* The row of posters. The page takes the colour of the film in the middle. */
+.persona-career {
+  --card: 14rem;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1.625rem;
+  padding-block: 2.125rem 2rem;
+  /* The far posters end at the edge of the page. */
+  overflow-x: clip;
+  transition: --persona-glow 600ms var(--ease-out);
+}
+
+.persona-career::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: calc(2.125rem + var(--card) * 0.75);
+  width: max(51rem, 118vw);
+  height: 54rem;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--persona-glow) 46%, transparent),
+    color-mix(in srgb, var(--persona-glow) 21%, transparent) 48%,
+    transparent
+  );
   pointer-events: none;
 }
 
-.persona-strip::before {
-  top: 3px;
+.persona-track {
+  position: relative;
+  height: calc(var(--card) * 1.5);
+  /* The posters' shadows stay under the text below. */
+  isolation: isolate;
+  touch-action: pan-y;
+  user-select: none;
+  outline: none;
 }
 
-.persona-strip::after {
-  bottom: 3px;
-}
-
-.persona-strip-in {
-  animation: persona-slide-in 520ms var(--ease-out) 540ms backwards;
-}
-
-/* The Óscar axis draws itself, then the tickets rise one by one. */
-.persona-axis {
-  transform-origin: left center;
-  animation: persona-axis 620ms var(--ease-out) 720ms backwards;
-}
-
-.persona-tickets > li {
-  animation: persona-rise 420ms var(--ease-out) backwards;
-  animation-delay: calc(820ms + min(var(--i, 0), 6) * 60ms);
-}
-
-.persona-bar {
+.persona-card {
+  --x: var(--x-phone);
+  --s: var(--s-phone);
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: block;
+  width: var(--card);
+  height: 100%;
+  margin-left: calc(var(--card) / -2);
+  border-radius: 1rem;
+  transform: perspective(1100px) translateX(calc(var(--x) * var(--card))) rotateY(var(--turn)) scale(var(--s));
   transition:
-    opacity 200ms var(--ease-out),
-    transform 200ms var(--ease-out);
+    transform 420ms var(--ease-out),
+    opacity 300ms var(--ease-out);
+  -webkit-touch-callout: none;
+}
+
+.persona-track[data-dragging] {
+  cursor: grabbing;
+}
+
+.persona-track[data-dragging] .persona-card,
+.persona-track[data-dragging] .persona-card-face::after {
+  transition: none;
+}
+
+.persona-card-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: #1a1816;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.12),
+    0 40px 70px -24px rgb(0 0 0 / 0.95);
+}
+
+.persona-card-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(10 9 8);
+  opacity: var(--dim);
+  transition: opacity 300ms var(--ease-out);
+}
+
+/* IMDb and platform hang from the corners of the middle poster only. */
+.persona-badge {
+  position: absolute;
+  top: -9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 1.9375rem;
+  padding-inline: 0.6875rem;
+  border-radius: 999px;
+  background: rgb(14 14 15);
+  color: var(--paper);
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  box-shadow:
+    0 0 0 1.5px rgb(14 17 20 / 0.9),
+    inset 0 0 0 1px rgb(255 255 255 / 0.16),
+    0 6px 14px -4px rgb(0 0 0 / 0.8);
+  opacity: 0;
+  transform: scale(0.85);
+  transition:
+    opacity 240ms var(--ease-out),
+    transform 240ms var(--ease-out);
+}
+
+[data-career-poster="center"] > .persona-badge {
+  opacity: 1;
+  transform: none;
+}
+
+.persona-badge.is-imdb {
+  left: -9px;
+}
+
+.persona-badge.is-logo,
+.persona-badge.is-name {
+  right: -9px;
+}
+
+.persona-badge.is-name {
+  font-size: 0.78125rem;
+  font-weight: 600;
+}
+
+.persona-badge.is-logo {
+  height: auto;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 9px;
+}
+
+.persona-details {
+  position: relative;
+  min-height: 12.5rem;
+  padding-inline: 1.25rem;
+}
+
+.persona-film {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4375rem;
+}
+
+.persona-film-title {
+  max-width: 20ch;
+  font-size: 2.125rem;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  color: var(--paper);
+}
+
+/* Phones swipe; the arrows are there for screen readers and keyboards. */
+.persona-arrow {
+  position: absolute;
+  top: 50%;
+  margin-top: -1.625rem;
+  display: flex;
+  width: 3.25rem;
+  height: 3.25rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--paper);
+}
+
+.persona-arrow[aria-disabled] {
+  opacity: 0.35;
+}
+
+@media (max-width: 47.999rem) {
+  .persona-arrow:not(:focus-visible) {
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.persona-arrow.is-prev {
+  left: max(1.25rem, calc(50% - 23.75rem));
+}
+
+.persona-arrow.is-next {
+  right: max(1.25rem, calc(50% - 23.75rem));
+}
+
+.persona-footer {
+  position: relative;
+  display: flex;
+  width: 100%;
+  max-width: 53.25rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+/* «Ver las N» */
+.persona-wall {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  max-width: 64rem;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-inline: auto;
+  padding: 0.75rem 1rem 2rem;
+}
+
+.persona-wall::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -6rem;
+  left: 50%;
+  width: 100vw;
+  height: 50rem;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, rgb(52 44 38), rgb(30 26 23) 45%, var(--persona-bg));
+}
+
+.persona-chips {
+  display: flex;
+  gap: 0.5rem;
+  margin-inline: -1rem;
+  padding-inline: 1rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.persona-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.persona-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.875rem;
+}
+
+@media (min-width: 40rem) {
+  .persona-grid {
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    gap: 1.25rem;
+  }
+}
+
+/* Between a phone and a tablet the portrait keeps its phone size, centred; a light one fades at the sides. */
+@media (min-width: 27.001rem) and (max-width: 47.999rem) {
+  .persona-portrait[data-tone="light"] img {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent), var(--fade);
+    mask-image: linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent), var(--fade);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+  }
+}
+
+/* Wider screens: the name on the left, the portrait on the right, the fan across the page. */
+@media (min-width: 48rem) {
+  .persona-hero,
+  .persona-hero.is-plain,
+  .persona-hero:has(.persona-hero-extras) {
+    width: min(80rem, 100%);
+    min-height: 22rem;
+    margin-inline: auto;
+    padding: 4rem clamp(1.5rem, 5vw, 4rem) 0;
+    justify-content: flex-start;
+  }
+
+  .persona-hero.is-plain {
+    min-height: 0;
+  }
+
+  .persona-hero:has(.persona-hero-extras) {
+    min-height: 24.75rem;
+  }
+
+  .persona-portrait {
+    --photo: min(35rem, 48vw);
+    inset: 0 0 auto auto;
+    width: var(--photo);
+    height: 40rem;
+  }
+
+  .persona-portrait::after {
+    content: none;
+  }
+
+  .persona-portrait img {
+    --fade: linear-gradient(#000 38%, transparent 84%);
+    left: 0;
+    top: calc(var(--photo) * -0.125);
+    margin-left: 0;
+    filter: grayscale(1) contrast(1.06) brightness(calc(var(--photo-brightness) * 0.91));
+    -webkit-mask-image: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.5) 24%, #000 50%, #000 78%, transparent), var(--fade);
+    mask-image: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.5) 24%, #000 50%, #000 78%, transparent), var(--fade);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+  }
+
+  .persona-portrait[data-tone="dark"] img {
+    left: 7.14%;
+    top: calc(var(--photo) * -0.1714);
+    width: calc(var(--photo) * 0.8214);
+    margin-left: 0;
+    filter: grayscale(1) contrast(1.06) brightness(var(--photo-brightness));
+    -webkit-mask-image: var(--fade);
+    mask-image: var(--fade);
+  }
+
+  .persona-hero-nav {
+    inset: 0.75rem clamp(1.5rem, 5vw, 4rem) auto;
+  }
+
+  .persona-hero-text {
+    align-items: flex-start;
+    gap: 0;
+    padding: 0;
+    text-align: left;
+  }
+
+  .persona-name {
+    font-size: min(10vw, 8rem, calc(62vw / (var(--name-len) * 0.55)));
+    line-height: 0.88;
+    letter-spacing: -0.045em;
+  }
+
+  .persona-line {
+    margin-top: 2.25rem;
+    font-size: 1.0625rem;
+    line-height: 1.5rem;
+  }
+
+  /* With roles or an Óscar the name gives them room. */
+  .persona-hero-text:has(.persona-hero-extras) .persona-name {
+    font-size: min(9vw, 7.25rem, calc(62vw / (var(--name-len) * 0.55)));
+  }
+
+  .persona-hero-text:has(.persona-hero-extras) .persona-line {
+    margin-top: 1.375rem;
+  }
+
+  .persona-hero-extras {
+    flex-flow: row-reverse wrap;
+    justify-content: flex-end;
+    gap: 0.625rem 1.5rem;
+    margin-top: 0.75rem;
+    /* On a tablet the Óscar line goes under the roles, never over the portrait. */
+    max-width: 48vw;
+  }
+
+  .persona-career {
+    --card: 15rem;
+    gap: 1.5rem;
+    padding-top: 0.5rem;
+  }
+
+  .persona-career::before {
+    top: calc(0.5rem + var(--card) * 0.75);
+  }
+
+  .persona-card {
+    --x: var(--x-wide);
+    --s: var(--s-wide);
+  }
+
+  .persona-film-title {
+    font-size: 2.75rem;
+  }
+}
+
+/* Up to the header: main keeps 2 rem of room above every page. */
+@media (min-width: 40rem) {
+  .persona-page[data-persona-view="page"] {
+    margin-top: -2rem;
+  }
 }
 
 /*
- * Phones: the person view runs its hero to the top of the screen (FIL-I45). Buscar's top field
- * and the «Filmia» header step aside: the hero carries «atrás» and a search disc, and the sticky
- * bar takes the top once the name has scrolled away.
+ * Phones: the page runs to the top of the screen. Buscar's top field steps aside (the page has its
+ * own «atrás» and search discs) and Buscar's second tab dock shows at the bottom (FIL-I44-9).
  */
 @media (max-width: 39.999rem) {
-  body:has([data-persona-view]) nav:has([data-search-dock]) {
+  body:has([data-persona-view="page"]) nav:has([data-search-dock]) {
     display: none;
   }
 
-  /* Measured: Buscar's 3.5 rem room for its field, main's 24 px and the notch put the hero that
-     far down; it moves back to the top of the screen (the hero pads for the notch itself). */
-  .persona-hero {
+  /* Measured: Buscar's 3.5 rem room for its field, main's 24 px and the notch. */
+  .persona-page[data-persona-view="page"] {
     margin-top: calc(-80px - env(safe-area-inset-top));
   }
 
-  /* The tab dock Buscar keeps for this view (FIL-I44-9): main keeps its usual room for it. */
-  body:has([data-persona-view]) nav[data-persona-dock] {
+  .persona-wall {
+    padding-top: calc(env(safe-area-inset-top) + 0.75rem);
+  }
+
+  body:has([data-persona-view="page"]) nav[data-persona-dock] {
     display: block;
   }
 
-  /* The status-bar scrim stays off while the wall is under the notch. */
-  body:has([data-persona-view]):not([data-persona-scrolled])::before {
+  /* The status-bar scrim stays off while the portrait is under the notch. */
+  body:has([data-persona-view="page"])::before {
+    background: linear-gradient(to bottom, var(--persona-bg) 55%, rgb(0 0 0 / 0));
+  }
+
+  body:has([data-persona-view="page"]):not([data-persona-scrolled])::before {
     content: none;
   }
 }
 
-@keyframes persona-blur-in {
-  from {
-    opacity: 0;
-    filter: blur(10px);
-  }
-}
-
-@keyframes persona-shine {
-  from {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: 0 0;
-  }
-}
-
-@keyframes persona-rise {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-
-@keyframes persona-ring {
-  from {
-    stroke-dashoffset: var(--ring-c);
-  }
-}
-
-@keyframes persona-slide-in {
-  from {
-    opacity: 0;
-    transform: translateX(32px);
-  }
-}
-
-@keyframes persona-axis {
-  from {
-    transform: scaleX(0);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .persona-wall-tile,
-  .persona-name,
-  .persona-tick,
-  .persona-ring-arc,
-  .persona-strip-in,
-  .persona-axis,
-  .persona-tickets > li {
-    animation: none;
-    filter: none;
-  }
-
-  .persona-name {
-    background-position: 0 0;
-  }
-
-  .persona-wall {
-    transform: rotate(-9deg) scale(1.02);
-    will-change: auto;
-  }
-
-  .persona-bar {
+  .persona-career,
+  .persona-card,
+  .persona-card-face::after,
+  .persona-badge {
     transition: none;
   }
 }
@@ -7365,38 +7732,9 @@ html[data-ambient-paused] .poster-sheen::after {
   }
 }
 
-/* «Portada viva»: the cover shows the stack's other posters in turn, then rests on its own. */
-.live-cover-face {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  pointer-events: none;
-}
-
-[data-fan] .live-cover-face {
-  animation: live-cover var(--duration-cut) var(--ease-cut) backwards;
-  animation-delay: calc(var(--duration-fan) + var(--face, 0) * var(--live-cover-step));
-}
-
-@keyframes live-cover {
-  0% {
-    opacity: 0;
-  }
-  35% {
-    opacity: 1;
-  }
-  65% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .marquee-bulbs,
-  .poster-sheen,
-  .live-cover-face {
+  .poster-sheen {
     display: none;
   }
 
@@ -8919,6 +9257,928 @@ li:nth-child(3n) > .universo-node::after {
   height: 128px;
   border-radius: 9px;
   opacity: 1;
+}
+
+/*
+ * Cine, tu boleto de la semana (FIL-100). No magenta inside Cine: the cinema colour is the accent
+ * there. Buttons are clear glass with a rim of light and no colour; the light comes from the
+ * film's own blurred poster behind them.
+ */
+.cine-sala {
+  --cine: var(--accent-hover);
+  --cine-rgb: var(--accent-rgb);
+}
+
+.cine-cristal,
+.cine-vidrio,
+.cine-disco,
+.cine-anio {
+  position: relative;
+  border-radius: 999px;
+  color: #fff;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.025));
+  -webkit-backdrop-filter: blur(10px) saturate(88%) brightness(1.1);
+  backdrop-filter: blur(10px) saturate(88%) brightness(1.1);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.34),
+    inset 0 -6px 12px -6px rgb(255 255 255 / 0.2),
+    inset 0 0 18px rgb(255 255 255 / 0.05),
+    0 10px 26px -8px rgb(0 0 0 / 0.5);
+}
+
+.cine-cristal,
+.cine-vidrio {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 50px;
+  padding: 0 24px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.28);
+}
+
+.cine-vidrio.is-chico {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+.cine-cristal {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.25), rgb(255 255 255 / 0.1));
+}
+
+.cine-disco {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+
+/* Over a poster of any colour the bell keeps its contrast. */
+.cine-disco.is-sobre-poster {
+  position: absolute;
+  background: rgb(14 17 20 / 0.42);
+}
+
+.cine-anio {
+  display: inline-flex;
+  align-items: center;
+}
+
+.cine-cristal::before,
+.cine-vidrio::before,
+.cine-disco::before,
+.cine-anio::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.25px;
+  border-radius: inherit;
+  background: linear-gradient(
+    150deg,
+    rgb(255 255 255 / 0.9),
+    rgb(255 255 255 / 0.22) 28%,
+    rgb(255 255 255 / 0.08) 55%,
+    rgb(255 255 255 / 0.2) 78%,
+    rgb(255 255 255 / 0.65)
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+
+.cine-cristal[aria-pressed="true"],
+.cine-disco[aria-pressed="true"] {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.96), rgb(255 255 255 / 0.82));
+  color: #14181d;
+  text-shadow: none;
+}
+
+.cine-cristal:disabled,
+.cine-disco:disabled {
+  cursor: progress;
+}
+
+@media (hover: hover) {
+  .cine-vidrio:hover,
+  .cine-disco:not(.is-sobre-poster):hover {
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.1));
+  }
+
+  .cine-cristal:not([aria-pressed="true"]):hover {
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.24));
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .cine-cristal,
+  .cine-vidrio,
+  .cine-disco,
+  .cine-anio {
+    background: #39424c;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.cine-rotulo {
+  display: block;
+  color: #ffc9b1;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+/* The avatar's initials carry an inline box-shadow: the ring has to win over it. */
+.cine-aro {
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.22) !important;
+}
+
+.cine-aro.is-known {
+  box-shadow: 0 0 0 1.5px rgb(var(--accent-rgb) / 0.9) !important;
+}
+
+.cine-poster {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--well);
+  box-shadow: 0 14px 28px -12px #000;
+}
+
+.cine-poster::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+  pointer-events: none;
+}
+
+/* The poster as light: blurred, darkened, never read as an image. */
+.cine-luz {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cine-luz.is-pagina {
+  filter: blur(44px) saturate(1.45) brightness(0.55);
+  transform: scale(1.3);
+}
+
+.cine-luz.is-pie {
+  inset: -160px -40px -40px;
+  filter: blur(34px) saturate(1.4) brightness(0.42);
+}
+
+.cine-luz.is-ancho {
+  inset: -30px;
+  filter: blur(50px) saturate(1.5) brightness(0.42);
+}
+
+.cine-luz.is-tarjeta {
+  inset: -40% -20%;
+  filter: blur(38px) saturate(1.4) brightness(0.42);
+}
+
+.cine-luz.is-podio {
+  inset: -10%;
+  filter: blur(36px) saturate(1.4) brightness(0.38);
+}
+
+.cine-luz.is-pagina,
+.cine-luz.is-ancho,
+.cine-funde {
+  transition: opacity var(--duration-bar) ease;
+}
+
+.cine-ambiente {
+  position: absolute;
+  top: calc(-1.5rem - env(safe-area-inset-top));
+  left: calc(50% - 50vw);
+  width: 100vw;
+  height: 900px;
+  overflow: hidden;
+  pointer-events: none;
+  /* Fades to nothing: a flat colour at the end drew an edge over the page's own atmosphere. */
+  -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent);
+  mask-image: linear-gradient(180deg, #000 55%, transparent);
+}
+
+.cine-ambiente::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgb(14 17 20 / 0.35),
+    rgb(14 17 20 / 0.12) 26%,
+    rgb(14 17 20 / 0.36) 60%,
+    rgb(14 17 20 / 0.5)
+  );
+}
+
+/* What follows the ticket sits over the end of its light. */
+[data-cine] {
+  position: relative;
+}
+
+[data-cine="cartelera"] {
+  z-index: 0;
+}
+
+[data-cine]:not([data-cine="cartelera"]) {
+  z-index: 1;
+}
+
+@media (min-width: 640px) {
+  .cine-ambiente {
+    top: -2rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .cine-ambiente {
+    height: 780px;
+  }
+
+  .cine-ambiente .cine-luz.is-pagina {
+    filter: blur(80px) saturate(1.3) brightness(0.26);
+  }
+}
+
+.cine-carrusel {
+  position: relative;
+  height: 472px;
+  margin: 18px calc(-1 * max(1rem, env(safe-area-inset-left))) 0;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.cine-carrusel-lugar {
+  position: absolute;
+  top: 4px;
+  left: calc(50% - 150px);
+  width: 300px;
+  transition:
+    transform var(--duration-sheet) var(--ease-out),
+    opacity var(--duration-sheet) var(--ease-out),
+    filter var(--duration-sheet);
+}
+
+.cine-boleto {
+  position: relative;
+  display: block;
+  width: 300px;
+  height: 456px;
+  overflow: hidden;
+  border-radius: 24px;
+  background: #171c22;
+  -webkit-mask:
+    radial-gradient(circle 10px at 0 344px, transparent 96%, #000),
+    radial-gradient(circle 10px at 100% 344px, transparent 96%, #000);
+  -webkit-mask-composite: source-in;
+  mask:
+    radial-gradient(circle 10px at 0 344px, transparent 96%, #000),
+    radial-gradient(circle 10px at 100% 344px, transparent 96%, #000);
+  mask-composite: intersect;
+}
+
+.cine-boleto-arte {
+  position: relative;
+  display: block;
+  height: 344px;
+  overflow: hidden;
+}
+
+.cine-boleto-arte img {
+  object-position: 50% 20%;
+}
+
+.cine-boleto-pie {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 112px;
+  padding: 0 14px 0 18px;
+  overflow: hidden;
+  color: var(--paper);
+}
+
+.cine-boleto-pie::after {
+  content: "";
+  position: absolute;
+  inset: 0 16px auto;
+  border-top: 2px dashed rgb(255 255 255 / 0.42);
+}
+
+.cine-boleto-fecha {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 62px;
+  height: 78px;
+  border-radius: 14px;
+  background: rgb(10 12 15 / 0.42);
+  color: #ffb99c;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.cine-boleto-fecha strong {
+  color: var(--paper);
+  font-family: var(--font-fraunces), ui-serif, serif;
+  font-size: 29px;
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.cine-boleto-vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: min(300px, 100%);
+  height: 330px;
+  margin: 18px auto 0;
+  padding: 0 24px;
+  border: 2px dashed rgb(255 255 255 / 0.2);
+  border-radius: 24px;
+  background: radial-gradient(80% 70% at 50% 30%, rgb(var(--accent-rgb) / 0.2), transparent 75%), rgb(255 255 255 / 0.03);
+  text-align: center;
+}
+
+.cine-ancho-sombra {
+  filter: drop-shadow(0 30px 40px rgb(0 0 0 / 0.5));
+}
+
+.cine-ancho {
+  --talon: calc(100% - 232px);
+  position: relative;
+  display: grid;
+  grid-template-columns: 288px minmax(0, 1fr) 232px;
+  min-height: 432px;
+  overflow: hidden;
+  border-radius: 28px;
+  background: #171c22;
+  -webkit-mask:
+    radial-gradient(circle 14px at var(--talon) 0, transparent 97%, #000),
+    radial-gradient(circle 14px at var(--talon) 100%, transparent 97%, #000);
+  -webkit-mask-composite: source-in;
+  mask:
+    radial-gradient(circle 14px at var(--talon) 0, transparent 97%, #000),
+    radial-gradient(circle 14px at var(--talon) 100%, transparent 97%, #000);
+  mask-composite: intersect;
+}
+
+.cine-ancho-talon {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 34px 26px 26px;
+  background: rgb(10 12 15 / 0.16);
+}
+
+.cine-ancho-talon::before {
+  content: "";
+  position: absolute;
+  inset: 22px auto 22px -1px;
+  border-left: 2px dashed rgb(255 255 255 / 0.4);
+}
+
+/* Las que esperas: the ticket stands on a phone and lies down on a wide screen. */
+.cine-espera {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #171c22;
+  -webkit-mask:
+    radial-gradient(circle 9px at 0 192px, transparent 96%, #000),
+    radial-gradient(circle 9px at 100% 192px, transparent 96%, #000);
+  -webkit-mask-composite: source-in;
+  mask:
+    radial-gradient(circle 9px at 0 192px, transparent 96%, #000),
+    radial-gradient(circle 9px at 100% 192px, transparent 96%, #000);
+  mask-composite: intersect;
+}
+
+.cine-espera-cuerpo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 192px;
+}
+
+.cine-espera-arte {
+  position: relative;
+  flex: none;
+  width: 128px;
+  height: 192px;
+}
+
+.cine-espera-talon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 78px;
+  padding: 0 20px;
+  border-top: 2px dashed rgb(255 255 255 / 0.38);
+}
+
+.cine-mini {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 116px;
+  padding: 0 10px;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 18px;
+  background: #171c22;
+}
+
+.cine-mini-arte {
+  width: 58px;
+  height: 87px;
+}
+
+@media (min-width: 390px) {
+  .cine-mini-arte,
+  .cine-casa:not(.is-grande) .cine-casa-arte {
+    width: 64px;
+    height: 96px;
+  }
+}
+
+.cine-mini.is-ya {
+  border-color: rgb(var(--accent-rgb) / 0.55);
+}
+
+@media (min-width: 1024px) {
+  .cine-espera {
+    --talon: calc(100% - 220px);
+    display: flex;
+    height: 288px;
+    border-radius: 24px;
+    -webkit-mask:
+      radial-gradient(circle 10px at var(--talon) 0, transparent 96%, #000),
+      radial-gradient(circle 10px at var(--talon) 100%, transparent 96%, #000);
+    -webkit-mask-composite: source-in;
+    mask:
+      radial-gradient(circle 10px at var(--talon) 0, transparent 96%, #000),
+      radial-gradient(circle 10px at var(--talon) 100%, transparent 96%, #000);
+    mask-composite: intersect;
+  }
+
+  .cine-espera-cuerpo {
+    flex: 1;
+    gap: 28px;
+    min-width: 0;
+    height: 288px;
+  }
+
+  .cine-espera-arte {
+    width: 192px;
+    height: 288px;
+  }
+
+  .cine-espera-talon {
+    flex: none;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    width: 220px;
+    height: 100%;
+    border-top: 0;
+    border-left: 2px dashed rgb(255 255 255 / 0.34);
+    background: rgb(10 12 15 / 0.2);
+  }
+
+  /* The small tickets: poster, words and a stub with the count. */
+  .cine-boletito {
+    --talon: calc(100% - 96px);
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: 99px minmax(0, 1fr) 96px;
+    height: 132px;
+    overflow: hidden;
+    border-radius: 20px;
+    background: #171c22;
+    -webkit-mask:
+      radial-gradient(circle 9px at var(--talon) 0, transparent 96%, #000),
+      radial-gradient(circle 9px at var(--talon) 100%, transparent 96%, #000);
+    -webkit-mask-composite: source-in;
+    mask:
+      radial-gradient(circle 9px at var(--talon) 0, transparent 96%, #000),
+      radial-gradient(circle 9px at var(--talon) 100%, transparent 96%, #000);
+    mask-composite: intersect;
+  }
+
+  .cine-boletito > .cine-luz {
+    z-index: -1;
+  }
+
+  .cine-boletito-arte {
+    position: relative;
+    height: 132px;
+  }
+
+  .cine-boletito-talon {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgb(255 255 255 / 0.045);
+    color: #c4cad1;
+  }
+
+  .cine-boletito-talon > :first-child {
+    color: var(--paper);
+  }
+
+  .cine-boletito-talon::before {
+    content: "";
+    position: absolute;
+    inset: 13px auto 13px -1px;
+    border-left: 2px dashed rgb(255 255 255 / 0.3);
+  }
+
+  .cine-boletito.is-ya .cine-boletito-talon {
+    background: radial-gradient(130% 110% at 50% 0%, rgb(var(--accent-rgb) / 0.62), rgb(var(--accent-rgb) / 0.2) 75%);
+    color: #ffe3d8;
+  }
+}
+
+.cine-jueves {
+  display: flex;
+  gap: 26px;
+  /* Runs to both edges of the screen; the first date still lines up with the page. */
+  margin: 18px calc(50% - 50vw) 0;
+  padding: 0 calc(50vw - 50%) 6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  /* A percentage here would be of the rail, not of the page: 70rem is the page's column. */
+  scroll-padding-left: max(1rem, calc(50vw - 35rem));
+  scroll-snap-type: x proximity;
+}
+
+/* With a mouse the arrows move the rail; snapping would pull the first date by half a scrollbar. */
+@media (hover: hover) and (pointer: fine) {
+  .cine-jueves {
+    scroll-snap-type: none;
+  }
+}
+
+.cine-hilo {
+  display: flex;
+  align-items: center;
+  margin: 12px -26px 14px 0;
+}
+
+.cine-hilo::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px rgb(var(--accent-rgb) / 0.9);
+}
+
+.cine-hilo::after {
+  content: "";
+  flex: 1;
+  border-top: 2px dashed rgb(255 255 255 / 0.22);
+}
+
+.cine-jueves > li:last-child .cine-hilo {
+  margin-right: 0;
+}
+
+.cine-casas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.cine-casas > li:first-child,
+.cine-casas.is-dos > li {
+  grid-column: 1 / -1;
+}
+
+.cine-casa {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 116px;
+  padding: 0 10px;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 18px;
+  background: #171c22;
+}
+
+.cine-casa > .cine-luz {
+  z-index: -1;
+}
+
+.cine-casa-arte {
+  width: 58px;
+  height: 87px;
+}
+
+.cine-casa-titulo {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-family: var(--font-fraunces), ui-serif, serif;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+.cine-casa-titulo.is-larga {
+  font-size: 15px;
+}
+
+/* The film's link covers the whole card; the clamp lives in the span so it does not clip this. */
+.cine-casa-enlace::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.cine-casa.is-grande {
+  gap: 16px;
+  height: auto;
+  padding: 12px;
+  border-radius: 22px;
+}
+
+.cine-casa.is-grande .cine-casa-arte {
+  width: 118px;
+  height: 177px;
+  border-radius: 12px;
+}
+
+.cine-casa.is-grande .cine-casa-titulo {
+  -webkit-line-clamp: 3;
+  font-size: 28px;
+  line-height: 1.02;
+}
+
+@media (min-width: 1024px) {
+  .cine-casas {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+    margin-top: 22px;
+  }
+
+  .cine-casas.is-dos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cine-casas.is-una {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cine-casas > li:first-child,
+  .cine-casas.is-dos > li {
+    grid-column: auto;
+  }
+
+  .cine-casa,
+  .cine-casa.is-grande {
+    gap: 20px;
+    height: 252px;
+    padding: 16px;
+    border-radius: 24px;
+  }
+
+  .cine-casa:not(.is-grande) .cine-casa-arte,
+  .cine-casa.is-grande .cine-casa-arte {
+    width: 146px;
+    height: 219px;
+    border-radius: 12px;
+  }
+
+  .cine-casa-titulo,
+  .cine-casa-titulo.is-larga {
+    -webkit-line-clamp: 3;
+    font-size: 23px;
+  }
+
+  .cine-casa.is-grande .cine-casa-titulo {
+    font-size: 38px;
+  }
+}
+
+.cine-mas > summary {
+  list-style: none;
+}
+
+.cine-mas > summary::-webkit-details-marker {
+  display: none;
+}
+
+.cine-mas > summary svg {
+  transition: transform var(--duration-hover) var(--ease-out);
+}
+
+/* On a wide screen «N más» sits across from the section's name. */
+@media (min-width: 1024px) {
+  .cine-mas > summary {
+    position: absolute;
+    top: 14px;
+    right: 0;
+  }
+}
+
+.cine-mas[open] > summary svg {
+  transform: rotate(90deg);
+}
+
+.cine-podio {
+  position: relative;
+  display: grid;
+  gap: 18px;
+  padding: 20px 16px 16px;
+  overflow: hidden;
+  border: 1px solid rgb(var(--accent-rgb) / 0.3);
+  border-radius: 26px;
+  background: #14181e;
+  box-shadow: 0 24px 50px -28px rgb(var(--accent-rgb) / 0.5);
+}
+
+.cine-numero {
+  width: 22px;
+  color: var(--accent-hover);
+  font-family: var(--font-fraunces), ui-serif, serif;
+  font-size: 24px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.cine-numero.is-uno {
+  width: auto;
+  margin: 0 -14px 0 -4px;
+  color: rgb(var(--accent-rgb) / 0.18);
+  font-size: 150px;
+  line-height: 0.74;
+  letter-spacing: -0.04em;
+  -webkit-text-stroke: 2px var(--accent);
+  text-shadow: 0 0 30px rgb(var(--accent-rgb) / 0.45);
+}
+
+.cine-puesto {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 66px;
+}
+
+.cine-puesto-arte {
+  width: 38px;
+  height: 57px;
+  border-radius: 6px;
+}
+
+.cine-puesto-texto {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .cine-podio {
+    grid-template-columns: 400px minmax(0, 1fr);
+    gap: 36px;
+    padding: 32px;
+  }
+
+  .cine-numero.is-uno {
+    margin: 0 -20px 0 -6px;
+    font-size: 216px;
+  }
+
+  .cine-puesto {
+    display: block;
+    padding-left: 40px;
+  }
+
+  .cine-puesto .cine-numero {
+    position: absolute;
+    top: 78px;
+    left: -2px;
+    width: auto;
+    color: rgb(var(--accent-rgb) / 0.18);
+    font-size: 104px;
+    line-height: 0.74;
+    letter-spacing: -0.04em;
+    -webkit-text-stroke: 1.5px var(--accent);
+  }
+
+  .cine-puesto-arte {
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 3;
+    border-radius: 8px;
+  }
+
+  .cine-puesto-texto {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 5px 10px;
+    margin-top: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cine-carrusel-lugar,
+  .cine-luz.is-pagina,
+  .cine-luz.is-ancho,
+  .cine-funde,
+  .cine-mas > summary svg {
+    transition: none;
+  }
+}
+
+/* Small laptops: the same cards with less room for the words. */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .cine-casa,
+  .cine-casa.is-grande {
+    gap: 14px;
+    height: 208px;
+    padding: 14px;
+  }
+
+  .cine-casa:not(.is-grande) .cine-casa-arte,
+  .cine-casa.is-grande .cine-casa-arte {
+    width: 112px;
+    height: 168px;
+  }
+
+  .cine-casa-titulo,
+  .cine-casa-titulo.is-larga {
+    font-size: 19px;
+  }
+
+  .cine-casa.is-grande .cine-casa-titulo {
+    font-size: 28px;
+  }
+
+  .cine-podio {
+    grid-template-columns: 370px minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .cine-puesto {
+    padding-left: 30px;
+  }
+
+  .cine-puesto .cine-numero {
+    top: 46px;
+    font-size: 76px;
+  }
 }
 
 /* ----------------------------------------------------------------------

@@ -122,8 +122,17 @@ describe("nav-origin/Buscar person view (FIL-I4-6)", () => {
 
   it("the person view is a page of its own; the search is another", () => {
     assert.equal(pageKeyOf(person), "/buscar?persona=1216630&rol=director");
+    assert.equal(pageKeyOf(`${person}&ver=todas`), "/buscar?persona=1216630&rol=director&ver=todas");
     assert.equal(pageKeyOf("/buscar?q=fincher&tipo=director"), "/buscar");
     assert.equal(pageKeyOf("/titulos/a?x=1"), "/titulos/a");
+  });
+
+  it("persona → «Ver las N» → ficha → atrás → atrás comes back through the wall", () => {
+    let stack = visitAll([person, `${person}&ver=todas`, "/titulos/a"]);
+    stack = recordVisit(stack, `${person}&ver=todas`, { back: true }).stack;
+    assert.deepEqual(stack.map((entry) => entry.href), [person, `${person}&ver=todas`]);
+    stack = recordVisit(stack, person, { back: true }).stack;
+    assert.deepEqual(stack.map((entry) => entry.href), [person]);
   });
 
   it("ficha → persona: the person view's origin is the ficha («‹ La Oficina»)", () => {

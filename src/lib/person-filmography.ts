@@ -51,6 +51,8 @@ export type PersonSummary = {
   deathday?: string | null;
   /** TMDB's English «City, Region, Country», as given. */
   placeOfBirth?: string | null;
+  /** How light the photo's background is, 0 (black studio) to 1 (white); null when it could not be read. */
+  photoEdge?: number | null;
 };
 
 export type PersonFilmography = {
@@ -402,6 +404,10 @@ export const resolveDirectorQuery = (
 };
 
 /** `/buscar?persona=…`: the person view, keeping what was typed for «atrás». */
+/** `&ver=todas`: the person's «Ver las N» wall (FIL-99). */
+export const WALL_PARAM = "ver";
+export const WALL_VALUE = "todas";
+
 export const buildPersonSearchHref = ({
   personId,
   role,

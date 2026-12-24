@@ -60,3 +60,49 @@ export const CarteleraSkeleton = () => (
     </div>
   </div>
 );
+
+/** /cine (FIL-100): the ticket with its neighbours, the person and the buttons, where they will land. */
+export const CinePageSkeleton = () => (
+  <div role="status" aria-busy="true" aria-label="Cargando Cine">
+    <p className="font-serif text-[34px] font-semibold leading-none tracking-[-0.02em] lg:text-[44px]">Cine</p>
+    <ShimmerBlock className="mt-2 h-3.5 w-44 rounded-full" />
+    <div aria-hidden="true" className="lg:hidden">
+      <div className="cine-carrusel">
+        {[-1, 1].map((side) => (
+          <span
+            key={side}
+            className="cine-carrusel-lugar h-[456px] rounded-3xl bg-[#151a1f]"
+            style={{ transform: `translateX(${side * 276}px) translateY(18px) rotate(${side * 4}deg) scale(.9)` }}
+          />
+        ))}
+        <span className="cine-carrusel-lugar">
+          <span className="cine-boleto">
+            <span className="cine-boleto-arte shimmer" />
+            <span className="cine-boleto-pie">
+              <span className="flex flex-1 flex-col gap-3">
+                <ShimmerBlock className="h-5 w-40 rounded-full" />
+                <ShimmerBlock className="h-3 w-28 rounded-full" />
+              </span>
+              <ShimmerBlock className="h-[78px] w-[62px] rounded-[14px]" />
+            </span>
+          </span>
+        </span>
+      </div>
+      <div className="mx-auto max-w-md">
+        <ShimmerBlock className="mt-5 h-[58px] rounded-2xl" />
+        <div className="mt-3.5 flex gap-2.5">
+          <ShimmerBlock className="h-[50px] flex-1 rounded-full" />
+          <ShimmerBlock className="h-[50px] w-[122px] rounded-full" />
+        </div>
+      </div>
+    </div>
+    <div aria-hidden="true" className="mt-[22px] hidden lg:block">
+      <ShimmerBlock className="h-[432px] rounded-[28px]" />
+      <div className="mt-[18px] grid grid-cols-5 gap-2">
+        {[0, 1, 2, 3, 4].map((index) => (
+          <ShimmerBlock key={index} className="h-24 rounded-2xl" />
+        ))}
+      </div>
+    </div>
+  </div>
+);

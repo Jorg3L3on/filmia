@@ -3,6 +3,7 @@
 import { useEffect, useRef, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
+import { PosterImage } from "@/components/PosterImage";
 import { SearchResultRowBody, type SearchRowStatus } from "@/components/tmdb-search/SearchResultRow";
 import { cn } from "@/lib/cn";
 import type { SearchResultFacts } from "@/lib/search-result-facts";
@@ -167,6 +168,13 @@ export const SearchRowMenu = ({
     <MenuItem key="ficha" label="Ver ficha" icon={<ArrowIcon />} tone="muted" onSelect={onOpenFicha} />,
   );
 
+  // Held on a poster (a person's page) the poster lifts; held on a row, the row does.
+  const lifted =
+    lift ??
+    (anchor.height > anchor.width ? (
+      <PosterImage name={result.name} posterPath={result.posterPath} sizes="240px" responsive className="rounded-2xl" />
+    ) : null);
+
   return createPortal(
     <div className="search-menu fixed inset-0 z-[80]">
       <div
@@ -186,13 +194,13 @@ export const SearchRowMenu = ({
           }
         }}
       />
-      {lift ? (
+      {lifted ? (
         <div
           aria-hidden="true"
           className="search-menu-lift pointer-events-none fixed"
           style={{ top: anchor.top, left: anchor.left, width: anchor.width, height: anchor.height }}
         >
-          {lift}
+          {lifted}
         </div>
       ) : (
         <div

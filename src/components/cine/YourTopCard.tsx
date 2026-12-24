@@ -22,6 +22,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { saveYearTop } from "@/app/actions/cine";
 import { Button } from "@/components/Button";
+import { CineIcon } from "@/components/cine/CineUi";
 import { ListItemOrderControls } from "@/components/ListItemOrderControls";
 import { PosterImage } from "@/components/PosterImage";
 import { Sheet, SheetHandle } from "@/components/Sheet";
@@ -41,14 +42,62 @@ type YourTopCardProps = {
   past?: boolean;
   /** Where the IMDb top of this year is on the page (null when it is not there yet). */
   topHref?: string | null;
+  /** `row`: one line that opens the list, inside Cine's podium (FIL-100). */
+  variant?: "card" | "row";
 };
 
 /** «Lo mejor de {año}» next to the IMDb top: armar, or the first three and «Editar». */
-export const YourTopCard = ({ year, top, watched, past = false, topHref = null }: YourTopCardProps) => {
+export const YourTopCard = ({ year, top, watched, past = false, topHref = null, variant = "card" }: YourTopCardProps) => {
   const [open, setOpen] = useState(false);
   const titleId = useId();
   const films = top?.films ?? [];
   const label = yourTopLabel(year);
+  const sheet = (
+    <Sheet open={open} onClose={() => setOpen(false)} labelledBy={titleId} align="bottom" layer="top" portal>
+      <SheetHandle />
+      {open ? (
+        <YearTopBuilder
+          key={top?.titleIds.join(",") ?? "new"}
+          year={year}
+          titleId={titleId}
+          initial={top?.titleIds ?? []}
+          watched={watched}
+          onDone={() => setOpen(false)}
+        />
+      ) : null}
+    </Sheet>
+  );
+
+  if (variant === "row") {
+    if (watched.length === 0) {
+      return null;
+    }
+    return (
+      <div className="order-last mt-2 flex w-full items-center gap-4 border-t border-white/12 pt-2.5 lg:order-first lg:mt-0 lg:w-auto lg:border-0 lg:pt-0">
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => setOpen(true)}
+          className={cn("flex min-h-12 min-w-0 flex-1 items-center gap-2 text-left text-sm font-medium lg:hidden", focusRing)}
+        >
+          <CineIcon name="trophy" className="size-[17px] text-accent-hover" />
+          <span className="min-w-0 flex-1">{films.length > 0 ? `Editar tu lista de ${year}` : `Tu propia lista de ${year}`}</span>
+          <CineIcon name="right" className="size-[17px]" />
+        </button>
+        {/* Wide screens: one more glass button beside «Ver las 100». */}
+        <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className={cn("cine-vidrio is-chico press-scale !hidden lg:!inline-flex", focusRing)}>
+          <CineIcon name="trophy" className="size-[17px]" />
+          {films.length > 0 ? "Editar tu lista" : "Tu propia lista"}
+        </button>
+        {top && films.length > 0 ? (
+          <Link href={`/listas/${top.listId}`} className={cn("inline-flex min-h-12 items-center text-sm font-medium text-[#c4cad1] hover:text-white", focusRing)}>
+            Compartir
+          </Link>
+        ) : null}
+        {sheet}
+      </div>
+    );
+  }
 
   return (
     <div className={cn(glassRowClass, "space-y-3 p-4")}>
@@ -65,7 +114,7 @@ export const YourTopCard = ({ year, top, watched, past = false, topHref = null }
         <ol className="space-y-2">
           {films.slice(0, 3).map((film, index) => (
             <li key={film.titleId} className="flex items-center gap-3">
-              <span className="w-5 text-right font-serif text-xl text-cine">{index + 1}</span>
+              <span className="w-5 text-right font-serif text-xl text-accent">{index + 1}</span>
               <div className={cn(posterFrame, "w-8 shrink-0")}>
                 <PosterImage name={film.name} posterPath={film.posterPath} sizes="32px" tmdbSize="w185" />
               </div>
@@ -77,11 +126,11 @@ export const YourTopCard = ({ year, top, watched, past = false, topHref = null }
         <p className="text-sm text-fog">
           Aún no has visto películas de {year}.{" "}
           {past && topHref ? (
-            <a href={topHref} className={cn("font-medium text-cine", focusRing)}>
+            <a href={topHref} className={cn("font-medium text-accent", focusRing)}>
               Mira el top de IMDb <span aria-hidden="true">↑</span>
             </a>
           ) : (
-            <Link href="/cine/cartelera" className={cn("font-medium text-cine", focusRing)}>
+            <Link href="/cine/cartelera" className={cn("font-medium text-accent", focusRing)}>
               Mira la cartelera <span aria-hidden="true">›</span>
             </Link>
           )}
@@ -96,25 +145,13 @@ export const YourTopCard = ({ year, top, watched, past = false, topHref = null }
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className={cn("-my-3 py-3 text-sm font-semibold text-cine hover:opacity-80", focusRing)}
+          className={cn("-my-3 py-3 text-sm font-semibold text-accent hover:opacity-80", focusRing)}
         >
           {films.length > 0 ? "Editar" : startTopLabel(watched.length)} <span aria-hidden="true">›</span>
         </button>
       ) : null}
 
-      <Sheet open={open} onClose={() => setOpen(false)} labelledBy={titleId} align="bottom" layer="top" portal>
-        <SheetHandle />
-        {open ? (
-          <YearTopBuilder
-            key={top?.titleIds.join(",") ?? "new"}
-            year={year}
-            titleId={titleId}
-            initial={top?.titleIds ?? []}
-            watched={watched}
-            onDone={() => setOpen(false)}
-          />
-        ) : null}
-      </Sheet>
+      {sheet}
     </div>
   );
 };
@@ -239,10 +276,10 @@ const YearTopBuilder = ({
                   aria-label={chosen ? `${film.name}, número ${position + 1}. Quitar` : `Agregar ${film.name}`}
                   className={cn("relative block w-full text-left disabled:opacity-40", focusRing)}
                 >
-                  <div className={cn(posterFrame, "relative", chosen && "ring-2 ring-cine")}>
+                  <div className={cn(posterFrame, "relative", chosen && "ring-2 ring-accent")}>
                     <PosterImage name={film.name} posterPath={film.posterPath} sizes="80px" tmdbSize="w185" />
                     {chosen ? (
-                      <span className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full bg-cine text-xs font-bold text-ink">
+                      <span className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full bg-accent text-xs font-bold text-ink">
                         {position + 1}
                       </span>
                     ) : null}
@@ -256,13 +293,14 @@ const YearTopBuilder = ({
       </div>
 
       {error ? <p className="pt-3 text-sm text-danger">{error}</p> : null}
-      <div className="flex gap-2 pt-4">
+      <div className="flex items-center gap-2 pt-4">
         <Button variant="ghost" onClick={onDone} className="flex-1">
           Cancelar
         </Button>
-        <Button onClick={save} disabled={pending} className="flex-1">
+        {/* Cine's glass, not the app's orange button (FIL-100). */}
+        <button type="button" onClick={save} disabled={pending} aria-busy={pending} className={cn("cine-cristal press-scale flex-1 !min-h-11 !text-sm", focusRing)}>
           {pending ? "Guardando…" : "Guardar"}
-        </Button>
+        </button>
       </div>
     </div>
   );
@@ -316,7 +354,7 @@ const SortableTopRow = ({
           <circle cx="15" cy="18" r="1.6" />
         </svg>
       </button>
-      <span className="w-5 text-right font-serif text-xl text-cine">{position}</span>
+      <span className="w-5 text-right font-serif text-xl text-accent">{position}</span>
       <div className={cn(posterFrame, "w-8 shrink-0")}>
         <PosterImage name={film.name} posterPath={film.posterPath} sizes="32px" tmdbSize="w185" />
       </div>

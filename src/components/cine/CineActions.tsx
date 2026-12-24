@@ -24,6 +24,8 @@ type CineActionsValue = {
   openMenu: (film: CineFilm, anchor: DOMRect, via: SearchMenuVia) => void;
   /** «Avísame» (FIL-I46-4): the same Quiero ver add the hold menu does, which arms the cine alert. */
   remind: (film: CineFilm) => void;
+  /** Takes the film out of Quiero ver, and with it the premiere alert (FIL-100). */
+  forget: (film: CineFilm) => void;
   /** An add is on its way for this film. */
   pendingFor: (film: CineFilm) => boolean;
 };
@@ -36,6 +38,7 @@ const fallback: CineActionsValue = {
   statusOf: () => null,
   openMenu: () => {},
   remind: () => {},
+  forget: () => {},
   pendingFor: () => false,
 };
 
@@ -133,6 +136,16 @@ export const CineActionsProvider = ({
     remind: (film) => {
       filmsRef.current.set(film.tmdbId, film);
       actions.handleAdd(toResult(film), "watchlist");
+    },
+    forget: (film) => {
+      const watchlistId = lists.find((list) => list.slug === "watchlist")?.id;
+      if (!watchlistId) {
+        return;
+      }
+      const result = toResult(film);
+      // A film saved on this visit is not in the membership index yet: count Quiero ver in anyway.
+      const others = actions.listIdsFor(result).filter((id) => id !== watchlistId);
+      void actions.handleSaveLists(result, [watchlistId, ...others], others);
     },
     pendingFor: (film) => actions.pendingKey === tmdbCatalogKey(film.tmdbId, "MOVIE"),
   };

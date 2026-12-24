@@ -37,7 +37,8 @@ assert(
 // FIL-I8 · Buscar without the sheet (canvas https://claude.ai/artifact/Kqz6rhKQLiXDgFH2qd6Fg2).
 assert(!add.includes("SearchPreviewSheet"), "Buscar no longer opens the preview sheet");
 assert(row.includes("<Link") && row.includes("prefetch={false}"), "A result is a link to its ficha, never prefetched (no Catalog upserts on scroll)");
-assert(row.includes("useLongPress") && row.includes("onContextMenu"), "Holding (or right-clicking) a row opens the shortcuts");
+const hold = read("src/components/tmdb-search/useHoldMenu.ts");
+assert(row.includes("useHoldMenu(") && hold.includes("useLongPress") && hold.includes("onContextMenu"), "Holding (or right-clicking) a row opens the shortcuts");
 assert(add.includes("previewFichaHref") && add.includes("ownedFichaHref"), "Rows go to your ficha or the TMDB preview, keeping Diario mode");
 const hook = read("src/components/tmdb-search/useTmdbSearchAdd.ts");
 assert(!hook.includes("handleOpen"), "Opening a ficha never creates a Title (the old FICHA button did)");

@@ -15,8 +15,6 @@ type PosterStackProps = {
   emptyLabel?: string;
   /** The page's largest image (LCP): load the front poster first (FIL-I44-20). */
   priority?: boolean;
-  /** «Portada viva» (FIL-I46-3): on entry the cover runs through the stack's posters once. */
-  live?: boolean;
 };
 
 export const PosterStack = ({
@@ -24,7 +22,6 @@ export const PosterStack = ({
   size = "lg",
   emptyLabel = "Vacía",
   priority = false,
-  live = false,
 }: PosterStackProps) => {
   const shown = posters.slice(0, 3);
   const isSmall = size === "sm";
@@ -80,20 +77,6 @@ export const PosterStack = ({
               ratio="fill"
             />
           </SharedPoster>
-          {live && index === 0
-            ? shown.slice(1).map((other, step) => (
-                // The cover's other faces: the same images the stack already loaded (same size).
-                <span key={other.id} className="live-cover-face" style={{ "--face": step } as CSSProperties}>
-                  <PosterImage
-                    name={other.name}
-                    posterPath={other.posterPath}
-                    sizes={isSmall ? "96px" : "140px"}
-                    className="h-full rounded-none"
-                    ratio="fill"
-                  />
-                </span>
-              ))
-            : null}
         </div>
       ))}
       </div>
