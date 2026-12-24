@@ -82,7 +82,10 @@
 }
 
 :is(.jg-juego, .jg-sala) > .jg-cabeza {
-  padding: env(safe-area-inset-top) calc(var(--p) * 8) 0;
+  /* Under the system bar (clock, battery) with a small breath; none of it in a plain browser, where the inset is 0. */
+  --arriba: calc(env(safe-area-inset-top) + min(env(safe-area-inset-top), calc(var(--p) * 6)));
+  padding: var(--arriba) calc(var(--p) * 8) 0;
+  min-height: calc(var(--p) * 60 + var(--arriba));
   text-shadow: 0 1px 10px rgb(0 0 0 / 0.7);
 }
 
@@ -93,11 +96,11 @@
 
 @media (orientation: landscape) {
   :is(.jg-juego, .jg-sala) > .jg-cabeza {
-    padding: env(safe-area-inset-top) max(calc(var(--p) * 16), env(safe-area-inset-right)) 0 max(calc(var(--p) * 16), env(safe-area-inset-left));
+    padding: var(--arriba) max(calc(var(--p) * 16), env(safe-area-inset-right)) 0 max(calc(var(--p) * 16), env(safe-area-inset-left));
   }
 
   :is(.jg-juego, .jg-sala[data-forma="tele"]) > .jg-cabeza {
-    min-height: calc(var(--p) * 72);
+    min-height: calc(var(--p) * 72 + var(--arriba));
   }
 
   :is(.jg-juego, .jg-sala[data-forma="tele"]) > .jg-cabeza h1 {
@@ -754,7 +757,7 @@
 .jg-detalle-poster {
   display: grid;
   place-items: center;
-  padding: calc(calc(var(--p) * 60) + env(safe-area-inset-top)) 0 0;
+  padding: calc(var(--p) * 60 + env(safe-area-inset-top) + min(env(safe-area-inset-top), calc(var(--p) * 6))) 0 0;
   container-type: size;
 }
 
@@ -855,7 +858,7 @@
   }
 
   .jg-detalle-poster {
-    padding: calc(calc(var(--p) * 80) + env(safe-area-inset-top)) 0 calc(var(--p) * 48);
+    padding: calc(var(--p) * 80 + env(safe-area-inset-top) + min(env(safe-area-inset-top), calc(var(--p) * 6))) 0 calc(var(--p) * 48);
   }
 
   .jg-detalle-juego {
