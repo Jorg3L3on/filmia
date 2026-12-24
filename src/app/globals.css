@@ -12909,3 +12909,12 @@ html[data-que-ver-lite] .hoy-peek svg {
     transition: none;
   }
 }
+
+/* FIL-I95: a watched film's head has no synopsis under the title, so on desktop it keeps the height
+ * of the backdrop photo and the slots below start under it, not over it. */
+@media (min-width: 640px) {
+  .ficha-head.ficha-head-vista:has(.ficha-backdrop-a.is-photo) {
+    min-height: 42rem;
+    align-content: start;
+  }
+}
