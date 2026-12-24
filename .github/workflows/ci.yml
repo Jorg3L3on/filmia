@@ -35,7 +35,20 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run lint
+      # Files whose content did not change since the last sandbox push are not linted again.
+      # Only pushes save, so a PR never changes what other PRs read.
+      - id: cache
+        uses: actions/cache/restore@v5
+        with:
+          path: .cache/eslint
+          key: eslint-${{ runner.os }}-${{ hashFiles('.nvmrc', 'package-lock.json', 'eslint.config.mjs') }}-${{ github.sha }}
+          restore-keys: eslint-${{ runner.os }}-${{ hashFiles('.nvmrc', 'package-lock.json', 'eslint.config.mjs') }}-
+      - run: npm run lint -- --cache --cache-location .cache/eslint/ --cache-strategy content
+      - if: github.event_name == 'push'
+        uses: actions/cache/save@v5
+        with:
+          path: .cache/eslint
+          key: ${{ steps.cache.outputs.cache-primary-key }}
 
   types:
     name: types · verify
@@ -47,7 +60,19 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # tsc is incremental (tsconfig.json): it compares file hashes and rechecks what changed.
+      - id: cache
+        uses: actions/cache/restore@v5
+        with:
+          path: tsconfig.tsbuildinfo
+          key: tsc-${{ runner.os }}-${{ hashFiles('.nvmrc', 'package-lock.json', 'tsconfig.json') }}-${{ github.sha }}
+          restore-keys: tsc-${{ runner.os }}-${{ hashFiles('.nvmrc', 'package-lock.json', 'tsconfig.json') }}-
       - run: npm run typecheck
+      - if: github.event_name == 'push'
+        uses: actions/cache/save@v5
+        with:
+          path: tsconfig.tsbuildinfo
+          key: ${{ steps.cache.outputs.cache-primary-key }}
       # The toast checks only open the headless shell; the runner image has its libraries.
       - run: npx playwright install --only-shell chromium
       - run: npm run verify
