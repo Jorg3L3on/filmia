@@ -1,8 +1,13 @@
 import {
   currentCategory,
   GRUPO_CATEGORIES,
+  GRUPO_DUEL_POINTS,
+  GRUPO_PHOTO_BONUS,
   GRUPO_POINTS_PER_HIT,
   GRUPO_TEAM_NAMES,
+  hasFinal,
+  isGolden,
+  multiplierOf,
   playsForPot,
   podium,
   sharedFirstLine,
@@ -56,7 +61,8 @@ export const tentacion = (state: GrupoState): string => {
   return `${team ? "Les" : "Te"} faltan ${next.points - then + 1} para pasar a ${next.name}`;
 };
 
-export type Boleto = { value: string; tone: "ganado" | "ahora" | "sigue" | "perdido" };
+/** A rung of the turn's ladder. `calor`: how far up the turn it is (1…6), for its color. `oro`: a golden question. */
+export type Boleto = { value: string; tone: "ganado" | "ahora" | "sigue" | "perdido"; calor?: number; oro?: boolean };
 
 /** How many hits made a pot (1 + 2 + 3…), or null when it is not such a sum. */
 const hitsIn = (pot: number) => {
@@ -64,34 +70,52 @@ const hitsIn = (pot: number) => {
   return (hits * (hits + 1)) / 2 === pot ? hits : null;
 };
 
-/** The turn's tickets: the last four won, the one at stake and the one after. `saved`: tickets already flown to the seat. */
+/** How full the popcorn bucket is for a pot, 0…6: one step per hit it took (1 + 2 + 3…), a little more for doubles. */
+export const nivelDe = (pot: number) => (pot <= 0 ? 0 : Math.max(1, Math.min(6, Math.round((Math.sqrt(8 * pot + 1) - 1) / 2))));
+
+/**
+ * The turn's ladder: the last four hits with what each was worth, the one at stake and the one after.
+ * `saved`: points already flown to the seat.
+ */
 export const boletosOf = (state: GrupoState, view: { asking: boolean; settled: boolean; saved?: number }): Boleto[] => {
   const last = state.phase === "reveal" ? state.last : null;
   if (state.steal > 0) {
-    const hits = hitsIn(state.steal);
-    const values = hits == null ? [state.steal] : Array.from({ length: hits }, (_, index) => index + 1).slice(-4);
-    return values.map((value) => ({ value: `+${value}`, tone: view.settled && last && !last.ok ? "perdido" : "ganado" }));
+    // The pot as it was dropped: its own ladder when the partida kept it, else the plain steps.
+    const dropped = state.recap?.ladder;
+    const kept = dropped && dropped.reduce((total, worth) => total + worth, 0) === state.steal ? dropped : null;
+    const hits = kept ? kept.length : hitsIn(state.steal);
+    const values = (kept ?? (hits == null ? [state.steal] : Array.from({ length: hits }, (_, index) => index + 1))).slice(-4);
+    return values.map((value, index) => ({ value: `+${value}`, tone: view.settled && last && !last.ok ? "perdido" : "ganado", calor: Math.min(6, (hits ?? 4) - values.length + index + 1) }));
   }
   const pot = playsForPot(state.mode);
-  // While the number climbs nothing here may tell the answer: the tickets are still the ones before it.
-  const hits = last ? last.streak - (last.ok && !view.settled ? 1 : 0) : (state.players[state.turn]?.streak ?? 0);
-  const worth = (hit: number) => `+${pot ? hit : GRUPO_POINTS_PER_HIT}`;
-  const first = Math.max(1, hits - 3);
-  const won = Array.from({ length: hits - first + 1 }, (_, index) => first + index);
-  if (view.settled && last && !last.ok) return pot ? won.map((hit) => ({ value: worth(hit), tone: "perdido" })) : won.map((hit) => ({ value: worth(hit), tone: "ganado" }));
+  // While the number climbs nothing here may tell the answer: the ladder is still the one before it.
+  const waiting = last != null && !view.settled;
+  const before: GrupoState = waiting && state.undo ? { ...state, ...state.undo, undo: null } : state;
+  const hits = last && !waiting ? last.streak : (before.players[before.turn]?.streak ?? 0);
+  const kept = before.ladder ?? [];
+  // A partida saved before the ladder was kept: the plain steps.
+  const ladder = kept.length === hits ? kept : Array.from({ length: hits }, (_, index) => (pot ? index + 1 : GRUPO_POINTS_PER_HIT));
+  const from = Math.max(0, hits - 4);
+  const won = ladder.slice(from).map((worth, index) => ({ worth, calor: Math.min(6, from + index + 1) }));
+  if (view.settled && last && !last.ok) return won.map(({ worth, calor }) => ({ value: `+${worth}`, tone: pot ? "perdido" : "ganado", calor }));
   if (view.saved != null) {
-    let before = (hits * (hits + 1)) / 2 - won.reduce((sum, hit) => sum + hit, 0);
-    return won.flatMap((hit) => {
-      const here = before >= view.saved!;
-      before += hit;
-      return here || before > view.saved! ? [{ value: worth(hit), tone: "ganado" as const }] : [];
+    let sum = ladder.slice(0, from).reduce((total, worth) => total + worth, 0);
+    return won.flatMap(({ worth, calor }) => {
+      const here = sum >= view.saved!;
+      sum += worth;
+      return here || sum > view.saved! ? [{ value: `+${worth}`, tone: "ganado" as const, calor }] : [];
     });
   }
-  return [
-    ...won.map((hit) => ({ value: worth(hit), tone: "ganado" as const })),
-    { value: worth(hits + 1), tone: "ahora" as const },
-    ...(view.asking ? [{ value: worth(hits + 2), tone: "sigue" as const }] : []),
-  ];
+  // What the next hit is worth, and the one after it: golden questions and the final show on the ladder before they come.
+  const ahead = last && !waiting ? 1 : 0;
+  const step = (extra: number) => (pot ? hits + 1 + extra : GRUPO_POINTS_PER_HIT) * multiplierOf(before, ahead + extra);
+  const rung = (extra: number, tone: "ahora" | "sigue"): Boleto => ({
+    value: `+${step(extra)}`,
+    tone,
+    calor: Math.min(6, hits + 1 + extra),
+    ...(isGolden(before, ahead + extra) ? { oro: true } : {}),
+  });
+  return [...won.map(({ worth, calor }) => ({ value: `+${worth}`, tone: "ganado" as const, calor })), rung(0, "ahora"), ...(view.asking ? [rung(1, "sigue")] : [])];
 };
 
 /** «¿Ganó más o menos que Barbie?»: the question under the hidden film's own title. */
@@ -147,7 +171,9 @@ export const nocheOf = (state: GrupoState): Noche | null => {
     else decided ??= { ...score, gain };
   }
   const mine = decided && decided.who === winner.id && decided.gain > 0 && decided.how !== "ajuste" ? decided : null;
-  const how = mine?.how === "bote" ? `con un bote de ${mine.gain}` : mine?.how === "robo" ? `con un robo de ${mine.gain}` : "con un acierto";
+  const robo = state.teams.length > 0 ? "robo" : "rebote";
+  const how =
+    mine?.how === "bote" ? `con un bote de ${mine.gain}` : mine?.how === "robo" ? `con un ${robo} de ${mine.gain}` : mine?.how === "reto" ? "con un reto ganado" : "con un acierto";
   const historia = !second
     ? `${winner.name} terminó con ${winner.points}.`
     : mine
@@ -166,17 +192,23 @@ export const premiosOf = (state: GrupoState): Premio[] => {
   const hits = top((player) => player.hits);
   const pushes = top((player) => player.pushes ?? 0);
   const streak = top((player) => player.best);
+  const photos = top((player) => player.photos ?? 0);
   const premios: (Premio | null)[] = [
     state.bestPot && { label: "Bote más grande", playerId: state.bestPot.playerId, team: state.bestPot.team, value: state.bestPot.points },
-    state.bestSteal && { label: "Mejor robo", playerId: state.bestSteal.playerId, team: state.bestSteal.team, value: state.bestSteal.points },
+    state.bestSteal && { label: state.teams.length > 0 ? "Mejor robo" : "Mejor rebote", playerId: state.bestSteal.playerId, team: state.bestSteal.team, value: state.bestSteal.points },
+    photos && { label: "Foto finish", playerId: photos.id, team: photos.team, value: photos.photos ?? 0 },
     hits && { label: alone ? "Aciertos" : "Más aciertos", playerId: hits.id, team: hits.team, value: hits.hits },
     state.mode === "clasico" && streak && streak.best >= 2 ? { label: "Racha más larga", playerId: streak.id, team: null, value: streak.best } : null,
     pushes && !alone && state.mode !== "clasico" ? { label: "Siguió más veces", playerId: pushes.id, team: pushes.team, value: pushes.pushes ?? 0 } : null,
     state.worstLoss ? { label: "El bote que más dolió", playerId: state.worstLoss.playerId, team: state.worstLoss.team, value: state.worstLoss.points, sad: true } : null,
   ];
   const real = premios.filter((premio): premio is Premio => premio != null);
-  // Five only happen in «Equipos»: the steal says more than who went on.
-  return real.length > 4 ? real.filter((premio) => premio.label !== "Siguió más veces") : real;
+  // Four at most: the steal and the photo finish say more than who went on or who hit the most.
+  for (const spare of ["Siguió más veces", "Más aciertos", "El bote que más dolió"]) {
+    if (real.length <= 4) break;
+    real.splice(real.findIndex((premio) => premio.label === spare) >>> 0, 1);
+  }
+  return real.slice(0, 4);
 };
 
 /** The categories still to come in this round. */
@@ -184,3 +216,32 @@ export const despues = (state: GrupoState) => state.categories.slice(state.categ
 
 /** The category's name on the table. */
 export const categoriaDe = (state: GrupoState) => GRUPO_CATEGORIES[currentCategory(state)];
+
+/** One rule of «Cómo se juega». */
+export type Regla = { key: "bote" | "clasico" | "rebote" | "dorada" | "comodines" | "final"; title: string; text: string };
+
+/** «Cómo se juega», for the partida on the table: five rules at most, only the ones this night has (FIL-I97). */
+export const reglasDe = (state: Pick<GrupoState, "rules" | "mode" | "players" | "length" | "categories">): Regla[] => {
+  const teams = state.mode === "equipos";
+  const alone = state.players.length === 1;
+  const reglas: (Regla | null)[] = [
+    playsForPot(state.mode)
+      ? { key: "bote", title: teams ? "El bote del equipo" : "El bote", text: `Di si la película escondida tiene más o menos. Cada acierto vale uno más: ${teams ? "plántense y lo guardan, o sigan y lo arriesgan" : "plántate y lo guardas, o sigue y lo arriesgas"}.` }
+      : { key: "clasico", title: "Más o menos", text: `Di si la película escondida tiene más o menos. Cada acierto vale ${GRUPO_POINTS_PER_HIT}${alone ? "" : "; si fallas, pasa el turno"}.` },
+    teams
+      ? { key: "rebote", title: "El robo", text: "Si fallan con bote, el otro equipo puede robárselo con una sola respuesta." }
+      : playsForPot(state.mode) && !alone
+        ? { key: "rebote", title: "El rebote", text: "Si fallas con bote, rebota a quien sigue: una sola respuesta para llevárselo. Si falla, se quema." }
+        : null,
+    { key: "dorada", title: "Dorada y foto finish", text: `La película dorada vale doble. Acertar cuando los números casi empatan es foto finish: +${GRUPO_PHOTO_BONUS}.` },
+    {
+      key: "comodines",
+      title: alone ? "Tu comodín" : "Dos comodines",
+      text: alone
+        ? "Una vez por partida puedes pedir un Cambio: otra película escondida."
+        : `Una vez por partida: Cambio te da otra película y Reto apuesta ${GRUPO_DUEL_POINTS} puntos contra ${teams ? "el otro equipo" : "quien elijas"}.`,
+    },
+    hasFinal(state) ? { key: "final", title: "La función final", text: `La última categoría vale doble${alone ? "" : teams ? " y empieza el equipo que va abajo" : " y empieza quien va en último lugar"}.` } : null,
+  ];
+  return reglas.filter((regla) => regla != null);
+};

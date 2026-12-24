@@ -5,6 +5,8 @@ import {
   currentPair,
   GRUPO_CRITTERS,
   grupoReducer,
+  isGolden,
+  isPhotoFinish,
   parseStoredPartida,
   settleCritters,
   startPartida,
@@ -13,13 +15,19 @@ import {
   type GrupoMode,
   type GrupoState,
 } from "@/lib/juegos/grupo/core";
-import { boletosOf, nocheOf, preguntaCorta, premiosOf, tentacion } from "@/lib/juegos/grupo/mesa";
+import { boletosOf, nivelDe, nocheOf, preguntaCorta, premiosOf, reglasDe, tentacion } from "@/lib/juegos/grupo/mesa";
 
 const film = (id: string, value: number): GrupoFilm => ({ id, name: id, year: 2000, posterPath: null, posterAmbient: null, value });
 const deck = (prefix: string) => Array.from({ length: 41 }, (_, index) => film(`${prefix}${index}`, 100 + ((index * 37) % 50)));
-const start = (names: string[], mode: GrupoMode = "bote") =>
+/** A partida with the first rule set (as one saved before FIL-I97): no rebound, golden film or «foto finish» moves these numbers. */
+const start = (names: string[], mode: GrupoMode = "bote"): GrupoState => {
+  const plain: GrupoState = startV2(names, mode);
+  delete plain.rules;
+  return plain;
+};
+const startV2 = (names: string[], mode: GrupoMode = "bote", id = "p") =>
   startPartida({
-    id: "p",
+    id,
     setup: { names, categories: ["duracion", "taquilla"], length: "corta", fame: "todos", mode, critters: names.map((_, index) => index + 3) },
     decks: { duracion: deck("d"), taquilla: deck("t") },
   });
@@ -145,12 +153,66 @@ describe("grupo/la mesa", () => {
     const no = boletosOf(answer(asking, false), { asking: false, settled: false });
     assert.deepEqual(hit, no);
     assert.deepEqual(boletosOf(asking, { asking: true, settled: false }).map((each) => each.value), ["+1", "+2", "+3"]);
-    assert.deepEqual(boletosOf(answer(asking, false), { asking: false, settled: true }), [{ value: "+1", tone: "perdido" }]);
+    assert.deepEqual(boletosOf(answer(asking, false), { asking: false, settled: true }), [{ value: "+1", tone: "perdido", calor: 1 }]);
   });
   it("a steal shows the pot's own tickets", () => {
     const state = run(answer(run(answer(start(["Ana", "Beto"], "equipos"), true), { type: "next" }), false), { type: "next" });
     assert.equal(state.steal, 1);
-    assert.deepEqual(boletosOf(state, { asking: true, settled: false }), [{ value: "+1", tone: "ganado" }]);
+    assert.deepEqual(boletosOf(state, { asking: true, settled: false }), [{ value: "+1", tone: "ganado", calor: 1 }]);
+  });
+  it("the ladder shows what each hit was really worth, and a golden one before it comes (FIL-I97)", () => {
+    // A partida whose third question is golden and whose first two are not.
+    let state: GrupoState | null = null;
+    for (let index = 0; index < 400 && !state; index += 1) {
+      const candidate = up(startV2(["Ana", "Beto"], "bote", `oro-${index}`));
+      if (!isGolden(candidate, 1) && isGolden(candidate, 2)) state = candidate;
+    }
+    assert.ok(state);
+    const far = (each: GrupoState) => {
+      const [left, right] = currentPair(each)!;
+      return !isPhotoFinish("duracion", left.value, right.value);
+    };
+    assert.ok(far(state));
+    const first = answer(state, true);
+    assert.deepEqual(boletosOf(first, { asking: false, settled: true }), [
+      { value: "+1", tone: "ganado", calor: 1 },
+      { value: "+2", tone: "ahora", calor: 2 },
+    ]);
+    const asking = run(first, { type: "next" });
+    assert.deepEqual(boletosOf(asking, { asking: true, settled: false }), [
+      { value: "+1", tone: "ganado", calor: 1 },
+      { value: "+2", tone: "ahora", calor: 2 },
+      { value: "+6", tone: "sigue", calor: 3, oro: true },
+    ]);
+    const golden = run(answer(asking, true), { type: "next" });
+    assert.deepEqual(boletosOf(golden, { asking: true, settled: false }).slice(-2).map((each) => [each.value, each.oro ?? false]), [["+6", true], ["+4", isGolden(golden, 1)]].map(([value, oro], index) => (index === 1 && oro ? ["+8", true] : [value, oro])));
+    assert.equal(nivelDe(0), 0);
+    assert.deepEqual([1, 3, 6, 10, 21, 200].map(nivelDe), [1, 2, 3, 4, 6, 6]);
+  });
+  it("the awards of the night name a rebound and a photo finish (FIL-I97)", () => {
+    const state = startV2(["Ana", "Beto"], "bote");
+    const night: GrupoState = {
+      ...state,
+      players: state.players.map((player, index) => ({ ...player, hits: 3 + index, pushes: 2, photos: index })),
+      bestPot: { playerId: state.players[0]!.id, team: null, points: 6 },
+      bestSteal: { playerId: state.players[1]!.id, team: null, points: 4 },
+      worstLoss: { playerId: state.players[0]!.id, team: null, points: 4 },
+    };
+    assert.deepEqual(premiosOf(night).map((premio) => premio.label), ["Bote más grande", "Mejor rebote", "Foto finish", "El bote que más dolió"]);
+    assert.deepEqual(premiosOf({ ...night, teams: [{ id: "naranja", points: 0, captainId: null }, { id: "azul", points: 0, captainId: null }] })[1]!.label, "Mejor robo");
+  });
+  it("«Cómo se juega» only tells the rules this night has (FIL-I97)", () => {
+    const keys = (state: GrupoState) => reglasDe(state).map((regla) => regla.key);
+    const pot = startV2(["Ana", "Beto"], "bote");
+    assert.deepEqual(keys(pot), ["bote", "rebote", "dorada", "comodines", "final"]);
+    // One category in one round: no «función final».
+    assert.deepEqual(keys({ ...pot, categories: ["duracion"] }), ["bote", "rebote", "dorada", "comodines"]);
+    assert.deepEqual(keys(startV2(["Ana", "Beto"], "clasico")), ["clasico", "dorada", "comodines", "final"]);
+    const alone = startV2(["Ana"], "bote");
+    assert.deepEqual(keys(alone), ["bote", "dorada", "comodines", "final"]);
+    assert.match(reglasDe(alone)[2]!.text, /Cambio/);
+    assert.doesNotMatch(reglasDe(alone)[2]!.text, /Reto/);
+    assert.ok(reglasDe(pot).every((regla) => regla.text.length <= 130));
   });
   it("asks without repeating the hidden title", () => {
     assert.equal(preguntaCorta("taquilla", "Barbie"), "¿Ganó más o menos que Barbie?");

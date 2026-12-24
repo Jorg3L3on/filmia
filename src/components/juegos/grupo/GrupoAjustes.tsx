@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type Dispatch } from "react";
 import { Cara, EQUIPO } from "@/components/juegos/grupo/GrupoMarcador";
+import { GrupoReglas } from "@/components/juegos/grupo/GrupoReglas";
 import { ElegirMonstruito, useHoja } from "@/components/juegos/monstruitos/ElegirMonstruito";
 import { Ic } from "@/components/juegos/piezas/Ic";
 import { Opciones } from "@/components/juegos/piezas/Piezas";
@@ -14,6 +15,7 @@ import {
   GRUPO_NAME_MAX,
   GRUPO_TEAM_NAMES,
   GRUPO_TIMER_OPTIONS,
+  hasExtras,
   seatOf,
   teamMembers,
   type GrupoAction,
@@ -28,6 +30,7 @@ export const GrupoAjustes = ({ state, dispatch, onClose }: { state: GrupoState; 
   const [joining, setJoining] = useState(false);
   const [draft, setDraft] = useState("");
   const [choosing, setChoosing] = useState<string | null>(null);
+  const [rules, setRules] = useState(false);
   const panel = useHoja(onClose);
   const canUndo = state.phase === "reveal" && state.undo != null;
   const playing = state.phase !== "end";
@@ -147,6 +150,12 @@ export const GrupoAjustes = ({ state, dispatch, onClose }: { state: GrupoState; 
             Sonido
             <input type="checkbox" role="switch" className="jg-interruptor" checked={state.sound} onChange={(event) => dispatch({ type: "sound", on: event.target.checked })} />
           </label>
+          {hasExtras(state) ? (
+            <button type="button" className="jg-vidrio jg-press jg-ancho" onClick={() => setRules(true)} data-grupo="ver-reglas">
+              <Ic name="duda" size={18} />
+              Cómo se juega
+            </button>
+          ) : null}
         </div>
 
         <footer>
@@ -190,6 +199,7 @@ export const GrupoAjustes = ({ state, dispatch, onClose }: { state: GrupoState; 
           onClose={() => setChoosing(null)}
         />
       ) : null}
+      {rules ? <GrupoReglas state={state} onClose={() => setRules(false)} /> : null}
     </div>
   );
 };
