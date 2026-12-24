@@ -8,19 +8,18 @@ import type { PropsPantalla, PropsTelefono } from "@/lib/juegos/sala/contrato";
 
 /**
  * The two components of each game a room can play (FIL-107), under the same id as its entry in
- * `src/lib/juegos/sala/juegos.ts`. `color` and `tinta` paint the game in the menu.
+ * `src/lib/juegos/sala/juegos.ts`. `tinte` is the game's color: its card in the menu and the light behind its screens.
  */
 export type PiezasDeJuego = {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each game has its own view and actions
   Pantalla: ComponentType<PropsPantalla<any>>;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each game has its own view and actions
   Telefono: ComponentType<PropsTelefono<any, any>>;
-  color: string;
-  tinta: string;
+  tinte: string;
 };
 
 export const PIEZAS: Record<string, PiezasDeJuego> = {
-  [ASI_ID]: { Pantalla: AsiPantalla, Telefono: AsiTelefono, color: "#ffd874", tinta: "#241a02" },
+  [ASI_ID]: { Pantalla: AsiPantalla, Telefono: AsiTelefono, tinte: "#9a5a2c" },
 };
 
 export const piezasDe = (id: string | null | undefined) => (id ? PIEZAS[id] : undefined);

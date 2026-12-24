@@ -2,9 +2,11 @@
 
 /* eslint-disable @next/next/no-img-element -- posters come straight from TMDB at the size drawn: no optimizer in between. */
 
+import type { ReactNode } from "react";
+import { PAUSA } from "@/components/juegos/Cristal";
 import { Monstruito } from "@/components/juegos/monstruitos/Monstruito";
 import { Ic } from "@/components/juegos/piezas/Ic";
-import { FinalPantalla, tonoDelFinal } from "@/components/juegos/sala/Final";
+import { FinalPantalla } from "@/components/juegos/sala/Final";
 import { MarcadorPantalla } from "@/components/juegos/sala/Marcador";
 import { Listos, butacaDe, enLista, nombresDe } from "@/components/juegos/sala/Piezas";
 import "@/components/juegos/asi-le-pusieron/asi.css";
@@ -29,18 +31,22 @@ const Marca = ({ vista }: { vista: Vista }) => (
 
 /** The film's poster at the left. Its name here goes under it, except where the row of players needs the room. */
 const Peli = ({ peli, sinNombre }: { peli: { mx: string; poster: string | null; anio: number | null }; sinNombre?: boolean }) => (
-  <div className="as-peli">
-    {peli.poster ? <img className="as-poster" src={`${POSTER}${peli.poster}`} alt="" /> : <span className="as-poster" />}
-    {sinNombre ? null : (
-      <p>
-        Aquí se llama
-        <b>
-          {peli.mx}
-          {peli.anio ? ` (${peli.anio})` : ""}
-        </b>
-      </p>
-    )}
-  </div>
+  <>
+    {/* The light of the screen comes from the film: its own poster, out of focus, behind everything. */}
+    {peli.poster ? <img className="cr-ambiente" src={`${POSTER}${peli.poster}`} alt="" aria-hidden="true" /> : null}
+    <div className="as-peli cr-sube">
+      {peli.poster ? <img className="as-poster" src={`${POSTER}${peli.poster}`} alt="" /> : <span className="as-poster" />}
+      {sinNombre ? null : (
+        <p>
+          Aquí se llama
+          <b>
+            {peli.mx}
+            {peli.anio ? ` (${peli.anio})` : ""}
+          </b>
+        </p>
+      )}
+    </div>
+  </>
 );
 
 const Caras = ({ butacas, ids, gesto }: { butacas: readonly Butaca[]; ids: readonly string[]; gesto: "ok" | "no" }) => (
@@ -53,7 +59,17 @@ const Caras = ({ butacas, ids, gesto }: { butacas: readonly Butaca[]; ids: reado
 );
 
 /** «Así le pusieron» on the screen everybody looks at. It shows; nobody answers here. */
-export const AsiPantalla = ({ vista, butacas }: PropsPantalla<Vista>) => {
+export const AsiPantalla = (props: PropsPantalla<Vista>) => {
+  const { vista } = props;
+  // Keyed by the step: each one arrives as new, so what it brings rises again.
+  return (
+    <div key={`${vista.paso}:${vista.parte}:${vista.ronda}`} className="cr-paso">
+      {paso(props)}
+    </div>
+  );
+};
+
+const paso = ({ vista, butacas }: PropsPantalla<Vista>): ReactNode => {
   const jugadores = vista.jugadores.flatMap((id) => butacaDe(butacas, id) ?? []);
 
   switch (vista.paso) {
@@ -61,14 +77,14 @@ export const AsiPantalla = ({ vista, butacas }: PropsPantalla<Vista>) => {
       return (
         <>
           <Marca vista={vista} />
-          <main className="as-pregunta">
+          <main className="as-pregunta cr-entra">
             <p className="as-sobre">En España le pusieron</p>
             <h1 className="jg-sf" data-largo={largo(vista.es)}>
               {vista.es}
             </h1>
             <p className="as-pide">¿Cuál película es? Escojan el póster en su teléfono.</p>
           </main>
-          <Listos className="sl-listos as-abajo" butacas={jugadores} listos={vista.listos} falta="Escoge…" tinta="#85600c" />
+          <Listos className="sl-listos as-abajo" butacas={jugadores} listos={vista.listos} falta="Escoge…" />
         </>
       );
 
@@ -77,7 +93,7 @@ export const AsiPantalla = ({ vista, butacas }: PropsPantalla<Vista>) => {
         <>
           <Marca vista={vista} />
           <Peli peli={vista.correcta} sinNombre />
-          <main className="as-lado as-lado--alto">
+          <main className="as-lado as-lado--alto cr-entra">
             <p className="as-sobre">En España le pusieron</p>
             <h1 className="jg-sf" data-grande={largo(vista.es)}>
               {vista.es}
@@ -88,13 +104,15 @@ export const AsiPantalla = ({ vista, butacas }: PropsPantalla<Vista>) => {
             </p>
             <p className="as-pide">{vista.atinaron.length === 0 ? "Nadie atinó." : `${enLista(nombresDe(butacas, vista.atinaron))} ${vista.atinaron.length === 1 ? "atinó" : "atinaron"}: +1.`}</p>
           </main>
-          <ol className="sl-listos as-abajo" aria-label="Quién atinó">
+          <ol className="sl-listos as-abajo" aria-label="Quién atinó" style={PAUSA}>
             {jugadores.map((cada) => {
               const bien = vista.atinaron.includes(cada.id);
               return (
                 <li key={cada.id}>
                   <Monstruito critter={cada.critter} seat={cada.seat} gesto={bien ? "ok" : "no"} busto />
-                  <span data-tono={bien ? "bien" : "mal"}>{bien ? "+1" : "No"}</span>
+                  <span className="cr-sello" data-tono={bien ? "bien" : "mal"}>
+                    {bien ? "+1" : "No"}
+                  </span>
                   <b>{cada.nombre}</b>
                 </li>
               );
@@ -111,14 +129,14 @@ export const AsiPantalla = ({ vista, butacas }: PropsPantalla<Vista>) => {
         <>
           <Marca vista={vista} />
           <Peli peli={vista.peli} sinNombre />
-          <main className="as-lado as-lado--alto">
+          <main className="as-lado as-lado--alto cr-entra">
             <p className="as-sobre">Aquí se llama{vista.peli.anio ? ` · ${vista.peli.anio}` : ""}</p>
             <h1 className="jg-sf" data-grande={largo(vista.peli.mx)}>
               {vista.peli.mx}
             </h1>
             <p className="as-pide">¿Cómo le pusieron en España? Invéntenlo en su teléfono: gana quien engañe a más.</p>
           </main>
-          <Listos className="sl-listos as-abajo" butacas={jugadores} listos={vista.listos} falta="Escribe…" tinta="#85600c" />
+          <Listos className="sl-listos as-abajo" butacas={jugadores} listos={vista.listos} falta="Escribe…" />
         </>
       );
 
@@ -129,7 +147,7 @@ export const AsiPantalla = ({ vista, butacas }: PropsPantalla<Vista>) => {
           <Peli peli={vista.peli} />
           <main className="as-lado">
             <h1 className="jg-sf">Uno es el de verdad. Voten en su teléfono</h1>
-            <ol className="as-opciones" data-filas={vista.opciones.length}>
+            <ol className="as-opciones cr-entra" data-filas={vista.opciones.length}>
               {vista.opciones.map((opcion) => (
                 <li key={opcion.id}>
                   <div>
@@ -150,7 +168,7 @@ export const AsiPantalla = ({ vista, butacas }: PropsPantalla<Vista>) => {
           <Peli peli={vista.peli} />
           <main className="as-lado">
             <h1 className="jg-sf">¿Cómo le pusieron en España?</h1>
-            <ol className="as-opciones" data-filas={vista.opciones.length}>
+            <ol className="as-opciones" data-filas={vista.opciones.length} data-destape="" style={PAUSA}>
               {vista.opciones.map((opcion) => {
                 const quienes = nombresDe(butacas, opcion.votos);
                 const autores = nombresDe(butacas, opcion.autores);
@@ -161,10 +179,10 @@ export const AsiPantalla = ({ vista, butacas }: PropsPantalla<Vista>) => {
                     }`;
                 return (
                   <li key={opcion.id} data-tono={opcion.real ? "real" : "invento"}>
-                    {opcion.real ? <Ic name="ok" size={34} /> : null}
+                    {opcion.real ? <Ic name="ok" size={34} className="cr-sello" /> : null}
                     <div>
                       <b className="jg-sf">{opcion.texto}</b>
-                      <small>{detalle}</small>
+                      <small className="cr-sube">{detalle}</small>
                     </div>
                     <Caras butacas={butacas} ids={opcion.votos} gesto={opcion.real ? "ok" : "no"} />
                   </li>
@@ -176,14 +194,7 @@ export const AsiPantalla = ({ vista, butacas }: PropsPantalla<Vista>) => {
       );
     }
 
-    case "final": {
-      const tono = tonoDelFinal(vista.tabla, butacas);
-      return (
-        <div style={{ color: tono?.tinta }}>
-          <div className="sl-lleno" style={{ background: tono?.color }} />
-          <FinalPantalla tabla={vista.tabla} butacas={butacas} />
-        </div>
-      );
-    }
+    case "final":
+      return <FinalPantalla tabla={vista.tabla} butacas={butacas} />;
   }
 };

@@ -1,18 +1,14 @@
 "use client";
 
+import type { CSSProperties } from "react";
+import { Confeti } from "@/components/juegos/Cristal";
 import { Monstruito, butaca as tonoDe } from "@/components/juegos/monstruitos/Monstruito";
 import { Espera, butacaDe, enLista } from "@/components/juegos/sala/Piezas";
 import type { Butaca, Premio } from "@/lib/juegos/sala/contrato";
 
-/** The colors the shared screen takes at the final: the winner's. */
-export const tonoDelFinal = (tabla: readonly Premio[], butacas: readonly Butaca[]) => {
-  const gana = butacaDe(butacas, tabla.find((fila) => fila.lugar === 1)?.id);
-  return gana ? tonoDe(gana.seat) : null;
-};
-
 /**
- * The room's final (FIL-107), the same for every game: whoever won takes the shared screen, and
- * everyone gets an award. Two people with the same points both win.
+ * The room's final (FIL-107), the same for every game: whoever won takes the shared screen, their
+ * color as the tint behind the glass, and everyone gets an award. Two people with the same points both win.
  */
 export const FinalPantalla = ({ tabla, butacas }: { tabla: readonly Premio[]; butacas: readonly Butaca[] }) => {
   const con = tabla.flatMap((fila) => {
@@ -27,7 +23,9 @@ export const FinalPantalla = ({ tabla, butacas }: { tabla: readonly Premio[]; bu
   const titulo = ganan.length === 1 ? `Gana ${nombres}` : `Ganan ${nombres}`;
   return (
     <>
-      <main className="sl-gana">
+      <div className="sl-lleno" style={{ "--cr-c": tonoDe(primero.quien.seat).hondo } as CSSProperties} />
+      <Confeti />
+      <main className="sl-gana cr-entra">
         <p>{ganan.length === 1 ? `${primero.premio}: ${primero.razonEl}` : `Empate en ${primero.puntos}: ganan ${ganan.length === 2 ? "las dos personas" : `las ${ganan.length}`}`}</p>
         <h1 className="jg-sf" data-largo={titulo.length > 26 ? 3 : titulo.length > 13 ? 2 : 1}>
           {titulo}
@@ -35,13 +33,12 @@ export const FinalPantalla = ({ tabla, butacas }: { tabla: readonly Premio[]; bu
       </main>
       <div className="sl-ganador" data-varios={ganan.length > 1 ? "" : undefined} aria-hidden="true">
         {ganan.slice(0, 3).map((fila) => (
-          // The body in the seat's deep tone: its bright one is the color of the whole screen here.
-          <Monstruito key={fila.id} critter={fila.quien.critter} seat={fila.quien.seat} gesto="ok" busto style={{ color: tonoDe(fila.quien.seat).hondo }} />
+          <Monstruito key={fila.id} critter={fila.quien.critter} seat={fila.quien.seat} gesto="ok" busto />
         ))}
       </div>
-      <ul className="sl-premios" data-cuantos={resto.length} aria-label="Los premios">
+      <ul className="sl-premios cr-entra" data-cuantos={resto.length} aria-label="Los premios">
         {resto.map((fila) => (
-          <li key={fila.id} style={{ background: tonoDe(fila.quien.seat).hondo }}>
+          <li key={fila.id} className="cr-tarjeta" style={{ "--cr-c": tonoDe(fila.quien.seat).hondo } as CSSProperties}>
             <b className="jg-sf">{fila.premio}</b>
             <span>
               {fila.quien.nombre}, {fila.razonEl}
