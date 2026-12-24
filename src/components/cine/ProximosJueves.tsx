@@ -5,7 +5,6 @@ import { useRef, useState } from "react";
 import { BellButton, CineFilmLink, CineHeading, CineIcon, FaceLine } from "@/components/cine/CineUi";
 import { cineLinkClass } from "@/components/cine/CineParts";
 import { weekAnchor } from "@/components/cine/CineSections";
-import { useRailFade } from "@/components/cine/useRailFade";
 import { PosterImage } from "@/components/PosterImage";
 import type { CineCard } from "@/lib/cine-page";
 import { countdownLabel, dateBlock, formatShortDay, ticketStub, type PremiereWeek } from "@/lib/cine-core";
@@ -16,7 +15,6 @@ import { focusRing } from "@/lib/ui";
 export const ProximosJueves = ({ weeks: initial, today, horizonYear }: { weeks: PremiereWeek<CineCard>[]; today: string; horizonYear: string }) => {
   const [weeks] = useState(initial);
   const railRef = useRef<HTMLOListElement>(null);
-  useRailFade(railRef);
   const slide = (direction: 1 | -1) => {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     railRef.current?.scrollBy({ left: direction * 640, behavior: still ? "auto" : "smooth" });
@@ -36,7 +34,7 @@ export const ProximosJueves = ({ weeks: initial, today, horizonYear }: { weeks: 
           </button>
         </span>
       </CineHeading>
-      <ol ref={railRef} className="rail cine-fade cine-jueves">
+      <ol ref={railRef} className="rail cine-jueves">
         {weeks.map((week) => {
           const { day, month } = dateBlock(week.lead);
           const { weekday } = ticketStub(week.lead);

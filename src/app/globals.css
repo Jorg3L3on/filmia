@@ -9356,6 +9356,19 @@ li:nth-child(3n) > .universo-node::after {
   background: #171c22;
 }
 
+.cine-mini-arte {
+  width: 58px;
+  height: 87px;
+}
+
+@media (min-width: 390px) {
+  .cine-mini-arte,
+  .cine-casa:not(.is-grande) .cine-casa-arte {
+    width: 64px;
+    height: 96px;
+  }
+}
+
 .cine-mini.is-ya {
   border-color: rgb(var(--accent-rgb) / 0.55);
 }
@@ -9400,22 +9413,81 @@ li:nth-child(3n) > .universo-node::after {
     background: rgb(10 12 15 / 0.2);
   }
 
-  .cine-mini {
-    gap: 16px;
-    height: 134px;
-    padding: 0 16px;
+  /* The small tickets: poster, words and a stub with the count. */
+  .cine-boletito {
+    --talon: calc(100% - 96px);
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: 99px minmax(0, 1fr) 96px;
+    height: 132px;
+    overflow: hidden;
+    border-radius: 20px;
+    background: #171c22;
+    -webkit-mask:
+      radial-gradient(circle 9px at var(--talon) 0, transparent 96%, #000),
+      radial-gradient(circle 9px at var(--talon) 100%, transparent 96%, #000);
+    -webkit-mask-composite: source-in;
+    mask:
+      radial-gradient(circle 9px at var(--talon) 0, transparent 96%, #000),
+      radial-gradient(circle 9px at var(--talon) 100%, transparent 96%, #000);
+    mask-composite: intersect;
+  }
+
+  .cine-boletito > .cine-luz {
+    z-index: -1;
+  }
+
+  .cine-boletito-arte {
+    position: relative;
+    height: 132px;
+  }
+
+  .cine-boletito-talon {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgb(255 255 255 / 0.045);
+    color: #c4cad1;
+  }
+
+  .cine-boletito-talon > :first-child {
+    color: var(--paper);
+  }
+
+  .cine-boletito-talon::before {
+    content: "";
+    position: absolute;
+    inset: 13px auto 13px -1px;
+    border-left: 2px dashed rgb(255 255 255 / 0.3);
+  }
+
+  .cine-boletito.is-ya .cine-boletito-talon {
+    background: radial-gradient(130% 110% at 50% 0%, rgb(var(--accent-rgb) / 0.62), rgb(var(--accent-rgb) / 0.2) 75%);
+    color: #ffe3d8;
   }
 }
 
 .cine-jueves {
   display: flex;
   gap: 26px;
-  margin: 18px calc(-1 * max(1rem, env(safe-area-inset-left))) 0;
-  padding: 0 1rem 6px;
+  /* Runs to both edges of the screen; the first date still lines up with the page. */
+  margin: 18px calc(50% - 50vw) 0;
+  padding: 0 calc(50vw - 50%) 6px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  scroll-padding-left: 1rem;
+  /* A percentage here would be of the rail, not of the page: 70rem is the page's column. */
+  scroll-padding-left: max(1rem, calc(50vw - 35rem));
   scroll-snap-type: x proximity;
+}
+
+/* With a mouse the arrows move the rail; snapping would pull the first date by half a scrollbar. */
+@media (hover: hover) and (pointer: fine) {
+  .cine-jueves {
+    scroll-snap-type: none;
+  }
 }
 
 .cine-hilo {
@@ -9548,7 +9620,7 @@ li:nth-child(3n) > .universo-node::after {
     border-radius: 24px;
   }
 
-  .cine-casa .cine-casa-arte,
+  .cine-casa:not(.is-grande) .cine-casa-arte,
   .cine-casa.is-grande .cine-casa-arte {
     width: 146px;
     height: 219px;
@@ -9576,6 +9648,15 @@ li:nth-child(3n) > .universo-node::after {
 
 .cine-mas > summary svg {
   transition: transform var(--duration-hover) var(--ease-out);
+}
+
+/* On a wide screen «N más» sits across from the section's name. */
+@media (min-width: 1024px) {
+  .cine-mas > summary {
+    position: absolute;
+    top: 14px;
+    right: 0;
+  }
 }
 
 .cine-mas[open] > summary svg {
@@ -9676,9 +9757,9 @@ li:nth-child(3n) > .universo-node::after {
   }
 
   .cine-puesto-texto {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 5px;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 5px 10px;
     margin-top: 12px;
   }
 }
@@ -9690,6 +9771,45 @@ li:nth-child(3n) > .universo-node::after {
   .cine-funde,
   .cine-mas > summary svg {
     transition: none;
+  }
+}
+
+/* Small laptops: the same cards with less room for the words. */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .cine-casa,
+  .cine-casa.is-grande {
+    gap: 14px;
+    height: 208px;
+    padding: 14px;
+  }
+
+  .cine-casa:not(.is-grande) .cine-casa-arte,
+  .cine-casa.is-grande .cine-casa-arte {
+    width: 112px;
+    height: 168px;
+  }
+
+  .cine-casa-titulo,
+  .cine-casa-titulo.is-larga {
+    font-size: 19px;
+  }
+
+  .cine-casa.is-grande .cine-casa-titulo {
+    font-size: 28px;
+  }
+
+  .cine-podio {
+    grid-template-columns: 370px minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .cine-puesto {
+    padding-left: 30px;
+  }
+
+  .cine-puesto .cine-numero {
+    top: 46px;
+    font-size: 76px;
   }
 }
 

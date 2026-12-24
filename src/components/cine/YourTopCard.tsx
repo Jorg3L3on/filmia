@@ -73,16 +73,21 @@ export const YourTopCard = ({ year, top, watched, past = false, topHref = null, 
       return null;
     }
     return (
-      <div className="flex items-center gap-4 border-t border-white/12 pt-2.5">
+      <div className="order-last mt-2 flex w-full items-center gap-4 border-t border-white/12 pt-2.5 lg:order-first lg:mt-0 lg:w-auto lg:border-0 lg:pt-0">
         <button
           type="button"
           aria-haspopup="dialog"
           onClick={() => setOpen(true)}
-          className={cn("flex min-h-12 min-w-0 flex-1 items-center gap-2 text-left text-sm font-medium", focusRing)}
+          className={cn("flex min-h-12 min-w-0 flex-1 items-center gap-2 text-left text-sm font-medium lg:hidden", focusRing)}
         >
           <CineIcon name="trophy" className="size-[17px] text-accent-hover" />
           <span className="min-w-0 flex-1">{films.length > 0 ? `Editar tu lista de ${year}` : `Tu propia lista de ${year}`}</span>
           <CineIcon name="right" className="size-[17px]" />
+        </button>
+        {/* Wide screens: one more glass button beside «Ver las 100». */}
+        <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className={cn("cine-vidrio is-chico press-scale !hidden lg:!inline-flex", focusRing)}>
+          <CineIcon name="trophy" className="size-[17px]" />
+          {films.length > 0 ? "Editar tu lista" : "Tu propia lista"}
         </button>
         {top && films.length > 0 ? (
           <Link href={`/listas/${top.listId}`} className={cn("inline-flex min-h-12 items-center text-sm font-medium text-[#c4cad1] hover:text-white", focusRing)}>

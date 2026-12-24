@@ -1,5 +1,9 @@
+"use client";
+
 import Link from "next/link";
+import { useState } from "react";
 import { cineLinkClass } from "@/components/cine/CineParts";
+import { HorariosSheet } from "@/components/cine/HorariosSheet";
 import { CineFilmLink, CineHeading, CineIcon, FaceLine, PosterWash } from "@/components/cine/CineUi";
 import { PosterImage } from "@/components/PosterImage";
 import type { CineCard } from "@/lib/cine-page";
@@ -35,7 +39,7 @@ const Grande = ({ film, today }: { film: CineCard; today: string }) => {
         </span>
         <span className="min-w-0 py-3 pr-4 lg:pr-5">
           <span className="cine-rotulo">{now ? "Ya puedes ir" : "La próxima"}</span>
-          <span className={cn("mt-1 line-clamp-3 font-serif font-semibold leading-none tracking-[-0.02em]", film.name.length > 16 || longestWord(film.name) > 8 ? "text-[25px] lg:text-[42px]" : "text-[38px] lg:text-[56px]")}>{film.name}</span>
+          <span className={cn("mt-1 line-clamp-3 font-serif font-semibold leading-none tracking-[-0.02em]", film.name.length > 16 || longestWord(film.name) > 8 ? "text-[25px] xl:text-[42px]" : "text-[38px] xl:text-[56px]")}>{film.name}</span>
           {film.face ? <FaceLine face={film.face} className="mb-3.5 mt-3 lg:my-[18px] lg:text-sm" /> : <span className="block h-3" />}
           {now ? null : <TeAvisamos />}
         </span>
@@ -57,15 +61,60 @@ const Chica = ({ film, today }: { film: CineCard; today: string }) => {
   return (
     <CineFilmLink film={film} className={cn("cine-mini press-scale", now && "is-ya")}>
       <PosterWash film={film} className="is-tarjeta" />
-      <span className="cine-poster h-[87px] w-[58px] lg:h-[108px] lg:w-[72px]">
-        <PosterImage name="" posterPath={film.posterPath} ratio="fill" tmdbSize="w185" sizes="72px" />
+      <span className="cine-poster cine-mini-arte">
+        <PosterImage name="" posterPath={film.posterPath} ratio="fill" tmdbSize="w185" sizes="64px" />
       </span>
       <span className="relative min-w-0">
-        <span className={cn("line-clamp-3 font-serif font-semibold tracking-[-0.02em] lg:text-xl lg:leading-[22px]", film.name.length > 11 || longestWord(film.name) > 8 ? "text-[15px] leading-[17px]" : "text-[17px] leading-[19px]")}>{film.name}</span>
-        <span className="mt-[5px] block whitespace-nowrap text-[13px] font-semibold leading-[17px] tabular-nums text-[#ffb08c] lg:text-sm">{now ? "Ya en cines" : `${big} ${unit}`}</span>
+        <span className={cn("line-clamp-3 font-serif font-semibold tracking-[-0.02em]", film.name.length > 11 || longestWord(film.name) > 8 ? "text-[15px] leading-[17px]" : "text-[17px] leading-[19px]")}>{film.name}</span>
+        <span className="mt-[5px] block whitespace-nowrap text-[13px] font-semibold leading-[17px] tabular-nums text-[#ffb08c] min-[390px]:text-sm min-[390px]:leading-[17px]">{now ? "Ya en cines" : `${big} ${unit}`}</span>
         {director ? <span className="mt-0.5 block truncate text-[13px] leading-4 text-[#c4cad1]">{shortDirectorName(director.name)}</span> : null}
       </span>
     </CineFilmLink>
+  );
+};
+
+/** The small one on a wide screen: a ticket too, with its own stub. */
+const Boletito = ({ film, today }: { film: CineCard; today: string }) => {
+  const [horarios, setHorarios] = useState(false);
+  const { now, big, unit } = cuenta(film, today);
+  const director = film.directors[0];
+  return (
+    <>
+      <div className={cn("cine-boletito press-scale", now && "is-ya")}>
+        <PosterWash film={film} className="is-tarjeta" />
+        <span className="cine-boletito-arte">
+          <PosterImage name="" posterPath={film.posterPath} ratio="fill" sizes="99px" />
+        </span>
+        <div className="flex min-w-0 flex-col items-start justify-center gap-[3px] pl-3.5 pr-2.5">
+          {/* The link covers the ticket; «Ver horarios» sits above that layer. */}
+          <CineFilmLink film={film} className="cine-casa-enlace">
+            <span className="line-clamp-2 font-serif text-xl font-semibold leading-[1.1] tracking-[-0.02em]">{film.name}</span>
+          </CineFilmLink>
+          <span className="text-[13px] leading-[17px] text-[#dfe3e7]">{now ? weeksInTheaters(film.mxReleaseDate, today) : formatLongDay(film.mxReleaseDate)}</span>
+          {director ? <span className="max-w-full truncate text-[13px] leading-[17px] text-[#b4bbc3]">De {director.name}</span> : null}
+          {now ? (
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-label={`Ver horarios de ${film.name}`}
+              onClick={() => setHorarios(true)}
+              className={cn("relative z-[2] -mb-2 inline-flex min-h-8 items-center gap-1 text-[13px] font-semibold text-[#e6e9ec] hover:text-white", focusRing)}
+            >
+              Ver horarios <CineIcon name="out" className="size-3.5" />
+            </button>
+          ) : (
+            <span className="mt-[5px]">
+              <TeAvisamos />
+            </span>
+          )}
+        </div>
+        <span className="cine-boletito-talon">
+          <span className="font-serif text-[40px] font-semibold leading-none tracking-[-0.02em] tabular-nums">{big}</span>
+          <span className="mt-[3px] text-[13px] font-medium">{unit}</span>
+        </span>
+      </div>
+      {now ? <HorariosSheet open={horarios} onClose={() => setHorarios(false)} mxReleaseDate={film.mxReleaseDate} titleName={film.name} /> : null}
+    </>
   );
 };
 
@@ -87,10 +136,15 @@ export const LasQueEsperas = ({ films, today }: { films: CineCard[]; today: stri
       <div className={cn("mt-4 grid gap-3 lg:mt-[22px] lg:gap-5", rest.length > 0 && "lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]")}>
         <Grande film={lead} today={today} />
         {rest.length > 0 ? (
-          <ul className={cn("grid gap-3 lg:grid-cols-1 lg:gap-5", rest.length > 1 && "grid-cols-2")}>
+          <ul className={cn("grid gap-3 lg:grid-cols-1 lg:gap-6", rest.length > 1 && "grid-cols-2")}>
             {rest.map((film) => (
               <li key={film.catalogId} className="min-w-0">
-                <Chica film={film} today={today} />
+                <div className="lg:hidden">
+                  <Chica film={film} today={today} />
+                </div>
+                <div className="hidden lg:block">
+                  <Boletito film={film} today={today} />
+                </div>
               </li>
             ))}
           </ul>

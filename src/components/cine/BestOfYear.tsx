@@ -249,7 +249,7 @@ export const BestOfYearSection = async ({ userId, year }: { userId: string; year
                   </span>
                   <span className="cine-puesto-texto">
                     <span className="min-w-0 lg:contents">
-                      <span className="line-clamp-2 text-[15px] font-medium leading-[19px] lg:min-h-[38px]">{film.name}</span>
+                      <span className="line-clamp-2 text-[15px] font-medium leading-[19px] lg:min-h-[38px] lg:w-full">{film.name}</span>
                       {watchedIds.has(film.catalogId) ? <Vista className="lg:order-1" /> : null}
                     </span>
                     <Nota rating={film.imdbRating} />
@@ -262,12 +262,12 @@ export const BestOfYearSection = async ({ userId, year }: { userId: string; year
             <Avance seen={seen} total={top.length} />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2.5 lg:justify-end">
+            {yours}
             <Link href={`/cine/mejor/${year}`} className={cn("cine-vidrio is-chico press-scale flex-1 lg:flex-none", focusRing)}>
               Ver las {top.length}
             </Link>
             <CambioDeAnio year={year} today={data.today} />
           </div>
-          {yours}
         </div>
       </div>
       <ImdbAttribution className="mt-3" />
