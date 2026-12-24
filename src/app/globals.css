@@ -78,7 +78,6 @@
   --affinity-step: 140ms;
   --duration-chase: 1.6s;
   --duration-fan: 560ms;
-  --live-cover-step: 420ms;
   --duration-neon: 1.1s;
   --duration-ribbon: 640ms;
   --duration-bar: 720ms;
@@ -7365,38 +7364,9 @@ html[data-ambient-paused] .poster-sheen::after {
   }
 }
 
-/* «Portada viva»: the cover shows the stack's other posters in turn, then rests on its own. */
-.live-cover-face {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  pointer-events: none;
-}
-
-[data-fan] .live-cover-face {
-  animation: live-cover var(--duration-cut) var(--ease-cut) backwards;
-  animation-delay: calc(var(--duration-fan) + var(--face, 0) * var(--live-cover-step));
-}
-
-@keyframes live-cover {
-  0% {
-    opacity: 0;
-  }
-  35% {
-    opacity: 1;
-  }
-  65% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .marquee-bulbs,
-  .poster-sheen,
-  .live-cover-face {
+  .poster-sheen {
     display: none;
   }
 
