@@ -23,9 +23,59 @@ env:
   NPM_CONFIG_FUND: "false"
 
 jobs:
-  check:
-    name: lint · types · tests
+  # A run takes as long as its slowest job. Five jobs, balanced on purpose: every repo of the
+  # account shares GitHub's limit of simultaneous jobs, so smaller ones would wait for a machine.
+  lint:
+    name: lint
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+
+  types:
+    name: types · verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      # The toast checks only open the headless shell; the runner image has its libraries.
+      - run: npx playwright install --only-shell chromium
+      - run: npm run verify
+
+  build:
+    name: build (optional)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: build (optional)
+        continue-on-error: true
+        run: npm run build
+        env:
+          AUTH_SECRET: ci-placeholder-secret-not-for-production
+          DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci?sslmode=disable
+
+  tests:
+    name: tests ${{ matrix.shard }}/2
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     # FIL-I20: DB-backed tests (MCP connector, shared writes) run against a throwaway Postgres.
     services:
       postgres:
@@ -35,7 +85,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+          --health-cmd pg_isready --health-interval 1s --health-timeout 5s --health-retries 50
     env:
       TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/filmia_test
     steps:
@@ -45,15 +95,9 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npx playwright install --with-deps chromium
+      # The toast checks only open the headless shell; the runner image has its libraries.
+      - run: npx playwright install --only-shell chromium
       - run: npm run test:db:setup
-      - run: npm run test:db
-      - run: npm run verify
-      - name: build (optional)
-        continue-on-error: true
-        run: npm run build
-        env:
-          AUTH_SECRET: ci-placeholder-secret-not-for-production
-          DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci?sslmode=disable
+      # Same files as `npm run test:db`. --test-shard must come before the globs: after them Node
+      # ignores it and every shard runs every test.
+      - run: npx tsx --test --test-concurrency=4 --test-shard=${{ matrix.shard }}/2 "src/**/*.test.ts" "scripts/**/*.test.ts"
