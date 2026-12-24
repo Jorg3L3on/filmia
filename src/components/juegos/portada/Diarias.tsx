@@ -19,7 +19,7 @@ const Arte = ({ diaria, day }: { diaria: DiariaPortada; day: string }) => {
     return (
       <>
         {posters.map((posterPath) => (
-          <Poster key={posterPath} posterPath={posterPath} className="is-media" />
+          <Poster key={posterPath} posterPath={posterPath} className={posters.length === 1 ? "is-llena" : "is-media"} />
         ))}
         <i className="ex-raya" />
       </>

@@ -88,7 +88,8 @@ export const estadoDe = (vista: VistaDiaria | null): DiariaPortada["state"] => (
 
 const postersDe = async (vista: VistaDiaria | null, today: string): Promise<string[]> => {
   if (!vista) return [];
-  const some = (paths: Array<string | null | undefined>) => paths.filter((path): path is string => !!path);
+  // A step of «crítica contra público» is one film on both sides: its poster goes once.
+  const some = (paths: Array<string | null | undefined>) => [...new Set(paths.filter((path): path is string => !!path))];
   if (vista.view.finished) return vista.id === "cuadricula" ? [] : loadRondaPosters(vista.id, today, true, vista.id === "detalle" || vista.id === "reparto" ? 1 : 2);
   if (vista.id === "mayor") return some([vista.view.step?.left.posterPath, vista.view.step?.right.posterPath]);
   if (vista.id === "linea") return some([vista.view.line[0]?.posterPath, vista.view.card?.posterPath]);
