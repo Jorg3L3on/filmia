@@ -37,6 +37,8 @@ export const RATE_LIMITS = {
   // Extras: each of these reads a large pool or calls TMDB/OMDb, so a script cannot loop them.
   tandaAccount: { name: "tanda:account", limit: 15, windowMs: 60 * MINUTE },
   juegoStartAccount: { name: "juego-start:account", limit: 60, windowMs: 60 * MINUTE },
+  /** Coming into a game room (FIL-107), per IP: no account is asked for, and a whole party shares one wifi. */
+  salaEntrarIp: { name: "sala-entrar:ip", limit: 40, windowMs: 10 * MINUTE },
   /** Para ti's typed request (FIL-I65-4): each one is a Claude call. */
   pideAccount: { name: "pide:account", limit: 30, windowMs: 60 * MINUTE },
 } as const satisfies Record<string, RateLimitRule>;

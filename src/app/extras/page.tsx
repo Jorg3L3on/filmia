@@ -49,6 +49,7 @@ const shortDayOf = (day: string) =>
 const LINEA_CORTA: Record<string, string> = {
   duelos: "Reta a alguien",
   grupo: "En la tele, por turnos",
+  "asi-le-pusieron": "De 3 a 8, con sus teléfonos",
   estrenos: "¿Qué nota tendrá?",
   bingo: "Se tacha con lo que ves",
   liga: "Suma todo, cada lunes",

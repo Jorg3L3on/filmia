@@ -39,6 +39,16 @@ const DIBUJOS: Record<string, ReactNode> = {
       </i>
     </>
   ),
+  // Two names for one film: the one from here and, in gold, the one Spain gave it.
+  "asi-le-pusieron": (
+    <>
+      {caja({ left: 7, top: 12, width: 30, height: 13, borderRadius: 4, background: "rgb(255 255 255 / .85)" })}
+      {caja({ right: 7, bottom: 12, width: 30, height: 13, borderRadius: 4, background: "var(--ex-oro)" })}
+      <i className="ex-sf" style={{ right: 16, bottom: 10, fontSize: 15, lineHeight: "17px", fontStyle: "normal", color: "#241a02" }}>
+        ñ
+      </i>
+    </>
+  ),
   estrenos: (
     <>
       {caja({ left: 9, top: 7, width: 27, height: 40, borderRadius: 4, rotate: "-5deg", background: "linear-gradient(160deg, #e6c9dd, #a06a90)" })}
