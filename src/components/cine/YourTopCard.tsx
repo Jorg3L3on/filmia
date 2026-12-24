@@ -293,13 +293,14 @@ const YearTopBuilder = ({
       </div>
 
       {error ? <p className="pt-3 text-sm text-danger">{error}</p> : null}
-      <div className="flex gap-2 pt-4">
+      <div className="flex items-center gap-2 pt-4">
         <Button variant="ghost" onClick={onDone} className="flex-1">
           Cancelar
         </Button>
-        <Button onClick={save} disabled={pending} className="flex-1">
+        {/* Cine's glass, not the app's orange button (FIL-100). */}
+        <button type="button" onClick={save} disabled={pending} aria-busy={pending} className={cn("cine-cristal press-scale flex-1 !min-h-11 !text-sm", focusRing)}>
           {pending ? "Guardando…" : "Guardar"}
-        </Button>
+        </button>
       </div>
     </div>
   );
