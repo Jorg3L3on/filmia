@@ -50,6 +50,8 @@ export const PUBLIC_PATHS = [
   "/ver-juntos/deslizar",
   "/ver-juntos/espera",
   "/ver-juntos/resultado",
+  // The game room on a phone (FIL-107): people come in with a code and a name, without an account.
+  "/sala",
 ];
 
 export const isPublicPath = (pathname: string) => {

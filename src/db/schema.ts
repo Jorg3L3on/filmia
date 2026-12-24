@@ -1512,3 +1512,69 @@ export const openedPeople = pgTable(
     index("OpenedPerson_userId_openedAt_idx").on(table.userId, table.openedAt),
   ],
 );
+
+/**
+ * FIL-107 · the game room («la sala»): one screen everybody looks at and a phone per person. The
+ * organizer has an account; the people who play come in with the code and a name, without one.
+ * `estado` is the state of the game being played, exactly as its module left it
+ * (`src/lib/juegos/sala/contrato.ts`); every change bumps `version`, and a write made from an
+ * older version is refused, so two phones answering at once never lose one answer.
+ */
+export const juegoSalas = pgTable(
+  "JuegoSala",
+  {
+    id: text("id").primaryKey(),
+    /** Four letters people type to come in («PUMA»); free again once the room is deleted. */
+    clave: text("clave").notNull(),
+    hostUserId: text("hostUserId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** «sala» (people coming in), «menu» (choosing a game) or «juego» (a partida). */
+    fase: text("fase").notNull().default("sala"),
+    juego: text("juego"),
+    estado: jsonb("estado"),
+    version: integer("version").notNull().default(0),
+    /** Seat ids in the current partida; whoever came in later waits for the next one. */
+    jugadores: jsonb("jugadores").notNull().default([]),
+    /** Content ids the room already used, so another partida deals others. */
+    vistos: jsonb("vistos").notNull().default([]),
+    partidas: integer("partidas").notNull().default(0),
+    expiresAt: timestamp("expiresAt", { precision: 3, mode: "date" }).notNull(),
+    createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("JuegoSala_clave_key").on(table.clave),
+    index("JuegoSala_hostUserId_idx").on(table.hostUserId),
+    index("JuegoSala_expiresAt_idx").on(table.expiresAt),
+  ],
+);
+
+/**
+ * FIL-107 · a person in a game room. The phone keeps a random token and the table only its sha256;
+ * every answer comes with the token. `seat` is their place (it gives the color) and `critter` their
+ * monstruito. `leftAt`: they left in the middle of a partida, so their points stay on the board.
+ */
+export const juegoSalaButacas = pgTable(
+  "JuegoSalaButaca",
+  {
+    id: text("id").primaryKey(),
+    salaId: text("salaId")
+      .notNull()
+      .references(() => juegoSalas.id, { onDelete: "cascade" }),
+    tokenHash: text("tokenHash").notNull(),
+    nombre: text("nombre").notNull(),
+    critter: integer("critter").notNull(),
+    seat: integer("seat").notNull(),
+    /** Set when the person came in signed in; the organizer's own seat carries the advance button. */
+    userId: text("userId").references(() => users.id, { onDelete: "set null" }),
+    joinedAt: timestamp("joinedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+    leftAt: timestamp("leftAt", { precision: 3, mode: "date" }),
+  },
+  (table) => [
+    uniqueIndex("JuegoSalaButaca_sala_seat_key").on(table.salaId, table.seat),
+    uniqueIndex("JuegoSalaButaca_tokenHash_key").on(table.tokenHash),
+  ],
+);
+
+export type JuegoSalaRow = typeof juegoSalas.$inferSelect;
+export type JuegoSalaButacaRow = typeof juegoSalaButacas.$inferSelect;

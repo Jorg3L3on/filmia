@@ -2,6 +2,7 @@ import { addDays, mxToday } from "@/lib/cine-core";
 import { DIARIA_IDS, DIARIAS } from "@/lib/juegos/diarias/core";
 import { BINGO_ID, BINGO_PATH } from "@/lib/juegos/bingo/core";
 import { ESTRENOS_ID, ESTRENOS_PATH } from "@/lib/juegos/estrenos/core";
+import { ASI_ID, ASI_PATH } from "@/lib/juegos/asi-le-pusieron/core";
 import { GRUPO_ID, GRUPO_PATH } from "@/lib/juegos/grupo/core";
 import { MAYOR_ID, MAYOR_PATH } from "@/lib/juegos/mayor/core";
 import { QUINIELA_SEASON_DATES } from "@/lib/quinielas/seasons";
@@ -99,6 +100,16 @@ export const JUEGOS: readonly Juego[] = [
     status: "available",
     href: GRUPO_PATH,
     // FIL-I70: null = playable without a launch push or Hoy's «nuevo» dot. Set the deploy day to send them.
+    launchedOn: null,
+    seasons: null,
+  },
+  {
+    // FIL-107: played in a game room, one shared screen and a phone per person.
+    id: ASI_ID,
+    name: "Así le pusieron",
+    line: "De 3 a 8 personas, cada quien con su teléfono: reconoce e inventa los títulos de España.",
+    status: "available",
+    href: ASI_PATH,
     launchedOn: null,
     seasons: null,
   },

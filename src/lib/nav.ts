@@ -16,7 +16,10 @@ export const isAuthChromePath = (pathname: string) => {
     path.startsWith("/compartir/") ||
     // MCP connector consent (FIL-I20): a standalone screen like sign-in.
     path === "/oauth/consent" ||
-    path === "/conector"
+    path === "/conector" ||
+    // The game room on a phone (FIL-107): the game owns the screen, and most people have no account.
+    path === "/sala" ||
+    path.startsWith("/sala/")
   );
 };
 

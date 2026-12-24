@@ -1,0 +1,879 @@
+/*
+ * The game room (FIL-107): one screen everybody looks at and a phone per person. It sits on the
+ * games' look (`juegos.css`) and the group table's board (`grupo.css`): `--p` is one pixel of the
+ * drawn board, 1280 × 720 on the shared screen and 390 × 844 on a phone.
+ */
+
+.sl {
+  --sl-fondo: var(--jg-fondo);
+  --sl-tinta: #f0f2f4;
+  background: var(--sl-fondo);
+  color: var(--sl-tinta);
+  font-size: calc(var(--p) * 16);
+  line-height: 1.35;
+  transition: background-color 0.4s;
+}
+
+.sl *,
+.sl *::before,
+.sl *::after {
+  box-sizing: border-box;
+}
+
+.sl h1,
+.sl h2,
+.sl p,
+.sl ol,
+.sl ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sl :where(button) {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.sl :focus-visible {
+  outline: calc(var(--p) * 4) solid #fff;
+  outline-offset: calc(var(--p) * 3);
+}
+
+.sl .jg-sf {
+  letter-spacing: -0.03em;
+  line-height: 1;
+  text-wrap: balance;
+}
+
+.sl-bt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--p) * 10);
+  min-height: calc(var(--p) * 64);
+  padding: 0 calc(var(--p) * 30);
+  border-radius: 999px;
+  font-size: calc(var(--p) * 22);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.sl .sl-bt {
+  background: #f0f2f4;
+  color: #14181d;
+}
+
+.sl .sl-bt--gris {
+  background: #2b3138;
+  color: #f0f2f4;
+}
+
+.sl .sl-bt--oro {
+  background: var(--jg-oro-claro);
+  color: #241a02;
+}
+
+.sl-bt:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.sl-ancho {
+  width: 100%;
+}
+
+.sl-liga {
+  min-height: calc(var(--p) * 44);
+  font-size: calc(var(--p) * 19);
+  text-decoration: underline;
+  text-underline-offset: calc(var(--p) * 4);
+}
+
+.sl-ta {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: calc(var(--p) * 22);
+  padding: calc(var(--p) * 16) calc(var(--p) * 18);
+  background: #fff;
+  color: #14181d;
+  font-family: inherit;
+  /* Never under 16px: iOS zooms the page into a smaller field. */
+  font-size: max(16px, calc(var(--p) * 22));
+  line-height: 1.3;
+  resize: none;
+}
+
+.sl .sl-error {
+  color: #ffb4bc;
+  font-size: calc(var(--p) * 18);
+  font-weight: 600;
+}
+
+/* The step's clock: a bar on the bottom edge that runs out towards the left. */
+.sl-reloj {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--p) * 12);
+  transform-origin: 0 50%;
+  transition: transform 0.25s linear;
+  pointer-events: none;
+}
+
+/* --- The shared screen ------------------------------------------------------ */
+.sl-escena {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--p) * 1280);
+  height: calc(var(--p) * 720);
+  /* Centered with margins, not a transform: a step may paint the whole screen behind it (`.sl-lleno`). */
+  margin: calc(var(--p) * -360) 0 0 calc(var(--p) * -640);
+}
+
+.sl-esquina {
+  position: absolute;
+  z-index: 5;
+  top: calc(var(--p) * 14);
+  right: calc(var(--p) * 16);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--p) * 10);
+}
+
+.sl-clavecita {
+  padding: calc(var(--p) * 6) calc(var(--p) * 14);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.35);
+  color: #fff;
+  font-size: calc(var(--p) * 17);
+  font-weight: 600;
+}
+
+.sl-clavecita b {
+  margin-left: calc(var(--p) * 6);
+  color: var(--jg-oro-claro);
+  letter-spacing: 0.06em;
+}
+
+.sl-cerrar {
+  display: grid;
+  place-items: center;
+  width: calc(var(--p) * 44);
+  height: calc(var(--p) * 44);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.35);
+  color: #fff;
+}
+
+.sl-mando {
+  position: absolute;
+  z-index: 5;
+  right: calc(var(--p) * 28);
+  bottom: calc(var(--p) * 30);
+  display: flex;
+  gap: calc(var(--p) * 12);
+}
+
+/* At the door the seats take the bottom: the button goes under the code. */
+.sl[data-fase="sala"] .sl-mando {
+  left: calc(var(--p) * 48);
+  right: auto;
+  bottom: auto;
+  top: calc(var(--p) * 318);
+}
+
+/* At the final the awards take the bottom: the buttons go right above them, at the left. */
+.sl[data-fin] .sl-mando {
+  left: calc(var(--p) * 44);
+  right: auto;
+  bottom: calc(var(--p) * 252);
+}
+
+.sl-aviso {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  top: calc(var(--p) * 14);
+  transform: translateX(-50%);
+  padding: calc(var(--p) * 8) calc(var(--p) * 18);
+  border-radius: 999px;
+  background: #3a2a08;
+  color: #ffe9b0;
+  font-size: calc(var(--p) * 17);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Lobby */
+.sl-entren {
+  position: absolute;
+  left: calc(var(--p) * 48);
+  right: calc(var(--p) * 48);
+  top: calc(var(--p) * 40);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.sl-entren > div {
+  width: calc(var(--p) * 800);
+}
+
+.sl-entren h1 {
+  font-size: calc(var(--p) * 88);
+  letter-spacing: -0.045em;
+}
+
+.sl-entren p {
+  margin-top: calc(var(--p) * 20);
+  font-size: calc(var(--p) * 27);
+  line-height: calc(var(--p) * 36);
+}
+
+.sl-entren .sl-clave {
+  margin-top: calc(var(--p) * 18);
+  font-size: calc(var(--p) * 24);
+}
+
+.sl-clave b {
+  color: var(--jg-oro-claro);
+}
+
+.sl-clave b.jg-sf {
+  margin-left: calc(var(--p) * 10);
+  font-size: calc(var(--p) * 58);
+  letter-spacing: 0.04em;
+}
+
+.sl-qr {
+  display: block;
+  flex: none;
+  width: calc(var(--p) * 300);
+  height: calc(var(--p) * 300);
+  padding: calc(var(--p) * 18);
+  border-radius: calc(var(--p) * 26);
+  background: #fff;
+  margin-right: calc(var(--p) * 56);
+}
+
+.sl-butacas {
+  position: absolute;
+  left: calc(var(--p) * 48);
+  right: calc(var(--p) * 48);
+  bottom: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: calc(var(--p) * 12);
+}
+
+.sl-butacas li {
+  position: relative;
+  height: calc(var(--p) * 250);
+}
+
+.sl-butacas .sl-sube {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.sl-butacas .jg-mon {
+  width: calc(var(--p) * 150);
+  height: calc(var(--p) * 150);
+}
+
+.sl-butacas[data-muchos] .jg-mon {
+  width: calc(var(--p) * 124);
+  height: calc(var(--p) * 124);
+  margin-top: calc(var(--p) * 26);
+}
+
+.sl-butacas .sl-tarjeta {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--p) * 116);
+  padding: calc(var(--p) * 30) calc(var(--p) * 8) 0;
+  border-radius: calc(var(--p) * 34) calc(var(--p) * 34) 0 0;
+  background: #1d2227;
+  color: #a5adb6;
+  text-align: center;
+  font-size: calc(var(--p) * 28);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sl-butacas[data-muchos] .sl-tarjeta {
+  font-size: calc(var(--p) * 22);
+  padding-top: calc(var(--p) * 34);
+}
+
+.sl-saca {
+  position: absolute;
+  z-index: 2;
+  right: calc(var(--p) * 8);
+  bottom: calc(var(--p) * 74);
+  display: grid;
+  place-items: center;
+  width: calc(var(--p) * 34);
+  height: calc(var(--p) * 34);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.4);
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sl-sube {
+    animation: sl-sube 0.5s cubic-bezier(0.3, 1.3, 0.5, 1);
+  }
+
+  .sl-golpe {
+    animation: sl-golpe 0.42s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+}
+
+@keyframes sl-sube {
+  from {
+    transform: translateY(calc(var(--p) * 110));
+    opacity: 0;
+  }
+}
+
+@keyframes sl-golpe {
+  0% {
+    transform: scale(1.25);
+  }
+  60% {
+    transform: scale(0.97);
+  }
+}
+
+/* Menu */
+.sl-menu {
+  position: absolute;
+  inset: calc(var(--p) * 40) calc(var(--p) * 48);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--p) * 32);
+}
+
+.sl-menu h1 {
+  font-size: calc(var(--p) * 72);
+}
+
+.sl-menu ul {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, calc(var(--p) * 250));
+  gap: calc(var(--p) * 16);
+}
+
+.sl-menu li > * {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(var(--p) * 10);
+  width: 100%;
+  height: 100%;
+  padding: 0 calc(var(--p) * 40);
+  border-radius: calc(var(--p) * 34);
+}
+
+.sl-menu li b {
+  font-size: calc(var(--p) * 58);
+}
+
+.sl-menu li span {
+  font-size: calc(var(--p) * 22);
+  font-weight: 600;
+}
+
+/* Scoreboard */
+.sl-marca {
+  position: absolute;
+  inset: calc(var(--p) * 40) calc(var(--p) * 48) calc(var(--p) * 36);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--p) * 26);
+}
+
+.sl-marca h1 {
+  font-size: calc(var(--p) * 64);
+}
+
+.sl-marca ol {
+  flex: 1;
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: calc(var(--p) * 12);
+  --fila: 1;
+}
+
+.sl-marca ol[data-filas="5"],
+.sl-marca ol[data-filas="6"] {
+  --fila: 0.74;
+  gap: calc(var(--p) * 9);
+}
+
+.sl-marca ol[data-filas="7"],
+.sl-marca ol[data-filas="8"] {
+  --fila: 0.56;
+  gap: calc(var(--p) * 7);
+}
+
+.sl-marca li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+  max-height: calc(var(--p) * 150);
+  padding: 0 calc(var(--p) * 28) 0 calc(var(--p) * 140 * var(--fila) + var(--p) * 12);
+  border-radius: calc(var(--p) * 28 * var(--fila));
+  transition: width 0.6s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+
+.sl-marca li .jg-mon {
+  position: absolute;
+  left: calc(var(--p) * 18);
+  bottom: calc(var(--p) * -8 * var(--fila));
+  width: calc(var(--p) * 112 * var(--fila));
+  height: calc(var(--p) * 112 * var(--fila));
+}
+
+.sl-marca li span {
+  font-size: calc(var(--p) * 32 * (0.35 + 0.65 * var(--fila)));
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sl-marca li b {
+  font-size: calc(var(--p) * 62 * (0.2 + 0.8 * var(--fila)));
+}
+
+/* Final */
+.sl-gana {
+  position: absolute;
+  left: calc(var(--p) * 52);
+  top: calc(var(--p) * 44);
+  width: calc(var(--p) * 800);
+}
+
+.sl-gana p {
+  font-size: calc(var(--p) * 30);
+  font-weight: 600;
+}
+
+.sl-gana h1 {
+  margin-top: calc(var(--p) * 6);
+  font-size: calc(var(--p) * 178);
+  letter-spacing: -0.06em;
+  overflow-wrap: anywhere;
+}
+
+.sl-gana h1[data-largo="2"] {
+  font-size: calc(var(--p) * 128);
+}
+
+.sl-gana h1[data-largo="3"] {
+  font-size: calc(var(--p) * 92);
+}
+
+.sl-ganador {
+  position: absolute;
+  right: calc(var(--p) * 40);
+  top: calc(var(--p) * 24);
+  display: flex;
+}
+
+.sl-ganador .jg-mon {
+  width: calc(var(--p) * 400);
+  height: calc(var(--p) * 400);
+}
+
+.sl-ganador[data-varios] .jg-mon {
+  width: calc(var(--p) * 250);
+  height: calc(var(--p) * 250);
+  margin-left: calc(var(--p) * -70);
+}
+
+.sl-premios {
+  position: absolute;
+  left: calc(var(--p) * 44);
+  right: calc(var(--p) * 44);
+  bottom: calc(var(--p) * 36);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: calc(var(--p) * 16);
+  --chico: 1;
+}
+
+.sl-premios[data-cuantos="4"] {
+  --chico: 0.86;
+}
+
+.sl-premios[data-cuantos="5"],
+.sl-premios[data-cuantos="6"],
+.sl-premios[data-cuantos="7"] {
+  --chico: 0.64;
+  gap: calc(var(--p) * 10);
+}
+
+.sl-premios li {
+  position: relative;
+  overflow: hidden;
+  height: calc(var(--p) * 200);
+  padding: calc(var(--p) * 24 * var(--chico)) calc(var(--p) * 26 * var(--chico));
+  border-radius: calc(var(--p) * 34);
+  color: #fff;
+}
+
+.sl-premios b {
+  display: block;
+  font-size: calc(var(--p) * 38 * var(--chico));
+}
+
+.sl-premios li > span {
+  position: absolute;
+  left: calc(var(--p) * 26 * var(--chico));
+  bottom: calc(var(--p) * 22 * var(--chico));
+  width: 62%;
+  font-size: calc(var(--p) * 21 * (0.3 + 0.7 * var(--chico)));
+  line-height: 1.28;
+  font-weight: 600;
+}
+
+.sl-premios .jg-mon {
+  position: absolute;
+  right: calc(var(--p) * 12 * var(--chico));
+  bottom: calc(var(--p) * -10);
+  width: calc(var(--p) * 132 * var(--chico));
+  height: calc(var(--p) * 132 * var(--chico));
+}
+
+/* Five to seven awards: the cards are narrow, so the reason goes under the title, the whole width
+   of the card, and the monstruito shrinks into the corner. */
+.sl-premios:is([data-cuantos="5"], [data-cuantos="6"], [data-cuantos="7"]) li > span {
+  position: static;
+  display: block;
+  width: auto;
+  margin-top: calc(var(--p) * 6);
+  font-size: calc(var(--p) * 15);
+  line-height: 1.22;
+}
+
+.sl-premios:is([data-cuantos="5"], [data-cuantos="6"], [data-cuantos="7"]) b {
+  line-height: 1.05;
+}
+
+.sl-premios:is([data-cuantos="5"], [data-cuantos="6"], [data-cuantos="7"]) .jg-mon {
+  right: calc(var(--p) * 4);
+  width: calc(var(--p) * 74);
+  height: calc(var(--p) * 74);
+}
+
+/* --- A phone ---------------------------------------------------------------- */
+.sl-tel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  /* The keyboard takes room from the bottom: `--alto` follows what is left (see `useAlto`). */
+  height: var(--alto, 100%);
+}
+
+.sl-cabeza {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--p) * 8);
+  height: calc(var(--p) * 108 + env(safe-area-inset-top));
+  padding: 0 calc(var(--p) * 20) 0 calc(var(--p) * 14);
+  color: #fff;
+  transition: background-color 0.3s;
+}
+
+.sl-cabeza > .jg-mon {
+  width: calc(var(--p) * 74);
+  height: calc(var(--p) * 74);
+  margin-bottom: calc(var(--p) * -2);
+}
+
+.sl-cabeza > strong {
+  flex: 1;
+  min-width: 0;
+  padding-bottom: calc(var(--p) * 14);
+  font-size: calc(var(--p) * 24);
+  line-height: calc(var(--p) * 28);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sl-cabeza > .jg-num {
+  padding-bottom: calc(var(--p) * 16);
+  font-size: calc(var(--p) * 18);
+  font-weight: 600;
+}
+
+.sl-cabeza > .jg-num[data-reloj] {
+  font-size: calc(var(--p) * 26);
+  padding-bottom: calc(var(--p) * 13);
+}
+
+.sl-fuera {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + var(--p) * 8);
+  right: calc(var(--p) * 10);
+  min-height: calc(var(--p) * 36);
+  padding: 0 calc(var(--p) * 12);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.28);
+  font-size: calc(var(--p) * 15);
+  font-weight: 600;
+}
+
+/* With the keyboard open there is little height: the header shrinks so the field and its button fit. */
+.sl-tel[data-teclado] .sl-cabeza {
+  height: calc(var(--p) * 56 + env(safe-area-inset-top));
+}
+
+.sl-tel[data-teclado] .sl-cabeza > .jg-mon {
+  width: calc(var(--p) * 42);
+  height: calc(var(--p) * 42);
+}
+
+.sl-tel[data-teclado] .sl-cabeza > strong,
+.sl-tel[data-teclado] .sl-cabeza > .jg-num {
+  padding-bottom: calc(var(--p) * 6);
+}
+
+.sl-tel[data-teclado] .sl-fuera,
+.sl-tel[data-teclado] .sl-sobra {
+  display: none;
+}
+
+.sl-cuerpo {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--p) * 14);
+  padding: calc(var(--p) * 24) calc(var(--p) * 20) calc(var(--p) * 30 + env(safe-area-inset-bottom));
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+
+.sl-tel[data-teclado] .sl-cuerpo {
+  padding-top: calc(var(--p) * 12);
+  padding-bottom: calc(var(--p) * 12);
+  gap: calc(var(--p) * 10);
+}
+
+.sl-cuerpo h2 {
+  font-size: calc(var(--p) * 38);
+  line-height: 1.05;
+}
+
+.sl-cuerpo p {
+  font-size: calc(var(--p) * 19);
+  line-height: calc(var(--p) * 26);
+  color: var(--jg-claro);
+}
+
+.sl-crece {
+  flex: 1;
+  min-height: 0;
+}
+
+.sl-espera {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(var(--p) * 14);
+  min-height: 0;
+}
+
+.sl-espera > .jg-mon {
+  width: calc(var(--p) * 210);
+  height: calc(var(--p) * 210);
+  margin: 0 0 calc(var(--p) * 14) calc(var(--p) * -8);
+  max-height: 34dvh;
+}
+
+.sl-espera h2 {
+  font-size: calc(var(--p) * 46);
+}
+
+.sl-espera[data-cifra] h2 {
+  font-size: calc(var(--p) * 84);
+  line-height: 0.95;
+}
+
+.sl .sl-espera .sl-lugar {
+  font-size: calc(var(--p) * 20);
+  font-weight: 600;
+  color: var(--jg-oro-claro);
+}
+
+.sl-espera--final > .jg-mon {
+  width: calc(var(--p) * 250);
+  height: calc(var(--p) * 250);
+}
+
+.sl-espera--final h2 {
+  font-size: calc(var(--p) * 50);
+}
+
+.sl-pie {
+  display: grid;
+  gap: calc(var(--p) * 10);
+}
+
+.sl-puerta {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--p) * 18);
+  min-height: 0;
+}
+
+.sl-puerta .jg-mon {
+  width: calc(var(--p) * 240);
+  height: calc(var(--p) * 240);
+  max-height: 30dvh;
+}
+
+.sl-tel[data-teclado] .sl-puerta .jg-mon {
+  width: calc(var(--p) * 96);
+  height: calc(var(--p) * 96);
+}
+
+.sl-juegos {
+  flex: 1;
+  display: grid;
+  grid-auto-rows: minmax(0, calc(var(--p) * 150));
+  gap: calc(var(--p) * 10);
+}
+
+.sl-juegos button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(var(--p) * 6);
+  width: 100%;
+  height: 100%;
+  padding: 0 calc(var(--p) * 24);
+  border-radius: calc(var(--p) * 26);
+}
+
+.sl-juegos b {
+  font-size: calc(var(--p) * 34);
+}
+
+.sl-juegos span {
+  font-size: calc(var(--p) * 16);
+  font-weight: 600;
+}
+
+/* The door without a code: `/sala` */
+.sl-clave-campo {
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.3em;
+  font-size: max(16px, calc(var(--p) * 44));
+  font-weight: 700;
+  height: calc(var(--p) * 96);
+}
+
+/* A color that takes the whole shared screen, behind what a step draws. */
+.sl-lleno {
+  position: fixed;
+  inset: 0;
+}
+
+/* Who is done with a step, along the bottom of the shared screen. */
+.sl-listos {
+  display: flex;
+  gap: calc(var(--p) * 12);
+}
+
+.sl-listos li {
+  width: calc(var(--p) * 140);
+  text-align: center;
+  font-size: calc(var(--p) * 21);
+  font-weight: 600;
+}
+
+.sl-listos .jg-mon {
+  width: calc(var(--p) * 104);
+  height: calc(var(--p) * 104);
+  margin: 0 auto;
+}
+
+.sl-listos span {
+  display: block;
+  padding: calc(var(--p) * 8) calc(var(--p) * 4);
+  border-radius: 0 0 calc(var(--p) * 16) calc(var(--p) * 16);
+  background: #2b3138;
+  color: #c4cad1;
+}
+
+.sl-listos b {
+  display: block;
+  margin-top: calc(var(--p) * 4);
+  font-size: calc(var(--p) * 17);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sl-centro {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--p) * 20);
+  padding: calc(var(--p) * 40);
+  text-align: center;
+}
+
+.sl-centro h1 {
+  font-size: calc(var(--p) * 64);
+}
+
+.sl-centro p {
+  font-size: calc(var(--p) * 26);
+  color: var(--jg-claro);
+}

@@ -51,6 +51,7 @@
     "cine:avisos": "tsx scripts/cine.ts avisos",
     "cine:titulos": "tsx scripts/cine.ts titulos",
     "juegos:avisos": "tsx scripts/juegos.ts avisos",
+    "juegos:asi": "tsx scripts/asi-le-pusieron.ts",
     "metrics:juegos": "tsx scripts/juegos.ts metricas",
     "charts:revisar": "tsx scripts/service-charts.ts revisar",
     "charts:correr": "tsx scripts/service-charts.ts correr",
