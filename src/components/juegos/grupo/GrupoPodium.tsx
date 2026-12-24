@@ -287,6 +287,15 @@ const Resumen = ({
   const premios = premiosOf(state);
   const back = useRef<HTMLButtonElement>(null);
   useEffect(() => back.current?.focus(), []);
+  // Each award lands with its own note, one step higher than the last.
+  const sound = state.sound;
+  const awards = premios.length;
+  const reduced = usePrefersReducedMotion();
+  useEffect(() => {
+    if (!sound || reduced || awards === 0) return;
+    const timers = Array.from({ length: awards }, (_, index) => window.setTimeout(() => suena("premio", { j: index }), 500 + index * 260));
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, [sound, reduced, awards]);
   const nameOf = (id: string) => state.players.find((player) => player.id === id)?.name ?? "";
   const g = GRAFICA[forma];
   const teams = state.teams.length > 0;
@@ -367,10 +376,10 @@ const Resumen = ({
       ) : null}
       {premios.length > 0 ? (
         <ul className="jg-premios" aria-label="Premios">
-          {premios.map((premio) => {
+          {premios.map((premio, order) => {
             const index = state.players.findIndex((player) => player.id === premio.playerId);
             return (
-              <li key={premio.label}>
+              <li key={premio.label} style={{ "--i": order } as CSSProperties}>
                 <Cara state={state} index={index} gesto={premio.sad ? "no" : "ok"} />
                 <span>
                   <b>

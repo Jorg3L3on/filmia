@@ -31,10 +31,57 @@ export const Cifra = ({ children }: { children: string }) => {
 };
 
 export type BoletoTono = "ganado" | "ahora" | "sigue" | "perdido" | "gastado" | "vale";
-export const Boleto = ({ tono = "ganado", children, className, style }: { tono?: BoletoTono; children: ReactNode; className?: string; style?: CSSProperties }) => (
-  <li className={cn("jg-bo", tono === "perdido" && "jg-cayo", className)} data-tono={tono} style={style}>
+/** `calor` (1…6): how far up the turn's ladder it is, hotter each step. `oro`: a golden question, worth double. */
+export const Boleto = ({
+  tono = "ganado",
+  calor,
+  oro,
+  children,
+  className,
+  style,
+}: {
+  tono?: BoletoTono;
+  calor?: number;
+  oro?: boolean;
+  children: ReactNode;
+  className?: string;
+  style?: CSSProperties;
+}) => (
+  <li className={cn("jg-bo", tono === "perdido" && "jg-cayo", className)} data-tono={tono} data-calor={calor} data-oro={oro ? "true" : undefined} style={style}>
     {children}
   </li>
+);
+
+/** Where each kernel of the heap sits over the bucket (a 100 × 100 box), in the order they pop: three per level. */
+const GRANOS: readonly (readonly [number, number])[] = [
+  [42, 37], [50, 36], [58, 37],
+  [34, 38], [66, 38], [46, 30],
+  [54, 30], [38, 31], [62, 31],
+  [50, 24], [42, 24], [58, 24],
+  [46, 18], [54, 18], [50, 12],
+  [29, 33], [71, 33], [36, 23],
+];
+const GRANO = "M-4.2 1.2a3 3 0 0 1 .9-5.2a3.6 3.6 0 0 1 6.6 0a3 3 0 0 1 .9 5.2a3.3 3.3 0 0 1-4.2 2.1a3.3 3.3 0 0 1-4.2-2.1z";
+/** Where the kernels of a hit fly to, in board pixels: [x, top of the arc, how far they turn]. */
+const CHISPAS: readonly (readonly [number, number, number])[] = [
+  [-92, -74, -200], [-64, -108, 160], [-36, -128, -120], [-12, -140, 240], [14, -136, -260], [40, -122, 140],
+  [66, -100, -180], [94, -70, 220], [-112, -40, 120], [112, -38, -140], [-50, -84, 300], [52, -86, -300],
+];
+
+/** The pot as a popcorn bucket: fuller with every level, tipped over when the pot drops. */
+export const Palomitas = ({ nivel, volcado }: { nivel: number; volcado?: boolean }) => (
+  <svg className="jg-bote" viewBox="0 0 100 100" aria-hidden="true" data-volcado={volcado ? "true" : undefined}>
+    <g className="jg-bote-todo">
+      {GRANOS.slice(0, Math.max(0, Math.min(6, Math.round(nivel))) * 3).map(([x, y], index) => (
+        <g key={index} transform={`translate(${x} ${y}) rotate(${(index * 47) % 360})`}>
+          <path className="jg-grano" d={GRANO} style={{ "--i": index } as CSSProperties} />
+        </g>
+      ))}
+      <path className="jg-bote-vaso" d="M26 41h48l-7 47H33z" />
+      <path className="jg-bote-raya" d="M26 41h8.6l3 47H33zM45.6 41h8.8l-1.6 47h-5.6zM65.4 41H74l-7 47h-4.6z" />
+      <rect className="jg-bote-borde" x="23.5" y="37.5" width="53" height="6.5" rx="3" />
+    </g>
+  </svg>
 );
 
 const RADIUS = 45;
@@ -62,6 +109,8 @@ export const Medidor = ({
   late,
   reloj,
   acerto,
+  palomitas,
+  etiqueta,
   className,
 }: {
   valor: ReactNode;
@@ -72,6 +121,10 @@ export const Medidor = ({
   reloj?: RelojInput | null;
   /** Draws the green ring that opens on a hit. */
   acerto?: boolean;
+  /** The pot is a popcorn bucket (FIL-I97): `nivel` 0…6 fills it, `volcado` tips it over; a hit pops kernels out. */
+  palomitas?: { nivel: number; volcado?: boolean } | null;
+  /** With `palomitas`: the words on the small tag under the bucket (the clock's seconds take its place while it runs). */
+  etiqueta?: string | null;
   className?: string;
 }) => {
   const seconds = reloj?.seconds ?? 0;
@@ -93,7 +146,7 @@ export const Medidor = ({
   useEffect(() => told.current?.(urgent), [urgent]);
   return (
     <div
-      className={cn("jg-medidor", className)}
+      className={cn("jg-medidor", palomitas && "jg-medidor--bote", className)}
       role="img"
       aria-label={`${typeof valor === "number" || typeof valor === "string" ? valor : ""} ${label}`}
       data-bote=""
@@ -117,9 +170,23 @@ export const Medidor = ({
           />
         ) : null}
       </svg>
+      {palomitas ? <Palomitas nivel={palomitas.nivel} volcado={palomitas.volcado} /> : null}
       {acerto ? <i className="jg-anillo" aria-hidden="true" /> : null}
-      <b className="jg-sf jg-num">{valor}</b>
-      <span>{label}</span>
+      {acerto && palomitas
+        ? CHISPAS.map(([x, y, giro], index) => (
+            <i key={index} className="jg-chispa" aria-hidden="true" style={{ "--x": u(x), "--y": u(y), "--giro": `${giro}deg`, "--i": index } as CSSProperties} />
+          ))
+        : null}
+      <b className="jg-sf jg-num" data-largo={String(valor).length >= 3 ? "true" : undefined}>
+        {valor}
+      </b>
+      {palomitas ? (
+        running ? null : etiqueta ? (
+          <span>{etiqueta}</span>
+        ) : null
+      ) : (
+        <span>{label}</span>
+      )}
       {running ? (
         <em className="jg-num" aria-hidden="true" data-grupo="segundos">
           {left} s

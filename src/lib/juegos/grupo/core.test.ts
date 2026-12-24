@@ -317,7 +317,9 @@ describe("grupo/reducer", () => {
   });
 
   it("a «Normal» partida plays two rounds", () => {
-    let state = start(["Ana"], "normal");
+    // Without the version 2 rules (golden films, a final worth double), so the count is the plain one.
+    let state: GrupoState = { ...start(["Ana"], "normal") };
+    delete state.rules;
     let stints = 0;
     while (state.phase !== "end" && stints < 20) {
       state = run(state, { type: "begin" });

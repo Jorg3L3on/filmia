@@ -1,5 +1,5 @@
 import { parseOmdbAwards } from "@/lib/awards";
-import { seededShuffle } from "@/lib/juegos/seed";
+import { hashSeed, seededShuffle } from "@/lib/juegos/seed";
 
 /**
  * Mayor o menor en grupo (FIL-I70, modes FIL-I71): a party mode of Mayor o menor played on one
@@ -18,6 +18,8 @@ export const GRUPO_ID = "grupo";
 export const GRUPO_PATH = "/extras/mayor-o-menor/grupo";
 export const GRUPO_STORAGE_KEY = "filmia.grupo.partida.v1";
 export const GRUPO_GROUP_KEY = "filmia.grupo.jugadores.v1";
+/** Set once «Cómo se juega» was read in this browser (FIL-I97). */
+export const GRUPO_RULES_KEY = "filmia.grupo.reglas.v2";
 
 export const GRUPO_MAX_PLAYERS = 24;
 export const GRUPO_NAME_MAX = 18;
@@ -423,6 +425,36 @@ export const formatMinutes = (minutes: number) => {
 // Decks
 // ---------------------------------------------------------------------------
 
+/**
+ * Version 2 of the rules (FIL-I97). A golden question is worth double: about one in this many, never
+ * the first of a category nor a rebound.
+ */
+export const GRUPO_GOLDEN_EVERY = 7;
+/** Hitting a «foto finish» (two numbers almost level) adds this much. */
+export const GRUPO_PHOTO_BONUS = 2;
+/** What a «Reto» moves from the loser to the winner. */
+export const GRUPO_DUEL_POINTS = 3;
+/** Films dealt past the ones a partida needs, so a «Cambio» does not cut a category short. */
+export const GRUPO_SPARE_FILMS = 4;
+/** How far ahead in the deck a «Cambio» looks for another film. */
+const GRUPO_SWAP_REACH = 4;
+
+/**
+ * «Foto finish»: a pair just past the «too close» limit of its category. Told only once the answer is
+ * in, so it never gives the question away.
+ */
+const PHOTO_FINISH: Record<GrupoCategoryId, (a: number, b: number) => boolean> = {
+  taquilla: (a, b) => Math.abs(a - b) / Math.max(a, b) < 0.12,
+  presupuesto: (a, b) => Math.abs(a - b) / Math.max(a, b) < 0.14,
+  duracion: (a, b) => Math.abs(a - b) < 7,
+  oscares: (a, b) => Math.abs(a - b) === 1 && Math.max(a, b) >= 4,
+  nominaciones: (a, b) => Math.abs(a - b) <= Math.max(1, Math.round(Math.max(a, b) * 0.2)),
+  imdb: (a, b) => Math.abs(a - b) < 0.45,
+  actores: (a, b) => Math.abs(a - b) < Math.max(4, Math.max(a, b) * 0.15),
+  estreno: (a, b) => Math.abs(a - b) === 1,
+};
+export const isPhotoFinish = (category: GrupoCategoryId, a: number, b: number) => a !== b && PHOTO_FINISH[category](a, b);
+
 /** A film as the client gets it: its number is in the deck, shown only once answered. */
 export type GrupoFilm = {
   id: string;
@@ -643,6 +675,11 @@ export type GrupoPlayer = {
   seat?: number;
   /** Times they risked the pot with «Sigo». */
   pushes?: number;
+  /** Their wildcards, one of each per partida: true once spent (FIL-I97). */
+  swapped?: boolean;
+  dueled?: boolean;
+  /** «Foto finish» hits. */
+  photos?: number;
 };
 
 export type GrupoTeam = {
@@ -673,8 +710,12 @@ export type GrupoLast = {
   worth: number;
   /** The turn's points or pot after this answer (before a miss: what it had). */
   turnPoints: number;
-  /** This answer was a steal attempt. */
+  /** This answer was a steal attempt (in «El bote», a rebound). */
   steal: boolean;
+  /** The question was golden; the numbers were a «foto finish»; who was challenged (a player or team id). FIL-I97. */
+  golden?: boolean;
+  photo?: boolean;
+  duel?: string;
 };
 
 /** How the last turn ended, for the «Le toca a…» screen. */
@@ -706,7 +747,7 @@ export type GrupoCore = {
   last: GrupoLast | null;
   /** «Clásico»: points the current turn has made. «El bote» / «Equipos»: the pot at stake. */
   turnPoints: number;
-  /** «Equipos»: the next answer is a steal of this many points (0: no steal pending). */
+  /** The next answer is a steal of this many points (0: none pending): the other team's, or in «El bote» the rebound of whoever follows. */
   steal: number;
   teams: GrupoTeam[];
   recap: GrupoRecap | null;
@@ -722,10 +763,16 @@ export type GrupoCore = {
   plays?: { category: GrupoCategoryId; round: number }[];
   /** Every change of a score: after how many answers, whose (player or team id) and the new total. */
   scores?: GrupoScore[];
+  /** What each hit of the turn was worth, in order: the ladder on the table (FIL-I97). */
+  ladder?: number[];
+  /** A «Reto» on the question on screen: the player or team id challenged. */
+  duel?: string | null;
+  /** The «función final»: player ids from last place to first, the order turns pass in. */
+  order?: string[] | null;
 };
 
-/** How the points came: a banked pot, a steal, a «Clásico» hit or a correction from the settings. */
-export type GrupoScoreHow = "bote" | "robo" | "acierto" | "ajuste";
+/** How the points came: a banked pot, a steal, a «Clásico» hit, a «Reto» or a correction from the settings. */
+export type GrupoScoreHow = "bote" | "robo" | "acierto" | "ajuste" | "reto";
 export type GrupoScore = { at: number; who: string; total: number; how: GrupoScoreHow };
 
 export type GrupoState = GrupoCore & {
@@ -740,7 +787,12 @@ export type GrupoState = GrupoCore & {
   decks: GrupoDecks;
   /** The state before the last answer: «Deshacer». Null once the next film is up. */
   undo: GrupoCore | null;
+  /** The rule set it started with: 2 adds rebounds, wildcards, golden films, «foto finish» and the «función final» (FIL-I97). A partida saved before them goes on as it was. */
+  rules?: 2;
 };
+
+/** Whether this partida plays with the version 2 rules. */
+export const hasExtras = (state: Pick<GrupoState, "rules">) => state.rules === 2;
 
 const coreOf = (state: GrupoState): GrupoCore => ({
   players: state.players.map((player) => ({ ...player })),
@@ -763,6 +815,9 @@ const coreOf = (state: GrupoState): GrupoCore => ({
   worstLoss: state.worstLoss ? { ...state.worstLoss } : null,
   plays: [...(state.plays ?? [])],
   scores: [...(state.scores ?? [])],
+  ladder: [...(state.ladder ?? [])],
+  duel: state.duel ?? null,
+  order: state.order ? [...state.order] : null,
 });
 
 let idCounter = 0;
@@ -783,6 +838,9 @@ const newPlayer = (name: string, team: GrupoTeamId | null, critter: number, seat
   critter,
   seat: seatNumber,
   pushes: 0,
+  swapped: false,
+  dueled: false,
+  photos: 0,
 });
 
 /** A player's monstruito and seat; one saved before FIL-I96 gets them from their place in the list. */
@@ -816,11 +874,38 @@ const markShown = (shown: string[], ...ids: string[]) => {
 /** «El bote» and «Equipos» play for a pot; «Clásico» scores each hit at once. */
 export const playsForPot = (mode: GrupoMode) => mode !== "clasico";
 
-/** What the next answer is worth: +3, the pot's next step (streak + 1), or the whole pot on a steal. */
+const roundsOf = (state: Pick<GrupoState, "length">) => GRUPO_LENGTHS[state.length] ?? GRUPO_FREE_ROUNDS;
+
+/** A night of more than one category ends with a «función final». */
+export const hasFinal = (state: Pick<GrupoState, "rules" | "length" | "categories">) => hasExtras(state) && roundsOf(state) * state.categories.length > 1;
+
+/** The «función final»: the last category of the last round is worth double (only when the night has more than one). */
+export const isFinal = (state: Pick<GrupoState, "rules" | "length" | "categories" | "categoryIndex" | "round">) =>
+  hasFinal(state) && state.round === roundsOf(state) && state.categoryIndex === state.categories.length - 1;
+
+/**
+ * A golden question, worth double: the one on screen, or the one `ahead` of it in this category (the
+ * table shows it coming, to tempt whoever could stop). The same partida always gilds the same ones.
+ */
+export const isGolden = (state: GrupoState, ahead = 0) => {
+  if (!hasExtras(state) || (ahead === 0 && state.steal > 0)) return false;
+  const step = state.step + ahead;
+  if (step <= 0 || step >= GRUPO_STEPS_PER_CATEGORY) return false;
+  const category = currentCategory(state);
+  return hashSeed(`${state.id}:dorada:${category}:${(state.cursor[category] ?? 0) + ahead}`) % GRUPO_GOLDEN_EVERY === 0;
+};
+
+/** What multiplies a hit on the question on screen (or the one `ahead`): ×2 golden, ×2 in the «función final». */
+export const multiplierOf = (state: GrupoState, ahead = 0) => (isFinal(state) ? 2 : 1) * (isGolden(state, ahead) ? 2 : 1);
+
+/**
+ * What the next answer is worth: +3, the pot's next step (streak + 1), each times its multiplier, or the
+ * whole pot on a steal. A «foto finish» adds its bonus on top, once the answer is in.
+ */
 export const nextWorth = (state: GrupoState) => {
   if (state.steal > 0) return state.steal;
-  if (!playsForPot(state.mode)) return GRUPO_POINTS_PER_HIT;
-  return (state.players[state.turn]?.streak ?? 0) + 1;
+  const base = playsForPot(state.mode) ? (state.players[state.turn]?.streak ?? 0) + 1 : GRUPO_POINTS_PER_HIT;
+  return base * multiplierOf(state);
 };
 
 /** A team's people, in list order. */
@@ -872,7 +957,28 @@ const passTurn = <T extends GrupoCore & { mode: GrupoMode }>(state: T, toTeam?: 
     // A team left without people: the other one keeps playing.
     return seat(state, index >= 0 ? index : nextCaptainIndex(state, otherTeam(team)));
   }
+  // The «función final» goes from last place to first (whoever joined later follows the list).
+  const order = state.order ?? [];
+  const at = order.indexOf(state.players[state.turn]?.id ?? "");
+  for (let step = 1; step <= order.length; step += 1) {
+    const index = state.players.findIndex((player) => player.id === order[(at + step) % order.length]);
+    if (index >= 0) return { ...state, turn: index };
+  }
   return { ...state, turn: (state.turn + 1) % state.players.length };
+};
+
+/** Whoever plays after the one playing now (the next in the list or in the final's order; the other team's next captain). */
+export const nextPlayer = (state: GrupoState): GrupoPlayer | null => state.players[passTurn(state).turn] ?? null;
+
+/** A pot dropped by a miss can be taken by whoever follows: the other team, or in «El bote» (version 2) the next person. */
+export const rebounds = (state: Pick<GrupoState, "mode" | "rules" | "players">) =>
+  state.mode === "equipos" || (state.mode === "bote" && hasExtras(state) && state.players.length > 1);
+
+/** The answer on screen closes its category and the «función final» comes next: the pot in play is banked there. */
+export const finalComesNext = (state: GrupoState) => {
+  if (isFinal(state) || state.step + 1 < GRUPO_STEPS_PER_CATEGORY) return false;
+  const wraps = state.categoryIndex + 1 >= state.categories.length;
+  return isFinal({ ...state, categoryIndex: wraps ? 0 : state.categoryIndex + 1, round: state.round + (wraps ? 1 : 0) });
 };
 
 /** A partida ready for its first category card. */
@@ -921,6 +1027,10 @@ export const startPartida = (input: {
     worstLoss: null,
     plays: [],
     scores: [],
+    ladder: [],
+    duel: null,
+    order: null,
+    rules: 2,
   };
   // «Equipos»: the team of the first name starts, with that person as captain.
   return mode === "equipos" ? seat(base, 0) : base;
@@ -933,6 +1043,9 @@ export type GrupoAction =
   | { type: "timeout" }
   | { type: "next" }
   | { type: "bank" }
+  /** «Cambio»: another hidden film. «Reto»: the answer on screen is also a bet against a rival. */
+  | { type: "swap" }
+  | { type: "duel"; rivalId: string }
   | { type: "undo" }
   | { type: "adjust"; playerId: string; delta: number }
   | { type: "give-turn"; playerId: string }
@@ -945,8 +1058,6 @@ export type GrupoAction =
   | { type: "finish" }
   | { type: "sound"; on: boolean }
   | { type: "timer"; seconds: number };
-
-const roundsOf = (state: GrupoState) => GRUPO_LENGTHS[state.length] ?? GRUPO_FREE_ROUNDS;
 
 /** Adds `points` to whoever owns them: the player, or their team. */
 const award = <T extends GrupoCore>(state: T, playerId: string, points: number): T => {
@@ -966,7 +1077,33 @@ const bankPot = <T extends GrupoCore & { mode: GrupoMode }>(state: T): T => {
   return { ...banked, bestPot: bigger(state.bestPot, { playerId: player.id, team: player.team, points: state.turnPoints }) };
 };
 
-const endPartida = (state: GrupoState): GrupoState => ({ ...bankPot(state), turnPoints: 0, steal: 0, undo: null, phase: "end" });
+const endPartida = (state: GrupoState): GrupoState => ({ ...bankPot(state), turnPoints: 0, steal: 0, undo: null, phase: "end", ladder: [], duel: null });
+
+/**
+ * The «función final» begins: the pot in play is banked and the turn goes to whoever is last, then up
+ * the standings (in «Equipos», the team behind starts). A rebound still pending is answered first.
+ */
+const enterFinal = (state: GrupoState): GrupoState => {
+  if (!isFinal(state) || state.order) return state;
+  const pot = state.steal > 0 ? 0 : state.turnPoints;
+  const playing = state.players[state.turn];
+  const settled =
+    state.steal > 0
+      ? state
+      : closeTurn({ ...bankPot(state), recap: pot > 0 && playing && playsForPot(state.mode) ? { playerId: playing.id, kind: "banked" as const, points: pot } : state.recap });
+  if (state.mode === "equipos") {
+    const [first, second] = settled.teams;
+    const behind = first && second && first.points !== second.points ? (first.points < second.points ? first.id : second.id) : null;
+    const index = behind && settled.steal === 0 && behind !== teamOf(settled) ? nextCaptainIndex(settled, behind) : -1;
+    return { ...(index >= 0 ? seat(settled, index) : settled), order: [] };
+  }
+  const order = settled.players
+    .map((player, index) => ({ player, index }))
+    .sort((a, b) => a.player.points - b.player.points || a.player.best - b.player.best || a.index - b.index)
+    .map(({ player }) => player.id);
+  if (settled.steal > 0) return { ...settled, order };
+  return { ...settled, order, turn: Math.max(0, settled.players.findIndex((player) => player.id === order[0])) };
+};
 
 /** Moves to the next category card (or the podium when the rounds are over or the decks ran out). */
 const toNextCategory = (state: GrupoState): GrupoState => {
@@ -980,7 +1117,7 @@ const toNextCategory = (state: GrupoState): GrupoState => {
   if (round > roundsOf(state) || !hasPairsLeft(next)) return endPartida({ ...next, round: state.round, categoryIndex: state.categoryIndex });
   // A category whose deck ran out is skipped.
   if (currentPair(next) == null) return toNextCategory(next);
-  return { ...next, phase: "intro" };
+  return enterFinal({ ...next, phase: "intro", duel: null });
 };
 
 const hasPairsLeft = (state: GrupoState) =>
@@ -993,7 +1130,7 @@ const hasPairsLeft = (state: GrupoState) =>
 const advance = (state: GrupoState, handedOver: boolean): GrupoState => {
   const category = currentCategory(state);
   const cursor = { ...state.cursor, [category]: (state.cursor[category] ?? 0) + 1 };
-  const base: GrupoState = { ...state, undo: null, cursor, step: state.step + 1, last: null };
+  const base: GrupoState = { ...state, undo: null, cursor, step: state.step + 1, last: null, duel: null };
   if (base.step >= GRUPO_STEPS_PER_CATEGORY || currentPair(base) == null) return toNextCategory(base);
   if (handedOver && base.players.length > 1) return { ...base, phase: "turn" };
   return { ...base, phase: "ask", shown: markShown([...base.shown], currentPair(base)![1].id) };
@@ -1003,6 +1140,7 @@ const advance = (state: GrupoState, handedOver: boolean): GrupoState => {
 const closeTurn = <T extends GrupoCore>(state: T): T => ({
   ...state,
   turnPoints: 0,
+  ladder: [],
   players: state.players.map((player, index) => (index === state.turn ? { ...player, streak: 0 } : player)),
 });
 
@@ -1022,17 +1160,24 @@ const answerPlay = (state: GrupoState, guess: GrupoGuess | null): GrupoState => 
   const truth: GrupoGuess = right.value > left.value ? "higher" : "lower";
   const ok = guess !== null && truth === guess;
   const stealing = state.steal > 0;
-  const worth = nextWorth(state);
+  const golden = isGolden(state);
+  const photo = hasExtras(state) && !stealing && isPhotoFinish(currentCategory(state), left.value, right.value);
+  const worth = nextWorth(state) + (photo && ok ? GRUPO_PHOTO_BONUS : 0);
   const streak = stealing ? player.streak : ok ? player.streak + 1 : player.streak;
   let next: GrupoState = {
     ...state,
     undo: coreOf(state),
     phase: "reveal",
     players: state.players.map((each) =>
-      each.id !== player.id ? each : ok ? { ...each, streak, best: Math.max(each.best, streak), hits: each.hits + 1 } : each,
+      each.id !== player.id
+        ? each
+        : ok
+          ? { ...each, streak, best: Math.max(each.best, streak), hits: each.hits + 1, ...(photo ? { photos: (each.photos ?? 0) + 1 } : {}) }
+          : each,
     ),
   };
   let turnPoints = state.turnPoints;
+  let ladder = state.ladder ?? [];
   if (stealing) {
     if (ok) {
       next = award(next, player.id, worth);
@@ -1040,12 +1185,17 @@ const answerPlay = (state: GrupoState, guess: GrupoGuess | null): GrupoState => 
     }
   } else if (ok) {
     turnPoints += worth;
+    ladder = [...ladder, worth];
     // «Clásico» scores at once; a pot waits for «Me planto».
     if (!playsForPot(state.mode)) next = award(next, player.id, worth);
   }
+  // A «Reto»: whoever was right takes the points from the other.
+  const rival = stealing ? null : duelRival(state);
+  if (rival) next = settleDuel(next, player.team ?? player.id, rival, ok);
   return {
     ...next,
     turnPoints,
+    ladder,
     plays: [...(state.plays ?? []), { category: currentCategory(state), round: state.round }],
     last: {
       playerId: player.id,
@@ -1056,8 +1206,60 @@ const answerPlay = (state: GrupoState, guess: GrupoGuess | null): GrupoState => 
       worth,
       turnPoints: stealing ? state.steal : turnPoints,
       steal: stealing,
+      ...(golden ? { golden } : {}),
+      ...(photo ? { photo } : {}),
+      ...(rival ? { duel: rival } : {}),
     },
   };
+};
+
+/** The player or team id challenged on the question on screen, while it still plays. */
+const duelRival = (state: GrupoState): string | null => {
+  const rival = state.duel;
+  if (!rival) return null;
+  return scoreHolders(state).some((holder) => holder.id === rival) ? rival : null;
+};
+
+/** A «Reto» settled between two score holders: the winner gets its points, the loser gives what they have of them. */
+const settleDuel = (state: GrupoState, challenger: string, rival: string, won: boolean): GrupoState => {
+  const [winner, loser] = won ? [challenger, rival] : [rival, challenger];
+  const move = <T extends { id: string; points: number }>(holder: T): T =>
+    holder.id === winner
+      ? { ...holder, points: holder.points + GRUPO_DUEL_POINTS }
+      : holder.id === loser
+        ? { ...holder, points: Math.max(0, holder.points - GRUPO_DUEL_POINTS) }
+        : holder;
+  return state.teams.length > 0 ? { ...state, teams: state.teams.map(move) } : { ...state, players: state.players.map(move) };
+};
+
+/** Where a «Cambio» would take the hidden film from: the deck index of the next one that makes a fair pair, or -1. */
+const swapTarget = (state: GrupoState) => {
+  const category = currentCategory(state);
+  const deck = state.decks[category] ?? [];
+  const at = state.cursor[category] ?? 0;
+  const shown = deck[at];
+  if (!shown) return -1;
+  const rules = GRUPO_CATEGORIES[category];
+  return deck.findIndex(
+    (film, index) => index > at + 1 && index <= at + 1 + GRUPO_SWAP_REACH && film.value !== shown.value && !rules.isTooClose(shown.value, film.value),
+  );
+};
+
+/** The wildcards are for your own question: never on a rebound or a steal. */
+const wildcardsOpen = (state: GrupoState) => hasExtras(state) && state.phase === "ask" && state.steal === 0;
+
+/** Whoever answers can still change the hidden film. */
+export const canSwap = (state: GrupoState) => wildcardsOpen(state) && !state.players[state.turn]?.swapped && swapTarget(state) >= 0;
+
+/** Who the one answering may challenge: everyone else, or in «Equipos» the other team. Empty once spent or while one is on. */
+export const duelRivals = (state: GrupoState): { id: string; name: string }[] => {
+  const player = state.players[state.turn];
+  if (!wildcardsOpen(state) || !player || player.dueled || state.duel) return [];
+  if (player.team) {
+    const other = otherTeam(player.team);
+    return teamMembers(state, other).length > 0 ? [{ id: other, name: GRUPO_TEAM_NAMES[other] }] : [];
+  }
+  return state.players.filter((each) => each.id !== player.id).map((each) => ({ id: each.id, name: each.name }));
 };
 
 /** Who holds points: the players, or the teams in «Equipos». */
@@ -1072,8 +1274,11 @@ export const grupoReducer = (state: GrupoState, action: GrupoAction): GrupoState
   const changed = scoreHolders(next).filter((holder) => (before.get(holder.id) ?? 0) !== holder.points);
   if (changed.length === 0) return next;
   const at = (next.plays ?? []).length;
-  const how: GrupoScoreHow = action.type === "adjust" ? "ajuste" : action.type !== "answer" ? "bote" : state.steal > 0 ? "robo" : "acierto";
-  return { ...next, scores: [...(next.scores ?? []), ...changed.map((holder) => ({ at, who: holder.id, total: holder.points, how }))] };
+  // A «Reto» moves points on an answer too: the rival's always, the challenger's unless a «Clásico» hit scored with it.
+  const byDuel = (who: string) => next.last?.duel != null && (who === next.last.duel || playsForPot(state.mode) || !next.last.ok);
+  const how = (who: string): GrupoScoreHow =>
+    action.type === "adjust" ? "ajuste" : action.type !== "answer" && action.type !== "timeout" ? "bote" : state.steal > 0 ? "robo" : byDuel(who) ? "reto" : "acierto";
+  return { ...next, scores: [...(next.scores ?? []), ...changed.map((holder) => ({ at, who: holder.id, total: holder.points, how: how(holder.id) }))] };
 };
 
 /** Unknown or out-of-phase actions return the same state. */
@@ -1097,10 +1302,13 @@ const reduce = (state: GrupoState, action: GrupoAction): GrupoState => {
       if (state.phase !== "reveal" || !state.last) return state;
       const { ok, steal, playerId } = state.last;
       // A steal, won or lost, ends; the stealing team then plays its own turn with a new captain.
+      // A rebound in «El bote»: the same person goes straight on with their own turn.
       if (steal) {
         const team = teamOf(state);
         const recap: GrupoRecap = { playerId, kind: ok ? "stolen" : "failed", points: state.steal };
-        return advance(passTurn(closeTurn({ ...state, steal: 0, recap }), team ?? undefined), true);
+        const done = closeTurn({ ...state, steal: 0, recap });
+        if (state.mode !== "equipos") return advance(done, false);
+        return advance(passTurn(done, team ?? undefined), true);
       }
       // A hit: the same person goes on (in a pot mode, «Sigo»).
       if (ok) {
@@ -1108,18 +1316,40 @@ const reduce = (state: GrupoState, action: GrupoAction): GrupoState => {
         const players = state.players.map((each) => (each.id === playerId ? { ...each, pushes: (each.pushes ?? 0) + 1 } : each));
         return advance({ ...state, players }, false);
       }
-      // A miss. In «Equipos», a pot at stake can be stolen by the other team.
+      // A miss. A pot at stake can be stolen: by the other team, or in «El bote» by whoever follows (the rebound).
       const pot = state.turnPoints;
       const lost = pot > 0 && playsForPot(state.mode);
       const worstLoss = lost ? bigger(state.worstLoss ?? null, { playerId, team: teamOf(state), points: pot }) : (state.worstLoss ?? null);
       const closed = closeTurn({ ...state, worstLoss, recap: { playerId, kind: lost ? "lost" : "missed", points: pot } });
-      if (state.mode === "equipos" && pot > 0) return advance({ ...passTurn(closed), steal: pot }, true);
+      if (rebounds(state) && pot > 0) return advance({ ...passTurn(closed), steal: pot }, true);
       return advance(passTurn(closed), true);
     }
     case "bank": {
       if (state.phase !== "reveal" || !state.last?.ok || state.last.steal || !playsForPot(state.mode)) return state;
       const recap: GrupoRecap = { playerId: state.last.playerId, kind: "banked", points: state.turnPoints };
       return advance(passTurn(closeTurn({ ...bankPot(state), recap })), true);
+    }
+    case "swap": {
+      const player = state.players[state.turn];
+      const pick = swapTarget(state);
+      if (!player || !canSwap(state) || pick < 0) return state;
+      const category = currentCategory(state);
+      const deck = state.decks[category]!;
+      const at = state.cursor[category] ?? 0;
+      // The hidden film leaves the deck, with any in between that would make an unfair pair.
+      return {
+        ...state,
+        decks: { ...state.decks, [category]: [...deck.slice(0, at + 1), ...deck.slice(pick)] },
+        shown: markShown([...state.shown], deck[pick]!.id),
+        players: state.players.map((each) => (each.id === player.id ? { ...each, swapped: true } : each)),
+      };
+    }
+    case "duel": {
+      const player = state.players[state.turn];
+      const rivals = duelRivals(state);
+      const rival = player?.team ? rivals[0] : rivals.find((each) => each.id === action.rivalId);
+      if (!player || !rival) return state;
+      return { ...state, duel: rival.id, players: state.players.map((each) => (each.id === player.id ? { ...each, dueled: true } : each)) };
     }
     case "undo": {
       if (state.phase !== "reveal" || !state.undo) return state;
@@ -1134,8 +1364,10 @@ const reduce = (state: GrupoState, action: GrupoAction): GrupoState => {
       if (index < 0 || index === state.turn || state.phase === "reveal") return state;
       // A pending steal stays with a teammate who takes it over (handing it to the team that
       // missed would let them steal back their own pot); an unbanked pot is lost.
-      const keepsSteal = state.steal > 0 && state.players[index]!.team === teamOf(state);
-      return seat(closeTurn({ ...state, steal: keepsSteal ? state.steal : 0 }), index);
+      // A rebound stays with anyone but whoever just lost that pot.
+      const target = state.players[index]!;
+      const keepsSteal = state.steal > 0 && (state.mode === "equipos" ? target.team === teamOf(state) : target.id !== state.recap?.playerId);
+      return seat(closeTurn({ ...state, steal: keepsSteal ? state.steal : 0, duel: null }), index);
     }
     case "add-player": {
       const [name] = splitNames(action.name, state.players.map((player) => player.name));
@@ -1145,7 +1377,8 @@ const reduce = (state: GrupoState, action: GrupoAction): GrupoState => {
         state.mode === "equipos" ? (teamMembers(state, "azul").length < teamMembers(state, "naranja").length ? "azul" : "naranja") : null;
       const critter = freeCritter(state.players.map((player) => critterOf(state.players, player)));
       const seatNumber = 1 + Math.max(...state.players.map((player) => seatOf(state.players, player)));
-      return { ...state, players: [...state.players, newPlayer(name, team, critter, seatNumber)] };
+      const joined = newPlayer(name, team, critter, seatNumber);
+      return { ...state, players: [...state.players, joined], order: state.order?.length ? [...state.order, joined.id] : (state.order ?? null) };
     }
     case "set-critter": {
       if (!isCritter(action.critter)) return state;
@@ -1162,9 +1395,13 @@ const reduce = (state: GrupoState, action: GrupoAction): GrupoState => {
       const mates = gone.team ? teamMembers(state, gone.team) : [];
       const before = mates[(mates.findIndex((mate) => mate.id === gone.id) + mates.length - 1) % Math.max(1, mates.length)];
       const teams = state.teams.map((team) => (team.captainId === gone.id ? { ...team, captainId: before && before.id !== gone.id ? before.id : null } : team));
-      if (index !== state.turn) return { ...state, players, teams, turn: index < state.turn ? state.turn - 1 : state.turn };
+      const duel = state.duel === gone.id ? null : (state.duel ?? null);
+      // A rebound of the pot they just lost leaves with them.
+      const steal = state.mode !== "equipos" && state.recap?.playerId === gone.id ? 0 : state.steal;
+      if (index !== state.turn) return { ...state, players, teams, duel, steal, turn: index < state.turn ? state.turn - 1 : state.turn };
       // Removing the one playing hands the turn on (a team's next captain; in a list, whoever came next).
-      const removed: GrupoState = { ...state, players, teams, turnPoints: 0, turn: index % players.length };
+      // Their rebound goes with them: whoever comes next may be the one who lost that pot.
+      const removed: GrupoState = { ...state, players, teams, turnPoints: 0, ladder: [], duel: null, steal: state.mode === "equipos" ? state.steal : 0, turn: index % players.length };
       if (state.mode !== "equipos") return removed;
       const team = gone.team!;
       const captain = nextCaptainIndex(removed, team);
@@ -1190,7 +1427,7 @@ const reduce = (state: GrupoState, action: GrupoAction): GrupoState => {
       // The shown film of the stint stays unused; move past the one already revealed on screen.
       const onScreen = settled.phase === "ask";
       const moved = onScreen ? { ...settled.cursor, [category]: (settled.cursor[category] ?? 0) + 1 } : settled.cursor;
-      return toNextCategory({ ...settled, cursor: moved, undo: null, last: null });
+      return toNextCategory({ ...settled, cursor: moved, undo: null, last: null, duel: null });
     }
     case "restart": {
       // The decks go on where they were, so the new partida never asks a pair of the night again:
@@ -1203,7 +1440,7 @@ const reduce = (state: GrupoState, action: GrupoAction): GrupoState => {
         ...state,
         cursor,
         undo: null,
-        players: state.players.map((player) => ({ ...player, points: 0, streak: 0, best: 0, hits: 0, pushes: 0 })),
+        players: state.players.map((player) => ({ ...player, points: 0, streak: 0, best: 0, hits: 0, pushes: 0, swapped: false, dueled: false, photos: 0 })),
         teams: state.teams.map((team) => ({ ...team, points: 0, captainId: null })),
         turn: 0,
         categoryIndex: 0,
@@ -1218,6 +1455,9 @@ const reduce = (state: GrupoState, action: GrupoAction): GrupoState => {
         worstLoss: null,
         plays: [],
         scores: [],
+        ladder: [],
+        duel: null,
+        order: null,
       };
       const seated = state.mode === "equipos" ? seat(fresh, 0) : fresh;
       return { ...seated, phase: hasPairsLeft(fresh) ? "intro" : "end" };

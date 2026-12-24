@@ -26,6 +26,16 @@ export type Sonidos = {
   puesto: { l: number; k: number };
   redoble: { d: number };
   final: { k: number };
+  /** Version 2 of the group game (FIL-I97). `n`: how many kernels pop; `j`: which award of the night. */
+  palomitas: { n: number };
+  rebote: Record<string, never>;
+  quema: Record<string, never>;
+  cambio: Record<string, never>;
+  reto: Record<string, never>;
+  dorada: Record<string, never>;
+  foto: Record<string, never>;
+  funcion: Record<string, never>;
+  premio: { j: number };
 };
 export type Sonido = keyof Sonidos;
 type Salida = { g: GainNode; r: GainNode };
@@ -269,6 +279,74 @@ export const crearMotor = (ctx: BaseAudioContext) => {
       voz(k, "ok", 0.3, 0.18);
     },
     redoble: ({ d }) => redoble(0, d, 0.34),
+    palomitas: ({ n }) => {
+      // Kernels going off: a dry crack and a small round note each, never on a grid.
+      const count = Math.max(1, Math.min(n, 12));
+      for (let i = 0; i < count; i += 1) {
+        const at = i === 0 ? 0 : 0.03 + Math.random() * 0.34;
+        const f = 520 + Math.random() * 520;
+        soplo(at, 0.028, 0.2, { f: 1700 + Math.random() * 1600, q: 2.4, ata: 0.001, eco: 0.1 });
+        nota(f, at, 0.07, 0.13, { a: f * 1.5, en: 0.04, ata: 0.002 });
+      }
+    },
+    rebote: () => {
+      // A spring: the pot bounces to whoever follows.
+      nota(150, 0, 0.42, 0.34, { a: 520, en: 0.3, tipo: "triangle", ata: 0.004, eco: 0.15 });
+      nota(300, 0.02, 0.4, 0.12, { a: 1040, en: 0.3, ata: 0.004 });
+      [0.3, 0.43, 0.53, 0.6].forEach((at, j) => nota(520 * st(j * 2), at, 0.1, 0.2 - j * 0.03, { a: 420 * st(j * 2), tipo: "triangle", ata: 0.003 }));
+      bombo(0.7, 0.7);
+      for (const n of [0, 7]) metal(196 * st(n), 0.7, 0.5, 0.09);
+    },
+    quema: () => {
+      // The pot nobody took, gone in smoke.
+      soplo(0, 0.9, 0.24, { f: 5200, a: 380, q: 0.8, ata: 0.02, eco: 0.3 });
+      for (let i = 0; i < 6; i += 1) soplo(0.08 + Math.random() * 0.5, 0.02, 0.1, { f: 2400 + Math.random() * 2000, q: 3, ata: 0.001 });
+      nota(110, 0.05, 0.6, 0.3, { a: 55, en: 0.5, ata: 0.01 });
+    },
+    cambio: () => {
+      // A card flipped for another.
+      soplo(0, 0.16, 0.2, { f: 900, a: 4200, q: 1.4, ata: 0.1 });
+      soplo(0.17, 0.03, 0.22, { f: 2600, q: 2, ata: 0.002 });
+      madera(DO * st(7), 0.18, 0.22);
+      madera(DO * st(12), 0.27, 0.2);
+    },
+    reto: () => {
+      // The ring bell, twice.
+      for (const at of [0, 0.22]) {
+        for (const [m, v] of [[1, 0.2], [2.76, 0.1], [5.4, 0.05], [8.93, 0.025]] as const) nota(620 * m, at, 1.1, v, { ata: 0.002, eco: 0.35 });
+        soplo(at, 0.02, 0.18, { f: 3600, q: 1.5, ata: 0.001 });
+      }
+      bombo(0.44, 0.6, 110);
+    },
+    dorada: () => {
+      // Gold: a quick run up, left ringing.
+      [0, 4, 7, 12, 16, 19, 24].forEach((n, j) => nota(DO * 2 * st(n), j * 0.055, 0.5, 0.11, { tipo: "triangle", ata: 0.003, eco: 0.5 }));
+      soplo(0.1, 0.7, 0.07, { f: 7800, tipo: "highpass", ata: 0.2, eco: 0.5 });
+      for (const n of [0, 7]) metal(261.6 * st(n), 0.38, 0.7, 0.05);
+    },
+    foto: () => {
+      // The shutter, and the flash charging back.
+      soplo(0, 0.022, 0.34, { f: 3400, q: 1.2, ata: 0.001 });
+      soplo(0.07, 0.03, 0.26, { f: 1900, q: 1.2, ata: 0.001 });
+      nota(2400, 0.1, 0.55, 0.05, { a: 6200, en: 0.5, ata: 0.05, eco: 0.3 });
+      bombo(0.07, 0.4, 95);
+    },
+    funcion: () => {
+      // The last reel: a roll into the full band.
+      redoble(0, 0.7, 0.3);
+      bombo(0.72, 0.95);
+      [[0, 0.72], [0, 0.9], [5, 1.02], [7, 1.2]].forEach(([n, d], j) => {
+        for (const m of [0, 4, 7]) metal(196 * st(n! + m), d!, j === 3 ? 1.3 : 0.14, m === 0 ? 0.1 : 0.06);
+      });
+      bombo(1.2, 0.85);
+      soplo(1.2, 1.2, 0.16, { f: 5000, tipo: "highpass", ata: 0.004, eco: 0.5 });
+    },
+    premio: ({ j }) => {
+      const p = st([0, 2, 4, 7][j % 4]!);
+      bombo(0, 0.5);
+      [0, 7, 12].forEach((n, i) => madera(DO * p * st(n), 0.02 + i * 0.07, 0.2));
+      soplo(0.02, 0.4, 0.07, { f: 6400, tipo: "highpass", ata: 0.003, eco: 0.4 });
+    },
     final: ({ k }) => {
       bombo(0, 0.95);
       soplo(0, 1.3, 0.2, { f: 4600, tipo: "highpass", ata: 0.003, eco: 0.5 });

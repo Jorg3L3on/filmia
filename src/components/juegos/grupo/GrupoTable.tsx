@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type Dispatch, type ReactNode } from "react";
 import { GrupoAjustes } from "@/components/juegos/grupo/GrupoAjustes";
-import { Cara, Marcador } from "@/components/juegos/grupo/GrupoMarcador";
+import { Cara, EQUIPO, Marcador } from "@/components/juegos/grupo/GrupoMarcador";
 import { Cartel, Categoria, lugarDe, Relevo } from "@/components/juegos/grupo/GrupoTurno";
 import type { Forma } from "@/components/juegos/grupo/forma";
 import { Elenco, type Gesto } from "@/components/juegos/monstruitos/Monstruito";
@@ -11,15 +11,26 @@ import { Boleto, cabe, Cifra, Medidor, NumeroQueCae, u, vuela } from "@/componen
 import { cn } from "@/lib/cn";
 import type { CaidaFase } from "@/lib/juegos/caida";
 import {
+  canSwap,
   critterOf,
   currentCategory,
   currentPair,
+  duelRivals,
+  finalComesNext,
   GRUPO_CATEGORIES,
+  GRUPO_DUEL_POINTS,
   GRUPO_LENGTHS,
+  GRUPO_PHOTO_BONUS,
   GRUPO_STEPS_PER_CATEGORY,
   GRUPO_TEAM_NAMES,
+  hasExtras,
+  isFinal,
+  isGolden,
+  multiplierOf,
+  nextPlayer,
   nextWorth,
   playsForPot,
+  rebounds,
   seatOf,
   visibleYear,
   type GrupoAction,
@@ -28,7 +39,7 @@ import {
   type GrupoGuess,
   type GrupoState,
 } from "@/lib/juegos/grupo/core";
-import { boletosOf, butacasOf, pisoDe, preguntaCorta, primero, quienSuma, tentacion } from "@/lib/juegos/grupo/mesa";
+import { boletosOf, butacasOf, nivelDe, pisoDe, preguntaCorta, primero, quienSuma, tentacion } from "@/lib/juegos/grupo/mesa";
 import { calla, suena, type SuenaArgs } from "@/lib/juegos/sonidos";
 import { usePrefersReducedMotion } from "@/lib/motion";
 
@@ -46,14 +57,19 @@ const siguienteLabel = (state: GrupoState) => {
   const rounds = GRUPO_LENGTHS[state.length];
   const lastStint = state.categoryIndex === state.categories.length - 1 && rounds != null && state.round >= rounds;
   if (endsStint && lastStint) return "Ver el podio";
+  if (finalComesNext(state)) return "La función final";
   if (endsStint) return "Siguiente categoría";
   const last = state.last;
-  const team = state.players[state.turn]?.team ?? null;
+  const player = state.players[state.turn];
+  const team = player?.team ?? null;
   if (last?.steal && team) return `Le toca a ${GRUPO_TEAM_NAMES[team]}`;
+  // A rebound, won or burnt: the same person now plays their own turn.
+  if (last?.steal) return `Juega ${player?.name ?? ""}`;
   if (last?.ok || state.players.length === 1) return "Siguiente película";
   if (team && state.turnPoints > 0) return `¡Robo de ${GRUPO_TEAM_NAMES[otra[team]]}!`;
   if (team) return `Le toca a ${GRUPO_TEAM_NAMES[otra[team]]}`;
-  return `Le toca a ${state.players[(state.turn + 1) % state.players.length]?.name ?? ""}`;
+  const next = nextPlayer(state)?.name ?? "";
+  return rebounds(state) && state.turnPoints > 0 ? `¡Rebote para ${next}!` : `Le toca a ${next}`;
 };
 
 /** Points landing one by one on the scoreboard. */
@@ -63,7 +79,7 @@ const metaDe = (film: GrupoFilm, year: number | null) => [film.originalName, yea
 const nombreClass = (name: string) => (name.length > 36 ? "largo" : name.length > 20 ? "medio" : undefined);
 
 /** The rail: the pair on screen, the one that just left and the one coming, so «Sigo» slides them. */
-const Rieles = ({ deck, at, category, fase }: { deck: readonly GrupoFilm[]; at: number; category: GrupoCategoryId; fase: CaidaFase | null }) => (
+const Rieles = ({ deck, at, category, fase, cambiado }: { deck: readonly GrupoFilm[]; at: number; category: GrupoCategoryId; fase: CaidaFase | null; cambiado: string | null }) => (
   <div className="jg-rieles" aria-hidden="true">
     {[at - 1, at, at + 1, at + 2].flatMap((index) => {
       const film = deck[index];
@@ -71,11 +87,11 @@ const Rieles = ({ deck, at, category, fase }: { deck: readonly GrupoFilm[]; at: 
       const close = index === at + 1 && fase != null && fase !== "sube";
       return [
         <Cartel
-          key={`${category}:${index}`}
+          key={`${category}:${index}:${film.id === cambiado ? film.id : ""}`}
           film={film}
           sizes="50vw"
           priority={index <= at + 1}
-          className="jg-carril"
+          className={cn("jg-carril", film.id === cambiado && "jg-cambia")}
           style={{ transform: `translateX(${(index - at) * 100}%)${close ? " scale(1.09)" : ""}`, filter: `brightness(${index <= at ? 0.86 : 1})` }}
         />,
       ];
@@ -92,6 +108,9 @@ export const GrupoTable = ({ state, dispatch, forma }: { state: GrupoState; disp
   const [landed, setLanded] = useState<string | null>(null);
   const [fase, setFase] = useState<CaidaFase | null>(null);
   const [reparto, setReparto] = useState<Reparto | null>(null);
+  /** «Reto»: choosing the rival. «Cambio»: the place in the deck whose hidden film was just changed, so the new one flashes in. */
+  const [picking, setPicking] = useState(false);
+  const [cambiado, setCambiado] = useState<string | null>(null);
   const timers = useRef<number[]>([]);
 
   const pair = currentPair(state);
@@ -115,7 +134,15 @@ export const GrupoTable = ({ state, dispatch, forma }: { state: GrupoState; disp
   const stealing = state.steal > 0;
   /** «Me planto» is flying its tickets. */
   const [guardando, setGuardando] = useState(false);
-  const deciding = ok && potMode && !last.steal && !guardando;
+  /** The «función final» is next: it banks the pot by itself, so there is nothing to decide. */
+  const closes = revealing && finalComesNext(state);
+  const deciding = ok && potMode && !last.steal && !guardando && !closes;
+  const extras = hasExtras(state);
+  const final = isFinal(state);
+  const golden = revealing ? Boolean(last.golden) : asking && isGolden(state);
+  /** A «foto finish» is told once the number slows down: by then the answer is in. */
+  const photo = revealing && Boolean(last.photo) && (settled || (fase != null && fase !== "sube"));
+  const duelId = asking ? (state.duel ?? null) : revealing ? (last.duel ?? null) : null;
 
   const son = useCallback(
     (...args: SuenaArgs) => {
@@ -190,7 +217,11 @@ export const GrupoTable = ({ state, dispatch, forma }: { state: GrupoState; disp
     setLanded(answerKey);
     setFase(null);
     calla();
-    if (last.ok) son("acierto", { paso: last.steal ? 5 : last.streak, k: seat });
+    if (last.photo) son("foto");
+    if (last.ok) {
+      son("acierto", { paso: last.steal ? 5 : last.streak, k: seat });
+      if (potMode) son("palomitas", { n: last.steal ? 10 : 2 + last.streak * 2 });
+    } else if (last.steal && !team) son("quema");
     else {
       const dropped = !last.steal && potMode ? last.turnPoints : last.steal ? last.worth : 0;
       const rivals = state.players.filter((each) => (team ? each.team !== team : each.id !== player?.id)).map((each) => seatOf(state.players, each));
@@ -216,10 +247,20 @@ export const GrupoTable = ({ state, dispatch, forma }: { state: GrupoState; disp
     cued.current = cueKey;
     // A reloaded page has no tap yet, so the browser would refuse the sound.
     if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
-    if (cueKey.startsWith("c")) son("categoria");
-    else if (stealing) son("robo");
+    if (cueKey.startsWith("c")) son(final ? "funcion" : "categoria");
+    else if (stealing) son(team ? "robo" : "rebote");
     else son("turno", { k: seat });
-  }, [cueKey, son, stealing, seat]);
+  }, [cueKey, son, stealing, seat, final, team]);
+
+  // A golden question announces itself when it comes up.
+  const goldenKey = asking && golden ? `${state.id}:${pair[1].id}` : null;
+  const gilded = useRef<string | null>(null);
+  useEffect(() => {
+    if (!goldenKey || gilded.current === goldenKey) return;
+    gilded.current = goldenKey;
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+    son("dorada");
+  }, [goldenKey, son]);
 
   const answer = (guess: GrupoGuess) => {
     if (!asking) return;
@@ -254,6 +295,18 @@ export const GrupoTable = ({ state, dispatch, forma }: { state: GrupoState; disp
     setGuardando(true);
     reparte(base, quienSuma(state), total, 160, () => dispatch({ type: "bank" }));
   };
+  const swap = () => {
+    if (!asking || !canSwap(state)) return;
+    son("cambio");
+    dispatch({ type: "swap" });
+    setCambiado(`${state.id}:${categoryId}:${state.cursor[categoryId] ?? 0}`);
+  };
+  const duel = (rivalId: string) => {
+    setPicking(false);
+    if (!asking) return;
+    son("reto");
+    dispatch({ type: "duel", rivalId });
+  };
   const begin = (type: "begin" | "start-turn") => {
     calla();
     son("toque");
@@ -262,7 +315,7 @@ export const GrupoTable = ({ state, dispatch, forma }: { state: GrupoState; disp
 
   // A laptop host can play from the keyboard: ← ↓ lower, → ↑ higher, Enter / space next («Sigo»).
   useEffect(() => {
-    if (gear) return;
+    if (gear || picking) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.target instanceof HTMLInputElement || event.metaKey || event.ctrlKey || event.altKey) return;
       if (asking && (event.key === "ArrowLeft" || event.key === "ArrowDown")) answer("lower");
@@ -297,20 +350,33 @@ export const GrupoTable = ({ state, dispatch, forma }: { state: GrupoState; disp
 
   const words = ((): { title: string; line: string; tone?: "bien" | "mal"; strong?: boolean } => {
     if (!player) return { title: "", line: "" };
-    if (asking) return stealing ? { title: `Roba ${player.name}`, line: `Una sola respuesta por ${teamName}` } : { title: `Juega ${player.name}`, line: lugarDe(state) };
+    if (asking)
+      return stealing
+        ? team
+          ? { title: `Roba ${player.name}`, line: `Una sola respuesta por ${teamName}` }
+          : { title: `Rebote para ${player.name}`, line: "Una sola respuesta por el bote" }
+        : { title: `Juega ${player.name}`, line: lugarDe(state) };
     if (!settled) return { title: said, line: fase === "lenta" || fase === "calla" ? "Está cerrado…" : "Veamos…" };
+    if (last!.steal && !team)
+      return last!.ok
+        ? { title: reparto?.cry ?? `¡${player.name} se lo lleva!`, line: `+${last!.worth} de rebote, y ahora juega su turno`, tone: "bien" }
+        : { title: last!.timedOut ? "Se acabó el tiempo" : "El bote se quemó", line: `Nadie se lleva ${state.steal === 1 ? "el punto" : `los ${state.steal}`}. Ahora juega su turno.`, tone: "mal" };
     if (last!.steal)
       return last!.ok
         ? { title: reparto?.cry ?? `¡${teamName} se lo roba!`, line: `+${last!.worth} para ${teamName}, y sigue su turno`, tone: "bien" }
         : { title: last!.timedOut ? "Se acabó el tiempo" : "Robo fallido", line: `Nadie se lleva los ${state.steal}. Sigue ${teamName}.`, tone: "mal" };
     if (guardando) return { title: reparto?.cry ?? (potLeft > 0 ? "Guardando el bote" : "A salvo"), line: `+${state.turnPoints} para ${teamName ?? player.name}`, tone: "bien" };
+    if (last!.ok && potMode && closes) return { title: `¡Bien, ${player.name}!`, line: `${team ? "Su" : "Tu"} bote de ${state.turnPoints} se guarda: viene la función final`, tone: "bien", strong: true };
     if (last!.ok)
       return potMode
         ? { title: `¡Bien, ${player.name}!`, line: tentacion(state), tone: "bien", strong: true }
         : { title: reparto?.cry ?? `¡Bien, ${player.name}!`, line: `+${last!.worth}${state.players.length > 1 ? ". Sigue tu turno" : ""}`, tone: "bien" };
     const title = last!.timedOut ? `Sin respuesta, ${player.name}` : `No era, ${player.name}`;
     const kept = points.get(mine) ?? 0;
-    if (lostPot > 0) return { title, tone: "mal", line: team ? `Se ${lostPot === 1 ? "cae" : "caen"} ${lostPot}. ${GRUPO_TEAM_NAMES[otra[team]]} puede robar.` : `Se ${lostPot === 1 ? "cae" : "caen"} ${lostPot}.${kept > 0 ? ` Sus ${kept} guardados siguen.` : ""}` };
+    const falls = `Se ${lostPot === 1 ? "cae" : "caen"} ${lostPot}.`;
+    if (lostPot > 0 && team) return { title, tone: "mal", line: `${falls} ${GRUPO_TEAM_NAMES[otra[team]]} puede robar.` };
+    if (lostPot > 0 && rebounds(state)) return { title, tone: "mal", line: `${falls} Rebote para ${nextPlayer(state)?.name ?? ""}.` };
+    if (lostPot > 0) return { title, tone: "mal", line: `${falls}${kept > 0 ? ` Sus ${kept} guardados siguen.` : ""}` };
     return { title, tone: "mal", line: !potMode && last!.streak > 1 ? `Cierra con ${last!.streak} aciertos seguidos` : kept > 0 ? `Sus ${kept} guardados siguen.` : "Pasa el turno" };
   })();
 
@@ -324,7 +390,7 @@ export const GrupoTable = ({ state, dispatch, forma }: { state: GrupoState; disp
         ? {
             seconds: state.timer,
             resetKey: `${state.id}:${pair[0].id}:${pair[1].id}`,
-            paused: gear,
+            paused: gear || picking,
             onDone: timeUp,
             onSecond: (secs: number) => son("latido", { secs, racha: stealing ? 4 : streak }),
           }
@@ -334,16 +400,21 @@ export const GrupoTable = ({ state, dispatch, forma }: { state: GrupoState; disp
     const streakBefore = state.undo?.players[state.turn]?.streak ?? 0;
     const calor = no ? 0 : Math.min(stealing ? 4 : asking || settled ? (last?.streak ?? streak) : streakBefore, 6);
     const common = { reloj, calor, acerto: ok && live, late: deciding ? (last!.streak >= 3 ? ("rapido" as const) : ("sigue" as const)) : undefined, className: "jg-mesa-medidor" };
-    if (stealing) return settled && last!.ok ? <Medidor {...common} valor={last!.worth} label={`para ${teamName}`} tono="ganado" /> : <Medidor {...common} valor={state.steal} label={no ? "se pierden" : "en juego"} tono={no ? "perdido" : undefined} />;
     if (!potMode) return <Medidor {...common} valor={asking || settled ? (last?.streak ?? streak) : streakBefore} label="seguidos" tono={no && last!.streak > 0 ? "perdido" : undefined} />;
-    if (no) return <Medidor {...common} valor={lostPot} label={lostPot > 0 ? "se caen" : "en el bote"} tono={lostPot > 0 ? "perdido" : undefined} />;
-    return <Medidor {...common} valor={asking ? state.turnPoints : settled ? potLeft : potBefore} label="en el bote" />;
+    // The pot is a popcorn bucket: as full as the pot, tipped over when it drops.
+    const bote = (valor: number, label: string, tono?: "perdido" | "ganado", volcado = false) => (
+      <Medidor {...common} valor={valor} label={label} etiqueta={label === "en el bote" ? null : label} tono={tono} palomitas={{ nivel: nivelDe(valor), volcado }} />
+    );
+    const para = `para ${teamName ?? player.name}`;
+    if (stealing) return settled && last!.ok ? bote(last!.worth, para, "ganado") : bote(state.steal, no ? (team ? "se pierden" : "se queman") : "en juego", no ? "perdido" : undefined, no);
+    if (no) return bote(lostPot, lostPot > 0 ? "se caen" : "en el bote", lostPot > 0 ? "perdido" : undefined, lostPot > 0);
+    return bote(asking ? state.turnPoints : settled ? potLeft : potBefore, "en el bote");
   })();
 
   const boletos = (
     <ol className="jg-boletos" aria-label={potMode ? "Boletos del turno" : "Aciertos del turno"}>
       {tickets.map((ticket, index) => (
-        <Boleto key={`${index}${ticket.value}${ticket.tone === "perdido"}`} tono={ticket.tone}>
+        <Boleto key={`${index}${ticket.value}${ticket.tone === "perdido"}`} tono={ticket.tone} calor={potMode ? ticket.calor : undefined} oro={ticket.oro}>
           {ticket.value}
         </Boleto>
       ))}
@@ -359,7 +430,7 @@ export const GrupoTable = ({ state, dispatch, forma }: { state: GrupoState; disp
     <>
       {forma === "tele" ? "Este acierto vale" : "Vale"} <b>+{worth}</b>
       <br />
-      {potMode ? (team && state.turnPoints > 0 ? "Fallar lo pone en robo" : "Fallar tira el bote") : "Fallar pasa el turno"}
+      {potMode ? (state.turnPoints > 0 && rebounds(state) ? (team ? "Fallar lo pone en robo" : "Fallar lo manda de rebote") : "Fallar tira el bote") : "Fallar pasa el turno"}
     </>
   );
   const big = forma === "tele" ? 24 : 20;
@@ -373,7 +444,9 @@ export const GrupoTable = ({ state, dispatch, forma }: { state: GrupoState; disp
       </button>
       <button type="button" className="jg-vidrio jg-press jg-dos" onClick={next} data-grupo="seguir">
         {team ? "Seguimos" : "Sigo"}
-        <span>Por {last!.streak + 1} más</span>
+        <span>
+          Arriesgas {state.turnPoints} por +{(last!.streak + 1) * multiplierOf(state, 1)}
+        </span>
       </button>
     </div>
   ) : (
@@ -382,6 +455,58 @@ export const GrupoTable = ({ state, dispatch, forma }: { state: GrupoState; disp
       <Ic name="sig" size={big} />
     </button>
   );
+
+  // --- The version 2 extras on the table (FIL-I97) -----------------------------
+
+  const holderName = (id: string | null) => butacasOf(state).find((each) => each.id === id)?.name ?? "";
+  const myName = teamName ?? player?.name ?? "";
+  /** How a settled «Reto» reads: the loser only gives the points they had. */
+  const retoDicho = (winner: string, loser: string, loserId: string) => {
+    const had = (state.undo ? butacasOf(state.undo) : []).find((each) => each.id === loserId)?.points ?? 0;
+    const taken = Math.min(GRUPO_DUEL_POINTS, had);
+    return `${ok ? "Reto ganado" : "Reto perdido"}: +${GRUPO_DUEL_POINTS} para ${winner}${taken > 0 ? `, −${taken} para ${loser}` : ""}`;
+  };
+  const sellos: { key: string; tono: "final" | "oro" | "reto" | "foto"; text: string }[] = [];
+  if (pair && (asking || revealing)) {
+    if (final) sellos.push({ key: "final", tono: "final", text: forma === "tele" ? "Función final · vale doble" : "Final · vale doble" });
+    if (golden) sellos.push({ key: "oro", tono: "oro", text: ok ? "Dorada: valió doble" : forma === "tele" ? "Película dorada · vale doble" : "Dorada · vale doble" });
+    if (duelId)
+      sellos.push({
+        key: "reto",
+        tono: "reto",
+        text: !settled ? `Reto: ${myName} contra ${holderName(duelId)}, por ${GRUPO_DUEL_POINTS}` : retoDicho(ok ? myName : holderName(duelId), ok ? holderName(duelId) : myName, ok ? duelId : (team ?? player?.id ?? "")),
+      });
+    if (photo) sellos.push({ key: "foto", tono: "foto", text: ok ? `¡Foto finish! +${GRUPO_PHOTO_BONUS}` : "¡Foto finish!" });
+  }
+  const wild = extras && asking && !stealing && player != null;
+  const rivals = wild ? duelRivals(state) : [];
+  const comodines = wild ? (
+    <div className="jg-comodines" data-grupo="comodines" role="group" aria-label={`Comodines de ${player.name}`}>
+      <button type="button" className="jg-comodin jg-press" onClick={swap} disabled={!canSwap(state)} data-gastado={player.swapped ? "true" : undefined} data-grupo="cambio">
+        <Ic name="cambio" size={forma === "tele" ? 22 : 18} />
+        <span>
+          <b>Cambio</b>
+          <small>{player.swapped ? "Usado" : "Otra película"}</small>
+        </span>
+      </button>
+      {state.players.length > 1 ? (
+        <button
+          type="button"
+          className="jg-comodin jg-press"
+          onClick={() => setPicking(true)}
+          disabled={rivals.length === 0}
+          data-gastado={player.dueled ? "true" : undefined}
+          data-grupo="reto"
+        >
+          <Ic name="reto" size={forma === "tele" ? 22 : 18} />
+          <span>
+            <b>Reto</b>
+            <small>{state.duel ? "En juego" : player.dueled ? "Usado" : `Por ${GRUPO_DUEL_POINTS} puntos`}</small>
+          </span>
+        </button>
+      ) : null}
+    </div>
+  ) : null;
 
   const rounds = GRUPO_LENGTHS[state.length];
   const question = pair ? preguntaCorta(categoryId, pair[0].name) : "";
@@ -411,14 +536,26 @@ export const GrupoTable = ({ state, dispatch, forma }: { state: GrupoState; disp
       ) : state.phase === "turn" ? (
         <Relevo state={state} forma={forma} onStart={() => begin("start-turn")} />
       ) : pair && player ? (
-        <main className={cn("jg-duelo", no && live && lostPot > 0 && "jg-sacude")}>
-          <Rieles deck={state.decks[categoryId] ?? []} at={at} category={categoryId} fase={falling ? fase : null} />
+        <main className={cn("jg-duelo", no && live && lostPot > 0 && "jg-sacude")} data-dorada={golden ? "true" : undefined} data-final={final ? "true" : undefined}>
+          <Rieles deck={state.decks[categoryId] ?? []} at={at} category={categoryId} fase={falling ? fase : null} cambiado={asking && cambiado === `${state.id}:${categoryId}:${at}` ? pair[1].id : null} />
           <i className="jg-sombra" aria-hidden="true" />
           <i className="jg-luz" aria-hidden="true" />
           <i className="jg-velo" aria-hidden="true" data-on={falling && fase != null && fase !== "sube" ? "true" : undefined} />
           <i className="jg-costura" aria-hidden="true" />
           <i className="jg-linea" aria-hidden="true" />
           <i className="jg-linea jg-linea--apuesta" aria-hidden="true" />
+          {golden ? <i className="jg-dorada" aria-hidden="true" /> : null}
+          {photo && settled && live ? <i key={answerKey} className="jg-flash" aria-hidden="true" /> : null}
+          {sellos.length > 0 ? (
+            <ul className="jg-sellos" aria-live="polite" data-grupo="sellos">
+              {sellos.map((sello) => (
+                <li key={sello.key} className={cn("jg-sello", (sello.key === "foto" || (sello.key === "reto" && settled)) && "jg-estampa")} data-tono={sello.tono}>
+                  {sello.tono === "foto" ? <Ic name="camara" size={forma === "tele" ? 20 : 16} /> : sello.tono === "reto" ? <Ic name="reto" size={forma === "tele" ? 20 : 16} /> : sello.tono === "oro" ? <Ic name="imdb" size={forma === "tele" ? 20 : 16} /> : null}
+                  {sello.text}
+                </li>
+              ))}
+            </ul>
+          ) : null}
 
           <section className="jg-dato" aria-label={pair[0].name} data-grupo-card="left">
             <p className="jg-dato-etiqueta">{category.caption}</p>
@@ -489,7 +626,7 @@ export const GrupoTable = ({ state, dispatch, forma }: { state: GrupoState; disp
                   <p className="jg-sf jg-turno-nombre" style={{ fontSize: u(Math.max(14, Math.min(21, 160 / player.name.length))) }}>
                     {player.name}
                   </p>
-                  <p className="jg-turno-lado">{asking ? (stealing ? `Roba para ${teamName}` : lugarDe(state)) : said}</p>
+                  <p className="jg-turno-lado">{asking ? (stealing ? (team ? `Roba para ${teamName}` : "Rebote: una sola respuesta") : lugarDe(state)) : said}</p>
                 </div>
                 <div className="jg-turno-dice" aria-live="polite">
                   <h1 className="jg-sf">{asking ? question : falling ? words.line : words.title}</h1>
@@ -526,6 +663,29 @@ export const GrupoTable = ({ state, dispatch, forma }: { state: GrupoState; disp
             )}
           </section>
           {pot}
+          {comodines}
+          {picking && asking && rivals.length > 0 ? (
+            <div className="jg-reto-elige" role="dialog" aria-modal="true" aria-label="¿A quién retas?" data-grupo="reto-elige">
+              <div>
+                <h2 className="jg-sf">{team ? `¿Retan a ${rivals[0]!.name}?` : `¿A quién retas, ${player.name}?`}</h2>
+                <p>{team ? `Si aciertan, les quitan ${GRUPO_DUEL_POINTS} puntos. Si fallan, se los quitan a ustedes.` : `Si aciertas, le quitas ${GRUPO_DUEL_POINTS} puntos. Si fallas, te los quita.`}</p>
+                <ul>
+                  {rivals.map((rival) => (
+                    <li key={rival.id}>
+                      <button type="button" className="jg-vidrio jg-press" onClick={() => duel(rival.id)}>
+                        {team ? <i className="jg-reto-cara" style={{ background: EQUIPO[otra[team]].color }} aria-hidden="true" /> : <Cara state={state} index={state.players.findIndex((each) => each.id === rival.id)} className="jg-reto-cara" />}
+                        <span>{team ? `Retar a ${rival.name}` : rival.name}</span>
+                        <b className="jg-sf jg-num">{points.get(rival.id) ?? 0}</b>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <button type="button" className="jg-cristal jg-press" onClick={() => setPicking(false)}>
+                  Mejor no
+                </button>
+              </div>
+            </div>
+          ) : null}
         </main>
       ) : null}
 

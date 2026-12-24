@@ -7,6 +7,7 @@ import {
   dealDecks,
   filmsPerCategory,
   GRUPO_CATEGORIES,
+  GRUPO_SPARE_FILMS,
   GRUPO_FAME,
   type GrupoCandidate,
   type GrupoDecks,
@@ -64,7 +65,8 @@ export const buildGrupoDecks = async (
     categories: setup.categories,
     poolOf: (category) => (GRUPO_CATEGORIES[category].subject === "person" ? actors : pool),
     seed,
-    length: filmsPerCategory(setup.length),
+    // A few films past what the partida needs: each «Cambio» uses one up (FIL-I97).
+    length: filmsPerCategory(setup.length) + GRUPO_SPARE_FILMS,
     minVotes,
     memory,
   });
