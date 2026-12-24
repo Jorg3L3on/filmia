@@ -439,7 +439,8 @@ const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : a.id 
  * One category's chain: film i is shown, film i + 1 hidden. Never a film twice, never two
  * neighbours too close to call, and neighbours too far apart only when nothing better is left.
  * The same pool, category and seed always give the same chain. Shorter than `length` only when
- * the pool runs out.
+ * the pool runs out. `avoid` (FIL-101) says which films to leave for last: it never makes the
+ * chain shorter.
  */
 export const buildChain = (input: {
   pool: readonly GrupoCandidate[];
@@ -449,6 +450,8 @@ export const buildChain = (input: {
   minVotes: number;
   /** «Today» for `isFair`; defaults to now. */
   asOf?: Date;
+  /** Films to leave for last, by id: the higher the number, the later. Missing is 0 (fresh). */
+  avoid?: ReadonlyMap<string, number>;
 }): GrupoFilm[] => {
   const category = GRUPO_CATEGORIES[input.category];
   const asOf = input.asOf ?? new Date();
@@ -477,30 +480,42 @@ export const buildChain = (input: {
     return lower && higher;
   };
   const shuffled = seededShuffle(playable, `${input.category}|${input.seed}`);
-  const showable = shuffled.filter(canBeShown);
-  const hiddenOnly = shuffled.filter((film) => !canBeShown(film));
-  const out: GrupoCandidate[] = [];
-  while (out.length < input.length) {
-    // Only the last film may be a hidden-only one; the rest come from `showable`.
-    const last = out.length === input.length - 1;
-    const remaining = last ? [...showable, ...hiddenOnly] : showable;
-    if (remaining.length === 0) break;
-    const previous = out.at(-1);
-    let index = 0;
-    if (previous) {
-      const prev = category.valueOf(previous)!;
-      const fair = (film: GrupoCandidate) => {
-        const value = category.valueOf(film)!;
-        return !category.isTooClose(prev, value) && !category.isTooFar(prev, value);
-      };
-      index = remaining.findIndex(fair);
-      if (index < 0) index = remaining.findIndex((film) => !category.isTooClose(prev, category.valueOf(film)!));
-      if (index < 0) break;
+  const showableIds = new Set(shuffled.filter(canBeShown).map((film) => film.id));
+  const linkFilms = (avoid: ReadonlyMap<string, number> | undefined): GrupoCandidate[] => {
+    // The sort is stable, so films avoided equally keep the shuffled order.
+    const freshFirst = (films: GrupoCandidate[]) => (avoid ? films.sort((a, b) => (avoid.get(a.id) ?? 0) - (avoid.get(b.id) ?? 0)) : films);
+    const showable = freshFirst(shuffled.filter((film) => showableIds.has(film.id)));
+    const hiddenOnly = shuffled.filter((film) => !showableIds.has(film.id));
+    const out: GrupoCandidate[] = [];
+    while (out.length < input.length) {
+      // Only the last film may be a hidden-only one; the rest come from `showable`.
+      const last = out.length === input.length - 1;
+      const remaining = last ? freshFirst([...showable, ...hiddenOnly]) : showable;
+      if (remaining.length === 0) break;
+      const previous = out.at(-1);
+      let index = 0;
+      if (previous) {
+        const prev = category.valueOf(previous)!;
+        const fair = (film: GrupoCandidate) => {
+          const value = category.valueOf(film)!;
+          return !category.isTooClose(prev, value) && !category.isTooFar(prev, value);
+        };
+        index = remaining.findIndex(fair);
+        if (index < 0) index = remaining.findIndex((film) => !category.isTooClose(prev, category.valueOf(film)!));
+        if (index < 0) break;
+      }
+      const picked = remaining[index]!;
+      const source = showableIds.has(picked.id) ? showable : hiddenOnly;
+      source.splice(source.indexOf(picked), 1);
+      out.push(picked);
     }
-    const picked = remaining[index]!;
-    const source = showable.includes(picked) ? showable : hiddenOnly;
-    source.splice(source.indexOf(picked), 1);
-    out.push(picked);
+    return out;
+  };
+  let out = linkFilms(input.avoid);
+  if (input.avoid && out.length < input.length) {
+    // A small pool can dead-end sooner in the avoiding order: a full deck matters more.
+    const plain = linkFilms(undefined);
+    if (plain.length > out.length) out = plain;
   }
   return out.map((film) => ({
     id: film.id,
@@ -515,6 +530,77 @@ export const buildChain = (input: {
 };
 
 export type GrupoDecks = Partial<Record<GrupoCategoryId, GrupoFilm[]>>;
+
+// ---------------------------------------------------------------------------
+// Memory: what the last partidas showed (FIL-101)
+// ---------------------------------------------------------------------------
+
+/** How many partidas back a film is kept out while there are others. */
+export const GRUPO_MEMORY_PARTIDAS = 5;
+/** Above the longest partida possible (8 categories of 61 films). */
+const GRUPO_MEMORY_FILMS = 500;
+export const GRUPO_MEMORY_KEY = "filmia.grupo.vistas.v1";
+
+/** The films each of the last partidas showed, newest first. */
+export type GrupoMemory = { id: string; films: string[] }[];
+
+const isMemoryId = (value: unknown): value is string => typeof value === "string" && value.length > 0 && value.length <= 64;
+
+/** Memory from the browser, on either side of the wire: anything malformed is dropped. */
+export const settleMemory = (value: unknown): GrupoMemory =>
+  (Array.isArray(value) ? value.slice(0, GRUPO_MEMORY_PARTIDAS) : []).flatMap((entry: Partial<GrupoMemory[number]> | null) =>
+    isMemoryId(entry?.id) && Array.isArray(entry.films) ? [{ id: entry.id, films: entry.films.slice(0, GRUPO_MEMORY_FILMS).filter(isMemoryId) }] : [],
+  );
+
+export const parseMemory = (raw: string | null): GrupoMemory => {
+  try {
+    return settleMemory(JSON.parse(raw ?? "null"));
+  } catch {
+    return [];
+  }
+};
+
+/** Adds what a partida has shown so far. A film taken back with «Deshacer» was still seen: it stays. */
+export const rememberShown = (memory: GrupoMemory, partida: Pick<GrupoState, "id" | "shown">): GrupoMemory => {
+  if (partida.shown.length === 0) return memory;
+  const before = memory.find((entry) => entry.id === partida.id)?.films ?? [];
+  const films = [...new Set([...before, ...partida.shown])];
+  return settleMemory([{ id: partida.id, films }, ...memory.filter((entry) => entry.id !== partida.id)]);
+};
+
+/** Categories with few films to choose from: they are dealt first, before others take them. */
+const DEALT_FIRST: readonly GrupoCategoryId[] = ["oscares", "nominaciones"];
+
+/**
+ * Every deck of a partida. A film goes to one category only, and the ones the last partidas
+ * showed wait: when a category runs out of fresh films, the oldest partida's come back first,
+ * and a film already dealt tonight is the last resort.
+ */
+export const dealDecks = (input: {
+  categories: readonly GrupoCategoryId[];
+  poolOf: (category: GrupoCategoryId) => readonly GrupoCandidate[];
+  seed: string;
+  length: number;
+  minVotes: number;
+  memory?: GrupoMemory;
+  asOf?: Date;
+}): GrupoDecks => {
+  const avoid = new Map<string, number>();
+  const memory = settleMemory(input.memory);
+  // Oldest first, so a film in several partidas keeps its most recent one.
+  [...memory].reverse().forEach((entry, index) => {
+    const rank = GRUPO_MEMORY_PARTIDAS - memory.length + index + 1;
+    for (const id of entry.films) avoid.set(id, rank);
+  });
+  const decks: GrupoDecks = {};
+  const order = [...DEALT_FIRST.filter((id) => input.categories.includes(id)), ...input.categories.filter((id) => !DEALT_FIRST.includes(id))];
+  for (const category of order) {
+    const deck = buildChain({ pool: input.poolOf(category), category, seed: input.seed, length: input.length, minVotes: input.minVotes, asOf: input.asOf, avoid });
+    for (const film of deck) avoid.set(film.id, GRUPO_MEMORY_PARTIDAS + 1);
+    decks[category] = deck;
+  }
+  return decks;
+};
 
 // ---------------------------------------------------------------------------
 // The partida

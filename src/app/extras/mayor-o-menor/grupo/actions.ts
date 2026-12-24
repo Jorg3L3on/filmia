@@ -14,6 +14,7 @@ import {
   isGrupoFame,
   isGrupoLength,
   isGrupoTimer,
+  settleMemory,
   settleTeams,
   splitNames,
   startPartida,
@@ -34,6 +35,8 @@ export const startGrupoPartida = async (input: {
   teams?: unknown;
   /** Seconds per play; 0 is «Sin tiempo». Missing or unknown keeps the default. */
   timer?: unknown;
+  /** What the last partidas showed (FIL-101); kept in the browser, malformed entries are ignored. */
+  memory?: unknown;
 }): Promise<GrupoStartOutcome> => {
   await requireUserId();
   const names = Array.isArray(input.names)
@@ -61,7 +64,7 @@ export const startGrupoPartida = async (input: {
   const id = createId();
   try {
     const setup = { names, categories, length: input.length, fame: input.fame, mode, teams, timer: isGrupoTimer(input.timer) ? input.timer : undefined };
-    const decks = await buildGrupoDecks(setup, id);
+    const decks = await buildGrupoDecks(setup, id, settleMemory(input.memory));
     return { ok: true, state: startPartida({ id, setup, decks }) };
   } catch {
     return { ok: false, error: "No pudimos armar la partida. Intenta de nuevo." };

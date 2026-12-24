@@ -9,6 +9,7 @@ import {
   GRUPO_CATEGORY_IDS,
   GRUPO_DEFAULT_CATEGORY_IDS,
   GRUPO_GROUP_KEY,
+  GRUPO_MEMORY_KEY,
   GRUPO_STORAGE_KEY,
   GRUPO_TIMER_DEFAULT,
   isGrupoTimer,
@@ -18,7 +19,9 @@ import {
   isGrupoLength,
   isGrupoMode,
   isGrupoTeam,
+  parseMemory,
   parseStoredPartida,
+  rememberShown,
   splitNames,
   type GrupoAction,
   type GrupoSetup,
@@ -28,7 +31,8 @@ import {
 /**
  * Mayor o menor en grupo (FIL-I70): setup → table → podium on one screen. The partida is saved in
  * this browser after every change, so a reload or a locked phone picks it up where it was; the
- * group and its choices are remembered for the next night.
+ * group and its choices are remembered for the next night, and so are the films the last partidas
+ * showed, so the next one deals others (FIL-101).
  */
 
 const DEFAULT_SETUP: GrupoSetup = { names: [], categories: [...GRUPO_DEFAULT_CATEGORY_IDS], length: "corta", fame: "todos", mode: "bote", timer: GRUPO_TIMER_DEFAULT };
@@ -53,6 +57,14 @@ const readGroup = (): { setup: GrupoSetup; remembered: boolean } => {
     };
   } catch {
     return { setup: DEFAULT_SETUP, remembered: false };
+  }
+};
+
+const readMemory = () => {
+  try {
+    return parseMemory(localStorage.getItem(GRUPO_MEMORY_KEY));
+  } catch {
+    return [];
   }
 };
 
@@ -82,11 +94,23 @@ export const GrupoApp = () => {
     }
   }, [state]);
 
+  const partidaId = state?.id;
+  const shown = state?.shown;
+  useEffect(() => {
+    if (!partidaId || !shown?.length) return;
+    try {
+      const memory = parseMemory(localStorage.getItem(GRUPO_MEMORY_KEY));
+      localStorage.setItem(GRUPO_MEMORY_KEY, JSON.stringify(rememberShown(memory, { id: partidaId, shown })));
+    } catch {
+      // Without storage the next partida may repeat films.
+    }
+  }, [partidaId, shown]);
+
   const start = useCallback(async (setup: GrupoSetup) => {
     setStarting(true);
     setError(null);
     try {
-      const outcome = await startGrupoPartida(setup);
+      const outcome = await startGrupoPartida({ ...setup, memory: readMemory() });
       if (!outcome.ok) {
         setError(outcome.error);
         return;

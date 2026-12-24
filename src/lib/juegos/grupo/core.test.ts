@@ -7,6 +7,7 @@ import {
   distinctOriginal,
   currentCategory,
   currentPair,
+  dealDecks,
   estimateMinutes,
   formatMinutes,
   GRUPO_DEFAULT_CATEGORY_IDS,
@@ -23,7 +24,10 @@ import {
   lastYearWithCeremony,
   nextWorth,
   oscarsWon,
+  parseMemory,
   parseStoredPartida,
+  rememberShown,
+  settleMemory,
   podium,
   sharedFirstLine,
   splitNames,
@@ -37,6 +41,7 @@ import {
   type GrupoCandidate,
   type GrupoDecks,
   type GrupoFilm,
+  type GrupoMemory,
   type GrupoMode,
   type GrupoState,
   type GrupoCategoryId,
@@ -978,5 +983,78 @@ describe("tiempo agotado cuenta como fallo (FIL-I73-3)", () => {
     delete old.last.timedOut;
     const restored = parseStoredPartida(JSON.stringify(old))!;
     assert.equal(restored.last?.timedOut ?? false, false);
+  });
+});
+
+describe("grupo/memory: no repeated films (FIL-101)", () => {
+  const asOf = new Date("2026-12-24T12:00:00Z");
+  const oscars = [0, 0, 1, 2, 0, 3, 1, 4, 0, 5];
+  /** 900 films, a third of them with an Óscar: the size of a real pool. */
+  const big: GrupoCandidate[] = Array.from({ length: 900 }, (_, index) => ({
+    ...pool[index % pool.length]!,
+    id: `b${String(index).padStart(4, "0")}`,
+    year: 1970 + (index % 50),
+    imdbVotes: 200_000,
+    runtimeMinutes: 80 + ((index * 11) % 90),
+    revenueUsd: ((index * 7) % 400) * 2_000_000 + 2_000_000,
+    budgetUsd: ((index * 13) % 200) * 1_000_000 + 3_000_000,
+    awards: oscars[index % 10] ? `Won ${oscars[index % 10]} Oscars.` : "N/A",
+  }));
+  const categories: GrupoCategoryId[] = ["taquilla", "presupuesto", "duracion", "oscares"];
+  const deal = (from: GrupoCandidate[], seed: string, memory?: GrupoMemory, length = filmsPerCategory("normal")) =>
+    dealDecks({ categories, poolOf: () => from, seed, length, minVotes: 0, memory, asOf });
+  const idsOf = (dealt: GrupoDecks) => Object.values(dealt).flatMap((deck) => deck.map((each) => each.id));
+
+  it("ten partidas in a row: full decks, no film twice in one nor in the five before", () => {
+    let memory: GrupoMemory = [];
+    for (let night = 0; night < 10; night += 1) {
+      const ids = idsOf(deal(big, `n${night}`, memory));
+      assert.equal(ids.length, 84);
+      assert.equal(new Set(ids).size, 84, `night ${night} repeats inside the partida`);
+      const recent = new Set(memory.flatMap((entry) => entry.films));
+      assert.deepEqual(ids.filter((id) => recent.has(id)), [], `night ${night} repeats a recent film`);
+      memory = rememberShown(memory, { id: `n${night}`, shown: ids });
+      assert.ok(memory.length <= 5);
+    }
+  });
+
+  it("a small pool keeps decks as long as before", () => {
+    const small = pool.slice(0, 40);
+    let memory: GrupoMemory = [];
+    for (let night = 0; night < 12; night += 1) {
+      const dealt = deal(small, `s${night}`, memory);
+      for (const category of categories) {
+        const before = buildChain({ pool: small, category, seed: `s${night}`, length: filmsPerCategory("normal"), minVotes: 0, asOf });
+        assert.ok(dealt[category]!.length >= before.length, `${category}: ${dealt[category]!.length} < ${before.length}`);
+      }
+      memory = rememberShown(memory, { id: `s${night}`, shown: idsOf(dealt) });
+    }
+  });
+
+  it("without fresh films, the oldest partida's come back first", () => {
+    const oldest = big.slice(0, 450).map((each) => each.id);
+    const newest = big.slice(450).map((each) => each.id);
+    const memory: GrupoMemory = [{ id: "new", films: newest }, { id: "old", films: oldest }];
+    const back = new Set(oldest);
+    assert.ok(idsOf(deal(big, "x", memory)).every((id) => back.has(id)));
+  });
+
+  it("the decks keep the order the group chose", () => {
+    const dealt = deal(big, "x");
+    assert.deepEqual(Object.keys(dealt).sort(), [...categories].sort());
+    assert.deepEqual(deal(big, "x"), dealt);
+  });
+
+  it("remembers only what was shown, once per partida, and keeps films taken back", () => {
+    assert.deepEqual(rememberShown([], { id: "a", shown: [] }), []);
+    const first = rememberShown([], { id: "a", shown: ["1", "2", "3"] });
+    assert.deepEqual(rememberShown(first, { id: "a", shown: ["1", "4"] }), [{ id: "a", films: ["1", "2", "3", "4"] }]);
+    const six = ["a", "b", "c", "d", "e", "f"].reduce<GrupoMemory>((memory, id) => rememberShown(memory, { id, shown: [id] }), []);
+    assert.deepEqual(six.map((entry) => entry.id), ["f", "e", "d", "c", "b"]);
+  });
+
+  it("ignores anything malformed", () => {
+    for (const raw of [null, "", "{", "7", "{}", '[null,{"id":1},{"id":"a"}]']) assert.deepEqual(parseMemory(raw), []);
+    assert.deepEqual(settleMemory([{ id: "a", films: ["1", 2, null, "x".repeat(65)] }]), [{ id: "a", films: ["1"] }]);
   });
 });
