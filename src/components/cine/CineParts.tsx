@@ -15,6 +15,12 @@ export const MarqueeBulbs = ({ count = 9, className }: { count?: number; classNa
   </div>
 );
 
+/** Cine's links are white; the accent stays for dates, rings and progress (FIL-100). */
+export const cineLinkClass = cn(
+  "inline-flex min-h-11 items-center gap-1 whitespace-nowrap text-sm font-medium text-[#e6e9ec] hover:text-white",
+  focusRing,
+);
+
 const LONG_DATE = new Intl.DateTimeFormat("es-MX", {
   weekday: "long",
   day: "numeric",

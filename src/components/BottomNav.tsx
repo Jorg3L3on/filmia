@@ -207,7 +207,7 @@ const TabDock = ({ day, matchTab, activeColumn, persona = false, novedad = false
               >
                 {(isCurrent) => (
                   <>
-                    <span className={cn("contents", isCurrent && item.icon === "ticket" && "text-cine")}>
+                    <span className={cn("contents", isCurrent && item.icon === "ticket" && "text-accent")}>
                       <NavIcon name={item.icon} day={item.icon === "today" ? day : null} />
                     </span>
                     {item.icon === "today" && novedad ? <span className="dock-novedad" aria-hidden="true" /> : null}

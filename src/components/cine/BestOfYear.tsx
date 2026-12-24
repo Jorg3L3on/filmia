@@ -1,13 +1,14 @@
 import Link from "next/link";
-import { CineSection, GhostPoster } from "@/components/cine/CineParts";
+import { GhostPoster } from "@/components/cine/CineParts";
+import { CineFilmLink, CineHeading, CineIcon, PosterWash } from "@/components/cine/CineUi";
 import { ImdbAttribution } from "@/components/ImdbAttribution";
-import { YearSelector } from "@/components/cine/YearSelector";
 import { YearTopMore } from "@/components/cine/YearTopMore";
 import { YearTopRow } from "@/components/cine/YearTopRow";
 import { YourTopCard } from "@/components/cine/YourTopCard";
+import { PosterImage } from "@/components/PosterImage";
 import type { CineFilm } from "@/lib/cine";
 import { mxToday } from "@/lib/cine-core";
-import { IMDB_YEAR_TOP_SIZE, pendingTopDayLabel } from "@/lib/cine-top";
+import { IMDB_YEAR_TOP_SIZE, pendingTopDayLabel, topYearOptions } from "@/lib/cine-top";
 import {
   getUserYearTop,
   getWatchedCatalogIds,
@@ -156,30 +157,132 @@ export const BestOfYearList = ({
   );
 };
 
-/** Cine's last block: «Lo mejor del año · según IMDb» and «Lo mejor de {año}» beside it. */
-export const BestOfYearSection = async ({ userId, year }: { userId: string; year: number }) => {
-  const data = await loadBestOfYear(userId, year);
-  const seen = data.top.filter((film) => data.watchedIds.has(film.catalogId)).length;
+const Nota = ({ rating }: { rating: number }) => (
+  <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold tabular-nums" aria-label={`${rating.toFixed(1)} en IMDb`}>
+    <span aria-hidden="true" className="text-xs text-star">★</span>
+    {rating.toFixed(1)}
+  </span>
+);
 
+const Vista = ({ className }: { className?: string }) => (
+  <span className={cn("inline-flex items-center gap-1 text-[13px] font-medium leading-[17px] text-success", className)}>
+    <CineIcon name="check" className="size-[13px]" />
+    Vista
+  </span>
+);
+
+/** «‹ 2026 ›»: a year at a time, the ends switched off. */
+const CambioDeAnio = ({ year, today }: { year: number; today: string }) => {
+  const years = topYearOptions(today);
+  const side = (target: number, icon: "left" | "right") =>
+    years.includes(target) ? (
+      <Link href={`/cine?anio=${target}#mejor`} scroll={false} aria-label={`Ver ${target}`} className={cn("grid size-11 place-items-center rounded-full", focusRing)}>
+        <CineIcon name={icon} className="size-[17px]" />
+      </Link>
+    ) : (
+      <span aria-hidden="true" className="grid size-11 place-items-center opacity-35">
+        <CineIcon name={icon} className="size-[17px]" />
+      </span>
+    );
   return (
-    <CineSection
-      id="mejor"
-      title="Lo mejor del año"
-      aside="según IMDb"
-      moreHref={data.top.length > 0 ? `/cine/mejor/${year}` : undefined}
-      moreLabel={`Ver las ${data.top.length}`}
-    >
-      <YearSelector year={year} today={data.today} hrefTemplate="/cine?anio={year}#mejor" />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-        <div className="space-y-2">
-          {data.top.length > 0 ? <SeenOfTop seen={seen} total={data.top.length} /> : null}
-          <BestOfYearList year={year} top={data.top} watchedIds={data.watchedIds} pending={data.pending} pendingDay={data.pendingDay} limit={5} attribution={false} />
-        </div>
-        <YourTopCard year={year} top={data.yours} watched={data.watched} past={data.past} topHref={data.top.length > 0 ? "#mejor" : null} />
-      </div>
-      {data.top.length > 0 ? <ImdbAttribution className="mt-4" /> : null}
-    </CineSection>
+    <nav aria-label="Año" className="cine-anio">
+      {side(year - 1, "left")}
+      <span aria-current="page" className="text-sm font-semibold tabular-nums">{year}</span>
+      {side(year + 1, "right")}
+    </nav>
   );
 };
+
+/** Cine's last block (FIL-100): IMDb's first on a podium, the next four, and how many you have seen. */
+export const BestOfYearSection = async ({ userId, year }: { userId: string; year: number }) => {
+  const data = await loadBestOfYear(userId, year);
+  const { top, watchedIds } = data;
+  const seen = top.filter((film) => watchedIds.has(film.catalogId)).length;
+  const first = top[0];
+  const title = `Lo mejor de ${year}`;
+  const yours = <YourTopCard variant="row" year={year} top={data.yours} watched={data.watched} past={data.past} topHref={null} />;
+
+  if (!first) {
+    return (
+      <section id="mejor" aria-labelledby="mejor-h" className="scroll-mt-20 space-y-4" data-cine="mejor">
+        <CineHeading id="mejor-h" title={title} aside="Según IMDb">
+          <CambioDeAnio year={year} today={data.today} />
+        </CineHeading>
+        <BestOfYearList year={year} top={top} watchedIds={watchedIds} pending={data.pending} pendingDay={data.pendingDay} attribution={false} />
+        {yours}
+      </section>
+    );
+  }
+
+  return (
+    <section id="mejor" aria-labelledby="mejor-h" className="scroll-mt-20" data-cine="mejor">
+      <div className="cine-podio">
+        <PosterWash film={yearTopFilm(first)} className="is-podio" />
+        <div className="relative flex min-w-0 flex-col justify-between gap-6">
+          <div className="flex items-end">
+            <span aria-hidden="true" className="cine-numero is-uno">1</span>
+            <CineFilmLink film={yearTopFilm(first)} label={`${first.name}, número 1`} className="cine-poster z-[1] block h-[156px] w-[104px] lg:h-[222px] lg:w-[148px]">
+              <PosterImage name="" posterPath={first.posterPath} ratio="fill" sizes="148px" />
+            </CineFilmLink>
+            <div className="min-w-0 pb-0.5 pl-3.5 lg:pl-5">
+              <p className="cine-rotulo !text-accent-hover">Según IMDb</p>
+              <h2 id="mejor-h" className="mt-[5px] font-serif text-[27px] font-semibold leading-[1.03] tracking-[-0.02em] lg:text-[34px]">{title}</h2>
+              <p className="mb-1 mt-2 line-clamp-2 text-sm font-medium lg:mt-3 lg:text-[15px]">{first.name}</p>
+              <span className="flex flex-wrap items-center gap-x-2.5">
+                <Nota rating={first.imdbRating} />
+                {watchedIds.has(first.catalogId) ? <Vista /> : null}
+              </span>
+            </div>
+          </div>
+          <div className="hidden lg:block">
+            <Avance seen={seen} total={top.length} />
+          </div>
+        </div>
+        <div className="relative flex min-w-0 flex-col justify-between gap-[18px]">
+          <ol start={2} className="grid lg:grid-cols-4 lg:gap-3.5">
+            {top.slice(1, 5).map((film) => (
+              <li key={film.catalogId} className="min-w-0">
+                <CineFilmLink film={yearTopFilm(film)} label={`${film.rank}. ${film.name}`} className="cine-puesto">
+                  <span aria-hidden="true" className="cine-numero">{film.rank}</span>
+                  <span className="cine-poster cine-puesto-arte">
+                    <PosterImage name="" posterPath={film.posterPath} ratio="fill" sizes="140px" />
+                  </span>
+                  <span className="cine-puesto-texto">
+                    <span className="min-w-0 lg:contents">
+                      <span className="line-clamp-2 text-[15px] font-medium leading-[19px] lg:min-h-[38px]">{film.name}</span>
+                      {watchedIds.has(film.catalogId) ? <Vista className="lg:order-1" /> : null}
+                    </span>
+                    <Nota rating={film.imdbRating} />
+                  </span>
+                </CineFilmLink>
+              </li>
+            ))}
+          </ol>
+          <div className="lg:hidden">
+            <Avance seen={seen} total={top.length} />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2.5 lg:justify-end">
+            <Link href={`/cine/mejor/${year}`} className={cn("cine-vidrio is-chico press-scale flex-1 lg:flex-none", focusRing)}>
+              Ver las {top.length}
+            </Link>
+            <CambioDeAnio year={year} today={data.today} />
+          </div>
+          {yours}
+        </div>
+      </div>
+      <ImdbAttribution className="mt-3" />
+    </section>
+  );
+};
+
+/** «Has visto 17 de 100» with its bar. */
+const Avance = ({ seen, total }: { seen: number; total: number }) => (
+  <div>
+    <SeenOfTop seen={seen} total={total} />
+    <span aria-hidden="true" className="mt-2 block h-[5px] overflow-hidden rounded-[3px] bg-white/[0.14]">
+      <span className="block h-full rounded-[3px] bg-accent" style={{ width: `${total > 0 ? (seen / total) * 100 : 0}%` }} />
+    </span>
+  </div>
+);
 
 export { SeenOfTop };
