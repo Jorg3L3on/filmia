@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { isUrgent, ringFraction, ringTickAngles, secondsLeft, tickSpent } from "@/lib/juegos/timer-ring";
+import { isUrgent, ringFraction, secondsLeft } from "@/lib/juegos/timer-ring";
 import { usePrefersReducedMotion } from "@/lib/motion";
 
 const RADIUS = 21;
@@ -16,6 +16,8 @@ type ClockInput = {
   startElapsedMs?: number;
   /** Called once when the clock reaches zero. */
   onDone?: () => void;
+  /** Every new second while it runs, with the seconds left: the heartbeat (FIL-I96). */
+  onSecond?: (left: number) => void;
 };
 
 /**
@@ -24,16 +26,19 @@ type ClockInput = {
  * reloaded play keeps what already ran); `onTick` fires once per second in the last 3 s and `onDone`
  * once per play at zero. Answers the milliseconds that ran for this play.
  */
-const usePlayClock = ({ seconds, resetKey, paused = false, onTick, startElapsedMs = 0, onDone }: ClockInput): number => {
+export const usePlayClock = ({ seconds, resetKey, paused = false, onTick, startElapsedMs = 0, onDone, onSecond }: ClockInput): number => {
   const [reading, setReading] = useState({ key: resetKey, ms: startElapsedMs });
   const clock = useRef({ key: resetKey, base: startElapsedMs, since: null as number | null });
   const ticked = useRef<number | null>(null);
   const done = useRef<string | null>(null);
   const tick = useRef(onTick);
   const finish = useRef(onDone);
+  const beat = useRef(onSecond);
+  const beaten = useRef<number | null>(null);
   useEffect(() => {
     tick.current = onTick;
     finish.current = onDone;
+    beat.current = onSecond;
   });
 
   useEffect(() => {
@@ -42,6 +47,7 @@ const usePlayClock = ({ seconds, resetKey, paused = false, onTick, startElapsedM
     if (c.key !== resetKey) {
       clock.current = { key: resetKey, base: startElapsedMs, since: null };
       ticked.current = null;
+      beaten.current = null;
     }
     const now = () => performance.now();
     const state = clock.current;
@@ -51,6 +57,11 @@ const usePlayClock = ({ seconds, resetKey, paused = false, onTick, startElapsedM
     const loop = () => {
       const ms = read();
       setReading({ key: resetKey, ms });
+      const second = secondsLeft(ms, seconds);
+      if (second !== beaten.current) {
+        if (beaten.current !== null && second > 0) beat.current?.(second);
+        beaten.current = second;
+      }
       if (isUrgent(ms, seconds)) {
         const left = secondsLeft(ms, seconds);
         if (ticked.current !== left) {
@@ -126,80 +137,5 @@ export const TimerRing = ({
       </svg>
       <b>{left}</b>
     </div>
-  );
-};
-
-/** The pot clock's drawing: the pot is the circle of radius 50 in a 132 box (FIL-I74-3). */
-const POT_BOX = 132;
-const POT_CENTER = POT_BOX / 2;
-const POT_RADIUS = 55;
-const POT_CIRCUMFERENCE = 2 * Math.PI * POT_RADIUS;
-
-/**
- * The bote is the clock (FIL-I74-3), for Mayor o menor en grupo only: a thick ring with one mark per
- * second around the pot, emptying clockwise, and the seconds left inside the pot. It goes inside the
- * pot's circle (`.grupo-orb`), which it overflows on every side. In the last 3 s it turns red and tells
- * the table through `onUrgent`, which makes the pot beat and tints the turn's light. `seconds` 0 («Sin
- * tiempo») renders nothing, so only the pot shows.
- */
-export const PotClock = ({
-  seconds,
-  resetKey,
-  paused = false,
-  onTick,
-  onDone,
-  onUrgent,
-}: ClockInput & { onUrgent?: (urgent: boolean) => void }) => {
-  const shown = usePlayClock({ seconds, resetKey, paused, onTick, onDone });
-  const urgent = isUrgent(shown, seconds);
-  const told = useRef(onUrgent);
-  useEffect(() => {
-    told.current = onUrgent;
-  });
-  useEffect(() => {
-    told.current?.(urgent);
-  }, [urgent]);
-  // Leaving the play (an answer, the reveal) leaves the table calm.
-  useEffect(() => () => told.current?.(false), []);
-
-  if (seconds <= 0) return null;
-  const left = secondsLeft(shown, seconds);
-  return (
-    <>
-      <svg
-        viewBox={`0 0 ${POT_BOX} ${POT_BOX}`}
-        className="grupo-clock-ring"
-        aria-hidden
-        data-grupo="reloj"
-        data-urgent={urgent ? "true" : undefined}
-        data-paused={paused ? "true" : undefined}
-      >
-        <circle cx={POT_CENTER} cy={POT_CENTER} r={POT_RADIUS} className="grupo-clock-track" />
-        <circle
-          cx={POT_CENTER}
-          cy={POT_CENTER}
-          r={POT_RADIUS}
-          className="grupo-clock-arc"
-          strokeDasharray={POT_CIRCUMFERENCE}
-          strokeDashoffset={POT_CIRCUMFERENCE * (1 - ringFraction(shown, seconds))}
-          transform={`rotate(-90 ${POT_CENTER} ${POT_CENTER})`}
-        />
-        {ringTickAngles(seconds).map((angle, index) => (
-          <line
-            key={angle}
-            x1={POT_CENTER}
-            y1={POT_CENTER - POT_RADIUS - 6}
-            x2={POT_CENTER}
-            y2={POT_CENTER - POT_RADIUS - 10}
-            className="grupo-clock-tick"
-            data-spent={tickSpent(index, shown, seconds) ? "true" : undefined}
-            transform={`rotate(${angle} ${POT_CENTER} ${POT_CENTER})`}
-          />
-        ))}
-      </svg>
-      <em className="grupo-clock-s" aria-hidden data-grupo="segundos">
-        {left} s
-      </em>
-    </>
   );
 };

@@ -14,6 +14,7 @@ import {
   isGrupoFame,
   isGrupoLength,
   isGrupoTimer,
+  settleCritters,
   settleMemory,
   settleTeams,
   splitNames,
@@ -35,6 +36,8 @@ export const startGrupoPartida = async (input: {
   teams?: unknown;
   /** Seconds per play; 0 is «Sin tiempo». Missing or unknown keeps the default. */
   timer?: unknown;
+  /** Each name's monstruito, in the order of `names` (FIL-I96). */
+  critters?: unknown;
   /** What the last partidas showed (FIL-101); kept in the browser, malformed entries are ignored. */
   memory?: unknown;
 }): Promise<GrupoStartOutcome> => {
@@ -61,9 +64,14 @@ export const startGrupoPartida = async (input: {
           names.map((name) => typedTeams[typed.findIndex((each) => typeof each === "string" && splitNames(each)[0] === name)]),
         )
       : undefined;
+  const typedCritters = Array.isArray(input.critters) ? input.critters : [];
+  const critters = settleCritters(
+    names.length,
+    names.map((name) => typedCritters[typed.findIndex((each) => typeof each === "string" && splitNames(each)[0] === name)]),
+  );
   const id = createId();
   try {
-    const setup = { names, categories, length: input.length, fame: input.fame, mode, teams, timer: isGrupoTimer(input.timer) ? input.timer : undefined };
+    const setup = { names, categories, length: input.length, fame: input.fame, mode, teams, critters, timer: isGrupoTimer(input.timer) ? input.timer : undefined };
     const decks = await buildGrupoDecks(setup, id, settleMemory(input.memory));
     return { ok: true, state: startPartida({ id, setup, decks }) };
   } catch {

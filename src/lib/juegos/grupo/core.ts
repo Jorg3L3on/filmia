@@ -347,6 +347,25 @@ export type GrupoSetup = {
   timer?: GrupoTimer;
   /** «Equipos»: each name's team, in the order of `names`. */
   teams?: GrupoTeamId[];
+  /** Each name's monstruito, in the order of `names` (FIL-I96). */
+  critters?: number[];
+};
+
+/** How many monstruitos there are to choose from (`monstruitos/critters.json`). */
+export const GRUPO_CRITTERS = 30;
+const isCritter = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0 && (value as number) < GRUPO_CRITTERS;
+
+/** The first monstruito nobody has. There are more than players, so there is always one. */
+export const freeCritter = (taken: readonly (number | undefined)[]) => {
+  for (let index = 0; index < GRUPO_CRITTERS; index += 1) if (!taken.includes(index)) return index;
+  return 0;
+};
+
+/** One monstruito per person: the chosen ones stay, the missing or unknown ones get a free one. */
+export const settleCritters = (count: number, value: unknown): number[] => {
+  const asked = Array.isArray(value) ? value : [];
+  const kept = Array.from({ length: count }, (_, index) => (isCritter(asked[index]) ? asked[index] : undefined));
+  return kept.reduce<number[]>((out, critter, index) => [...out, critter ?? freeCritter([...out, ...kept.slice(index)])], []);
 };
 
 /** Splits a list in two, alternating, so a group typed couple by couple ends up mixed. */
@@ -619,6 +638,11 @@ export type GrupoPlayer = {
   hits: number;
   /** «Equipos» only. */
   team: GrupoTeamId | null;
+  /** Their monstruito and their seat (which gives the color); absent in a partida saved before FIL-I96. */
+  critter?: number;
+  seat?: number;
+  /** Times they risked the pot with «Sigo». */
+  pushes?: number;
 };
 
 export type GrupoTeam = {
@@ -692,7 +716,17 @@ export type GrupoCore = {
   /** Every film shown, in order (no repeats): «las películas de la noche». */
   shown: string[];
   sound: boolean;
+  /** The biggest pot a miss dropped. */
+  worstLoss?: GrupoMoment | null;
+  /** One entry per answer: the stint it belonged to. With `scores`, «Así se ganó» (FIL-I96). */
+  plays?: { category: GrupoCategoryId; round: number }[];
+  /** Every change of a score: after how many answers, whose (player or team id) and the new total. */
+  scores?: GrupoScore[];
 };
+
+/** How the points came: a banked pot, a steal, a «Clásico» hit or a correction from the settings. */
+export type GrupoScoreHow = "bote" | "robo" | "acierto" | "ajuste";
+export type GrupoScore = { at: number; who: string; total: number; how: GrupoScoreHow };
 
 export type GrupoState = GrupoCore & {
   v: 2;
@@ -726,6 +760,9 @@ const coreOf = (state: GrupoState): GrupoCore => ({
   bestSteal: state.bestSteal ? { ...state.bestSteal } : null,
   shown: [...state.shown],
   sound: state.sound,
+  worstLoss: state.worstLoss ? { ...state.worstLoss } : null,
+  plays: [...(state.plays ?? [])],
+  scores: [...(state.scores ?? [])],
 });
 
 let idCounter = 0;
@@ -735,7 +772,22 @@ export const newPlayerId = () => {
   return `j${Date.now().toString(36)}${idCounter.toString(36)}`;
 };
 
-const newPlayer = (name: string, team: GrupoTeamId | null): GrupoPlayer => ({ id: newPlayerId(), name, points: 0, streak: 0, best: 0, hits: 0, team });
+const newPlayer = (name: string, team: GrupoTeamId | null, critter: number, seatNumber: number): GrupoPlayer => ({
+  id: newPlayerId(),
+  name,
+  points: 0,
+  streak: 0,
+  best: 0,
+  hits: 0,
+  team,
+  critter,
+  seat: seatNumber,
+  pushes: 0,
+});
+
+/** A player's monstruito and seat; one saved before FIL-I96 gets them from their place in the list. */
+export const critterOf = (players: readonly GrupoPlayer[], player: GrupoPlayer) => player.critter ?? Math.max(0, players.indexOf(player)) % GRUPO_CRITTERS;
+export const seatOf = (players: readonly GrupoPlayer[], player: GrupoPlayer) => player.seat ?? Math.max(0, players.indexOf(player));
 
 export const currentCategory = (state: GrupoCore): GrupoCategoryId => state.categories[state.categoryIndex]!;
 
@@ -837,7 +889,8 @@ export const startPartida = (input: {
   const mode = isGrupoMode(input.setup.mode) ? input.setup.mode : "clasico";
   if (!canStartMode(mode, names.length)) throw new Error("Para jugar por equipos hacen falta dos personas.");
   const teams = mode === "equipos" ? settleTeams(names.length, input.setup.teams) : null;
-  const players = names.map((name, index) => newPlayer(name, teams?.[index] ?? null));
+  const critters = settleCritters(names.length, input.setup.critters);
+  const players = names.map((name, index) => newPlayer(name, teams?.[index] ?? null, critters[index]!, index));
   const base: GrupoState = {
     v: 2,
     id: input.id,
@@ -865,6 +918,9 @@ export const startPartida = (input: {
     bestSteal: null,
     shown: [],
     sound: true,
+    worstLoss: null,
+    plays: [],
+    scores: [],
   };
   // «Equipos»: the team of the first name starts, with that person as captain.
   return mode === "equipos" ? seat(base, 0) : base;
@@ -881,6 +937,7 @@ export type GrupoAction =
   | { type: "adjust"; playerId: string; delta: number }
   | { type: "give-turn"; playerId: string }
   | { type: "add-player"; name: string }
+  | { type: "set-critter"; playerId: string; critter: number }
   | { type: "remove-player"; playerId: string }
   | { type: "move-player"; playerId: string; by: -1 | 1 }
   | { type: "skip-category" }
@@ -989,6 +1046,7 @@ const answerPlay = (state: GrupoState, guess: GrupoGuess | null): GrupoState => 
   return {
     ...next,
     turnPoints,
+    plays: [...(state.plays ?? []), { category: currentCategory(state), round: state.round }],
     last: {
       playerId: player.id,
       guess,
@@ -1002,8 +1060,24 @@ const answerPlay = (state: GrupoState, guess: GrupoGuess | null): GrupoState => 
   };
 };
 
-/** The partida's only writer. Unknown or out-of-phase actions return the same state. */
+/** Who holds points: the players, or the teams in «Equipos». */
+export const scoreHolders = (state: Pick<GrupoCore, "players" | "teams">): { id: string; points: number }[] => (state.teams.length > 0 ? state.teams : state.players);
+
+/** The partida's only writer: every change of a score is also written down for «Así se ganó». */
 export const grupoReducer = (state: GrupoState, action: GrupoAction): GrupoState => {
+  const next = reduce(state, action);
+  // «Deshacer» and «Reiniciar» bring their own history.
+  if (next === state || action.type === "undo" || action.type === "restart") return next;
+  const before = new Map(scoreHolders(state).map((holder) => [holder.id, holder.points]));
+  const changed = scoreHolders(next).filter((holder) => (before.get(holder.id) ?? 0) !== holder.points);
+  if (changed.length === 0) return next;
+  const at = (next.plays ?? []).length;
+  const how: GrupoScoreHow = action.type === "adjust" ? "ajuste" : action.type !== "answer" ? "bote" : state.steal > 0 ? "robo" : "acierto";
+  return { ...next, scores: [...(next.scores ?? []), ...changed.map((holder) => ({ at, who: holder.id, total: holder.points, how }))] };
+};
+
+/** Unknown or out-of-phase actions return the same state. */
+const reduce = (state: GrupoState, action: GrupoAction): GrupoState => {
   switch (action.type) {
     case "begin": {
       if (state.phase !== "intro") return state;
@@ -1029,10 +1103,16 @@ export const grupoReducer = (state: GrupoState, action: GrupoAction): GrupoState
         return advance(passTurn(closeTurn({ ...state, steal: 0, recap }), team ?? undefined), true);
       }
       // A hit: the same person goes on (in a pot mode, «Sigo»).
-      if (ok) return advance(state, false);
+      if (ok) {
+        if (!playsForPot(state.mode)) return advance(state, false);
+        const players = state.players.map((each) => (each.id === playerId ? { ...each, pushes: (each.pushes ?? 0) + 1 } : each));
+        return advance({ ...state, players }, false);
+      }
       // A miss. In «Equipos», a pot at stake can be stolen by the other team.
       const pot = state.turnPoints;
-      const closed = closeTurn({ ...state, recap: { playerId, kind: pot > 0 && playsForPot(state.mode) ? "lost" : "missed", points: pot } });
+      const lost = pot > 0 && playsForPot(state.mode);
+      const worstLoss = lost ? bigger(state.worstLoss ?? null, { playerId, team: teamOf(state), points: pot }) : (state.worstLoss ?? null);
+      const closed = closeTurn({ ...state, worstLoss, recap: { playerId, kind: lost ? "lost" : "missed", points: pot } });
       if (state.mode === "equipos" && pot > 0) return advance({ ...passTurn(closed), steal: pot }, true);
       return advance(passTurn(closed), true);
     }
@@ -1063,7 +1143,13 @@ export const grupoReducer = (state: GrupoState, action: GrupoAction): GrupoState
       // «Equipos»: to the smaller team (Naranja on a tie).
       const team =
         state.mode === "equipos" ? (teamMembers(state, "azul").length < teamMembers(state, "naranja").length ? "azul" : "naranja") : null;
-      return { ...state, players: [...state.players, newPlayer(name, team)] };
+      const critter = freeCritter(state.players.map((player) => critterOf(state.players, player)));
+      const seatNumber = 1 + Math.max(...state.players.map((player) => seatOf(state.players, player)));
+      return { ...state, players: [...state.players, newPlayer(name, team, critter, seatNumber)] };
+    }
+    case "set-critter": {
+      if (!isCritter(action.critter)) return state;
+      return { ...state, players: state.players.map((player) => (player.id === action.playerId ? { ...player, critter: action.critter } : player)) };
     }
     case "remove-player": {
       const index = state.players.findIndex((player) => player.id === action.playerId);
@@ -1096,7 +1182,7 @@ export const grupoReducer = (state: GrupoState, action: GrupoAction): GrupoState
     case "skip-category": {
       if (state.phase === "end") return state;
       // A pending reveal is settled first («Sigo» on a hit), so the answer counts and nothing is shown twice.
-      const settled = state.phase === "reveal" ? grupoReducer(state, { type: "next" }) : state;
+      const settled = state.phase === "reveal" ? reduce(state, { type: "next" }) : state;
       if (settled.phase === "end" || settled.categoryIndex !== state.categoryIndex || settled.round !== state.round) {
         return settled.phase === "intro" || settled.phase === "end" ? { ...settled, undo: null } : settled;
       }
@@ -1117,7 +1203,7 @@ export const grupoReducer = (state: GrupoState, action: GrupoAction): GrupoState
         ...state,
         cursor,
         undo: null,
-        players: state.players.map((player) => ({ ...player, points: 0, streak: 0, best: 0, hits: 0 })),
+        players: state.players.map((player) => ({ ...player, points: 0, streak: 0, best: 0, hits: 0, pushes: 0 })),
         teams: state.teams.map((team) => ({ ...team, points: 0, captainId: null })),
         turn: 0,
         categoryIndex: 0,
@@ -1129,6 +1215,9 @@ export const grupoReducer = (state: GrupoState, action: GrupoAction): GrupoState
         recap: null,
         bestPot: null,
         bestSteal: null,
+        worstLoss: null,
+        plays: [],
+        scores: [],
       };
       const seated = state.mode === "equipos" ? seat(fresh, 0) : fresh;
       return { ...seated, phase: hasPairsLeft(fresh) ? "intro" : "end" };

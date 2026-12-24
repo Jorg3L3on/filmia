@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { startMayorFree } from "@/app/actions/juegos";
 import { LensPill, LensSheet, MayorGame, MayorTopBar } from "@/components/juegos/MayorGame";
-import { Segmented } from "@/components/juegos/grupo/GrupoParts";
+import { Opciones } from "@/components/juegos/piezas/Piezas";
 import { MAYOR_LENSES, MAYOR_TIMER_DEFAULT, MAYOR_TIMER_OPTIONS, type MayorLensId, type MayorTimer } from "@/lib/juegos/mayor/core";
 import type { MayorView } from "@/lib/juegos/mayor/store";
 import { showActionError } from "@/lib/toast-alerts";
@@ -66,7 +66,7 @@ export const MayorFree = ({
           <h2 id="mayor-tiempo" className="px-1 text-xs font-semibold uppercase tracking-[0.14em] text-fog">
             Tiempo por jugada
           </h2>
-          <Segmented
+          <Opciones
             label="Tiempo por jugada"
             value={String(seconds)}
             options={TIMER_CHOICES}

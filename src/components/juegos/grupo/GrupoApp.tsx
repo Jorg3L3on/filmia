@@ -4,8 +4,13 @@ import { useCallback, useEffect, useReducer, useState } from "react";
 import { startGrupoPartida } from "@/app/extras/mayor-o-menor/grupo/actions";
 import { GrupoPodium } from "@/components/juegos/grupo/GrupoPodium";
 import { GrupoSetupScreen } from "@/components/juegos/grupo/GrupoSetup";
-import { GearSheet, GrupoTable } from "@/components/juegos/grupo/GrupoTable";
+import { GrupoAjustes } from "@/components/juegos/grupo/GrupoAjustes";
+import { GrupoTable } from "@/components/juegos/grupo/GrupoTable";
+import { useForma } from "@/components/juegos/grupo/forma";
+import "@/components/juegos/juegos.css";
+import "@/components/juegos/grupo/grupo.css";
 import {
+  critterOf,
   GRUPO_CATEGORY_IDS,
   GRUPO_DEFAULT_CATEGORY_IDS,
   GRUPO_GROUP_KEY,
@@ -22,6 +27,7 @@ import {
   parseMemory,
   parseStoredPartida,
   rememberShown,
+  settleCritters,
   splitNames,
   type GrupoAction,
   type GrupoSetup,
@@ -52,6 +58,7 @@ const readGroup = (): { setup: GrupoSetup; remembered: boolean } => {
         mode: isGrupoMode(raw.mode) ? raw.mode : DEFAULT_SETUP.mode,
         timer: isGrupoTimer(raw.timer) ? raw.timer : GRUPO_TIMER_DEFAULT,
         teams: Array.isArray(raw.teams) && raw.teams.length === names.length && raw.teams.every(isGrupoTeam) ? raw.teams : undefined,
+        critters: settleCritters(names.length, raw.critters),
       },
       remembered: names.length > 0,
     };
@@ -76,7 +83,16 @@ const holderReducer = (holder: Holder, action: HolderAction): Holder => {
   return holder.state ? { state: grupoReducer(holder.state, action) } : holder;
 };
 
+/** The people of a partida as a setup: names, monstruitos and teams, in their order. */
+const groupOf = (state: GrupoState) => ({
+  names: state.players.map((player) => player.name),
+  critters: state.players.map((player) => critterOf(state.players, player)),
+  mode: state.mode,
+  teams: state.mode === "equipos" ? state.players.map((player) => player.team ?? "naranja") : undefined,
+});
+
 export const GrupoApp = () => {
+  const forma = useForma();
   // Rendered only in the browser (see GrupoLoader), so storage can be read on the first render.
   const [holder, dispatch] = useReducer(holderReducer, null, (): Holder => ({ state: parseStoredPartida(localStorage.getItem(GRUPO_STORAGE_KEY)) }));
   const [group, setGroup] = useState(readGroup);
@@ -84,6 +100,8 @@ export const GrupoApp = () => {
   const [error, setError] = useState<string | null>(null);
   const [gear, setGear] = useState(false);
   const state = holder.state;
+  /** The partida that ended before this page opened: its podium shows without the reveal. */
+  const [endedBefore] = useState(() => (state?.phase === "end" ? state.id : null));
 
   useEffect(() => {
     try {
@@ -134,20 +152,18 @@ export const GrupoApp = () => {
     if (!state) return;
     void start({
       ...group.setup,
-      names: state.players.map((player) => player.name),
+      ...groupOf(state),
       categories: state.categories,
       length: state.length,
       fame: state.fame,
       timer: state.timer,
-      mode: state.mode,
-      teams: state.mode === "equipos" ? state.players.map((player) => player.team ?? "naranja") : undefined,
     });
   };
 
   const newGroup = () => {
     if (state) {
       setGroup({
-        setup: { ...group.setup, names: state.players.map((player) => player.name), mode: state.mode, teams: state.mode === "equipos" ? state.players.map((player) => player.team ?? "naranja") : undefined },
+        setup: { ...group.setup, ...groupOf(state) },
         remembered: true,
       });
     }
@@ -156,16 +172,16 @@ export const GrupoApp = () => {
   };
 
   return (
-    <div className={state ? "grupo-screen grupo-screen--play" : "grupo-screen grupo-screen--setup"}>
+    <div className="jg jg-sala" data-forma={state ? forma : "montaje"}>
       {!state ? (
         <GrupoSetupScreen key={group.setup.names.join("|")} initial={group.setup} remembered={group.remembered} starting={starting} error={error} onStart={(setup) => void start(setup)} />
       ) : state.phase === "end" ? (
         <>
-          <GrupoPodium state={state} onGear={() => setGear(true)} onAgain={again} onNewGroup={newGroup} starting={starting} />
-          {gear ? <GearSheet state={state} dispatch={dispatch} onClose={() => setGear(false)} /> : null}
+          <GrupoPodium key={state.id} state={state} forma={forma} fresh={state.id !== endedBefore} onGear={() => setGear(true)} onAgain={again} onNewGroup={newGroup} starting={starting} />
+          {gear ? <GrupoAjustes state={state} dispatch={dispatch} onClose={() => setGear(false)} /> : null}
         </>
       ) : (
-        <GrupoTable state={state} dispatch={dispatch} />
+        <GrupoTable state={state} dispatch={dispatch} forma={forma} />
       )}
     </div>
   );

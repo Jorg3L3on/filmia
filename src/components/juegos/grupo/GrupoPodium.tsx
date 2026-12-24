@@ -1,251 +1,418 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition, type CSSProperties } from "react";
 import { saveGrupoFilm } from "@/app/extras/mayor-o-menor/grupo/actions";
 import { PosterImage } from "@/components/PosterImage";
-import { Avatar, Icon, RoundButton } from "@/components/juegos/grupo/GrupoParts";
+import type { Forma } from "@/components/juegos/grupo/forma";
+import { Cara, colorOf, EQUIPO } from "@/components/juegos/grupo/GrupoMarcador";
+import { Cartel } from "@/components/juegos/grupo/GrupoTurno";
+import { Elenco } from "@/components/juegos/monstruitos/Monstruito";
+import { Ic } from "@/components/juegos/piezas/Ic";
+import { cabe, Confeti, u } from "@/components/juegos/piezas/Piezas";
 import { cn } from "@/lib/cn";
-import { bestAnswerer, filmsOfTheNight, GRUPO_TEAM_NAMES, podium, sharedFirstLine, teamPodium, type GrupoState } from "@/lib/juegos/grupo/core";
-import { playGrupoSound } from "@/lib/juegos/grupo/sound";
+import {
+  critterOf,
+  filmsOfTheNight,
+  GRUPO_CATEGORIES,
+  GRUPO_TEAM_NAMES,
+  podium,
+  seatOf,
+  sharedFirstLine,
+  teamPodium,
+  type GrupoFilm,
+  type GrupoState,
+  type GrupoTeamId,
+} from "@/lib/juegos/grupo/core";
+import { nocheOf, premiosOf } from "@/lib/juegos/grupo/mesa";
+import { calla, suena, type SuenaArgs } from "@/lib/juegos/sonidos";
+import { usePrefersReducedMotion } from "@/lib/motion";
 import { showActionError } from "@/lib/toast-alerts";
-import { focusRing } from "@/lib/ui";
 
 /**
- * The end of the night (FIL-I70-5, board T-6; per mode in FIL-I71-4, board E-5): podium 2.º–1.º–3.º
- * (in «Equipos», the two teams with their people), the moments of the night, the rest of the
- * table, the films that came up (each one to Quiero ver) and another partida with the same group.
+ * The end of the night (FIL-I96): a dark stage and «Descubrir». Third place, second, a drum roll and
+ * whoever wins, each with their monstruito. Then «Así se ganó»: everyone's points along the partida,
+ * the awards and the films that came up (each one to Quiero ver).
  */
 
-/** «Bote más grande», «Mejor robo», «Más aciertos»: only the ones that happened. */
-const momentsOf = (state: GrupoState) => {
-  const nameOf = (id: string) => state.players.find((player) => player.id === id)?.name ?? "";
-  const moments: { label: string; who: string; value: string }[] = [];
-  if (state.bestPot)
-    moments.push({
-      label: "Bote más grande",
-      who: state.bestPot.team ? `${GRUPO_TEAM_NAMES[state.bestPot.team]} · ${nameOf(state.bestPot.playerId)}` : nameOf(state.bestPot.playerId),
-      value: `${state.bestPot.points}`,
-    });
-  if (state.bestSteal)
-    moments.push({
-      label: "Mejor robo",
-      who: state.bestSteal.team ? `${GRUPO_TEAM_NAMES[state.bestSteal.team]} · ${nameOf(state.bestSteal.playerId)}` : nameOf(state.bestSteal.playerId),
-      value: `${state.bestSteal.points}`,
-    });
-  const sharp = state.players.length > 1 ? bestAnswerer(state.players) : null;
-  if (sharp)
-    moments.push({
-      label: "Más aciertos",
-      who: sharp.name,
-      value: `${sharp.hits}`,
-    });
-  const streak = state.players.reduce((top, player) => (player.best > (top?.best ?? 0) ? player : top), null as (typeof state.players)[number] | null);
-  if (streak && streak.best >= 3 && state.mode === "clasico")
-    moments.push({
-      label: "Racha más larga",
-      who: streak.name,
-      value: `${streak.best}`,
-    });
-  return moments;
-};
+/** 0 the dark stage · 1 third place · 2 second · 3 the winner · 4 everything. */
+type Paso = 0 | 0.5 | 1 | 2 | 3 | 4;
 
-const PLACE_HEIGHT = {
-  1: "grupo-step--1",
-  2: "grupo-step--2",
-  3: "grupo-step--3",
-} as const;
+type Escalon = { id: string; name: string; points: number; rank: number; members: number[]; color: string; tinta: string; hondo: string };
 
-const SaveFilm = ({ id, name }: { id: string; name: string }) => {
-  const [saved, setSaved] = useState(false);
-  const [pending, start] = useTransition();
-  return (
-    <button
-      type="button"
-      disabled={saved || pending}
-      aria-label={saved ? `${name}, en Quiero ver` : `Guardar ${name} en Quiero ver`}
-      onClick={() =>
-        start(async () => {
-          const result = await saveGrupoFilm(id);
-          if (result.ok) setSaved(true);
-          else showActionError({ title: result.error });
-        })
-      }
-      className={cn(
-        "absolute bottom-1 right-1 grid size-11 place-items-center rounded-full border text-paper shadow-[0_6px_14px_-6px_#000] transition-colors",
-        saved ? "border-success/60 bg-success text-[#05150c]" : "border-white/25 bg-[#0e1114]/85",
-        focusRing,
-      )}
-    >
-      <Icon name={saved ? "check" : "bookmark"} className="size-4" />
-    </button>
-  );
+const PEDESTAL = { tele: [150, 104, 78], tel: [150, 108, 84], acostado: [84, 60, 46] } as const;
+const BUSTO = { tele: [290, 216, 196], tel: [142, 116, 110], acostado: [128, 100, 92] } as const;
+
+const useEscalones = (state: GrupoState): { steps: Escalon[]; rest: Escalon[]; title: string; line: string | null; scored: boolean } => {
+  const indexOf = (id: string) => state.players.findIndex((player) => player.id === id);
+  if (state.mode === "equipos") {
+    const teams = teamPodium(state);
+    const tie = teams[0]!.points === teams[1]!.points;
+    const scored = teams[0]!.points > 0;
+    return {
+      steps: teams.map((team) => ({ id: team.id, name: team.name, points: team.points, rank: tie ? 1 : team.rank, members: team.members.map((member) => indexOf(member.id)), ...EQUIPO[team.id] })),
+      rest: [],
+      title: !scored ? "Nadie sumó esta vez" : tie ? `Empate a ${teams[0]!.points}` : `Gana ${teams[0]!.name}`,
+      line: null,
+      scored,
+    };
+  }
+  const ranked = podium(state.players);
+  const all = ranked.map((player) => ({ id: player.id, name: player.name, points: player.points, rank: player.rank, members: [indexOf(player.id)], ...colorOf(state, indexOf(player.id)) }));
+  const winner = ranked[0]!;
+  const second = ranked[1];
+  const scored = winner.points > 0;
+  // Equal points and equal streak share the first place (FIL-76): no winner by list order.
+  const shared = second != null && second.rank === winner.rank;
+  return {
+    steps: all.slice(0, 3),
+    rest: all.slice(3),
+    title: !scored ? "Nadie sumó esta vez" : shared ? `Empate a ${winner.points}` : `${winner.name} gana la noche`,
+    line: scored && second?.points === winner.points ? (shared ? sharedFirstLine(winner.best) : `Empate a ${winner.points}: gana la racha más larga, de ${winner.best}.`) : null,
+    scored,
+  };
 };
 
 export const GrupoPodium = ({
   state,
+  forma,
+  fresh,
   onGear,
   onAgain,
   onNewGroup,
   starting,
 }: {
   state: GrupoState;
+  forma: Forma;
+  /** The partida just ended on this screen: the reveal plays. A reloaded one shows the podium at once. */
+  fresh: boolean;
   onGear: () => void;
   onAgain: () => void;
   onNewGroup: () => void;
   starting: boolean;
 }) => {
-  const teams = state.mode === "equipos" ? teamPodium(state) : null;
-  const ranked = podium(state.players);
-  const moments = momentsOf(state);
-  const indexOf = (id: string) => state.players.findIndex((player) => player.id === id);
+  const reduced = usePrefersReducedMotion();
+  const { steps, rest, title, line, scored } = useEscalones(state);
+  const [paso, setPaso] = useState<Paso>(fresh && scored && !reduced ? 0 : 4);
+  const [summary, setSummary] = useState(false);
+  const timers = useRef<number[]>([]);
+  useEffect(
+    () => () => {
+      timers.current.forEach((timer) => window.clearTimeout(timer));
+      calla();
+    },
+    [],
+  );
+  const seatFor = (step: Escalon | undefined) => {
+    const player = state.players[step?.members[0] ?? 0]!;
+    return seatOf(state.players, player);
+  };
+  const son = (...args: SuenaArgs) => {
+    if (state.sound) suena(...args);
+  };
+
+  const discover = () => {
+    son("toque");
+    let t = 0;
+    const at = (ms: number, run: () => void) => timers.current.push(window.setTimeout(run, (t += ms)));
+    setPaso(0.5);
+    const third = steps[2];
+    if (third && third.rank > 1)
+      at(600, () => {
+        setPaso(1);
+        son("puesto", { l: 3, k: seatFor(third) });
+      });
+    const second = steps[1];
+    if (second && second.rank > 1)
+      at(third ? 1300 : 600, () => {
+        setPaso(2);
+        son("puesto", { l: 2, k: seatFor(second) });
+      });
+    at(1200, () => son("redoble", { d: 1.9 }));
+    at(1900, () => calla());
+    at(260, () => {
+      setPaso(3);
+      son("final", { k: seatFor(steps[0]) });
+    });
+    at(1500, () => setPaso(4));
+  };
+
   const night = filmsOfTheNight(state);
-  const winner = ranked[0];
-  const second = ranked[1];
-  const teamTie = teams != null && teams[0]!.points === teams[1]!.points;
-  const scored = teams ? teams[0]!.points > 0 : winner != null && winner.points > 0;
-  // Equal points and equal streak share the first place (FIL-76): no winner by list order.
-  const soloTie = !teams && winner != null && second != null && second.rank === winner.rank;
-  const headline = teams
-    ? teamTie
-      ? scored
-        ? `Empate a ${teams[0]!.points}`
-        : "Nadie sumó esta vez"
-      : `Gana el equipo ${teams[0]!.name}`
-    : scored && winner
-      ? soloTie
-        ? `Empate a ${winner.points}`
-        : `${winner.name} gana la noche`
-      : "Nadie sumó esta vez";
-  const tieLine =
-    !teams && scored && winner && second && second.points === winner.points
-      ? soloTie
-        ? sharedFirstLine(winner.best)
-        : `Empate a ${winner.points}: gana la racha más larga, de ${winner.best}.`
-      : null;
-  const order = [ranked[1], ranked[0], ranked[2]].filter((each) => each != null);
-  const sounded = useRef(false);
-  useEffect(() => {
-    if (sounded.current) return;
-    sounded.current = true;
-    if (state.sound) playGrupoSound("podium");
-  }, [state.sound]);
+  const revealed = paso >= 3;
+  const wall = night.slice(0, 9);
+  // 2.º – 1.º – 3.º, as on a real podium.
+  const order = [steps[1], steps[0], steps[2]].filter((step) => step != null);
+  const shown = (step: Escalon) => (step.rank === 1 ? revealed : step === steps[2] ? paso >= 1 : paso >= 2);
+  const headline = revealed ? title : state.mode === "equipos" ? "¿Qué equipo ganó?" : "¿Quién ganó la noche?";
+  const room = forma === "tele" ? [74, 860] : forma === "tel" ? [revealed ? 37 : 30, 300] : [38, 420];
+  const teams = state.mode === "equipos";
+  const size = (step: Escalon) => {
+    const full = BUSTO[forma][step.rank - 1] ?? BUSTO[forma][2];
+    const crew = step.members.length;
+    // A team shares its step: overlapped, and in two rows from seven people on.
+    return crew === 1 ? full : Math.min(full, (forma === "tele" ? 460 : forma === "tel" ? 172 : 296) / (0.72 * Math.min(crew, Math.ceil(crew / (crew > 6 ? 2 : 1))) + 0.28));
+  };
 
   return (
-    <div className="grupo-podium" data-grupo="podio">
-      <header className="grupo-top">
-        <div className="min-w-0 flex-1">
-          <p className="grupo-eyebrow">Fin de la partida</p>
-          <h1 className="grupo-title">{headline}</h1>
-          {tieLine ? <p className="text-sm text-fog">{tieLine}</p> : null}
-        </div>
-        <RoundButton label="Ajustes de la partida" onClick={onGear} className="grupo-gear-button">
-          <Icon name="gear" className="size-[1.35em]" />
-        </RoundButton>
-      </header>
-
-      <div className="grupo-podium-body">
-        <div className="grupo-podium-main">
-          {teams ? (
-            <ol className="grupo-steps grupo-steps--teams" aria-label="Podio por equipos">
-              {[teams[1]!, teams[0]!].map((team) => {
-                const rank = teamTie ? 1 : team.rank;
-                return (
-                  <li
-                    key={team.id}
-                    className={cn("grupo-step", `grupo-step--team-${team.id}`, PLACE_HEIGHT[rank as 1 | 2])}
-                    data-rank={rank}
-                    data-grupo-team={team.id}
-                  >
-                    <ul className="grupo-step-crew" aria-label={`Equipo ${team.name}`}>
-                      {team.members.map((member) => (
-                        <li key={member.id} title={member.name}>
-                          <Avatar index={indexOf(member.id)} name={member.name} className="grupo-step-crew-av" />
-                        </li>
-                      ))}
-                    </ul>
-                    <span className="grupo-step-name">{team.name}</span>
-                    <b className="grupo-step-pts">{team.points}</b>
-                    <span className="grupo-step-block" aria-hidden="true">
-                      {rank}
+    <div className="jg-final" data-grupo="podio" data-paso={paso}>
+      <Elenco critters={state.players.map((each) => critterOf(state.players, each))} />
+      {summary ? (
+        <Resumen state={state} forma={forma} night={night} color={steps[0]!.color} onBack={() => setSummary(false)} onAgain={onAgain} onNewGroup={onNewGroup} starting={starting} />
+      ) : (
+        <main className="jg-podio">
+          <div className="jg-podio-muro" aria-hidden="true">
+            {wall.map((film) => (
+              <Cartel key={film.id} film={film} sizes="(orientation: portrait) 34vw, 12vw" />
+            ))}
+          </div>
+          <i className="jg-podio-tinte" aria-hidden="true" style={{ background: revealed && scored ? steps[0]!.hondo : "#1b2340" }} />
+          <i className="jg-podio-vineta" aria-hidden="true" />
+          <i className={cn("jg-foco jg-foco--izq", !revealed && "jg-barre")} aria-hidden="true" />
+          <i className={cn("jg-foco jg-foco--der", !revealed && "jg-barre")} aria-hidden="true" />
+          {revealed && scored ? <Confeti count={forma === "tele" ? 30 : 20} /> : null}
+          <div className="jg-marquesina">
+            <div>
+              <h1 key={headline} className="jg-sf jg-estampa" aria-live="polite" style={cabe(headline, room[0]!, room[1]!, 0.5)}>
+                {headline}
+              </h1>
+            </div>
+            {revealed && line ? <p>{line}</p> : null}
+          </div>
+          <i className="jg-escenario" aria-hidden="true" />
+          <ol className="jg-escalones" aria-label={teams ? "Podio por equipos" : "Podio"} data-equipos={teams ? "true" : undefined}>
+            {order.map((step) => {
+              const on = shown(step);
+              return (
+                <li key={step.id} data-visible={on ? "true" : undefined} data-rank={step.rank} data-grupo-team={teams ? step.id : undefined} aria-hidden={on ? undefined : true}>
+                  <div className={cn("jg-escalon-gente", step.rank === 1 && scored && paso >= 3 && "jg-salta")} data-equipo={step.members.length > 1 ? "true" : undefined} data-filas={step.members.length > 6 ? "2" : "1"} style={{ "--cara": u(size(step)) } as CSSProperties}>
+                    {step.members.map((member) => (
+                      <Cara key={member} state={state} index={member} busto gesto={step.rank === 1 && scored ? "ok" : "n"} size={u(size(step))} />
+                    ))}
+                  </div>
+                  <div className="jg-escalon" style={{ height: u(PEDESTAL[forma][step.rank - 1] ?? PEDESTAL[forma][2]), background: step.color, color: step.tinta }}>
+                    <span>
+                      <span className="jg-escalon-lugar">{step.rank}.º</span>
+                      <b style={cabe(step.name, forma === "tele" ? 28 : 17, forma === "tele" ? (teams ? 260 : 125) : 74, 0.56)}>{step.name}</b>
                     </span>
-                    <span className="sr-only">
-                      Lugar {rank}: {team.members.map((member) => member.name).join(", ")}
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
-          ) : (
-            <ol className="grupo-steps" aria-label="Podio">
-              {order.map((player) => (
-                <li key={player.id} className={cn("grupo-step", PLACE_HEIGHT[player.rank as 1 | 2 | 3])} data-rank={player.rank}>
-                  <Avatar index={indexOf(player.id)} name={player.name} className="grupo-step-av" />
-                  <span className="grupo-step-name">{player.name}</span>
-                  <b className="grupo-step-pts">{player.points}</b>
-                  <span className="grupo-step-block" aria-hidden="true">
-                    {player.rank}
-                  </span>
-                  <span className="sr-only">Lugar {player.rank}</span>
+                    <b className="jg-sf jg-num">{step.points}</b>
+                  </div>
                 </li>
-              ))}
-            </ol>
-          )}
-          {moments.length > 0 ? (
-            <ul className="grupo-moments" aria-label="Momentos de la noche">
-              {moments.map((moment) => (
-                <li key={moment.label} className="grupo-moment">
-                  <span className="grupo-moment-label">{moment.label}</span>
-                  <b className="grupo-moment-value">{moment.value}</b>
-                  <span className="grupo-moment-who">{moment.who}</span>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {!teams && ranked.length > 3 ? (
-            <ol className="grupo-rest" start={4} aria-label="El resto">
-              {ranked.slice(3).map((player) => (
-                <li key={player.id} className="flex min-h-11 min-w-0 items-center gap-2.5 border-t border-line py-1.5">
-                  <span className="w-6 text-right text-sm tabular-nums text-fog">{player.rank}</span>
-                  <Avatar index={indexOf(player.id)} name={player.name} className="size-7 text-xs" />
-                  <span className="min-w-0 flex-1 truncate font-semibold text-paper">{player.name}</span>
-                  <b className="font-serif text-lg tabular-nums text-paper">{player.points}</b>
-                </li>
-              ))}
-            </ol>
-          ) : null}
-        </div>
-
-        {/* Only «Actores» played: no film to save, so no aside (FIL-I72-3). */}
-        {night.length > 0 ? (
-        <aside className="grupo-night" aria-labelledby="grupo-night-title">
-          <h2 id="grupo-night-title" className="font-serif text-xl font-semibold text-paper">
-            {night.length === 1 ? "La película de la noche" : `Las ${night.length} películas de la noche`}
-          </h2>
-          <p className="text-sm leading-snug text-fog">¿Alguna se les antojó? Guárdala en Quiero ver.</p>
-          <ul className="grupo-night-reel" aria-label="Películas de la noche">
-            {night.map((film) => (
-              <li key={film.id} className="grupo-night-card">
-                <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-white/10 shadow-[0_18px_30px_-18px_#000]">
-                  <PosterImage name={film.name} posterPath={film.posterPath} tmdbSize="w342" ratio="fill" sizes="(min-width: 1024px) 12rem, 40vw" />
-                  <SaveFilm id={film.id} name={film.name} />
+              );
+            })}
+          </ol>
+          <div className="jg-podio-pie">
+            {paso === 0 ? (
+              <button type="button" className="jg-cristal jg-press jg-descubrir" onClick={discover} autoFocus data-grupo="descubrir">
+                Descubrir
+              </button>
+            ) : paso >= 4 ? (
+              <>
+                <ol className="jg-podio-resto" aria-label="El resto" data-cuantos={rest.length <= 3 ? "pocos" : rest.length <= 8 ? "medios" : "muchos"}>
+                  {rest.map((step) => (
+                    <li key={step.id} aria-label={`${step.rank}.º, ${step.name}, ${step.points}`}>
+                      <Cara state={state} index={step.members[0]!} />
+                      {rest.length <= 3 ? <span>{step.name}</span> : null}
+                      <b className="jg-sf jg-num">{step.points}</b>
+                    </li>
+                  ))}
+                </ol>
+                <div className="jg-podio-botones">
+                  <button type="button" className="jg-vidrio jg-press" disabled={starting} onClick={onAgain} data-grupo="otra">
+                    {starting ? "Barajando…" : forma === "tele" ? "Otra partida" : "Otra partida, mismo grupo"}
+                  </button>
+                  <button type="button" className="jg-cristal jg-press" onClick={() => setSummary(true)} data-grupo="resumen">
+                    {scored ? "Cómo se ganó" : "Ver la noche"}
+                    <Ic name="sig" size={21} />
+                  </button>
                 </div>
-                <p className="mt-2 line-clamp-2 text-sm font-semibold leading-tight text-paper">{film.name}</p>
-                {film.year ? <p className="text-xs tabular-nums text-fog">{film.year}</p> : null}
+              </>
+            ) : null}
+          </div>
+          {paso === 0 || paso >= 4 ? (
+            <button type="button" className="jg-vidrio jg-redondo jg-press jg-podio-engrane" aria-label="Ajustes de la partida" onClick={onGear}>
+              <Ic name="engrane" size={forma === "tele" ? 24 : 20} />
+            </button>
+          ) : null}
+        </main>
+      )}
+    </div>
+  );
+};
+
+const Guardar = ({ film }: { film: GrupoFilm }) => {
+  const [saved, setSaved] = useState(false);
+  const [pending, start] = useTransition();
+  return (
+    <button
+      type="button"
+      className="jg-vidrio jg-redondo jg-press"
+      data-on={saved ? "true" : undefined}
+      disabled={saved || pending}
+      aria-label={saved ? `${film.name}, en Quiero ver` : `Guardar ${film.name} en Quiero ver`}
+      onClick={() =>
+        start(async () => {
+          const result = await saveGrupoFilm(film.id);
+          if (result.ok) setSaved(true);
+          else showActionError({ title: result.error });
+        })
+      }
+    >
+      <Ic name={saved ? "ok" : "guarda"} size={19} />
+    </button>
+  );
+};
+
+const GRAFICA = { tele: { w: 690, h: 240, gap: 46, cara: 50, hito: 52, linea: 8 }, tel: { w: 268, h: 168, gap: 36, cara: 36, hito: 38, linea: 6 }, acostado: { w: 380, h: 150, gap: 36, cara: 34, hito: 38, linea: 6 } } as const;
+
+/** «Así se ganó»: one line per person, a dashed mark between categories, and the play that decided it. */
+const Resumen = ({
+  state,
+  forma,
+  night,
+  color,
+  onBack,
+  onAgain,
+  onNewGroup,
+  starting,
+}: {
+  state: GrupoState;
+  forma: Forma;
+  night: GrupoFilm[];
+  color: string;
+  onBack: () => void;
+  onAgain: () => void;
+  onNewGroup: () => void;
+  starting: boolean;
+}) => {
+  const noche = nocheOf(state);
+  const premios = premiosOf(state);
+  const back = useRef<HTMLButtonElement>(null);
+  useEffect(() => back.current?.focus(), []);
+  const nameOf = (id: string) => state.players.find((player) => player.id === id)?.name ?? "";
+  const g = GRAFICA[forma];
+  const teams = state.teams.length > 0;
+
+  const chart = (() => {
+    if (!noche) return null;
+    const top = Math.max(1, ...noche.lineas.flatMap((line) => [line.final, ...line.steps.map((step) => step.total)]));
+    const X = (at: number) => (at / noche.plays) * g.w;
+    const Y = (total: number) => g.h - 6 - (total / top) * (g.h - 44);
+    // Labels keep their distance; only the first five fit beside the lines.
+    const fits = Math.min(noche.lineas.length, Math.floor(g.h / g.gap));
+    // From the last one up, each label leaves room under it for the ones that follow.
+    const heights = noche.lineas.slice(0, fits).map((line, order) => Math.min(Y(line.final), g.h - (fits - 1 - order) * g.gap));
+    for (let order = 1; order < heights.length; order += 1) heights[order] = Math.max(heights[order]!, heights[order - 1]! + g.gap);
+    return {
+      hito: noche.hito && { x: Math.min(g.w - g.hito / 2, X(noche.hito.at)), y: Y(noche.hito.total) },
+      Y,
+      lineas: noche.lineas.map((line, order) => {
+        let d = `M0 ${Y(0).toFixed(1)}`;
+        for (const step of line.steps) d += ` H${X(step.at).toFixed(1)} V${Y(step.total).toFixed(1)}`;
+        const index = state.players.findIndex((player) => player.id === line.id);
+        const tono = teams ? EQUIPO[line.id as GrupoTeamId] : colorOf(state, index);
+        return { ...line, index, tono, d: `${d} H${g.w}`, y: heights[order] ?? null, order };
+      }),
+    };
+  })();
+
+  return (
+    <main className="jg-resumen" data-grupo="noche" data-sin-grafica={chart ? undefined : "true"}>
+      <i className="jg-resumen-luz" aria-hidden="true" style={{ background: color }} />
+      <header>
+        <button ref={back} type="button" className="jg-resumen-atras" aria-label="Volver al podio" onClick={onBack}>
+          <Ic name="atras" size={24} />
+        </button>
+        <h1 className="jg-sf">{noche ? (forma === "tele" ? "Así se ganó la noche" : "Así se ganó") : "La noche"}</h1>
+        {noche ? <p>{noche.historia}</p> : null}
+      </header>
+      {chart && noche ? (
+        <div
+          className="jg-grafica"
+          role="img"
+          aria-label={`Puntos a lo largo de la partida. Al final: ${noche.lineas.map((line) => `${line.name} ${line.final}`).join(", ")}.`}
+          style={{ width: u(g.w), height: u(g.h) }}
+        >
+          <div className="jg-grafica-tramos" aria-hidden="true">
+            {noche.tramos.map((tramo, index) => (
+              <span key={index} style={{ left: `${(tramo.from / noche.plays) * 100}%`, width: `${((tramo.to - tramo.from) / noche.plays) * 100}%` }}>
+                {forma === "tele" && noche.tramos.length <= 4 ? GRUPO_CATEGORIES[tramo.category].label : noche.tramos.length <= 12 ? <Ic name={tramo.category} /> : null}
+              </span>
+            ))}
+          </div>
+          <svg viewBox={`0 0 ${g.w} ${g.h}`} aria-hidden="true">
+            {[...chart.lineas].reverse().map((line) => (
+              <path
+                key={line.id}
+                d={line.d}
+                pathLength={1}
+                stroke={line.tono.color}
+                strokeWidth={line.order === 0 ? g.linea : line.y == null ? 2 : g.linea / 2}
+                strokeOpacity={line.order === 0 ? 1 : line.y == null ? 0.4 : 0.8}
+              />
+            ))}
+          </svg>
+          {chart.hito ? (
+            <span className="jg-bo jg-grafica-hito" aria-hidden="true" style={{ width: u(g.hito), height: u(g.hito), left: u(chart.hito.x - g.hito / 2), top: u(Math.max(-20, chart.hito.y - g.hito - 8)) }}>
+              +{noche.hito!.gain}
+            </span>
+          ) : null}
+          {chart.lineas.map((line) =>
+            line.y == null ? null : (
+              <span key={line.id} className="jg-grafica-quien" aria-hidden="true" style={{ top: u(line.y) }}>
+                {teams ? <i style={{ background: line.tono.color, color: line.tono.tinta, width: u(g.cara * 0.8), height: u(g.cara * 0.8) }}>{line.name[0]}</i> : <Cara state={state} index={line.index} gesto={line.order === 0 ? "ok" : "n"} size={u(g.cara)} />}
+                <b className="jg-sf jg-num">{line.final}</b>
+              </span>
+            ),
+          )}
+        </div>
+      ) : null}
+      {premios.length > 0 ? (
+        <ul className="jg-premios" aria-label="Premios">
+          {premios.map((premio) => {
+            const index = state.players.findIndex((player) => player.id === premio.playerId);
+            return (
+              <li key={premio.label}>
+                <Cara state={state} index={index} gesto={premio.sad ? "no" : "ok"} />
+                <span>
+                  <b>
+                    {nameOf(premio.playerId)}
+                    {forma === "tele" ? "" : `, ${premio.value}`}
+                  </b>
+                  <span>
+                    {premio.label}
+                    {premio.team && forma === "tele" ? ` · ${GRUPO_TEAM_NAMES[premio.team]}` : ""}
+                  </span>
+                </span>
+                {forma === "tele" ? <span className="jg-bo jg-num">{premio.value}</span> : null}
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+      <section className="jg-antojo" aria-label="Las películas de la noche">
+        <div>
+          {/* Only «Actores» played: no film to save. */}
+          <h2 className="jg-sf">{night.length > 0 ? "¿Alguna se les antojó?" : "¿Otra?"}</h2>
+          <div className="jg-antojo-botones" style={{ "--n": 2 } as CSSProperties}>
+            <button type="button" className="jg-vidrio jg-press" onClick={onNewGroup}>
+              Cambiar el grupo
+            </button>
+            <button type="button" className="jg-cristal jg-press" disabled={starting} onClick={onAgain}>
+              {starting ? "Barajando…" : "Otra partida"}
+              {forma === "tele" ? <Ic name="sig" size={19} /> : null}
+            </button>
+          </div>
+        </div>
+        {night.length > 0 ? (
+          <ul>
+            {night.map((film) => (
+              <li key={film.id}>
+                <PosterImage name={film.name} posterPath={film.posterPath} tmdbSize="w342" ratio="fill" sizes="(orientation: portrait) 30vw, 12vw" />
+                <Guardar film={film} />
               </li>
             ))}
           </ul>
-        </aside>
         ) : null}
-      </div>
-
-      <footer className="grupo-podium-actions">
-        <button type="button" onClick={onNewGroup} className={cn("grupo-key", focusRing)}>
-          Cambiar el grupo
-        </button>
-        <button type="button" disabled={starting} onClick={onAgain} className={cn("grupo-key grupo-key--hi", focusRing)} data-grupo="otra">
-          {starting ? "Barajando…" : "Otra partida, mismo grupo"}
-        </button>
-      </footer>
-    </div>
+      </section>
+    </main>
   );
 };
