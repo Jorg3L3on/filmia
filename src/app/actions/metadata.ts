@@ -108,7 +108,13 @@ export const loadPersonFilmography = async (
   try {
     const data = await getTmdbPersonFilmography(personId, role);
     // The person's Óscar (FIL-I43) ride along: same response, no skeleton of their own.
-    return { ok: true, data: { ...data, oscars: await loadPersonOscars(data.person.imdbId) } };
+    const [oscars, photoEdge] = await Promise.all([
+      loadPersonOscars(data.person.imdbId),
+      import("@/lib/poster-ambient-server")
+        .then(({ samplePhotoEdge }) => samplePhotoEdge(data.person.profilePath))
+        .catch(() => null),
+    ]);
+    return { ok: true, data: { ...data, person: { ...data.person, photoEdge }, oscars } };
   } catch (error) {
     return { ok: false, error: tmdbErrorMessage(error) };
   }

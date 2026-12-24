@@ -38,7 +38,8 @@ export const pathOf = (href: string) => href.split(/[?#]/)[0] || "/";
 /**
  * Which "page" an href is for the stack: the pathname, except that a person's
  * filmography in Buscar (`/buscar?persona=…&rol=…`) is a page of its own — a
- * ficha opened from it comes back to it, and it can say «‹ Obsesión».
+ * ficha opened from it comes back to it, and it can say «‹ Obsesión». So is
+ * its «Ver las N» wall (`&ver=todas`, FIL-99).
  */
 export const pageKeyOf = (href: string) => {
   const path = pathOf(href);
@@ -47,7 +48,11 @@ export const pageKeyOf = (href: string) => {
   }
   const params = new URLSearchParams(href.split("?")[1]?.split("#")[0] ?? "");
   const person = params.get("persona");
-  return person ? `/buscar?persona=${person}&rol=${params.get("rol") ?? ""}` : path;
+  if (!person) {
+    return path;
+  }
+  const wall = params.get("ver") === "todas" ? "&ver=todas" : "";
+  return `/buscar?persona=${person}&rol=${params.get("rol") ?? ""}${wall}`;
 };
 
 const STATIC_LABELS: Array<[RegExp, string]> = [

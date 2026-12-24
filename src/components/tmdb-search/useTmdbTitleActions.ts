@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { saveTmdbTitleInLists } from "@/app/actions/lists";
 import { addTitleFromTmdb } from "@/app/actions/titles";
 import { pinTonightFromSearch } from "@/app/actions/tonight";
+import { removeFromWatchlistById } from "@/app/actions/watchlist";
 import type { SearchAddDestination, SearchPendingAction } from "@/components/tmdb-search/search-actions";
 import { pulseNav } from "@/lib/fly-to-nav";
 import {
@@ -161,6 +162,31 @@ export const useTmdbTitleActions = ({
     });
   };
 
+  /** «Quiero ver» tapped again: out of the list at once, back in if the save fails. */
+  const handleRemoveWatchlist = (result: TmdbCatalogResult) => {
+    const previous = lookupTmdbCatalogEntry(catalog, result.tmdbId, result.kind);
+    if (!previous || previous.titleId.startsWith("pending:")) {
+      return;
+    }
+    setPendingKey(tmdbCatalogKey(result.tmdbId, result.kind));
+    setPendingAction("watchlist");
+    upsertLocal(result, previous.titleId, { inWatchlist: false, watched: previous.watched });
+    startAdd(async () => {
+      const removed = await removeFromWatchlistById(previous.titleId).then(
+        () => true,
+        () => false,
+      );
+      setPendingKey(null);
+      setPendingAction(null);
+      const poster = toastPoster(result.posterPath);
+      if (!removed) {
+        upsertLocal(result, previous.titleId, previous);
+        showActionError({ title: TOAST_COPY.couldNotSave, description: "Intenta de nuevo.", poster });
+        return;
+      }
+      showToast({ title: TOAST_COPY.removedWatchlist, description: result.name, poster });
+    });
+  };
 
   /**
    * «Ver esta noche»: into Quiero ver if needed, then first in Para ti. The
@@ -281,6 +307,7 @@ export const useTmdbTitleActions = ({
     justPinnedKey,
     tonightError,
     handleAdd,
+    handleRemoveWatchlist,
     handleSaveLists,
     handlePinTonight,
   };

@@ -39,7 +39,7 @@ import { resolveDirectorQuery, type PersonFilmography } from "@/lib/person-filmo
 import { buildSearchHref, liveSearchState, type SearchKind, type SearchMode } from "@/lib/search-session";
 import type { TmdbCatalogResult } from "@/lib/tmdb";
 import type { UserTmdbEntry } from "@/lib/queries";
-import { lookupTmdbCatalogEntry } from "@/lib/tmdb-search-catalog";
+import { lookupTmdbCatalogEntry, tmdbCatalogKey } from "@/lib/tmdb-search-catalog";
 import { ownedFichaHref, previewFichaHref } from "@/lib/title-preview";
 
 type TmdbSearchAddProps = {
@@ -129,6 +129,7 @@ export const TmdbSearchAdd = ({
     handleSearch,
     handleQueryChange,
     handleAdd,
+    handleRemoveWatchlist,
     handleSaveLists,
     handlePinTonight,
   } = useTmdbSearchAdd({
@@ -205,6 +206,12 @@ export const TmdbSearchAdd = ({
       rememberQuery();
       handlePinTonight(result);
     },
+    onAdd: (result, destination) => {
+      rememberQuery();
+      handleAdd(result, destination);
+    },
+    onRemoveWatchlist: handleRemoveWatchlist,
+    savingFor: (result) => (pendingKey === tmdbCatalogKey(result.tmdbId, result.kind) ? pendingAction : null),
     onOpen: () => rememberQuery(),
     onMenu: (result, anchor, via) => {
       rememberQuery();
@@ -270,11 +277,8 @@ export const TmdbSearchAdd = ({
 
   return (
     <div className="space-y-6">
-      <TmdbSearchForm
-        query={query}
-        onQueryChange={onQueryChange}
-        onSearch={handleSearch}
-      />
+      {/* A person is a page of its own: the header's «Buscar» goes back to the field. */}
+      {personPage ? null : <TmdbSearchForm query={query} onQueryChange={onQueryChange} onSearch={handleSearch} />}
 
       {personPage ? (
         <PersonView
@@ -324,6 +328,7 @@ export const TmdbSearchAdd = ({
                 onBack={() => undefined}
                 onSwitchRole={switchRole}
                 hasPlatforms={hasPlatforms}
+                embedded
               />
             ) : directorResolution?.kind === "choose" ? (
               <DirectorPicker directors={directorResolution.hits} onOpen={(hit) => openDirector(hit)} />
