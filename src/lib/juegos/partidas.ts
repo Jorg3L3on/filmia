@@ -91,6 +91,16 @@ export const createPartida = async (input: {
   return { ...row, finishedAt: null };
 };
 
+/**
+ * A daily the person has not started, as if it were: what the portada of Extras reads to draw the
+ * first move (FIL-104). It is never stored, so looking never puts anyone on the day table. Its id is
+ * empty: a view with `partidaId: ""` is one nobody opened yet.
+ */
+export const partidaSinAbrir = (input: { userId: string; juego: string; lens: string; day: string; content: unknown }): PartidaRow => {
+  const now = new Date(0);
+  return { id: "", rondaId: null, mode: "diaria", answers: [], score: 0, startedAt: now, updatedAt: now, finishedAt: null, ...input };
+};
+
 export const readPartida = (userId: string, partidaId: string) =>
   db.query.juegoPartidas.findFirst({ where: and(eq(juegoPartidas.id, partidaId), eq(juegoPartidas.userId, userId)) });
 

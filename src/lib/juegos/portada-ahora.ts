@@ -1,5 +1,5 @@
 import { and, desc, eq, inArray, isNotNull, lte } from "drizzle-orm";
-import { catalog, db, juegoRondas } from "@/db";
+import { catalog, db, juegoRetos, juegoRondas } from "@/db";
 import { MAYOR_ID, MAYOR_PATH } from "@/lib/juegos/mayor/core";
 import { retoPath } from "@/lib/juegos/retos/core";
 import type { TeTocaItem } from "@/lib/juegos/retos/store";
@@ -107,6 +107,16 @@ export const loadRondaPosters = async (juego: string, today: string, played: boo
     .where(and(inArray(catalog.id, ids.slice(0, 12)), isNotNull(catalog.posterPath)));
   const byId = new Map(films.map((film) => [film.id, film.posterPath!]));
   return ids.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : [])).slice(0, limit);
+};
+
+/** The first two films of a Mayor o menor reto, for its card: the pair both people start with. The other games have none to show. */
+export const loadRetoPosters = async (reto: Pick<TeTocaItem, "retoId" | "juego">): Promise<string[]> => {
+  if (reto.juego !== MAYOR_ID) return [];
+  const row = await db.query.juegoRetos.findFirst({ where: eq(juegoRetos.id, reto.retoId), columns: { content: true } });
+  const ids = rondaFilmIds(MAYOR_ID, row?.content).slice(0, 2);
+  if (ids.length === 0) return [];
+  const films = await db.select({ id: catalog.id, posterPath: catalog.posterPath }).from(catalog).where(inArray(catalog.id, ids));
+  return ids.flatMap((id) => films.find((film) => film.id === id)?.posterPath ?? []);
 };
 
 /** The card's posters: the offered daily's round; once the day is closed, one of each of today's rounds. A reto has none. */
