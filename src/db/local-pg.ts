@@ -24,7 +24,8 @@ const poolFor = (connectionString: string) => {
   let pool = pools.get(key);
   if (!pool) {
     // Neon runs in UTC; `now()` into a `timestamp` column must match what drizzle writes.
-    pool = new pg.Pool({ connectionString: key, max: 10, options: "-c TimeZone=UTC" });
+    // allowExitOnIdle: a finished test file exits at once instead of waiting 10 s for idle connections.
+    pool = new pg.Pool({ connectionString: key, max: 10, options: "-c TimeZone=UTC", allowExitOnIdle: true });
     pools.set(key, pool);
   }
   return pool;

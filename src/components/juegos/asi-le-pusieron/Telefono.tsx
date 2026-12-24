@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- posters come straight from TMDB at the size drawn: no optimizer in between. */
 
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { POSTER } from "@/components/juegos/asi-le-pusieron/Pantalla";
 import { FinalTelefono } from "@/components/juegos/sala/Final";
 import { MarcadorTelefono } from "@/components/juegos/sala/Marcador";
@@ -17,7 +17,18 @@ const punto = (texto: string) => (/[.!?…]$/.test(texto) ? texto : `${texto}.`)
 const faltan = (n: number) => (n <= 0 ? "Mira la pantalla." : n === 1 ? "Falta una persona. Mira la pantalla." : `Faltan ${n}. Mira la pantalla.`);
 
 /** «Así le pusieron» on one person's phone: here is where everyone answers. */
-export const AsiTelefono = ({ vista, yo, butacas, enviar }: PropsTelefono<Vista, Accion>) => {
+export const AsiTelefono = (props: PropsTelefono<Vista, Accion>) => {
+  const { vista } = props;
+  // Keyed by the step, and by whether this person is done with it: each arrives as new.
+  const hecho = vista.juega && ((vista.paso === "inventa" && vista.mio != null) || (vista.paso === "vota" && vista.voto != null));
+  return (
+    <div key={`${vista.paso}:${vista.parte}:${vista.ronda}:${hecho ? "hecho" : "falta"}`} className="cr-paso cr-entra">
+      <Paso {...props} />
+    </div>
+  );
+};
+
+const Paso = ({ vista, yo, butacas, enviar }: PropsTelefono<Vista, Accion>): ReactNode => {
   const [aviso, setAviso] = useState<string | null>(null);
 
   const manda = async (accion: Accion) => {
@@ -47,7 +58,7 @@ export const AsiTelefono = ({ vista, yo, butacas, enviar }: PropsTelefono<Vista,
           <p>{vista.mia ? "Puedes cambiarla hasta que se acabe el tiempo." : "¿Cuál película es?"}</p>
           <div className="as-posters">
             {vista.opciones.map((peli) => (
-              <button key={peli.id} type="button" aria-pressed={vista.mia === peli.id} aria-label={`${peli.mx}${peli.anio ? `, ${peli.anio}` : ""}`} onClick={() => void manda({ t: "elige", ronda: vista.ronda, peli: peli.id })}>
+              <button key={peli.id} type="button" className="cr-toca" aria-pressed={vista.mia === peli.id} aria-label={`${peli.mx}${peli.anio ? `, ${peli.anio}` : ""}`} onClick={() => void manda({ t: "elige", ronda: vista.ronda, peli: peli.id })}>
                 {peli.poster ? <img src={`${POSTER}${peli.poster}`} alt="" /> : <span>{peli.mx}</span>}
               </button>
             ))}
@@ -78,7 +89,7 @@ export const AsiTelefono = ({ vista, yo, butacas, enviar }: PropsTelefono<Vista,
           <p>{vista.peli.mx}</p>
           <div className="as-votos" data-muchas={opciones.length > 5 ? "" : undefined}>
             {opciones.map((opcion) => (
-              <button key={opcion.id} type="button" onClick={() => void manda({ t: "vota", ronda: vista.ronda, opcion: opcion.id })}>
+              <button key={opcion.id} type="button" className="cr-toca" onClick={() => void manda({ t: "vota", ronda: vista.ronda, opcion: opcion.id })}>
                 {opcion.texto}
               </button>
             ))}
@@ -118,7 +129,7 @@ const Inventa = ({ vista, manda, error }: { vista: Extract<Vista, { paso: "inven
   };
 
   return (
-    <form onSubmit={envia} style={{ display: "contents" }}>
+    <form onSubmit={envia} className="cr-entra" style={{ display: "contents" }}>
       <div className="as-tel-peli">
         {vista.peli.poster ? <img src={`${POSTER}${vista.peli.poster}`} alt="" /> : null}
         <div>
@@ -128,7 +139,7 @@ const Inventa = ({ vista, manda, error }: { vista: Extract<Vista, { paso: "inven
       </div>
       <h2 className="jg-sf sl-sobra">Inventa cómo le pusieron en España</h2>
       <textarea
-        className="sl-ta as-invento"
+        className="sl-ta cr-campo as-invento"
         aria-label="Tu invento"
         value={texto}
         maxLength={INVENTO_MAXIMO}
@@ -146,7 +157,7 @@ const Inventa = ({ vista, manda, error }: { vista: Extract<Vista, { paso: "inven
       ) : (
         error
       )}
-      <button type="submit" className="sl-bt sl-bt--oro sl-ancho" disabled={ocupado || texto.trim().length === 0}>
+      <button type="submit" className="cr-bt cr-ancho" disabled={ocupado || texto.trim().length === 0}>
         Mandar
       </button>
       <p className="sl-sobra">Tu invento se mezcla con el título de verdad. Ganas un punto por cada persona que caiga.</p>

@@ -72,6 +72,7 @@ export const Monstruito = ({
       viewBox="0 0 100 100"
       aria-hidden="true"
       className={cn("jg-mon", className)}
+      data-gesto={gesto}
       style={{ width: size, height: size, color: tono.color, ...style }}
     >
       {busto ? (

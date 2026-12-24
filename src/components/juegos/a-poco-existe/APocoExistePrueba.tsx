@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useReducer, useState } from "react";
 import "@/components/juegos/juegos.css";
+import "@/components/juegos/cristal.css";
 import "@/components/juegos/a-poco-existe/a-poco-existe.css";
 import { APocoExistePantalla } from "@/components/juegos/a-poco-existe/APocoExistePantalla";
 import { APocoExisteTelefono } from "@/components/juegos/a-poco-existe/APocoExisteTelefono";
@@ -173,7 +174,7 @@ export const APocoExistePrueba = ({ films }: { films: readonly ApeFilm[] }) => {
   };
 
   return (
-    <div className="jg ape-prueba">
+    <div className="jg ape-prueba cr">
       <div className="ape-prueba-arriba">
         <span className="ape-prueba-sello">Prueba</span>
         <h1 className="jg-sf">¿A poco existe?</h1>
@@ -240,7 +241,7 @@ export const APocoExistePrueba = ({ films }: { films: readonly ApeFilm[] }) => {
               </button>
             </div>
           </fieldset>
-          <button type="button" className="ape-boton" onClick={abrir}>
+          <button type="button" className="cr-bt cr-ancho" onClick={abrir}>
             Abrir la mesa
           </button>
         </div>

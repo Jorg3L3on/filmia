@@ -152,19 +152,17 @@ export const Palomita = () => (
 export const Barra = ({
   left,
   phaseMs,
-  color,
 }: {
   left: number | null;
   phaseMs: number | null;
-  color?: string;
 }) =>
   left === null ? null : (
-    <span className="ape-barra" aria-hidden="true">
-      <span
-        style={{
-          width: `${fraccion(left, phaseMs) * 100}%`,
-          background: color,
-        }}
-      />
+    <span
+      className="ape-barra"
+      aria-hidden="true"
+      // The last five seconds: the line turns and beats.
+      data-apuro={left <= 5000 ? "" : undefined}
+    >
+      <span style={{ width: `${fraccion(left, phaseMs) * 100}%` }} />
     </span>
   );

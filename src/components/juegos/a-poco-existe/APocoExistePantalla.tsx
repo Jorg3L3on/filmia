@@ -1,6 +1,7 @@
 "use client";
 
 import "@/components/juegos/juegos.css";
+import { Confeti, PAUSA } from "@/components/juegos/Cristal";
 import "@/components/juegos/a-poco-existe/a-poco-existe.css";
 import {
   butaca,
@@ -149,7 +150,7 @@ const Destape = ({ gente, result }: { gente: Gente; result: ApeResult }) => {
 const Veredicto = ({ gente, result }: { gente: Gente; result: ApeResult }) => {
   if (result.real) {
     return (
-      <div className="ape-veredicto" data-verdad="si">
+      <div className="ape-veredicto cr-sello" data-verdad="si" style={PAUSA}>
         <Palomita />
         <strong className="jg-sf">Sí existe</strong>
         <span className="jg-num ape-veredicto-dato">Es de {result.year}</span>
@@ -159,9 +160,14 @@ const Veredicto = ({ gente, result }: { gente: Gente; result: ApeResult }) => {
   const author = gente.get(result.author);
   return (
     <div
-      className="ape-veredicto"
+      className="ape-veredicto cr-tarjeta cr-sello"
       data-verdad="no"
-      style={author ? { background: butaca(author.seat).hondo } : undefined}
+      style={
+        {
+          ...PAUSA,
+          "--cr-c": author ? butaca(author.seat).hondo : "#39424c",
+        } as React.CSSProperties
+      }
     >
       {author ? (
         <Monstruito
@@ -189,7 +195,7 @@ const Tabla = ({
   compact?: boolean;
 }) => (
   <ol
-    className="ape-tabla"
+    className={compact ? "ape-tabla" : "ape-tabla cr-entra"}
     data-filas={table.length > 5 ? "muchas" : undefined}
     data-chica={compact ? "" : undefined}
   >
@@ -231,9 +237,19 @@ const Final = ({
   const top = table[0]?.total ?? 0;
   const lie =
     awards.lies[0] && awards.lies[0].believed > 0 ? awards.lies[0] : null;
+  const gana = gente.get(awards.winners[0] ?? "");
   return (
-    <div className="ape-tele-cuerpo ape-final">
-      <div className="ape-final-gana">
+    <div className="ape-tele-cuerpo ape-final cr-entra">
+      <Confeti />
+      <div
+        className="ape-final-gana cr-tarjeta"
+        // The winner's color, as the tint of their card.
+        style={
+          {
+            "--cr-c": gana ? butaca(gana.seat).hondo : undefined,
+          } as React.CSSProperties
+        }
+      >
         <span className="ape-etq">
           {awards.winners.length > 1 ? "Empate" : "Ganó"}
         </span>
@@ -249,7 +265,7 @@ const Final = ({
           {awards.winners.length > 1 ? " cada quien" : ""}
         </p>
       </div>
-      <div className="ape-lado ape-final-lado">
+      <div className="ape-lado ape-final-lado cr-entra">
         {lie ? (
           <div className="ape-anterior">
             <span className="ape-etq">La mentira de la noche</span>
@@ -327,7 +343,7 @@ export const APocoExistePantalla = ({
       {sinElenco ? null : (
         <Elenco critters={view.seats.map((seat) => seat.critter)} />
       )}
-      <div className="jg ape ape-tele" data-fase={view.phase}>
+      <div className="jg ape ape-tele cr" data-fase={view.phase}>
         <div className="ape-tele-arriba">
           <b>¿A poco existe?</b>
           <span className="jg-num">
@@ -343,7 +359,7 @@ export const APocoExistePantalla = ({
         </div>
 
         {view.phase === "rules" ? (
-          <div className="ape-tele-cuerpo ape-reglas">
+          <div className="ape-tele-cuerpo ape-reglas cr-entra">
             <div className="ape-reglas-texto">
               <h1 className="jg-sf">¿A poco existe?</h1>
               <p>
@@ -375,7 +391,7 @@ export const APocoExistePantalla = ({
         ) : null}
 
         {view.phase === "write" ? (
-          <div className="ape-tele-cuerpo ape-escriben">
+          <div className="ape-tele-cuerpo ape-escriben cr-entra">
             <div className="ape-cartel">
               <span className="ape-etq">En su teléfono</span>
               <h1 className="jg-sf">Inventen dos películas</h1>
@@ -420,7 +436,7 @@ export const APocoExistePantalla = ({
         ) : null}
 
         {view.phase === "vote" ? (
-          <div className="ape-tele-cuerpo">
+          <div className="ape-tele-cuerpo cr-entra">
             <Cartel card={view.card}>
               <div className="ape-veredicto" data-verdad="duda">
                 <strong className="jg-sf">¿A poco existe?</strong>
@@ -454,7 +470,11 @@ export const APocoExistePantalla = ({
             <Cartel card={view.card}>
               <Veredicto gente={gente} result={view.result} />
             </Cartel>
-            <div className="ape-lado">
+            {/* Who said what comes after the verdict has landed. */}
+            <div
+              className="ape-lado cr-entra"
+              style={{ "--cr-espera": "820ms" } as React.CSSProperties}
+            >
               <Destape gente={gente} result={view.result} />
               <Anterior gente={gente} result={view.previous} />
             </div>
@@ -462,7 +482,7 @@ export const APocoExistePantalla = ({
         ) : null}
 
         {view.phase === "scores" ? (
-          <div className="ape-tele-cuerpo ape-marcador">
+          <div className="ape-tele-cuerpo ape-marcador cr-entra">
             <h1 className="jg-sf">Así quedaron</h1>
             <Tabla gente={gente} table={view.table} />
             <p className="ape-marcador-pie">

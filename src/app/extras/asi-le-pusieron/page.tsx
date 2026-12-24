@@ -1,3 +1,4 @@
+import "@/components/juegos/portada/extras.css";
 import Link from "next/link";
 import { NavLabel } from "@/components/NavOriginTracker";
 import { BackDisc } from "@/components/PageHeader";
@@ -20,17 +21,19 @@ const PASOS = [
 
 /**
  * «Así le pusieron» (FIL-107): the door of the game in Extras. The game itself is played in a room
- * (`/extras/sala/[clave]` on the shared screen, `/sala/[clave]` on each phone).
+ * (`/extras/sala/[clave]` on the shared screen, `/sala/[clave]` on each phone). Drawn in the language
+ * of Extras (FIL-108): the game's tint behind, glass buttons, the rótulo over the title.
  */
 export default async function AsiLePusieronPage() {
   const abierta = await salas.mia(await requireUserId());
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-6 pb-10">
+    <div className="relative isolate mx-auto flex w-full max-w-md flex-col gap-6 pb-10">
+      <div className="ex-ambiente" data-tinte="asi-le-pusieron" aria-hidden="true" />
       <NavLabel label="Así le pusieron" />
       <div className="flex items-center gap-3">
         <BackDisc href={JUEGOS_PATH} label="Volver a Extras" />
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">Extras · de 3 a 8 personas</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#ffc9b1]">Extras · de 3 a 8 personas</p>
           <h1 className="font-serif text-[1.9rem] font-semibold leading-none text-paper">Así le pusieron</h1>
         </div>
       </div>
@@ -38,7 +41,7 @@ export default async function AsiLePusieronPage() {
       <ol className="flex flex-col border-b border-line">
         {PASOS.map(([titulo, texto], index) => (
           <li key={titulo} className="flex gap-3 border-t border-line py-3">
-            <span className="font-serif text-2xl font-semibold leading-none text-accent">{index + 1}</span>
+            <span className="font-serif text-2xl font-semibold leading-none text-[#ffc9b1]">{index + 1}</span>
             <span className="flex min-w-0 flex-col gap-0.5">
               <b className="text-base font-semibold text-paper">{titulo}</b>
               <span className="text-sm leading-snug text-fog">{texto}</span>
@@ -48,7 +51,7 @@ export default async function AsiLePusieronPage() {
       </ol>
       {abierta ? (
         <div className="flex flex-col gap-3">
-          <Link href={`/extras/sala/${abierta}`} data-sala="volver" className={`flex min-h-14 w-full items-center justify-center rounded-full bg-accent px-6 text-lg font-semibold text-ink ${focusRing}`}>
+          <Link href={`/extras/sala/${abierta}`} data-sala="volver" className={`ex-cristal ex-boton w-full ${focusRing}`}>
             Volver a tu sala {abierta}
           </Link>
           <AbrirSala juego={ASI_ID} otra />
