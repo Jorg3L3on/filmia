@@ -1,9 +1,5 @@
-import { CineSkeleton } from "@/components/cine/CineSkeleton";
+import { CinePageSkeleton } from "@/components/cine/CineSkeleton";
 
 export default function Loading() {
-  return (
-    <div className="mx-auto w-full max-w-5xl">
-      <CineSkeleton />
-    </div>
-  );
+  return <CinePageSkeleton />;
 }

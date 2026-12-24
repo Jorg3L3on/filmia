@@ -9259,6 +9259,928 @@ li:nth-child(3n) > .universo-node::after {
   opacity: 1;
 }
 
+/*
+ * Cine, tu boleto de la semana (FIL-100). No magenta inside Cine: the cinema colour is the accent
+ * there. Buttons are clear glass with a rim of light and no colour; the light comes from the
+ * film's own blurred poster behind them.
+ */
+.cine-sala {
+  --cine: var(--accent-hover);
+  --cine-rgb: var(--accent-rgb);
+}
+
+.cine-cristal,
+.cine-vidrio,
+.cine-disco,
+.cine-anio {
+  position: relative;
+  border-radius: 999px;
+  color: #fff;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.025));
+  -webkit-backdrop-filter: blur(10px) saturate(88%) brightness(1.1);
+  backdrop-filter: blur(10px) saturate(88%) brightness(1.1);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.34),
+    inset 0 -6px 12px -6px rgb(255 255 255 / 0.2),
+    inset 0 0 18px rgb(255 255 255 / 0.05),
+    0 10px 26px -8px rgb(0 0 0 / 0.5);
+}
+
+.cine-cristal,
+.cine-vidrio {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 50px;
+  padding: 0 24px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.28);
+}
+
+.cine-vidrio.is-chico {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+.cine-cristal {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.25), rgb(255 255 255 / 0.1));
+}
+
+.cine-disco {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+
+/* Over a poster of any colour the bell keeps its contrast. */
+.cine-disco.is-sobre-poster {
+  position: absolute;
+  background: rgb(14 17 20 / 0.42);
+}
+
+.cine-anio {
+  display: inline-flex;
+  align-items: center;
+}
+
+.cine-cristal::before,
+.cine-vidrio::before,
+.cine-disco::before,
+.cine-anio::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.25px;
+  border-radius: inherit;
+  background: linear-gradient(
+    150deg,
+    rgb(255 255 255 / 0.9),
+    rgb(255 255 255 / 0.22) 28%,
+    rgb(255 255 255 / 0.08) 55%,
+    rgb(255 255 255 / 0.2) 78%,
+    rgb(255 255 255 / 0.65)
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+
+.cine-cristal[aria-pressed="true"],
+.cine-disco[aria-pressed="true"] {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.96), rgb(255 255 255 / 0.82));
+  color: #14181d;
+  text-shadow: none;
+}
+
+.cine-cristal:disabled,
+.cine-disco:disabled {
+  cursor: progress;
+}
+
+@media (hover: hover) {
+  .cine-vidrio:hover,
+  .cine-disco:not(.is-sobre-poster):hover {
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.1));
+  }
+
+  .cine-cristal:not([aria-pressed="true"]):hover {
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.24));
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .cine-cristal,
+  .cine-vidrio,
+  .cine-disco,
+  .cine-anio {
+    background: #39424c;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.cine-rotulo {
+  display: block;
+  color: #ffc9b1;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+/* The avatar's initials carry an inline box-shadow: the ring has to win over it. */
+.cine-aro {
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.22) !important;
+}
+
+.cine-aro.is-known {
+  box-shadow: 0 0 0 1.5px rgb(var(--accent-rgb) / 0.9) !important;
+}
+
+.cine-poster {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--well);
+  box-shadow: 0 14px 28px -12px #000;
+}
+
+.cine-poster::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+  pointer-events: none;
+}
+
+/* The poster as light: blurred, darkened, never read as an image. */
+.cine-luz {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cine-luz.is-pagina {
+  filter: blur(44px) saturate(1.45) brightness(0.55);
+  transform: scale(1.3);
+}
+
+.cine-luz.is-pie {
+  inset: -160px -40px -40px;
+  filter: blur(34px) saturate(1.4) brightness(0.42);
+}
+
+.cine-luz.is-ancho {
+  inset: -30px;
+  filter: blur(50px) saturate(1.5) brightness(0.42);
+}
+
+.cine-luz.is-tarjeta {
+  inset: -40% -20%;
+  filter: blur(38px) saturate(1.4) brightness(0.42);
+}
+
+.cine-luz.is-podio {
+  inset: -10%;
+  filter: blur(36px) saturate(1.4) brightness(0.38);
+}
+
+.cine-luz.is-pagina,
+.cine-luz.is-ancho,
+.cine-funde {
+  transition: opacity var(--duration-bar) ease;
+}
+
+.cine-ambiente {
+  position: absolute;
+  top: calc(-1.5rem - env(safe-area-inset-top));
+  left: calc(50% - 50vw);
+  width: 100vw;
+  height: 900px;
+  overflow: hidden;
+  pointer-events: none;
+  /* Fades to nothing: a flat colour at the end drew an edge over the page's own atmosphere. */
+  -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent);
+  mask-image: linear-gradient(180deg, #000 55%, transparent);
+}
+
+.cine-ambiente::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgb(14 17 20 / 0.35),
+    rgb(14 17 20 / 0.12) 26%,
+    rgb(14 17 20 / 0.36) 60%,
+    rgb(14 17 20 / 0.5)
+  );
+}
+
+/* What follows the ticket sits over the end of its light. */
+[data-cine] {
+  position: relative;
+}
+
+[data-cine="cartelera"] {
+  z-index: 0;
+}
+
+[data-cine]:not([data-cine="cartelera"]) {
+  z-index: 1;
+}
+
+@media (min-width: 640px) {
+  .cine-ambiente {
+    top: -2rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .cine-ambiente {
+    height: 780px;
+  }
+
+  .cine-ambiente .cine-luz.is-pagina {
+    filter: blur(80px) saturate(1.3) brightness(0.26);
+  }
+}
+
+.cine-carrusel {
+  position: relative;
+  height: 472px;
+  margin: 18px calc(-1 * max(1rem, env(safe-area-inset-left))) 0;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.cine-carrusel-lugar {
+  position: absolute;
+  top: 4px;
+  left: calc(50% - 150px);
+  width: 300px;
+  transition:
+    transform var(--duration-sheet) var(--ease-out),
+    opacity var(--duration-sheet) var(--ease-out),
+    filter var(--duration-sheet);
+}
+
+.cine-boleto {
+  position: relative;
+  display: block;
+  width: 300px;
+  height: 456px;
+  overflow: hidden;
+  border-radius: 24px;
+  background: #171c22;
+  -webkit-mask:
+    radial-gradient(circle 10px at 0 344px, transparent 96%, #000),
+    radial-gradient(circle 10px at 100% 344px, transparent 96%, #000);
+  -webkit-mask-composite: source-in;
+  mask:
+    radial-gradient(circle 10px at 0 344px, transparent 96%, #000),
+    radial-gradient(circle 10px at 100% 344px, transparent 96%, #000);
+  mask-composite: intersect;
+}
+
+.cine-boleto-arte {
+  position: relative;
+  display: block;
+  height: 344px;
+  overflow: hidden;
+}
+
+.cine-boleto-arte img {
+  object-position: 50% 20%;
+}
+
+.cine-boleto-pie {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 112px;
+  padding: 0 14px 0 18px;
+  overflow: hidden;
+  color: var(--paper);
+}
+
+.cine-boleto-pie::after {
+  content: "";
+  position: absolute;
+  inset: 0 16px auto;
+  border-top: 2px dashed rgb(255 255 255 / 0.42);
+}
+
+.cine-boleto-fecha {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 62px;
+  height: 78px;
+  border-radius: 14px;
+  background: rgb(10 12 15 / 0.42);
+  color: #ffb99c;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.cine-boleto-fecha strong {
+  color: var(--paper);
+  font-family: var(--font-fraunces), ui-serif, serif;
+  font-size: 29px;
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.cine-boleto-vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: min(300px, 100%);
+  height: 330px;
+  margin: 18px auto 0;
+  padding: 0 24px;
+  border: 2px dashed rgb(255 255 255 / 0.2);
+  border-radius: 24px;
+  background: radial-gradient(80% 70% at 50% 30%, rgb(var(--accent-rgb) / 0.2), transparent 75%), rgb(255 255 255 / 0.03);
+  text-align: center;
+}
+
+.cine-ancho-sombra {
+  filter: drop-shadow(0 30px 40px rgb(0 0 0 / 0.5));
+}
+
+.cine-ancho {
+  --talon: calc(100% - 232px);
+  position: relative;
+  display: grid;
+  grid-template-columns: 288px minmax(0, 1fr) 232px;
+  min-height: 432px;
+  overflow: hidden;
+  border-radius: 28px;
+  background: #171c22;
+  -webkit-mask:
+    radial-gradient(circle 14px at var(--talon) 0, transparent 97%, #000),
+    radial-gradient(circle 14px at var(--talon) 100%, transparent 97%, #000);
+  -webkit-mask-composite: source-in;
+  mask:
+    radial-gradient(circle 14px at var(--talon) 0, transparent 97%, #000),
+    radial-gradient(circle 14px at var(--talon) 100%, transparent 97%, #000);
+  mask-composite: intersect;
+}
+
+.cine-ancho-talon {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 34px 26px 26px;
+  background: rgb(10 12 15 / 0.16);
+}
+
+.cine-ancho-talon::before {
+  content: "";
+  position: absolute;
+  inset: 22px auto 22px -1px;
+  border-left: 2px dashed rgb(255 255 255 / 0.4);
+}
+
+/* Las que esperas: the ticket stands on a phone and lies down on a wide screen. */
+.cine-espera {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #171c22;
+  -webkit-mask:
+    radial-gradient(circle 9px at 0 192px, transparent 96%, #000),
+    radial-gradient(circle 9px at 100% 192px, transparent 96%, #000);
+  -webkit-mask-composite: source-in;
+  mask:
+    radial-gradient(circle 9px at 0 192px, transparent 96%, #000),
+    radial-gradient(circle 9px at 100% 192px, transparent 96%, #000);
+  mask-composite: intersect;
+}
+
+.cine-espera-cuerpo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 192px;
+}
+
+.cine-espera-arte {
+  position: relative;
+  flex: none;
+  width: 128px;
+  height: 192px;
+}
+
+.cine-espera-talon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 78px;
+  padding: 0 20px;
+  border-top: 2px dashed rgb(255 255 255 / 0.38);
+}
+
+.cine-mini {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 116px;
+  padding: 0 10px;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 18px;
+  background: #171c22;
+}
+
+.cine-mini-arte {
+  width: 58px;
+  height: 87px;
+}
+
+@media (min-width: 390px) {
+  .cine-mini-arte,
+  .cine-casa:not(.is-grande) .cine-casa-arte {
+    width: 64px;
+    height: 96px;
+  }
+}
+
+.cine-mini.is-ya {
+  border-color: rgb(var(--accent-rgb) / 0.55);
+}
+
+@media (min-width: 1024px) {
+  .cine-espera {
+    --talon: calc(100% - 220px);
+    display: flex;
+    height: 288px;
+    border-radius: 24px;
+    -webkit-mask:
+      radial-gradient(circle 10px at var(--talon) 0, transparent 96%, #000),
+      radial-gradient(circle 10px at var(--talon) 100%, transparent 96%, #000);
+    -webkit-mask-composite: source-in;
+    mask:
+      radial-gradient(circle 10px at var(--talon) 0, transparent 96%, #000),
+      radial-gradient(circle 10px at var(--talon) 100%, transparent 96%, #000);
+    mask-composite: intersect;
+  }
+
+  .cine-espera-cuerpo {
+    flex: 1;
+    gap: 28px;
+    min-width: 0;
+    height: 288px;
+  }
+
+  .cine-espera-arte {
+    width: 192px;
+    height: 288px;
+  }
+
+  .cine-espera-talon {
+    flex: none;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    width: 220px;
+    height: 100%;
+    border-top: 0;
+    border-left: 2px dashed rgb(255 255 255 / 0.34);
+    background: rgb(10 12 15 / 0.2);
+  }
+
+  /* The small tickets: poster, words and a stub with the count. */
+  .cine-boletito {
+    --talon: calc(100% - 96px);
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: 99px minmax(0, 1fr) 96px;
+    height: 132px;
+    overflow: hidden;
+    border-radius: 20px;
+    background: #171c22;
+    -webkit-mask:
+      radial-gradient(circle 9px at var(--talon) 0, transparent 96%, #000),
+      radial-gradient(circle 9px at var(--talon) 100%, transparent 96%, #000);
+    -webkit-mask-composite: source-in;
+    mask:
+      radial-gradient(circle 9px at var(--talon) 0, transparent 96%, #000),
+      radial-gradient(circle 9px at var(--talon) 100%, transparent 96%, #000);
+    mask-composite: intersect;
+  }
+
+  .cine-boletito > .cine-luz {
+    z-index: -1;
+  }
+
+  .cine-boletito-arte {
+    position: relative;
+    height: 132px;
+  }
+
+  .cine-boletito-talon {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgb(255 255 255 / 0.045);
+    color: #c4cad1;
+  }
+
+  .cine-boletito-talon > :first-child {
+    color: var(--paper);
+  }
+
+  .cine-boletito-talon::before {
+    content: "";
+    position: absolute;
+    inset: 13px auto 13px -1px;
+    border-left: 2px dashed rgb(255 255 255 / 0.3);
+  }
+
+  .cine-boletito.is-ya .cine-boletito-talon {
+    background: radial-gradient(130% 110% at 50% 0%, rgb(var(--accent-rgb) / 0.62), rgb(var(--accent-rgb) / 0.2) 75%);
+    color: #ffe3d8;
+  }
+}
+
+.cine-jueves {
+  display: flex;
+  gap: 26px;
+  /* Runs to both edges of the screen; the first date still lines up with the page. */
+  margin: 18px calc(50% - 50vw) 0;
+  padding: 0 calc(50vw - 50%) 6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  /* A percentage here would be of the rail, not of the page: 70rem is the page's column. */
+  scroll-padding-left: max(1rem, calc(50vw - 35rem));
+  scroll-snap-type: x proximity;
+}
+
+/* With a mouse the arrows move the rail; snapping would pull the first date by half a scrollbar. */
+@media (hover: hover) and (pointer: fine) {
+  .cine-jueves {
+    scroll-snap-type: none;
+  }
+}
+
+.cine-hilo {
+  display: flex;
+  align-items: center;
+  margin: 12px -26px 14px 0;
+}
+
+.cine-hilo::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px rgb(var(--accent-rgb) / 0.9);
+}
+
+.cine-hilo::after {
+  content: "";
+  flex: 1;
+  border-top: 2px dashed rgb(255 255 255 / 0.22);
+}
+
+.cine-jueves > li:last-child .cine-hilo {
+  margin-right: 0;
+}
+
+.cine-casas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.cine-casas > li:first-child,
+.cine-casas.is-dos > li {
+  grid-column: 1 / -1;
+}
+
+.cine-casa {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 116px;
+  padding: 0 10px;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 18px;
+  background: #171c22;
+}
+
+.cine-casa > .cine-luz {
+  z-index: -1;
+}
+
+.cine-casa-arte {
+  width: 58px;
+  height: 87px;
+}
+
+.cine-casa-titulo {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-family: var(--font-fraunces), ui-serif, serif;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+.cine-casa-titulo.is-larga {
+  font-size: 15px;
+}
+
+/* The film's link covers the whole card; the clamp lives in the span so it does not clip this. */
+.cine-casa-enlace::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.cine-casa.is-grande {
+  gap: 16px;
+  height: auto;
+  padding: 12px;
+  border-radius: 22px;
+}
+
+.cine-casa.is-grande .cine-casa-arte {
+  width: 118px;
+  height: 177px;
+  border-radius: 12px;
+}
+
+.cine-casa.is-grande .cine-casa-titulo {
+  -webkit-line-clamp: 3;
+  font-size: 28px;
+  line-height: 1.02;
+}
+
+@media (min-width: 1024px) {
+  .cine-casas {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+    margin-top: 22px;
+  }
+
+  .cine-casas.is-dos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cine-casas.is-una {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cine-casas > li:first-child,
+  .cine-casas.is-dos > li {
+    grid-column: auto;
+  }
+
+  .cine-casa,
+  .cine-casa.is-grande {
+    gap: 20px;
+    height: 252px;
+    padding: 16px;
+    border-radius: 24px;
+  }
+
+  .cine-casa:not(.is-grande) .cine-casa-arte,
+  .cine-casa.is-grande .cine-casa-arte {
+    width: 146px;
+    height: 219px;
+    border-radius: 12px;
+  }
+
+  .cine-casa-titulo,
+  .cine-casa-titulo.is-larga {
+    -webkit-line-clamp: 3;
+    font-size: 23px;
+  }
+
+  .cine-casa.is-grande .cine-casa-titulo {
+    font-size: 38px;
+  }
+}
+
+.cine-mas > summary {
+  list-style: none;
+}
+
+.cine-mas > summary::-webkit-details-marker {
+  display: none;
+}
+
+.cine-mas > summary svg {
+  transition: transform var(--duration-hover) var(--ease-out);
+}
+
+/* On a wide screen «N más» sits across from the section's name. */
+@media (min-width: 1024px) {
+  .cine-mas > summary {
+    position: absolute;
+    top: 14px;
+    right: 0;
+  }
+}
+
+.cine-mas[open] > summary svg {
+  transform: rotate(90deg);
+}
+
+.cine-podio {
+  position: relative;
+  display: grid;
+  gap: 18px;
+  padding: 20px 16px 16px;
+  overflow: hidden;
+  border: 1px solid rgb(var(--accent-rgb) / 0.3);
+  border-radius: 26px;
+  background: #14181e;
+  box-shadow: 0 24px 50px -28px rgb(var(--accent-rgb) / 0.5);
+}
+
+.cine-numero {
+  width: 22px;
+  color: var(--accent-hover);
+  font-family: var(--font-fraunces), ui-serif, serif;
+  font-size: 24px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.cine-numero.is-uno {
+  width: auto;
+  margin: 0 -14px 0 -4px;
+  color: rgb(var(--accent-rgb) / 0.18);
+  font-size: 150px;
+  line-height: 0.74;
+  letter-spacing: -0.04em;
+  -webkit-text-stroke: 2px var(--accent);
+  text-shadow: 0 0 30px rgb(var(--accent-rgb) / 0.45);
+}
+
+.cine-puesto {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 66px;
+}
+
+.cine-puesto-arte {
+  width: 38px;
+  height: 57px;
+  border-radius: 6px;
+}
+
+.cine-puesto-texto {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .cine-podio {
+    grid-template-columns: 400px minmax(0, 1fr);
+    gap: 36px;
+    padding: 32px;
+  }
+
+  .cine-numero.is-uno {
+    margin: 0 -20px 0 -6px;
+    font-size: 216px;
+  }
+
+  .cine-puesto {
+    display: block;
+    padding-left: 40px;
+  }
+
+  .cine-puesto .cine-numero {
+    position: absolute;
+    top: 78px;
+    left: -2px;
+    width: auto;
+    color: rgb(var(--accent-rgb) / 0.18);
+    font-size: 104px;
+    line-height: 0.74;
+    letter-spacing: -0.04em;
+    -webkit-text-stroke: 1.5px var(--accent);
+  }
+
+  .cine-puesto-arte {
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 3;
+    border-radius: 8px;
+  }
+
+  .cine-puesto-texto {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 5px 10px;
+    margin-top: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cine-carrusel-lugar,
+  .cine-luz.is-pagina,
+  .cine-luz.is-ancho,
+  .cine-funde,
+  .cine-mas > summary svg {
+    transition: none;
+  }
+}
+
+/* Small laptops: the same cards with less room for the words. */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .cine-casa,
+  .cine-casa.is-grande {
+    gap: 14px;
+    height: 208px;
+    padding: 14px;
+  }
+
+  .cine-casa:not(.is-grande) .cine-casa-arte,
+  .cine-casa.is-grande .cine-casa-arte {
+    width: 112px;
+    height: 168px;
+  }
+
+  .cine-casa-titulo,
+  .cine-casa-titulo.is-larga {
+    font-size: 19px;
+  }
+
+  .cine-casa.is-grande .cine-casa-titulo {
+    font-size: 28px;
+  }
+
+  .cine-podio {
+    grid-template-columns: 370px minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .cine-puesto {
+    padding-left: 30px;
+  }
+
+  .cine-puesto .cine-numero {
+    top: 46px;
+    font-size: 76px;
+  }
+}
+
 /* ----------------------------------------------------------------------
  * Hoy en dos actos (FIL-I47-1). Act one is the sala, untouched; act two slides over it like a
  * curtain while the sala recedes (scale + dim, no blur). The curtain only runs with full motion

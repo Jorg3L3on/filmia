@@ -22,7 +22,7 @@ export const SiteHeaderNav = () => {
               "rounded-full px-3 py-1.5 tab-transition",
               focusRing,
               isCurrent
-                ? cn("font-medium text-ink", item.href === "/cine" ? "bg-cine" : "bg-accent")
+                ? "bg-accent font-medium text-ink"
                 : "text-fog hover:bg-chrome hover:text-paper",
             )
           }
