@@ -5,7 +5,6 @@ import { useState } from "react";
 import { startDuel } from "@/app/actions/retos";
 import { retoPath, type RetoJuegoId } from "@/lib/juegos/retos/core";
 import { showActionError } from "@/lib/toast-alerts";
-import { buttonClass } from "@/lib/ui";
 
 /** «Revancha» (FIL-I53-7): a new reto toward the same person, with new content; the person plays first. */
 export const RematchButton = ({ juego, toUserId, retoId, lens }: { juego: RetoJuegoId; toUserId: string; retoId: string; lens: string }) => {
@@ -27,7 +26,7 @@ export const RematchButton = ({ juego, toUserId, retoId, lens }: { juego: RetoJu
     }
   };
   return (
-    <button type="button" onClick={rematch} disabled={pending} className={buttonClass({ variant: "primary", size: "lg", className: "flex-[1.3]" })} data-retos="revancha">
+    <button type="button" onClick={rematch} disabled={pending} className="jg-cristal jg-press" data-retos="revancha">
       Revancha
     </button>
   );

@@ -15,6 +15,7 @@ import {
   MAYOR_TIMER_DEFAULT,
   MAYOR_TIMER_MARGIN_MS,
   MAYOR_TIMER_OPTIONS,
+  mayorRevealMs,
   shareText,
   squaresOf,
   stepIds,
@@ -157,6 +158,12 @@ describe("the daily helpers (FIL-I52-3/4)", () => {
     assert.equal(MAYOR_TIMER_DEFAULT, 10);
     assert.ok(isMayorTimer(5) && isMayorTimer(0));
     assert.ok(!isMayorTimer(7) && !isMayorTimer("10") && !isMayorTimer(-5) && !isMayorTimer(null));
+  });
+
+  it("the hidden number takes longer to climb the closer the pair is (FIL-I96)", () => {
+    assert.equal(mayorRevealMs("imdb", 8, 5), 828);
+    assert.equal(mayorRevealMs("imdb", 8, 8.1), 2_223);
+    assert.equal(mayorRevealMs("imdb", null, 8), 0, "no number, nothing climbs");
   });
 
   it("a step's clock: running, expired, and late only after the latency margin", () => {

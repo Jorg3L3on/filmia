@@ -1,9 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Squares } from "@/components/juegos/MayorGame";
+import { Marcador } from "@/components/juegos/Marcador";
 import { cn } from "@/lib/cn";
 import { MAYOR_LENSES, type MayorLensId } from "@/lib/juegos/mayor/core";
-import { expiresLine, headToHeadScore, RETO_JUEGOS, retoPath } from "@/lib/juegos/retos/core";
+import { DUELOS_PATH, expiresLine, headToHeadScore, RETO_JUEGOS, retoPath } from "@/lib/juegos/retos/core";
 import type { RetoResult } from "@/lib/juegos/retos/result";
 import type { MyRetoItem, TeTocaItem } from "@/lib/juegos/retos/store";
 import { focusRing } from "@/lib/ui";
@@ -141,116 +141,75 @@ const scoreLabel = (result: RetoResult, score: number | null) =>
   score == null ? "—" : result.juego === "gustos" ? `${score} de 7` : String(score);
 
 /**
- * The common closing screen of a duel (FIL-I53-7, board D-7-resultado): scoreboard, detail, history
- * between the two, and the rematch slot (a client button the page passes in).
+ * The common closing screen of a duel (FIL-I53-7, FIL-I96): scoreboard, detail, history between the two,
+ * and the rematch slot (a client button the page passes in).
  */
-export const RetoResultView = ({ result, rematch, share, now }: { result: RetoResult; rematch?: ReactNode; share?: ReactNode; now: Date }) => {
-  const juego = RETO_JUEGOS[result.juego];
-  const lens = result.juego === "mayor" && MAYOR_LENSES[result.lens as MayorLensId] ? ` · ${MAYOR_LENSES[result.lens as MayorLensId].short}` : "";
-  const mineWins = result.outcome === "ganaste";
-  const theirsWins = result.outcome === "perdiste";
+export const RetoResultView = ({ result, rematch, now }: { result: RetoResult; rematch?: ReactNode; now: Date }) => {
+  const lens = result.juego === "mayor" ? MAYOR_LENSES[result.lens as MayorLensId]?.short : undefined;
+  const { h2h } = result;
   return (
-    <div className="flex flex-col gap-5" data-retos="resultado" data-estado={result.state} data-desenlace={result.outcome ?? "pendiente"}>
-      <div className="flex items-center gap-3">
-        <Link
-          href="/extras/duelos"
-          aria-label="Volver a Duelos"
-          className={cn("relative flex size-11 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-paper", focusRing)}
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" className="size-5">
-            <path d="M15 5l-7 7 7 7" />
-          </svg>
-        </Link>
-        <div className="min-w-0 flex-1">
-          <Eyebrow tone={result.state === "terminado" ? "success" : "accent"}>
-            {juego.name}
-            {lens} · {result.state === "terminado" ? "terminado" : result.state === "esperando" ? expiresLine(result.expiresAt, now).toLowerCase() : result.state}
-          </Eyebrow>
-          <h1 className="truncate font-serif text-[1.6rem] font-semibold leading-tight text-paper">{headlineOf(result)}</h1>
-        </div>
-      </div>
-
-      <div className="flex items-start justify-center gap-6" aria-label="Marcador">
-        <div className="flex flex-col items-center gap-1.5">
-          <RetoAvatar initial={result.me.initial} me size="lg" />
-          <span className={cn("font-serif text-[2.2rem] font-semibold leading-none tabular-nums", mineWins ? "text-success" : "text-paper")} data-retos="mi-marcador">
-            {scoreLabel(result, result.me.score)}
-          </span>
-          <span className="text-sm text-fog">Tú</span>
-        </div>
-        <span className="mt-9 font-serif text-xl italic text-fog">vs</span>
-        <div className="flex flex-col items-center gap-1.5">
-          <RetoAvatar initial={result.other.initial} seed={result.other.name} size="lg" />
-          <span className={cn("font-serif text-[2.2rem] font-semibold leading-none tabular-nums", theirsWins ? "text-success" : "text-paper")} data-retos="su-marcador">
-            {scoreLabel(result, result.other.score)}
-          </span>
-          <span className="max-w-24 truncate text-sm text-fog">{result.other.name}</span>
-        </div>
-      </div>
-
-      {result.detail.length > 0 ? (
-        <div className="rounded-[1.2rem] border border-line bg-surface px-4 pb-2 pt-1" data-retos="detalle">
-          <div className="grid grid-cols-[1.25rem_minmax(0,1fr)_2.75rem_2.75rem] items-center gap-2 py-2 text-xs text-fog">
-            <span />
-            <span>Pregunta</span>
-            <b className="text-right font-semibold">Tú</b>
-            <b className="truncate text-right font-semibold">{result.other.name}</b>
-          </div>
-          {result.detail.map((row, index) => (
-            <div key={index} className="grid min-h-10 grid-cols-[1.25rem_minmax(0,1fr)_2.75rem_2.75rem] items-center gap-2 border-t border-line text-sm">
-              <span className="text-fog">{index + 1}</span>
-              <span className="truncate text-paper">{row.label}</span>
-              <b className={cn("text-right tabular-nums", row.mineOk === false ? "font-normal text-fog" : "text-paper")}>{row.mine}</b>
-              <b className={cn("text-right tabular-nums", row.theirsOk === false ? "font-normal text-fog" : "text-paper")}>{row.theirs}</b>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="flex flex-col gap-3 rounded-[1.2rem] border border-line bg-surface px-4 py-3" data-retos="detalle">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-sm text-fog">Tú</span>
-            <Squares answers={result.me.marks} small />
-          </div>
-          <div className="flex items-center justify-between gap-3">
-            <span className="truncate text-sm text-fog">{result.other.name}</span>
-            {result.other.score != null ? <Squares answers={result.other.marks} small /> : <span className="text-xs text-fog">Todavía no juega</span>}
-          </div>
-        </div>
-      )}
-
-      {result.h2h ? (
-        <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface px-3.5 py-2.5" data-retos="historial">
-          <span className="flex-1 text-sm text-fog">Entre ustedes dos</span>
-          <b className="font-serif text-lg font-semibold text-paper">{result.h2h.played === 0 ? "Primer duelo" : headToHeadScore(result.h2h)}</b>
-          {result.h2h.ties > 0 ? <span className="text-xs text-fog">{result.h2h.ties === 1 ? "1 empate" : `${result.h2h.ties} empates`}</span> : null}
-        </div>
-      ) : null}
-
-      {result.state === "esperando" ? (
-        <p className="text-center text-sm text-fog">
-          {result.other.userId
-            ? `Le avisamos a ${result.other.name}. Tiene 48 horas; si no juega, el reto se borra sin castigo.`
-            : "Comparte el enlace: dura 48 horas y se juega sin cuenta."}
-        </p>
-      ) : null}
-
-      {rematch || share ? (
-        <div className="flex flex-col gap-2">
-          <div className="flex gap-2">
-            {share}
-            {rematch}
-          </div>
+    <Marcador
+      juego={RETO_JUEGOS[result.juego].name}
+      detalle={lens}
+      titular={headlineOf(result)}
+      volver={DUELOS_PATH}
+      volverLabel="Volver a Duelos"
+      yo={{ name: "Tú", score: scoreLabel(result, result.me.score), marks: result.me.marks }}
+      rival={{ name: result.other.name, score: scoreLabel(result, result.other.score), marks: result.other.score == null ? [] : result.other.marks }}
+      gana={result.outcome === "ganaste" ? "yo" : result.outcome === "perdiste" ? "rival" : null}
+      data-retos="resultado"
+      data-estado-reto={result.state}
+      data-desenlace={result.outcome ?? "pendiente"}
+      acciones={
+        <>
+          {h2h ? (
+            <p className="jg-final-duelo-historial" data-retos="historial">
+              Entre ustedes dos
+              <b className="jg-sf jg-num">{h2h.played === 0 ? "Primer duelo" : headToHeadScore(h2h)}</b>
+              {h2h.ties > 0 ? <span>{h2h.ties === 1 ? "1 empate" : `${h2h.ties} empates`}</span> : null}
+            </p>
+          ) : null}
+          {result.state === "esperando" ? (
+            <p>
+              {result.other.userId
+                ? `Le avisamos a ${result.other.name}. Tiene 48 horas; si no juega, el reto se borra sin castigo.`
+                : "Comparte el enlace: dura 48 horas y se juega sin cuenta."}{" "}
+              {expiresLine(result.expiresAt, now)}.
+            </p>
+          ) : null}
+          {rematch}
           {rematch ? (
-            <p className="text-center text-xs text-fog">
+            <p>
               {result.juego === "trivia"
                 ? `La revancha manda cinco preguntas nuevas a ${result.other.name}.`
                 : result.juego === "gustos"
-                  ? `La revancha arma siete pares nuevos.`
-                  : `La revancha es una secuencia nueva: juegas tú primero.`}
+                  ? "La revancha arma siete pares nuevos."
+                  : "La revancha es una secuencia nueva: juegas tú primero."}
             </p>
           ) : null}
-        </div>
-      ) : null}
-    </div>
+        </>
+      }
+    >
+      {result.detail.length > 0 ? (
+        <table className="jg-final-duelo-tabla" data-retos="detalle">
+          <thead>
+            <tr>
+              <th scope="col">{result.juego === "trivia" ? "Pregunta" : "Par"}</th>
+              <th scope="col">Tú</th>
+              <th scope="col">{result.other.name}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {result.detail.map((row, index) => (
+              <tr key={index}>
+                <th scope="row">{row.label}</th>
+                <td data-ok={row.mineOk == null ? undefined : String(row.mineOk)}>{row.mine}</td>
+                <td data-ok={row.theirsOk == null ? undefined : String(row.theirsOk)}>{row.theirs}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : undefined}
+    </Marcador>
   );
 };

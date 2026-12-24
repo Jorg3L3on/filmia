@@ -4,89 +4,48 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { answerDetalleStep } from "@/app/actions/diarias";
 import { DiariaTitleSearch } from "@/components/juegos/DiariaTitleSearch";
-import { LensChip, MayorTopBar } from "@/components/juegos/MayorGame";
+import { Encabezado, Juego } from "@/components/juegos/piezas/Encabezado";
+import { Escalera, Fallos } from "@/components/juegos/piezas/Piezas";
+import { useSuena } from "@/components/juegos/piezas/Sonido";
 import { PosterImage } from "@/components/PosterImage";
-import { cn } from "@/lib/cn";
-import { JUEGOS_PATH } from "@/lib/juegos/core";
 import type { TitleGuess } from "@/lib/juegos/diarias/core";
 import { DETALLE_LEVELS, DETALLE_POSTERS, detallePoints } from "@/lib/juegos/diarias/detalle";
 import type { DetallePosterView, DetalleView } from "@/lib/juegos/diarias/detalle-store";
 import { showActionError } from "@/lib/toast-alerts";
-import { buttonClass } from "@/lib/ui";
 
-const XIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" aria-hidden="true" className="size-3 shrink-0">
-    <path d="M6 6l12 12M18 6L6 18" />
-  </svg>
-);
+/** The crop the server cut, whole at its width, over its own colors. The one before stays under it while the next one opens. */
+const Recorte = ({ partidaId, poster }: { partidaId: string; poster: DetallePosterView }) => {
+  const src = (level: number) => `/extras/detalle/recorte/${partidaId}?p=${poster.index}&n=${level}`;
+  return (
+    <div className="jg-recorte" data-detalle="marco">
+      {/* eslint-disable @next/next/no-img-element -- server-cut crops, private and never optimized. */}
+      <img key={`fondo-${poster.index}-${poster.level}`} src={src(poster.level)} alt="" aria-hidden="true" className="jg-recorte-fondo" />
+      {poster.level > 1 ? <img key={`antes-${poster.index}-${poster.level}`} src={src(poster.level - 1)} alt="" aria-hidden="true" className="jg-recorte-imagen" /> : null}
+      <img
+        key={`${poster.index}-${poster.level}`}
+        src={src(poster.level)}
+        alt={`Recorte ${poster.level} de ${DETALLE_LEVELS} de un póster`}
+        width={500}
+        height={500}
+        className="jg-recorte-imagen jg-abre"
+        data-detalle="recorte"
+      />
+      {/* eslint-enable @next/next/no-img-element */}
+    </div>
+  );
+};
 
 /**
- * The six-step scale (FIL-I57-1): each step's points (6 to 1), the spent ones dim red, the one in
- * play in gold, and above it what a hit is worth now.
- */
-const Steps = ({ level }: { level: number }) => (
-  <div className="flex flex-col gap-1.5" data-detalle="pasos">
-    <div className="flex items-center justify-between text-xs">
-      <span className="text-fog">Si aciertas ahora</span>
-      <span className="font-semibold text-star">
-        {detallePoints(level)} {detallePoints(level) === 1 ? "punto" : "puntos"}
-      </span>
-    </div>
-    <div className="grid grid-cols-6 gap-[5px]" role="img" aria-label={`Paso ${level} de ${DETALLE_LEVELS}: vale ${detallePoints(level)}`}>
-      {Array.from({ length: DETALLE_LEVELS }, (_, index) => {
-        const step = index + 1;
-        const state = step < level ? "dn" : step === level ? "on" : "off";
-        return (
-          <span
-            key={step}
-            className={cn("flex flex-col items-center gap-[5px] text-[11px] tabular-nums", state === "on" ? "font-semibold text-star" : "text-faint")}
-            data-paso={state}
-          >
-            <span className={cn("h-1.5 w-full rounded-full", state === "on" ? "bg-star" : state === "dn" ? "bg-danger/35" : "bg-chrome")} />
-            {detallePoints(step)}
-          </span>
-        );
-      })}
-    </div>
-  </div>
-);
-
-/** Four frame corners over the crop. */
-const Corners = () => (
-  <>
-    {(["left-3.5 top-3.5 border-l-[3px] border-t-[3px] rounded-tl-lg", "right-3.5 top-3.5 border-r-[3px] border-t-[3px] rounded-tr-lg", "bottom-3.5 left-3.5 border-b-[3px] border-l-[3px] rounded-bl-lg", "bottom-3.5 right-3.5 border-b-[3px] border-r-[3px] rounded-br-lg"] as const).map((place) => (
-      <span key={place} aria-hidden="true" className={cn("pointer-events-none absolute size-[1.625rem] border-paper/85", place)} />
-    ))}
-  </>
-);
-
-/** A poster that just ended: what it was and what it gave. */
-const Reveal = ({ poster }: { poster: DetallePosterView }) => (
-  <div className="flex flex-col items-center gap-3 text-center" data-detalle="revelado">
-    <span className="block w-[10.5rem] overflow-hidden rounded-2xl shadow-[0_26px_50px_-22px_rgba(0,0,0,.95),0_0_0_1px_rgba(255,255,255,.08)]">
-      <PosterImage name={poster.reveal?.name ?? ""} posterPath={poster.reveal?.posterPath ?? null} sizes="168px" tmdbSize="w342" priority />
-    </span>
-    <p className={cn("text-sm font-semibold", poster.status === "solved" ? "text-success" : "text-danger")}>
-      {poster.status === "solved" ? `¡Era! +${poster.points} ${poster.points === 1 ? "punto" : "puntos"}` : "Esta no salió"}
-    </p>
-    <p className="font-serif text-[1.35rem] font-semibold leading-tight text-paper">
-      {poster.reveal?.name ?? "Película"}
-      {poster.reveal?.year ? <span className="ml-2 text-base font-normal text-fog">{poster.reveal.year}</span> : null}
-    </p>
-  </div>
-);
-
-/**
- * Detalle's play screen (board J-1-detalle): the crop the server cut for the current poster and
- * level, as wide as the screen with frame corners; the six-step scale; the wrong guesses as chips;
- * the title search. While the search has focus (keyboard up) the crop shrinks so the field and the
- * first suggestion stay in view. The poster arrives only after it is solved or failed. When the
- * third poster ends, «Ver resultado» refreshes the page into the day table.
+ * Detalle (FIL-I54-1, drawn in FIL-I96 on the board «Detalle»): the crop of the current poster edge to
+ * edge, what a hit is worth now, the wrong guesses and the title search. While the search is open the
+ * picture shrinks so the field and its first results stay over the keyboard. The poster arrives only
+ * once solved or failed. After the third one «Ver resultado» refreshes the page into the day table.
  */
 export const DetalleGame = ({ initialView }: { initialView: DetalleView }) => {
   const router = useRouter();
+  const son = useSuena();
   const [view, setView] = useState(initialView);
-  /** The poster that just ended, shown until «Siguiente». */
+  /** The poster that just ended, shown until «Siguiente póster». */
   const [ended, setEnded] = useState<DetallePosterView | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -95,6 +54,7 @@ export const DetalleGame = ({ initialView }: { initialView: DetalleView }) => {
   const send = (guess: TitleGuess | null) => {
     if (pending || !current) return;
     setPending(true);
+    son("toque");
     const before = current.index;
     answerDetalleStep(view.partidaId, view.step, guess)
       .then((outcome) => {
@@ -104,6 +64,8 @@ export const DetalleGame = ({ initialView }: { initialView: DetalleView }) => {
           return;
         }
         const after = outcome.view.posters[before]!;
+        if (after.status === "solved") son("acierto", { paso: Math.min(after.points, 6), k: 0 });
+        else if (guess || after.status === "failed") son("fallo", { k: 0 });
         if (after.status === "solved" || after.status === "failed") setEnded(after);
         setView(outcome.view);
       })
@@ -111,96 +73,69 @@ export const DetalleGame = ({ initialView }: { initialView: DetalleView }) => {
       .finally(() => setPending(false));
   };
 
-  const eyebrow = `n.º ${view.number} · póster ${Math.min((view.current ?? DETALLE_POSTERS - 1) + 1, DETALLE_POSTERS)} de ${DETALLE_POSTERS}`;
-  /** «No sé» taps on the current poster: misses without a name. */
+  const poster = ended ?? current;
+  /** «Ábrelo más» taps on the current poster: misses without a name. */
   const unknowns = current ? Math.max(0, current.level - 1 - current.misses.length) : 0;
+  const solved = ended?.status === "solved";
+  const vale = current ? detallePoints(current.level) : 1;
 
   return (
-    <div className="group/detalle flex flex-1 flex-col gap-3" data-detalle="juego">
-      <MayorTopBar eyebrow={eyebrow} title="Detalle" backHref={JUEGOS_PATH} chip={<LensChip>Llevas {view.score}</LensChip>} />
-
-      {ended ? (
-        <>
-          <Reveal poster={ended} />
-          <div className="flex-1" />
-          {view.finished ? (
-            <button type="button" onClick={() => router.refresh()} className={buttonClass({ variant: "primary", size: "lg", className: "w-full" })}>
-              Ver resultado
-            </button>
-          ) : (
-            <button type="button" onClick={() => setEnded(null)} className={buttonClass({ variant: "primary", size: "lg", className: "w-full" })} autoFocus>
-              Siguiente póster
-            </button>
-          )}
-        </>
-      ) : current ? (
-        <>
-          <div
-            className="relative aspect-square w-full overflow-hidden rounded-[1.625rem] border border-white/[0.09] bg-[#07090b] transition-[aspect-ratio,height] duration-200 group-has-[input[type=search]:focus]/detalle:aspect-auto group-has-[input[type=search]:focus]/detalle:h-40 motion-reduce:transition-none"
-            data-detalle="marco"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element -- a server-cut crop, private and never optimized. */}
-            <img
-              key={`${current.index}-${current.level}`}
-              src={`/extras/detalle/recorte/${view.partidaId}?p=${current.index}&n=${current.level}`}
-              alt={`Recorte ${current.level} de ${DETALLE_LEVELS} de un póster`}
-              width={500}
-              height={500}
-              className="absolute inset-0 size-full object-cover"
-              data-detalle="recorte"
-            />
-            <Corners />
-            <span className="absolute bottom-3.5 left-1/2 -translate-x-1/2 rounded-full border border-line bg-canvas/80 px-2.5 py-1 text-xs font-semibold text-paper">
-              Recorte {current.level} de {DETALLE_LEVELS}
-            </span>
-          </div>
-          <Steps level={current.level} />
-          {current.misses.length > 0 || unknowns > 0 ? (
-            <div className="flex flex-wrap items-center gap-2" data-detalle="fallos">
-              {current.misses.length > 0 ? (
-                <ul className="contents" aria-label="Lo que no era">
-                  {current.misses.map((name, index) => (
-                    <li
-                      key={`${name}-${index}`}
-                      className="inline-flex h-[1.875rem] max-w-full items-center gap-1.5 rounded-full border border-danger/40 bg-danger/10 px-2.5 text-[13px] text-danger"
-                    >
-                      <XIcon />
-                      <s className="truncate decoration-[1.5px]">{name}</s>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-              {unknowns > 0 ? (
-                <span className="text-xs text-fog">
-                  {current.misses.length > 0 ? "y " : ""}
-                  {unknowns === 1 ? "un «no sé»" : `${unknowns} «no sé»`}
-                </span>
-              ) : null}
+    <Juego className="jg-detalle" data-detalle="juego" data-estado={ended ? (solved ? "acierto" : "fallo") : undefined}>
+      <div className="jg-detalle-foto">
+        {ended ? (
+          <div className="jg-detalle-poster" data-detalle="revelado">
+            <div className="jg-lavado" aria-hidden="true">
+              <PosterImage name="" posterPath={ended.reveal?.posterPath ?? null} ratio="fill" tmdbSize="w185" />
             </div>
-          ) : null}
-          <DiariaTitleSearch placeholder="¿Qué película es?" disabled={pending} onPick={send} />
-          <div className="flex-1" />
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() => send(null)}
-            className={buttonClass({ variant: "secondary", size: "lg", className: "w-full gap-1.5" })}
-            data-detalle="no-se"
-          >
-            {current.level >= DETALLE_LEVELS ? (
-              "No sé, ver cuál era"
-            ) : (
-              <>
-                No sé, ábrelo más<span className="font-normal text-fog">· valdrá {detallePoints(current.level + 1)}</span>
-              </>
-            )}
+            <div className="jg-detalle-cartel jg-estampa">
+              <PosterImage name={ended.reveal?.name ?? ""} posterPath={ended.reveal?.posterPath ?? null} responsive sizes="(orientation: landscape) 40vw, 70vw" priority />
+            </div>
+          </div>
+        ) : poster ? (
+          <Recorte partidaId={view.partidaId} poster={poster} />
+        ) : null}
+        <i aria-hidden="true" />
+      </div>
+      <Encabezado
+        titulo="Detalle"
+        detalle={`n.º ${view.number}`}
+        derecha={`Póster ${Math.min((poster?.index ?? DETALLE_POSTERS - 1) + 1, DETALLE_POSTERS)} de ${DETALLE_POSTERS}`}
+        sonido
+      />
+      <main className="jg-detalle-juego">
+        {ended ? (
+          <>
+            <p className="jg-detalle-veredicto" role="status">
+              {solved ? `¡Era! +${ended.points}` : "Esta no salió"}
+            </p>
+            <h2 className="jg-sf" data-largo={(ended.reveal?.name.length ?? 0) > 22 ? "true" : undefined}>
+              {ended.reveal?.name ?? "Película"}
+            </h2>
+            <p className="jg-detalle-llevas">
+              {ended.reveal?.year ? `${ended.reveal.year} · ` : ""}Llevas {view.score} de {view.total}
+            </p>
+            <button type="button" onClick={() => (view.finished ? router.refresh() : setEnded(null))} className="jg-cristal jg-press" autoFocus>
+              {view.finished ? "Ver resultado" : "Siguiente póster"}
+            </button>
+          </>
+        ) : current ? (
+          <>
+            <h2 className="jg-sf">¿Qué película es?</h2>
+            <Escalera total={DETALLE_LEVELS} vale={vale} />
+            <div className="jg-detalle-fallos" data-detalle="fallos">
+              <Fallos names={current.misses} extra={unknowns > 0 ? `${current.misses.length > 0 ? "y " : ""}${unknowns === 1 ? "un «no sé»" : `${unknowns} «no sé»`}` : null} />
+            </div>
+            <DiariaTitleSearch key={view.step} placeholder="Escribe el título" disabled={pending} onPick={send} />
+            <button type="button" disabled={pending} onClick={() => send(null)} className="jg-vidrio jg-press" data-detalle="no-se">
+              {current.level >= DETALLE_LEVELS ? "No sé, ver cuál era" : `Ábrelo más, valdrá ${detallePoints(current.level + 1)}`}
+            </button>
+          </>
+        ) : (
+          <button type="button" onClick={() => router.refresh()} className="jg-cristal jg-press">
+            Ver resultado
           </button>
-        </>
-      ) : (
-        <button type="button" onClick={() => router.refresh()} className={buttonClass({ variant: "primary", size: "lg", className: "w-full" })}>
-          Ver resultado
-        </button>
-      )}
-    </div>
+        )}
+      </main>
+    </Juego>
   );
 };

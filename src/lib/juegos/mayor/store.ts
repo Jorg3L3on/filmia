@@ -16,6 +16,7 @@ import {
   MAYOR_LENSES,
   MAYOR_MIN_VOTES,
   MAYOR_NEXT_SHOWN_DELAY_MS,
+  mayorRevealMs,
   stepClock,
   stepIds,
   stepsOf,
@@ -374,8 +375,8 @@ export const answerMayor = async (
   const finished = partida.mode === "diaria" ? nextCount >= total : !correct || nextCount >= total;
   // The next pair's clock starts after the reveal, in the same write as the answer.
   const content = partida.content as Content;
-  const stamped: Content | undefined =
-    clock && !finished ? { ...content, shownAt: { ...clock.shownAt, [String(nextCount)]: now.getTime() + MAYOR_NEXT_SHOWN_DELAY_MS } } : undefined;
+  const wait = MAYOR_NEXT_SHOWN_DELAY_MS + mayorRevealMs(lens, MAYOR_LENSES[lens].leftValue(left), MAYOR_LENSES[lens].rightValue(right));
+  const stamped: Content | undefined = clock && !finished ? { ...content, shownAt: { ...clock.shownAt, [String(nextCount)]: now.getTime() + wait } } : undefined;
   const stored = await recordAnswer({ partida, answer: correct, score, finished, content: stamped, now });
   const fresh = (await readPartida(userId, partidaId))!;
   if (!stored) return { ok: false, error: "Esa ya la contestaste.", view: await viewOf(fresh, now) };
@@ -415,22 +416,35 @@ export type DailyResult = {
   streak: number;
   /** Accounts that have not opened today's daily (a count, never names). */
   notYet: number;
+  /** The day's films in order with their number, now that every pair is answered. */
+  films: Array<{ name: string; posterPath: string | null; value: string }>;
 };
 
 /** What the result screen needs once the person's daily is over. Database only. */
 export const loadDailyResult = async (userId: string, view: MayorView, now = new Date()): Promise<DailyResult> => {
   const day = view.day ?? mxToday(now);
   const circle = await circleOf(userId);
-  const [rows, days, accounts] = await Promise.all([
+  const lens = MAYOR_LENSES[view.lens];
+  const [rows, days, accounts, partida] = await Promise.all([
     loadDayTable(MAYOR_ID, view.lens, day, circle),
     finishedDailyDays(userId, MAYOR_ID),
     countAccounts(circle),
+    view.finished ? readPartida(userId, view.partidaId) : null,
   ]);
+  const sequence = partida ? sequenceOf(partida) : [];
+  const found = await loadFilms(sequence);
+  const text = (value: number | null) => (value == null ? "—" : lens.format(value));
   return {
     view,
     table: rows.map((row) => ({ ...row, me: row.userId === userId })),
     streak: dayStreak(days, mxToday(now)),
     notYet: Math.max(0, accounts - rows.length),
+    films: sequence.flatMap((id) => {
+      const film = found.get(id);
+      if (!film) return [];
+      const value = lens.shape === "single" ? `Público ${text(lens.leftValue(film))} · Crítica ${text(lens.rightValue(film))}` : text(lens.rightValue(film));
+      return [{ name: film.name, posterPath: film.posterPath, value }];
+    }),
   };
 };
 

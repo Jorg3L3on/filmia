@@ -25,26 +25,29 @@ export default async function CuadriculaPage() {
     const [table, rarities] = await Promise.all([loadDiariaTable(userId, CUADRICULA_ID, view.day, now), loadRarities(view.day)]);
     const filled = view.cells.filter((cell) => cell.film).map((cell) => cell.index);
     return (
-      <div className="tanda-screen mx-auto flex w-full max-w-md flex-1 flex-col">
+      <>
         <NavLabel label="La cuadrícula" />
         <DiariaResult
           id={CUADRICULA_ID}
           day={view.day}
-          score={`${view.score} de ${view.total}`}
+          score={view.score}
+          total={view.total}
+          marks={[]}
+          fondo={view.cells.findLast((cell) => cell.film)?.film?.posterPath ?? null}
           table={table}
           rowScore={(row) => `${row.score}/9`}
           rowExtra={(row) => {
             const rarity = rarities.get(row.userId);
             return rarity != null ? `Rareza ${rarity}` : null;
           }}
-          summary={<RarityPanel view={view} />}
-          share={
+          acciones={
             <DiariaShareButton id={CUADRICULA_ID} partidaId={view.partidaId} day={view.day} score={`${view.score} de ${view.total}`} marks={gridMarks(filled)} />
           }
         >
           <CuadriculaGrid view={view} />
+          <RarityPanel view={view} />
         </DiariaResult>
-      </div>
+      </>
     );
   }
 

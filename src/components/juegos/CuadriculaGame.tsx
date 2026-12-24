@@ -4,11 +4,10 @@ import { useRouter } from "next/navigation";
 import { Fragment, useState } from "react";
 import { answerCuadriculaCell } from "@/app/actions/diarias";
 import { DiariaTitleSearch } from "@/components/juegos/DiariaTitleSearch";
-import { LensChip, MayorTopBar } from "@/components/juegos/MayorGame";
+import { Encabezado } from "@/components/juegos/piezas/Encabezado";
 import { PosterImage } from "@/components/PosterImage";
 import { TmdbPersonAvatar } from "@/components/TmdbPersonAvatar";
 import { cn } from "@/lib/cn";
-import { JUEGOS_PATH } from "@/lib/juegos/core";
 import { CUADRICULA_CELLS, RARITY_MIN_PLAYERS } from "@/lib/juegos/diarias/cuadricula";
 import type { TitleGuess } from "@/lib/juegos/diarias/core";
 import type { CuadriculaView } from "@/lib/juegos/diarias/cuadricula-store";
@@ -177,11 +176,10 @@ export const CuadriculaGame = ({ initialView }: { initialView: CuadriculaView })
 
   return (
     <div className="flex flex-1 flex-col gap-3" data-cuadricula="juego">
-      <MayorTopBar
-        eyebrow={`n.º ${view.number}`}
-        title="La cuadrícula"
-        backHref={JUEGOS_PATH}
-        chip={view.finished ? <LensChip>{`${view.score} de 9`}</LensChip> : <TriesLeft tries={view.tries} max={view.maxTries} />}
+      <Encabezado
+        titulo="La cuadrícula"
+        detalle={`n.º ${view.number}`}
+        derecha={view.finished ? `${view.score} de 9` : <TriesLeft tries={view.tries} max={view.maxTries} />}
       />
       <CuadriculaGrid view={view} selected={cell} onPick={view.finished ? undefined : (index) => setCell(index)} />
       {last ? (
