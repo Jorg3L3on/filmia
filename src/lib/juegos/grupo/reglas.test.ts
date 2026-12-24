@@ -21,6 +21,7 @@ import {
   type GrupoMode,
   type GrupoState,
 } from "@/lib/juegos/grupo/core";
+import { boletosOf } from "@/lib/juegos/grupo/mesa";
 
 /**
  * The version 2 rules (FIL-I97): the rebound, the wildcards, golden films, «foto finish» and the
@@ -81,7 +82,7 @@ describe("grupo v2/el rebote", () => {
     assert.equal(state.phase, "turn");
     assert.equal(playing(state), "Beto");
     assert.equal(state.steal, 3, "1 + 2 were at stake");
-    assert.deepEqual(state.recap, { playerId: named(state, "Ana").id, kind: "lost", points: 3 });
+    assert.deepEqual(state.recap, { playerId: named(state, "Ana").id, kind: "lost", points: 3, ladder: [1, 2] });
     assert.equal(nextWorth(state), 3);
     state = answer(state, true);
     assert.equal(state.last?.steal, true);
@@ -138,6 +139,17 @@ describe("grupo v2/el rebote", () => {
     assert.equal(state.turnPoints, 3);
     state = bank(state);
     assert.deepEqual(state.ladder, []);
+  });
+  it("a dropped pot goes to the rebound with its own ladder, doubles included", () => {
+    // Two hits, the second one worth double: 1 + 4, not the plain 1 + 2 + … of a pot of five.
+    const two = hit(hit(start(["Ana", "Beto"])));
+    const doubled: GrupoState = { ...two, ladder: [1, 4], turnPoints: 5 };
+    const card = miss(doubled);
+    assert.equal(card.steal, 5);
+    assert.deepEqual(card.recap?.ladder, [1, 4]);
+    assert.deepEqual(boletosOf(card, { asking: false, settled: false }).map((ticket) => ticket.value), ["+1", "+4"]);
+    // A partida that kept no ladder still draws the plain steps.
+    assert.deepEqual(boletosOf({ ...card, steal: 3, recap: { ...card.recap!, ladder: undefined } }, { asking: false, settled: false }).map((ticket) => ticket.value), ["+1", "+2"]);
   });
 });
 

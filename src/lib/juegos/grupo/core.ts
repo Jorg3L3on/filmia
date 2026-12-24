@@ -724,6 +724,8 @@ export type GrupoRecap = {
   /** banked: «Me planto» · lost: a miss with a pot (or a «Clásico» turn's points) · stolen / failed: a steal. */
   kind: "banked" | "lost" | "missed" | "stolen" | "failed";
   points: number;
+  /** A dropped pot: what each of its hits was worth, so the steal shows the same ladder (FIL-I97). */
+  ladder?: number[];
 };
 
 /** Moments for the podium. */
@@ -1320,7 +1322,8 @@ const reduce = (state: GrupoState, action: GrupoAction): GrupoState => {
       const pot = state.turnPoints;
       const lost = pot > 0 && playsForPot(state.mode);
       const worstLoss = lost ? bigger(state.worstLoss ?? null, { playerId, team: teamOf(state), points: pot }) : (state.worstLoss ?? null);
-      const closed = closeTurn({ ...state, worstLoss, recap: { playerId, kind: lost ? "lost" : "missed", points: pot } });
+      const dropped = lost && state.ladder?.length ? { ladder: [...state.ladder] } : {};
+      const closed = closeTurn({ ...state, worstLoss, recap: { playerId, kind: lost ? "lost" : "missed", points: pot, ...dropped } });
       if (rebounds(state) && pot > 0) return advance({ ...passTurn(closed), steal: pot }, true);
       return advance(passTurn(closed), true);
     }

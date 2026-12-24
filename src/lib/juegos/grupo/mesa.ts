@@ -80,8 +80,11 @@ export const nivelDe = (pot: number) => (pot <= 0 ? 0 : Math.max(1, Math.min(6, 
 export const boletosOf = (state: GrupoState, view: { asking: boolean; settled: boolean; saved?: number }): Boleto[] => {
   const last = state.phase === "reveal" ? state.last : null;
   if (state.steal > 0) {
-    const hits = hitsIn(state.steal);
-    const values = hits == null ? [state.steal] : Array.from({ length: hits }, (_, index) => index + 1).slice(-4);
+    // The pot as it was dropped: its own ladder when the partida kept it, else the plain steps.
+    const dropped = state.recap?.ladder;
+    const kept = dropped && dropped.reduce((total, worth) => total + worth, 0) === state.steal ? dropped : null;
+    const hits = kept ? kept.length : hitsIn(state.steal);
+    const values = (kept ?? (hits == null ? [state.steal] : Array.from({ length: hits }, (_, index) => index + 1))).slice(-4);
     return values.map((value, index) => ({ value: `+${value}`, tone: view.settled && last && !last.ok ? "perdido" : "ganado", calor: Math.min(6, (hits ?? 4) - values.length + index + 1) }));
   }
   const pot = playsForPot(state.mode);
