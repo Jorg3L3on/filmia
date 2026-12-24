@@ -30,7 +30,8 @@ import {
 /**
  * Random play (FIL-I71): thousands of partidas in every mode, with every action the host can send
  * (gear included, in or out of phase), checking after each one what must always hold. A failure
- * prints the seed and the actions so it can be replayed.
+ * prints the seed and the actions so it can be replayed. Each mode has its own test file
+ * (`core.fuzz.<mode>.test.ts`), so the three run at the same time.
  */
 
 const mulberry32 = (seed: number) => () => {
@@ -344,8 +345,9 @@ const playToEnd = (seed: number, mode: GrupoMode, length: GrupoLength) => {
   return state;
 };
 
-describe("grupo/random play", () => {
-  for (const mode of GRUPO_MODES) {
+/** The random play of one mode. */
+export const describeRandomPlay = (mode: GrupoMode) =>
+  describe(`grupo/random play · ${mode}`, () => {
     it(`${mode}: 400 partidas with gear actions keep every rule`, () => {
       for (let seed = 1; seed <= 400; seed += 1) runOne(seed * 7919 + GRUPO_MODES.indexOf(mode), mode, 1 + (seed % 3));
     });
@@ -364,23 +366,23 @@ describe("grupo/random play", () => {
         }
       });
     }
-  }
 
-  it("reaches every rule it means to check", () => {
-    const need = [
-      "clasico:answer", "clasico:bank", "bote:bank", "equipos:bank", "equipos:steal-offered", "equipos:steal-won", "equipos:steal-lost",
-      "bote:pot-across-categories", "equipos:steal-across-categories", "equipos:give-turn-during-steal", "equipos:remove-during-steal",
-      "equipos:skip-during-steal", "bote:finish-on-reveal", "equipos:end-by-play", "bote:undo", "equipos:undo", "equipos:remove-player",
-      "equipos:add-player", "equipos:restart", "equipos:move-player",
-      // The version 2 rules (FIL-I97).
-      "bote:steal-offered", "bote:steal-won", "bote:steal-lost", "bote:plays-on-after-rebound", "bote:give-turn-during-steal", "bote:remove-during-steal",
-      "bote:swap", "equipos:swap", "clasico:swap", "bote:duel-won", "bote:duel-lost", "equipos:duel-won", "equipos:duel-lost", "clasico:duel-won", "clasico:duel-lost",
-      "bote:golden-hit", "clasico:golden-hit", "equipos:golden-hit", "bote:photo-hit", "clasico:photo-hit",
-      "bote:final-entered", "equipos:final-entered", "clasico:final-entered", "bote:final-hit", "bote:final-banked", "equipos:final-banked",
-    ].filter((key) => key !== "clasico:bank");
-    if (process.env.FUZZ_COUNTS) console.log(JSON.stringify(seen));
-    for (const key of need) assert.ok((seen[key] ?? 0) > 0, `never reached ${key}`);
-    assert.equal(seen["clasico:bank"] ?? 0, 0, "«Me planto» worked in «Clásico»");
-    assert.equal(seen["clasico:steal-offered"] ?? 0, 0, "a rebound in «Clásico»");
+    it("reaches every rule it means to check", () => {
+      const need = [
+        "clasico:answer", "clasico:bank", "bote:bank", "equipos:bank", "equipos:steal-offered", "equipos:steal-won", "equipos:steal-lost",
+        "bote:pot-across-categories", "equipos:steal-across-categories", "equipos:give-turn-during-steal", "equipos:remove-during-steal",
+        "equipos:skip-during-steal", "bote:finish-on-reveal", "equipos:end-by-play", "bote:undo", "equipos:undo", "equipos:remove-player",
+        "equipos:add-player", "equipos:restart", "equipos:move-player",
+        // The version 2 rules (FIL-I97).
+        "bote:steal-offered", "bote:steal-won", "bote:steal-lost", "bote:plays-on-after-rebound", "bote:give-turn-during-steal", "bote:remove-during-steal",
+        "bote:swap", "equipos:swap", "clasico:swap", "bote:duel-won", "bote:duel-lost", "equipos:duel-won", "equipos:duel-lost", "clasico:duel-won", "clasico:duel-lost",
+        "bote:golden-hit", "clasico:golden-hit", "equipos:golden-hit", "bote:photo-hit", "clasico:photo-hit",
+        "bote:final-entered", "equipos:final-entered", "clasico:final-entered", "bote:final-hit", "bote:final-banked", "equipos:final-banked",
+      ].filter((key) => key !== "clasico:bank" && key.startsWith(`${mode}:`));
+      assert.ok(need.length > 0, `no rules listed for ${mode}`);
+      if (process.env.FUZZ_COUNTS) console.log(JSON.stringify(seen));
+      for (const key of need) assert.ok((seen[key] ?? 0) > 0, `never reached ${key}`);
+      assert.equal(seen["clasico:bank"] ?? 0, 0, "«Me planto» worked in «Clásico»");
+      assert.equal(seen["clasico:steal-offered"] ?? 0, 0, "a rebound in «Clásico»");
+    });
   });
-});
