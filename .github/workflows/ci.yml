@@ -55,6 +55,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci --prefer-offline --no-audit --no-fund --loglevel=error
+      - run: npx playwright install --with-deps chromium
       - run: npm run verify
 
   build:
