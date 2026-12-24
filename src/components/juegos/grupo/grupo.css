@@ -3201,8 +3201,9 @@
 .jg-montaje > header {
   display: flex;
   align-items: center;
-  min-height: calc(var(--p) * 60);
-  padding: env(safe-area-inset-top) calc(var(--p) * 10) 0;
+  --arriba: calc(env(safe-area-inset-top) + min(env(safe-area-inset-top), calc(var(--p) * 6)));
+  min-height: calc(var(--p) * 60 + var(--arriba));
+  padding: var(--arriba) calc(var(--p) * 10) 0;
   font-size: calc(var(--p) * 16);
   font-weight: 600;
 }
