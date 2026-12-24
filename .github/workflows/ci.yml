@@ -3,12 +3,24 @@ name: CI
 on:
   pull_request:
     branches: [sandbox, main]
+  # Not main: the ruleset only lets PRs into it, and a PR's run already tests the merged result.
   push:
-    branches: [sandbox, main]
+    branches: [sandbox]
+
+# A new push to a PR cancels its previous run. Pushes to sandbox always finish.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 # FIL-I10-6 L5: the job only reads the repo.
 permissions:
   contents: read
+
+# `npm ci` waited about 55 s for the registry's audit report, which nothing here reads.
+# Dependabot security updates cover known vulnerabilities.
+env:
+  NPM_CONFIG_AUDIT: "false"
+  NPM_CONFIG_FUND: "false"
 
 jobs:
   # A run takes as long as its slowest job. Five jobs, balanced on purpose: every repo of the
