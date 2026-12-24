@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { agregarPie, avisoDeLugar, candidatasDe, lugaresLibres, agregaTuNumero, HASTA_AQUI, moverALugar, moverLugar, parseEditar, sameOrder, masDelAnoTitulo, siguientePagina, sumarPagina, avisoVista, sinPelicula, MAS_DEL_ANO_PAGINAS, coincide } from "./mejor-editar";
+import { avisoDeLugar, agregaTuNumero, HASTA_AQUI, moverALugar, moverLugar, parseEditar, sameOrder, masDelAnoTitulo, siguientePagina, sumarPagina, sinPelicula, MAS_DEL_ANO_PAGINAS, coincide, esTuNumero, etiquetaCelda, metaCelda, sigueEl, topSigue } from "./mejor-editar";
 
 describe("Agregar y ordenar en Lo mejor del año (FIL-I85-5)", () => {
   it("reads which sheet to open from the address", () => {
@@ -10,13 +10,7 @@ describe("Agregar y ordenar en Lo mejor del año (FIL-I85-5)", () => {
     assert.equal(parseEditar(undefined), null);
   });
 
-  it("numbers the free places and says what is left", () => {
-    assert.deepEqual(lugaresLibres(7), [8, 9, 10]);
-    assert.deepEqual(lugaresLibres(10), []);
-  });
-
-  it("has no full list: the footer counts and the last row names the next number (FIL-I89)", () => {
-    assert.equal(agregarPie(14), "14 películas · tu siguiente es el 15");
+  it("has no full list: the last row names the next number (FIL-I89)", () => {
     assert.equal(agregaTuNumero(14), "Agrega tu número 15");
     assert.equal(HASTA_AQUI, "Hasta aquí tu top 10");
   });
@@ -27,13 +21,6 @@ describe("Agregar y ordenar en Lo mejor del año (FIL-I85-5)", () => {
     assert.deepEqual(moverALugar(order, 0, 3), ["b", "c", "a", "d", "e"]);
     assert.equal(moverALugar(order, 1, 2), order);
     assert.equal(moverALugar(order, 1, 9), order);
-  });
-
-  it("offers what is not in the top yet, narrowed by a search that ignores accents and case", () => {
-    const watched = [{ titleId: "a", name: "Guasón" }, { titleId: "b", name: "Duna" }, { titleId: "c", name: "El guardián" }];
-    assert.deepEqual(candidatasDe(watched, ["b"], "").map((film) => film.titleId), ["a", "c"]);
-    assert.deepEqual(candidatasDe(watched, [], "GUAS").map((film) => film.titleId), ["a"]);
-    assert.deepEqual(candidatasDe(watched, [], "guardian").map((film) => film.titleId), ["c"]);
   });
 
   it("moves one place and stays put at the ends", () => {
@@ -75,13 +62,33 @@ describe("Agregar y ordenar en Lo mejor del año (FIL-I85-5)", () => {
       assert.equal(coincide("Duna", "bar"), false);
     });
 
-    it("says where a film that was just seen went", () => {
-      assert.equal(avisoVista("Duna", 4), "«Duna» entró en tu número 4");
-    });
-
     it("takes a film out of the order for «Deshacer»", () => {
       assert.deepEqual(sinPelicula(["a", "b", "c"], "b"), ["a", "c"]);
       assert.deepEqual(sinPelicula(["a"], "z"), ["a"]);
     });
+  });
+});
+
+describe("Agregar películas, la cuadrícula (FIL-105)", () => {
+  it("names the next place on the strip and under «Tu top»", () => {
+    assert.equal(sigueEl(11), "Tu siguiente lugar es el 12");
+    assert.equal(topSigue(11), "11 películas · sigue el 12");
+    assert.equal(topSigue(1), "1 película · sigue el 2");
+    assert.equal(esTuNumero(12), "Es tu número 12");
+  });
+
+  it("tells a screen reader what a tap on a poster does", () => {
+    assert.equal(etiquetaCelda({ name: "Duna", rank: 0, nueva: false, vista: true }), "Agregar Duna");
+    assert.equal(etiquetaCelda({ name: "Duna", rank: 0, nueva: false, vista: false }), "Agregar Duna y marcarla como vista");
+    assert.equal(etiquetaCelda({ name: "Duna", rank: 12, nueva: true, vista: true }), "Quitar Duna de tu top");
+    assert.equal(etiquetaCelda({ name: "Duna", rank: 3, nueva: false, vista: true }), "Duna, ya es tu número 3");
+  });
+
+  it("writes under a poster its place, else your rating, else that you saw it, else its year", () => {
+    assert.equal(metaCelda({ rank: 4, rating: 9, vista: true, year: 2026 }), "Tu número 4");
+    assert.equal(metaCelda({ rank: 0, rating: 9, vista: true, year: 2026 }), "Tu nota, 9");
+    assert.equal(metaCelda({ rank: 0, rating: null, vista: true, year: 2026 }), "Vista");
+    assert.equal(metaCelda({ rank: 0, rating: null, vista: false, year: 2026 }), "2026");
+    assert.equal(metaCelda({ rank: 0, rating: null, vista: false, year: null }), "");
   });
 });
