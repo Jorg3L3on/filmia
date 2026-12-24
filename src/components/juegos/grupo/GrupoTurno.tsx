@@ -7,7 +7,7 @@ import type { Forma } from "@/components/juegos/grupo/forma";
 import { Ic } from "@/components/juegos/piezas/Ic";
 import { Boleto, cabe } from "@/components/juegos/piezas/Piezas";
 import { cn } from "@/lib/cn";
-import { currentCategory, currentPair, GRUPO_CATEGORIES, GRUPO_LENGTHS, GRUPO_TEAM_NAMES, type GrupoFilm, type GrupoState } from "@/lib/juegos/grupo/core";
+import { currentCategory, currentPair, GRUPO_CATEGORIES, GRUPO_LENGTHS, GRUPO_TEAM_NAMES, isFinal, type GrupoFilm, type GrupoState } from "@/lib/juegos/grupo/core";
 import { boletosOf, butacasOf, despues } from "@/lib/juegos/grupo/mesa";
 import { tmdbProfileUrl } from "@/lib/tmdb-images";
 
@@ -34,8 +34,11 @@ export const Categoria = ({ state, forma, onBegin }: { state: GrupoState; forma:
   const wall = (state.decks[id] ?? []).slice(state.cursor[id] ?? 0, (state.cursor[id] ?? 0) + 5);
   const next = despues(state);
   const who = player?.team ? `${GRUPO_TEAM_NAMES[player.team]}, con ${player.name}` : (player?.name ?? "");
+  // The last category of the night (FIL-I97): worth double, and whoever is behind starts.
+  const final = isFinal(state);
+  const behind = final && state.players.length > 1 && state.steal === 0 && butacasOf(state).some((each, _, all) => each.points !== all[0]!.points);
   return (
-    <main className="jg-categoria" data-grupo="categoria">
+    <main className="jg-categoria" data-grupo="categoria" data-final={final ? "true" : undefined}>
       <div className="jg-muro" aria-hidden="true">
         {wall.map((film) => (
           <Cartel key={film.id} film={film} sizes="(orientation: portrait) 40vw, 20vw" priority />
@@ -44,18 +47,25 @@ export const Categoria = ({ state, forma, onBegin }: { state: GrupoState; forma:
       <div className="jg-categoria-texto jg-sube">
         <div className="jg-categoria-cabeza">
           <span className="jg-sf jg-neon" aria-hidden="true">
-            {state.categoryIndex + 1}
+            {final ? "×2" : state.categoryIndex + 1}
           </span>
           <div>
             <p className="jg-categoria-donde">
-              Categoría {state.categoryIndex + 1} de {state.categories.length}
-              {rounds === 1 ? "" : ` · vuelta ${state.round}${rounds ? ` de ${rounds}` : ""}`}
+              {final ? (
+                <b className="jg-categoria-final">Función final · todo vale doble</b>
+              ) : (
+                <>
+                  Categoría {state.categoryIndex + 1} de {state.categories.length}
+                  {rounds === 1 ? "" : ` · vuelta ${state.round}${rounds ? ` de ${rounds}` : ""}`}
+                </>
+              )}
             </p>
             <h1 className="jg-sf" style={{ "--letras": category.label.length } as CSSProperties}>
               {category.label}
             </h1>
             <p className="jg-categoria-ask">
-              Diez {category.subject === "person" ? "personas" : "películas"}. {category.ask}
+              {final ? "Las últimas diez" : `Diez ${category.subject === "person" ? "personas" : "películas"}`}. {category.ask}
+              {behind ? ` Empieza quien va ${player?.team ? "abajo" : "en último lugar"}.` : ""}
             </p>
           </div>
         </div>
@@ -110,9 +120,9 @@ const recapDe = (state: GrupoState) => {
     case "lost":
       return `${name} perdió un bote de ${recap.points}`;
     case "stolen":
-      return `${name} se robó ${recap.points}`;
+      return who.team ? `${name} se robó ${recap.points}` : `${name} se llevó ${recap.points} de rebote`;
     case "failed":
-      return `El robo de ${name} no salió`;
+      return who.team ? `El robo de ${name} no salió` : `El rebote se quemó con ${name}`;
     default:
       return recap.points > 0 ? `${name} cerró su turno con +${recap.points}` : null;
   }
@@ -167,29 +177,32 @@ const marcadorEquipos = (state: GrupoState) =>
     .map((team) => `${team.name} ${team.points}`)
     .join(" · ");
 
-/** «¡Robo!»: the other team has one answer for the pot. */
+/** «¡Robo!»: the other team has one answer for the pot. Without teams it is «¡Rebote!», for whoever follows (FIL-I97). */
 const Robo = ({ state, forma, onStart }: { state: GrupoState; forma: Forma; onStart: () => void }) => {
   const player = state.players[state.turn]!;
-  const team = player.team!;
-  const other = team === "naranja" ? "azul" : "naranja";
+  const team = player.team;
+  const loser = state.players.find((each) => each.id === state.recap?.playerId);
+  const dropped = team ? GRUPO_TEAM_NAMES[team === "naranja" ? "azul" : "naranja"] : (loser?.name ?? "");
   const pair = currentPair(state);
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => button.current?.focus(), []);
   return (
-    <main className="jg-robo" data-grupo="turno" data-equipo={team}>
+    <main className="jg-robo" data-grupo="turno" data-equipo={team ?? "nadie"} data-rebote={team ? undefined : "true"}>
       <div className="jg-robo-fondo" aria-hidden="true">
         {pair?.map((film) => (
           <Cartel key={film.id} film={film} sizes="50vw" />
         ))}
       </div>
       <div className="jg-robo-texto">
-        <p className="jg-robo-quien">{GRUPO_TEAM_NAMES[other]} falló y suelta el bote</p>
-        <h1 className="jg-sf jg-estampa">¡Robo!</h1>
+        <p className="jg-robo-quien">{dropped ? `${dropped} falló y suelta el bote` : "El bote quedó suelto"}</p>
+        <h1 className="jg-sf jg-estampa">{team ? "¡Robo!" : "¡Rebote!"}</h1>
         <div className="jg-robo-pie">
           <div>
             <ol className="jg-boletos" aria-label="El bote">
               {boletosOf(state, { asking: false, settled: false }).map((ticket) => (
-                <Boleto key={ticket.value}>{ticket.value}</Boleto>
+                <Boleto key={ticket.value} calor={ticket.calor}>
+                  {ticket.value}
+                </Boleto>
               ))}
             </ol>
             <p>
@@ -197,12 +210,13 @@ const Robo = ({ state, forma, onStart }: { state: GrupoState; forma: Forma; onSt
                 {state.steal} {state.steal === 1 ? "punto" : "puntos"}
               </b>{" "}
               en juego, una sola respuesta
+              {team ? "" : ". Si falla, se quema"}
             </p>
           </div>
           <button ref={button} type="button" onClick={onStart} className="jg-cristal jg-press" data-grupo="empezar-turno">
             <Cara state={state} className="jg-robo-cara" />
             Responde {player.name}
-            {forma === "tele" ? ` por ${GRUPO_TEAM_NAMES[team]}` : ""}
+            {forma === "tele" && team ? ` por ${GRUPO_TEAM_NAMES[team]}` : ""}
             <Ic name="sig" size={forma === "tele" ? 28 : 21} />
           </button>
         </div>

@@ -131,7 +131,7 @@
   font-weight: 600;
   letter-spacing: -0.02em;
   font-variant-numeric: lining-nums;
-  background: var(--jg-oro);
+  background: var(--bo, var(--jg-oro));
   color: #241a02;
   -webkit-mask:
     radial-gradient(circle var(--muesca) at 0 50%, transparent 94%, #000) 0 0/calc(50% + 1px) 100% no-repeat,
@@ -141,10 +141,21 @@
     radial-gradient(circle var(--muesca) at 100% 50%, transparent 94%, #000) 100% 0/calc(50% + 1px) 100% no-repeat;
 }
 
+/* The ladder heats up as the turn climbs (FIL-I97). */
+.jg-bo:is([data-calor="3"], [data-calor="4"]) {
+  --bo: #ffac4d;
+  --bo-claro: #ffc98a;
+}
+
+.jg-bo:is([data-calor="5"], [data-calor="6"]) {
+  --bo: #ff7a45;
+  --bo-claro: #ffb394;
+}
+
 .jg-bo[data-tono="ahora"] {
-  background: rgb(240 193 74 / 0.2);
-  color: var(--jg-oro-claro);
-  box-shadow: inset 0 0 0 2px rgb(240 193 74 / 0.8);
+  background: color-mix(in srgb, var(--bo, #f0c14a) 20%, transparent);
+  color: var(--bo-claro, var(--jg-oro-claro));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--bo, #f0c14a) 80%, transparent);
 }
 
 .jg-bo[data-tono="sigue"] {
@@ -168,6 +179,17 @@
   color: #ffa3ad;
   text-decoration: line-through;
   transform: rotate(-9deg) translateY(calc(var(--p) * 5));
+}
+
+/* A golden question: the rung is solid gold whatever its turn. */
+.jg-bo[data-oro="true"]:not([data-tono="perdido"]) {
+  background: linear-gradient(140deg, #fff3c4, #f0c14a 42%, #c58f24 78%, #ffe08a);
+  color: #2b1c00;
+  box-shadow: none;
+}
+
+.jg-bo[data-oro="true"][data-tono="sigue"] {
+  opacity: 0.78;
 }
 
 .jg-boletos {
@@ -255,6 +277,108 @@
 .jg-medidor em {
   font-weight: 400;
   color: var(--jg-suave);
+}
+
+/* The pot as a popcorn bucket (FIL-I97): the number rides on a dark label, a tag under it says what happens. */
+.jg-bote {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.jg-medidor > .jg-bote {
+  transform: none;
+}
+
+.jg-bote-todo {
+  transform-box: view-box;
+  transform-origin: 50% 72%;
+}
+
+.jg-bote-vaso {
+  fill: #fff3d8;
+}
+
+.jg-bote-raya {
+  fill: #ff7a45;
+}
+
+.jg-bote-borde {
+  fill: #fffaf0;
+  stroke: rgb(36 26 2 / 0.25);
+  stroke-width: 0.8;
+}
+
+.jg-grano {
+  fill: #fff3d8;
+  stroke: #e2b86a;
+  stroke-width: 0.9;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.jg-bote[data-volcado="true"] .jg-bote-todo {
+  transform: rotate(68deg) translate(2px, 4px) scale(0.86);
+}
+
+.jg-bote[data-volcado="true"] .jg-grano {
+  opacity: 0;
+}
+
+.jg-medidor--bote b {
+  position: absolute;
+  left: 50%;
+  top: 66%;
+  translate: -50% -50%;
+  min-width: 40%;
+  padding: 0 6%;
+  border-radius: calc(var(--p) * 12);
+  background: #10141a;
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.16);
+  font-size: calc(var(--p) * 30);
+  line-height: 1.24;
+}
+
+.jg-medidor--bote :is(span, em) {
+  position: absolute;
+  left: 50%;
+  bottom: -7%;
+  translate: -50% 0;
+  padding: calc(var(--p) * 3) calc(var(--p) * 10);
+  border-radius: 999px;
+  background: #10141a;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.2);
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--jg-claro);
+}
+
+.jg-medidor--bote[data-urgente="true"] em {
+  color: #ff8d99;
+}
+
+.jg-medidor--bote[data-tono="perdido"] span {
+  color: #ff9da7;
+}
+
+.jg-medidor--bote[data-tono="ganado"] span {
+  color: var(--jg-bien);
+}
+
+/* Kernels thrown by a hit: they leave from the bucket's mouth. */
+.jg-chispa {
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  width: 11%;
+  aspect-ratio: 1;
+  margin: -5.5% 0 0 -5.5%;
+  border-radius: 46% 54% 50% 50% / 55% 48% 52% 45%;
+  background: radial-gradient(circle at 35% 30%, #fffdf5, #fff3d8 55%, #e9c583);
+  opacity: 0;
+  pointer-events: none;
 }
 
 .jg-anillo {
@@ -412,6 +536,14 @@
 @keyframes jg-cae { 0%, 100% { translate: 0 0; rotate: 0deg } 50% { translate: 8px 20px; rotate: 24deg } }
 @keyframes jg-salta { 0%, 100% { translate: 0 0 } 50% { translate: 0 -9px } }
 @keyframes jg-sube { 0% { opacity: 0; translate: 0 14px } 100% { opacity: 1; translate: 0 0 } }
+@keyframes jg-grano { 0% { scale: 0 } 60% { scale: 1.3 } 100% { scale: 1 } }
+@keyframes jg-derrama { 0% { opacity: 1; translate: 0 0 } 100% { opacity: 0; translate: 34px 30px; rotate: 160deg } }
+@keyframes jg-chispa {
+  0% { opacity: 1; translate: 0 0; rotate: 0deg; scale: 0.5 }
+  45% { opacity: 1; translate: calc(var(--x) * 0.7) var(--y); rotate: calc(var(--giro) * 0.6); scale: 1.1 }
+  100% { opacity: 0; translate: var(--x) calc(var(--y) * -0.35); rotate: var(--giro); scale: 0.8 }
+}
+@keyframes jg-brillo { 0%, 100% { filter: brightness(1) } 50% { filter: brightness(1.22) } }
 
 @media (prefers-reduced-motion: no-preference) {
   .jg-golpe { animation: jg-golpe 0.42s cubic-bezier(0.2, 0.8, 0.3, 1) }
@@ -427,6 +559,11 @@
   .jg-lluvia { animation: jg-lluvia 1.1s cubic-bezier(0.2, 0.7, 0.3, 1) }
   .jg-barre { transform-origin: 50% 0; animation: jg-barre 2.4s ease-in-out infinite }
   .jg-anillo { animation: jg-anillo 0.6s ease-out }
+  .jg-grano { animation: jg-grano 0.34s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; animation-delay: calc(var(--i) * 12ms) }
+  .jg-bote-todo { transition: transform 0.38s cubic-bezier(0.5, 0, 0.3, 1.3) }
+  .jg-bote[data-volcado="true"] .jg-grano { animation: jg-derrama 0.5s ease-in backwards; animation-delay: calc(60ms + var(--i) * 16ms) }
+  .jg-chispa { animation: jg-chispa 0.85s cubic-bezier(0.2, 0.7, 0.4, 1) backwards; animation-delay: calc(var(--i) * 14ms) }
+  .jg-bo[data-oro="true"]:not([data-tono="perdido"]) { animation: jg-brillo 1.5s ease-in-out infinite }
   .jg-estampa { animation: jg-estampa 0.38s cubic-bezier(0.2, 0.8, 0.3, 1) }
   .jg-confeti i { animation: jg-cae 5s ease-in-out infinite }
   .jg-salta { animation: jg-salta 1.1s ease-in-out infinite }

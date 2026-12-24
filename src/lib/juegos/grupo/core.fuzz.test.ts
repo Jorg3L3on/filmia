@@ -3,12 +3,19 @@ import { describe, it } from "node:test";
 import {
   currentCategory,
   currentPair,
+  GRUPO_CATEGORIES,
   GRUPO_CATEGORY_IDS,
+  GRUPO_DUEL_POINTS,
   GRUPO_MODES,
+  GRUPO_PHOTO_BONUS,
   GRUPO_STEPS_PER_CATEGORY,
   grupoReducer,
+  isFinal,
+  isGolden,
+  isPhotoFinish,
   parseStoredPartida,
   playsForPot,
+  scoreHolders,
   startPartida,
   teamMembers,
   type GrupoAction,
@@ -103,12 +110,14 @@ const checkInvariants = (state: GrupoState, mode: GrupoMode) => {
     }
   } else {
     assert.equal(state.teams.length, 0, "teams outside «Equipos»");
-    assert.equal(state.steal, 0, "a steal outside «Equipos»");
+    if (mode === "clasico") assert.equal(state.steal, 0, "a steal in «Clásico»");
+    if (state.players.length === 1) assert.equal(state.steal, 0, "a rebound with nobody to take it");
     for (const player of state.players) assert.equal(player.team, null);
   }
   if (state.phase === "ask" || state.phase === "reveal") {
     const pair = currentPair(state);
     assert.ok(pair, "a question without a pair");
+    assert.notEqual(pair[0].value, pair[1].value, "a pair with the same number");
     assert.ok(state.shown.includes(pair[0].id) && state.shown.includes(pair[1].id), "pair on screen not in the films of the night");
   }
   if (state.phase === "ask") assert.equal(state.last, null, "ask with a last answer");
@@ -124,6 +133,14 @@ const checkInvariants = (state: GrupoState, mode: GrupoMode) => {
     assert.equal(state.steal, 0, "steal left at the end");
   }
   if (state.steal > 0) assert.ok(state.phase !== "end", "steal at the end");
+  // The version 2 rules.
+  if (state.duel) {
+    assert.ok(state.phase === "ask" || state.phase === "reveal", `a «Reto» left in ${state.phase}`);
+    assert.equal(state.steal, 0, "a «Reto» on a steal");
+    assert.ok(scoreHolders(state).some((holder) => holder.id === state.duel) || state.phase === "ask", "a «Reto» against nobody");
+  }
+  assert.equal((state.ladder ?? []).reduce((sum, worth) => sum + worth, 0), state.steal > 0 && state.phase !== "reveal" ? 0 : state.turnPoints, "the ladder does not add up to the pot");
+  if (state.order?.length) assert.ok(isFinal(state) || state.phase === "end", "a final order outside the final");
 };
 
 type Step = { action: GrupoAction; weight: number };
@@ -137,6 +154,8 @@ const pickAction = (rand: () => number, state: GrupoState, gearRate: number): Gr
     { action: { type: "answer", guess }, weight: 12 },
     { action: { type: "next" }, weight: 8 },
     { action: { type: "bank" }, weight: 4 },
+    { action: { type: "swap" }, weight: 1.5 },
+    { action: { type: "duel", rivalId: anyPlayer() }, weight: 1.5 },
     { action: { type: "undo" }, weight: 2 * gearRate },
     { action: { type: "adjust", playerId: anyPlayer(), delta: rand() < 0.5 ? -3 : 3 }, weight: gearRate },
     { action: { type: "give-turn", playerId: anyPlayer() }, weight: gearRate },
@@ -191,12 +210,25 @@ const runOne = (seed: number, mode: GrupoMode, gearRate: number, maxActions = 80
       const gained = totalPoints(after) - totalPoints(before);
       if (action.type === "answer" && after !== before) {
         const last = after.last!;
-        const expected = last.ok ? (last.steal ? last.worth : playsForPot(mode) ? 0 : 3) : 0;
+        const answering = before.players[before.turn]!;
+        // A «Reto»: the winner gets its points, the loser gives what they have of them.
+        const loser = last.duel ? (last.ok ? last.duel : (answering.team ?? answering.id)) : null;
+        const duel = loser ? GRUPO_DUEL_POINTS - Math.min(GRUPO_DUEL_POINTS, scoreHolders(before).find((holder) => holder.id === loser)!.points) : 0;
+        const expected = (last.ok ? (last.steal ? last.worth : playsForPot(mode) ? 0 : last.worth) : 0) + duel;
         assert.equal(gained, expected, "points after an answer");
+        assert.equal(last.duel ?? null, before.duel ?? null, "the «Reto» of the answer");
         // What an answer is worth.
-        if (last.steal) assert.equal(last.worth, before.steal);
-        else if (playsForPot(mode)) assert.equal(last.worth, before.players[before.turn]!.streak + 1);
-        else assert.equal(last.worth, 3);
+        const [left, right] = currentPair(before)!;
+        const photo = !last.steal && isPhotoFinish(currentCategory(before), left.value, right.value);
+        assert.equal(Boolean(last.photo), photo, "foto finish");
+        assert.equal(Boolean(last.golden), isGolden(before), "golden");
+        if (last.steal) {
+          assert.equal(last.worth, before.steal);
+          assert.ok(!last.golden && !last.duel, "extras on a steal");
+        } else {
+          const base = playsForPot(mode) ? answering.streak + 1 : 3;
+          assert.equal(last.worth, base * (isFinal(before) ? 2 : 1) * (isGolden(before) ? 2 : 1) + (photo && last.ok ? GRUPO_PHOTO_BONUS : 0), "worth");
+        }
         // The pot grows by the worth on a hit.
         if (playsForPot(mode) && !last.steal && last.ok) assert.equal(after.turnPoints, before.turnPoints + last.worth);
       } else if (action.type === "bank" && after !== before) {
@@ -209,8 +241,22 @@ const runOne = (seed: number, mode: GrupoMode, gearRate: number, maxActions = 80
         // The points of whoever leaves go with them (a team keeps its own).
         const gone = before.players.find((player) => player.id === action.playerId)!;
         assert.equal(gained, 0 - gone.points, `remove-player: gained ${gained}, gone had ${gone.points}, phase ${before.phase}, players ${JSON.stringify(before.players.map((p) => [p.points, p.team]))} → ${JSON.stringify(after.players.map((p) => [p.points, p.team]))}`);
-      } else if (action.type === "next" && after.phase === "end") {
-        // The partida ending counts as «Me planto».
+      } else if (action.type === "swap" && after !== before) {
+        const [shown, hidden] = currentPair(after)!;
+        const [, swapped] = currentPair(before)!;
+        assert.equal(gained, 0, "a «Cambio» moved points");
+        assert.equal(shown.id, currentPair(before)![0].id, "a «Cambio» changed the film on show");
+        assert.notEqual(hidden.id, swapped.id, "a «Cambio» kept the film");
+        assert.ok(!GRUPO_CATEGORIES[currentCategory(after)].isTooClose(shown.value, hidden.value), "a «Cambio» left an unfair pair");
+        assert.ok(!Object.values(after.decks).some((deck) => deck?.some((film) => film.id === swapped.id)), "the swapped film can come back");
+        assert.equal(after.players[after.turn]!.swapped, true);
+        assert.ok(!before.players[before.turn]!.swapped && before.steal === 0, "a second «Cambio», or one on a steal");
+      } else if (action.type === "duel" && after !== before) {
+        assert.equal(gained, 0, "calling a «Reto» moved points");
+        assert.ok(!before.players[before.turn]!.dueled && before.steal === 0 && !before.duel, "a second «Reto», or one on a steal");
+        assert.notEqual(after.duel, before.players[before.turn]!.team ?? before.players[before.turn]!.id, "a «Reto» against oneself");
+      } else if (action.type === "next" && (after.phase === "end" || (isFinal(after) && !isFinal(before)))) {
+        // The partida ending counts as «Me planto», and so does the «función final» beginning.
         assert.equal(gained, playsForPot(mode) && !before.last?.steal && before.last?.ok ? before.turnPoints : 0, "pot paid at the end");
       } else if (action.type === "next" || action.type === "begin" || action.type === "start-turn" || action.type === "move-player" || action.type === "give-turn" || action.type === "add-player" || action.type === "sound") {
         assert.equal(gained, 0, `${action.type} changed the points`);
@@ -239,6 +285,14 @@ const runOne = (seed: number, mode: GrupoMode, gearRate: number, maxActions = 80
         tally(`${mode}:${action.type}`);
         if (action.type === "answer" && after.last?.steal) tally(`${mode}:steal-${after.last.ok ? "won" : "lost"}`);
         if (action.type === "next" && after.steal > 0 && before.steal === 0) tally(`${mode}:steal-offered`);
+        if (action.type === "answer" && after.last?.duel) tally(`${mode}:duel-${after.last.ok ? "won" : "lost"}`);
+        if (action.type === "answer" && after.last?.golden && after.last.ok) tally(`${mode}:golden-hit`);
+        if (action.type === "answer" && after.last?.photo && after.last.ok) tally(`${mode}:photo-hit`);
+        if (action.type === "answer" && isFinal(after) && after.last?.ok) tally(`${mode}:final-hit`);
+        if (isFinal(after) && !isFinal(before)) tally(`${mode}:final-entered`);
+        if (isFinal(after) && !isFinal(before) && totalPoints(after) > totalPoints(before)) tally(`${mode}:final-banked`);
+        if (isFinal(after) && !isFinal(before) && after.steal > 0) tally(`${mode}:final-with-steal`);
+        if (action.type === "next" && before.last?.steal && after.phase === "ask" && after.turn === before.turn) tally(`${mode}:plays-on-after-rebound`);
         if (action.type === "next" && after.phase === "end") tally(`${mode}:end-by-play`);
         if (action.type === "next" && after.phase === "intro" && after.turnPoints > 0) tally(`${mode}:pot-across-categories`);
         if (action.type === "next" && after.phase === "intro" && after.steal > 0) tally(`${mode}:steal-across-categories`);
@@ -318,9 +372,15 @@ describe("grupo/random play", () => {
       "bote:pot-across-categories", "equipos:steal-across-categories", "equipos:give-turn-during-steal", "equipos:remove-during-steal",
       "equipos:skip-during-steal", "bote:finish-on-reveal", "equipos:end-by-play", "bote:undo", "equipos:undo", "equipos:remove-player",
       "equipos:add-player", "equipos:restart", "equipos:move-player",
+      // The version 2 rules (FIL-I97).
+      "bote:steal-offered", "bote:steal-won", "bote:steal-lost", "bote:plays-on-after-rebound", "bote:give-turn-during-steal", "bote:remove-during-steal",
+      "bote:swap", "equipos:swap", "clasico:swap", "bote:duel-won", "bote:duel-lost", "equipos:duel-won", "equipos:duel-lost", "clasico:duel-won", "clasico:duel-lost",
+      "bote:golden-hit", "clasico:golden-hit", "equipos:golden-hit", "bote:photo-hit", "clasico:photo-hit",
+      "bote:final-entered", "equipos:final-entered", "clasico:final-entered", "bote:final-hit", "bote:final-banked", "equipos:final-banked",
     ].filter((key) => key !== "clasico:bank");
     if (process.env.FUZZ_COUNTS) console.log(JSON.stringify(seen));
     for (const key of need) assert.ok((seen[key] ?? 0) > 0, `never reached ${key}`);
     assert.equal(seen["clasico:bank"] ?? 0, 0, "«Me planto» worked in «Clásico»");
+    assert.equal(seen["clasico:steal-offered"] ?? 0, 0, "a rebound in «Clásico»");
   });
 });

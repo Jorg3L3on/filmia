@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useReducer, useState } from "react";
 import { startGrupoPartida } from "@/app/extras/mayor-o-menor/grupo/actions";
 import { GrupoPodium } from "@/components/juegos/grupo/GrupoPodium";
+import { GrupoReglas } from "@/components/juegos/grupo/GrupoReglas";
 import { GrupoSetupScreen } from "@/components/juegos/grupo/GrupoSetup";
 import { GrupoAjustes } from "@/components/juegos/grupo/GrupoAjustes";
 import { GrupoTable } from "@/components/juegos/grupo/GrupoTable";
@@ -15,6 +16,7 @@ import {
   GRUPO_DEFAULT_CATEGORY_IDS,
   GRUPO_GROUP_KEY,
   GRUPO_MEMORY_KEY,
+  GRUPO_RULES_KEY,
   GRUPO_STORAGE_KEY,
   GRUPO_TIMER_DEFAULT,
   isGrupoTimer,
@@ -99,6 +101,8 @@ export const GrupoApp = () => {
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [gear, setGear] = useState(false);
+  /** «Cómo se juega», by itself before the first partida in this browser. */
+  const [rules, setRules] = useState(false);
   const state = holder.state;
   /** The partida that ended before this page opened: its podium shows without the reveal. */
   const [endedBefore] = useState(() => (state?.phase === "end" ? state.id : null));
@@ -141,6 +145,11 @@ export const GrupoApp = () => {
       setGroup({ setup, remembered: true });
       setGear(false);
       dispatch({ type: "load", state: outcome.state });
+      try {
+        setRules(localStorage.getItem(GRUPO_RULES_KEY) == null);
+      } catch {
+        // Without storage the rules stay in the gear.
+      }
     } catch {
       setError("No pudimos armar la partida. Revisa tu conexión e intenta de nuevo.");
     } finally {
@@ -171,6 +180,15 @@ export const GrupoApp = () => {
     dispatch({ type: "load", state: null });
   };
 
+  const closeRules = () => {
+    setRules(false);
+    try {
+      localStorage.setItem(GRUPO_RULES_KEY, "1");
+    } catch {
+      // They will show once more next time.
+    }
+  };
+
   return (
     <div className="jg jg-sala" data-forma={state ? forma : "montaje"}>
       {!state ? (
@@ -181,7 +199,10 @@ export const GrupoApp = () => {
           {gear ? <GrupoAjustes state={state} dispatch={dispatch} onClose={() => setGear(false)} /> : null}
         </>
       ) : (
-        <GrupoTable state={state} dispatch={dispatch} forma={forma} />
+        <>
+          <GrupoTable state={state} dispatch={dispatch} forma={forma} />
+          {rules ? <GrupoReglas state={state} first onClose={closeRules} /> : null}
+        </>
       )}
     </div>
   );
