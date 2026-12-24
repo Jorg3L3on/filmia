@@ -1,4 +1,6 @@
 import { parseOmdbAwards } from "@/lib/awards";
+import { reglasIniciales } from "@/lib/juegos/grupo/reglas/bote";
+import type { GrupoReglas } from "@/lib/juegos/grupo/reglas/tipos";
 import { seededShuffle } from "@/lib/juegos/seed";
 
 /**
@@ -722,6 +724,8 @@ export type GrupoCore = {
   plays?: { category: GrupoCategoryId; round: number }[];
   /** Every change of a score: after how many answers, whose (player or team id) and the new total. */
   scores?: GrupoScore[];
+  /** Version 2 rules (FIL-IDEA63): absent in a partida saved before them. */
+  reglas?: GrupoReglas;
 };
 
 /** How the points came: a banked pot, a steal, a «Clásico» hit or a correction from the settings. */
@@ -763,6 +767,7 @@ const coreOf = (state: GrupoState): GrupoCore => ({
   worstLoss: state.worstLoss ? { ...state.worstLoss } : null,
   plays: [...(state.plays ?? [])],
   scores: [...(state.scores ?? [])],
+  ...(state.reglas ? { reglas: structuredClone(state.reglas) } : {}),
 });
 
 let idCounter = 0;
@@ -921,6 +926,7 @@ export const startPartida = (input: {
     worstLoss: null,
     plays: [],
     scores: [],
+    reglas: reglasIniciales(players.map((player) => player.id)),
   };
   // «Equipos»: the team of the first name starts, with that person as captain.
   return mode === "equipos" ? seat(base, 0) : base;

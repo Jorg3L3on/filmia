@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useReducer, useState } from "react";
 import { startGrupoPartida } from "@/app/extras/mayor-o-menor/grupo/actions";
+import { GrupoFinal } from "@/components/juegos/grupo/GrupoFinal";
+import { GrupoPremios } from "@/components/juegos/grupo/GrupoPremios";
+import { GrupoReglas } from "@/components/juegos/grupo/GrupoReglas";
 import { GrupoPodium } from "@/components/juegos/grupo/GrupoPodium";
 import { GrupoSetupScreen } from "@/components/juegos/grupo/GrupoSetup";
 import { GrupoAjustes } from "@/components/juegos/grupo/GrupoAjustes";
@@ -178,10 +181,15 @@ export const GrupoApp = () => {
       ) : state.phase === "end" ? (
         <>
           <GrupoPodium key={state.id} state={state} forma={forma} fresh={state.id !== endedBefore} onGear={() => setGear(true)} onAgain={again} onNewGroup={newGroup} starting={starting} />
+          <GrupoFinal state={state} />
+          <GrupoPremios state={state} />
           {gear ? <GrupoAjustes state={state} dispatch={dispatch} onClose={() => setGear(false)} /> : null}
         </>
       ) : (
-        <GrupoTable state={state} dispatch={dispatch} forma={forma} />
+        <>
+          <GrupoTable state={state} dispatch={dispatch} forma={forma} />
+          <GrupoReglas state={state} />
+        </>
       )}
     </div>
   );

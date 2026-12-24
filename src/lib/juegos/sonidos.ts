@@ -26,6 +26,18 @@ export type Sonidos = {
   puesto: { l: number; k: number };
   redoble: { d: number };
   final: { k: number };
+  /** Version 2 (FIL-IDEA63): named now, sounded in steps 2 to 5. */
+  palomitas: { paso: number };
+  latidoBote: { secs: number };
+  escalon: { n: number };
+  resorte: Record<string, never>;
+  quema: Record<string, never>;
+  campana: Record<string, never>;
+  dorada: Record<string, never>;
+  fotoFinish: Record<string, never>;
+  cambio: Record<string, never>;
+  premio: { l: number };
+  fanfarria: { k: number };
 };
 export type Sonido = keyof Sonidos;
 type Salida = { g: GainNode; r: GainNode };
@@ -269,6 +281,17 @@ export const crearMotor = (ctx: BaseAudioContext) => {
       voz(k, "ok", 0.3, 0.18);
     },
     redoble: ({ d }) => redoble(0, d, 0.34),
+    palomitas: () => undefined,
+    latidoBote: () => undefined,
+    escalon: () => undefined,
+    resorte: () => undefined,
+    quema: () => undefined,
+    campana: () => undefined,
+    dorada: () => undefined,
+    fotoFinish: () => undefined,
+    cambio: () => undefined,
+    premio: () => undefined,
+    fanfarria: () => undefined,
     final: ({ k }) => {
       bombo(0, 0.95);
       soplo(0, 1.3, 0.2, { f: 4600, tipo: "highpass", ata: 0.003, eco: 0.5 });

@@ -2,6 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState, type Dispatch, type ReactNode } from "react";
 import { GrupoAjustes } from "@/components/juegos/grupo/GrupoAjustes";
+import { GrupoBote } from "@/components/juegos/grupo/GrupoBote";
+import { GrupoComodines } from "@/components/juegos/grupo/GrupoComodines";
+import { GrupoEscalera } from "@/components/juegos/grupo/GrupoEscalera";
+import { GrupoRebote } from "@/components/juegos/grupo/GrupoRebote";
+import { GrupoReto } from "@/components/juegos/grupo/GrupoReto";
 import { Cara, Marcador } from "@/components/juegos/grupo/GrupoMarcador";
 import { Cartel, Categoria, lugarDe, Relevo } from "@/components/juegos/grupo/GrupoTurno";
 import type { Forma } from "@/components/juegos/grupo/forma";
@@ -551,6 +556,11 @@ export const GrupoTable = ({ state, dispatch, forma }: { state: GrupoState; disp
         </button>
       </div>
 
+      <GrupoBote state={state} />
+      <GrupoEscalera state={state} />
+      <GrupoRebote state={state} />
+      <GrupoComodines state={state} />
+      <GrupoReto state={state} />
       {gear ? <GrupoAjustes state={state} dispatch={dispatch} onClose={() => setGear(false)} /> : null}
       <p className="sr-only" aria-live="polite">
         {primero(points) && settled ? `Va primero ${butacasOf(state).find((each) => each.id === primero(points))?.name}` : ""}
