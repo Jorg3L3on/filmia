@@ -146,10 +146,10 @@ const TriesLeft = ({ tries, max }: { tries: number; max: number }) => {
  * both conditions, shown as chips over the search. Right or wrong spends one of nine tries; a film
  * already in another cell is refused without spending one. «Ver resultado» refreshes into the day table.
  */
-export const CuadriculaGame = ({ initialView }: { initialView: CuadriculaView }) => {
+export const CuadriculaGame = ({ initialView, initialCell = null }: { initialView: CuadriculaView; initialCell?: number | null }) => {
   const router = useRouter();
   const [view, setView] = useState(initialView);
-  const [cell, setCell] = useState<number | null>(null);
+  const [cell, setCell] = useState<number | null>(initialCell != null && initialView.cells[initialCell]?.film === null ? initialCell : null);
   const [pending, setPending] = useState(false);
   const [last, setLast] = useState<{ ok: boolean; text: string } | null>(null);
 

@@ -13,7 +13,7 @@ import {
   type RepartoPerson,
   type RepartoRound,
 } from "@/lib/juegos/diarias/reparto";
-import { appendAnswer, collectStrings, openDiaria, readOwnPartida, recentRoundContents, ShortPoolError } from "@/lib/juegos/diarias/store";
+import { appendAnswer, collectStrings, openDiaria, peekDiaria, readOwnPartida, recentRoundContents, ShortPoolError } from "@/lib/juegos/diarias/store";
 import type { PartidaRow } from "@/lib/juegos/partidas";
 
 /**
@@ -83,19 +83,27 @@ const viewOf = async (partida: PartidaRow): Promise<RepartoView> => {
 
 export type RepartoOpen = { status: "ok"; view: RepartoView } | { status: "unavailable"; day: string };
 
+const buildWith = (sources: RepartoSources) => async (seed: string, day: string) => {
+    const exclude = collectStrings(await recentRoundContents(REPARTO_ID, day), "catalogId");
+    const round = buildRepartoRound({ pool: await sources.pool(), seed, exclude });
+    if (!round) throw new ShortPoolError();
+    return round;
+};
+
 export const openReparto = async (userId: string, now = new Date(), sources = defaultSources): Promise<RepartoOpen> => {
   const opened = await openDiaria({
     userId,
     juego: REPARTO_ID,
     now,
-    build: async (seed, day) => {
-      const exclude = collectStrings(await recentRoundContents(REPARTO_ID, day), "catalogId");
-      const round = buildRepartoRound({ pool: await sources.pool(), seed, exclude });
-      if (!round) throw new ShortPoolError();
-      return round;
-    },
+    build: buildWith(sources),
   });
   return opened.status === "ok" ? { status: "ok", view: await viewOf(opened.partida) } : opened;
+};
+
+/** Today's round as the person would find it, without starting it (`partidaId` is empty until they do). */
+export const peekReparto = async (userId: string, now = new Date(), sources = defaultSources): Promise<RepartoView | null> => {
+  const partida = await peekDiaria({ userId, juego: REPARTO_ID, now, build: buildWith(sources) });
+  return partida ? viewOf(partida) : null;
 };
 
 export type RepartoOutcome = { ok: true; correct: boolean; view: RepartoView } | { ok: false; error: string; view?: RepartoView };
