@@ -6,15 +6,82 @@ on:
   push:
     branches: [sandbox, main]
 
-# FIL-I10-6 L5: the job only reads the repo.
+# FIL-I10-6 L5: the jobs only read the repo.
 permissions:
   contents: read
 
+# A newer push to the same branch makes the older run pointless.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # FIL-109: install without the audit and funding calls (same lockfile, same packages).
+  NPM_CONFIG_AUDIT: "false"
+  NPM_CONFIG_FUND: "false"
+
 jobs:
-  check:
-    name: lint · types · tests
+  lint:
+    name: lint
     runs-on: ubuntu-latest
-    # FIL-I20: DB-backed tests (MCP connector, shared writes) run against a throwaway Postgres.
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --prefer-offline --no-audit --no-fund --loglevel=error
+      - run: npm run lint
+
+  types:
+    name: types
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --prefer-offline --no-audit --no-fund --loglevel=error
+      - run: npm run typecheck
+
+  verify:
+    name: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --prefer-offline --no-audit --no-fund --loglevel=error
+      - run: npm run verify
+
+  build:
+    name: build (optional)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --prefer-offline --no-audit --no-fund --loglevel=error
+      - run: npm run build
+        env:
+          AUTH_SECRET: ci-placeholder-secret-not-for-production
+          DATABASE_URL: ${{ format('postgresql://{0}:{0}@127.0.0.1:5432/ci?sslmode=disable', 'ci') }}
+
+  # FIL-I20: DB-backed tests (MCP connector, shared writes) run against a throwaway Postgres.
+  # Every shard has its own Postgres service, so the shards never share rows.
+  tests:
+    name: tests (${{ matrix.shard }}/3)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     services:
       postgres:
         image: postgres:17
@@ -25,23 +92,15 @@ jobs:
         options: >-
           --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/filmia_test
+      TEST_DATABASE_URL: ${{ format('postgresql://{0}:{0}@localhost:5432/filmia_test', 'postgres') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run typecheck
+      - run: npm ci --prefer-offline --no-audit --no-fund --loglevel=error
       - run: npx playwright install --with-deps chromium
       - run: npm run test:db:setup
-      - run: npm run test:db
-      - run: npm run verify
-      - name: build (optional)
-        continue-on-error: true
-        run: npm run build
-        env:
-          AUTH_SECRET: ci-placeholder-secret-not-for-production
-          DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci?sslmode=disable
+      # Same files as `npm run test:db`, split in three by node's own shard option.
+      - run: npx tsx --test --test-concurrency=4 --test-shard=${{ matrix.shard }}/3 "src/**/*.test.ts" "scripts/**/*.test.ts"
