@@ -25,7 +25,7 @@ export const GrupoReglas = ({ state, first, onClose }: { state: GrupoState; firs
   return (
     <div className="jg-hoja-capa" data-grupo="reglas">
       <button type="button" className="jg-hoja-cierra" aria-label="Cerrar las reglas" tabIndex={-1} onClick={onClose} />
-      <section ref={panel} role="dialog" aria-modal="true" aria-labelledby="jg-reglas" tabIndex={-1} className="jg-hoja jg-reglas" data-hoja="">
+      <section ref={panel} role="dialog" aria-modal="true" aria-labelledby="jg-reglas" tabIndex={-1} className="jg-hoja jg-reglamento" data-hoja="">
         <header>
           <h2 id="jg-reglas" className="jg-sf">
             Cómo se juega

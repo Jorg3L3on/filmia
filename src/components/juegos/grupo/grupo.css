@@ -3454,22 +3454,22 @@ i.jg-reto-cara {
 }
 
 /* «Cómo se juega» (FIL-I97) */
-.jg-reglas {
+.jg-reglamento {
   z-index: 2;
 }
 
-.jg-reglas > header {
+.jg-reglamento > header {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
-.jg-reglas h2 {
+.jg-reglamento h2 {
   font-size: calc(var(--p) * 30);
   line-height: calc(var(--p) * 36);
 }
 
-.jg-reglas ol {
+.jg-reglamento ol {
   flex: 1;
   min-height: 0;
   display: grid;
@@ -3480,7 +3480,7 @@ i.jg-reto-cara {
   overscroll-behavior: contain;
 }
 
-.jg-reglas li {
+.jg-reglamento li {
   display: flex;
   align-items: flex-start;
   gap: calc(var(--p) * 14);
@@ -3489,7 +3489,7 @@ i.jg-reto-cara {
   color: var(--jg-claro);
 }
 
-.jg-reglas li > i {
+.jg-reglamento li > i {
   position: relative;
   flex: none;
   display: grid;
@@ -3501,25 +3501,25 @@ i.jg-reto-cara {
   color: var(--jg-oro-claro);
 }
 
-.jg-reglas li[data-regla="rebote"] > i,
-.jg-reglas li[data-regla="comodines"] > i {
+.jg-reglamento li[data-regla="rebote"] > i,
+.jg-reglamento li[data-regla="comodines"] > i {
   color: #ff9466;
 }
 
-.jg-reglas li b {
+.jg-reglamento li b {
   display: block;
   font-size: calc(var(--p) * 17);
   line-height: calc(var(--p) * 22);
   color: #fff;
 }
 
-.jg-reglas > .jg-ancho {
+.jg-reglamento > .jg-ancho {
   min-height: calc(var(--p) * 56);
   font-size: calc(var(--p) * 18);
 }
 
 /* On a TV or laptop the rules open in the middle. */
-:is([data-forma="tele"], [data-forma="acostado"]) .jg-reglas {
+:is([data-forma="tele"], [data-forma="acostado"]) .jg-reglamento {
   bottom: auto;
   top: 50%;
   translate: 0 -50%;
@@ -3529,35 +3529,35 @@ i.jg-reto-cara {
   border-radius: calc(var(--p) * 32);
 }
 
-[data-forma="acostado"] .jg-reglas {
+[data-forma="acostado"] .jg-reglamento {
   width: calc(var(--p) * 760);
   padding-top: calc(var(--p) * 14);
   padding-bottom: calc(var(--p) * 14);
 }
 
-[data-forma="acostado"] .jg-reglas ol {
+[data-forma="acostado"] .jg-reglamento ol {
   grid-template-columns: 1fr 1fr;
   gap: calc(var(--p) * 10) calc(var(--p) * 18);
   margin-top: calc(var(--p) * 8);
   margin-bottom: calc(var(--p) * 8);
 }
 
-[data-forma="acostado"] .jg-reglas li {
+[data-forma="acostado"] .jg-reglamento li {
   font-size: calc(var(--p) * 13);
   line-height: calc(var(--p) * 17);
 }
 
-[data-forma="acostado"] .jg-reglas li b {
+[data-forma="acostado"] .jg-reglamento li b {
   font-size: calc(var(--p) * 15);
   line-height: calc(var(--p) * 19);
 }
 
-[data-forma="acostado"] .jg-reglas li > i {
+[data-forma="acostado"] .jg-reglamento li > i {
   width: calc(var(--p) * 38);
   height: calc(var(--p) * 38);
 }
 
-[data-forma="acostado"] .jg-reglas > .jg-ancho {
+[data-forma="acostado"] .jg-reglamento > .jg-ancho {
   min-height: 44px;
   font-size: calc(var(--p) * 16);
 }
