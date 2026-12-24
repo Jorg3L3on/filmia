@@ -1,6 +1,6 @@
 import sharp from "sharp";
 import { detalleCrop } from "@/lib/juegos/diarias/detalle";
-import { readCropSource } from "@/lib/juegos/diarias/detalle-store";
+import { readCropSource, readFirstCropSource } from "@/lib/juegos/diarias/detalle-store";
 import { requireUserId } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -16,10 +16,14 @@ const SIZE = 500;
 export async function GET(request: Request, { params }: { params: Promise<{ partida: string }> }) {
   const userId = await requireUserId();
   const url = new URL(request.url);
+  // `hoy`: the first crop of today's round, before the person starts it (the portada of Extras). The
+  // day travels in the URL so a cached crop never outlives its round.
+  const { partida } = await params;
+  const dia = url.searchParams.get("dia");
   const index = Number(url.searchParams.get("p"));
   const level = Number(url.searchParams.get("n"));
-  if (!Number.isInteger(index) || !Number.isInteger(level)) return new Response("No encontrado", { status: 404 });
-  const source = await readCropSource(userId, (await params).partida, index, level);
+  if (partida !== "hoy" && (!Number.isInteger(index) || !Number.isInteger(level))) return new Response("No encontrado", { status: 404 });
+  const source = partida === "hoy" ? await readFirstCropSource(userId, dia ?? "") : await readCropSource(userId, partida, index, level);
   if (!source) return new Response("No encontrado", { status: 404 });
 
   const poster = await fetch(`https://image.tmdb.org/t/p/w500${source.posterPath}`, { next: { revalidate: 86_400 } }).catch(() => null);

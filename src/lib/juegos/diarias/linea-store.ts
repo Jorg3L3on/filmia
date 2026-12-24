@@ -13,7 +13,7 @@ import {
   type LineaCandidate,
   type LineaRound,
 } from "@/lib/juegos/diarias/linea";
-import { appendAnswer, collectStrings, openDiaria, readOwnPartida, recentRoundContents, ShortPoolError } from "@/lib/juegos/diarias/store";
+import { appendAnswer, collectStrings, openDiaria, peekDiaria, readOwnPartida, recentRoundContents, ShortPoolError } from "@/lib/juegos/diarias/store";
 import type { PartidaRow } from "@/lib/juegos/partidas";
 
 /**
@@ -83,19 +83,27 @@ const viewOf = async (partida: PartidaRow): Promise<LineaView> => {
 
 export type LineaOpen = { status: "ok"; view: LineaView } | { status: "unavailable"; day: string };
 
+const buildWith = (sources: LineaSources) => async (seed: string, day: string) => {
+    const exclude = collectStrings(await recentRoundContents(LINEA_ID, day), "catalogId");
+    const round = buildLineaRound({ pool: await sources.pool(), seed, exclude });
+    if (!round) throw new ShortPoolError();
+    return round;
+};
+
 export const openLinea = async (userId: string, now = new Date(), sources = defaultSources): Promise<LineaOpen> => {
   const opened = await openDiaria({
     userId,
     juego: LINEA_ID,
     now,
-    build: async (seed, day) => {
-      const exclude = collectStrings(await recentRoundContents(LINEA_ID, day), "catalogId");
-      const round = buildLineaRound({ pool: await sources.pool(), seed, exclude });
-      if (!round) throw new ShortPoolError();
-      return round;
-    },
+    build: buildWith(sources),
   });
   return opened.status === "ok" ? { status: "ok", view: await viewOf(opened.partida) } : opened;
+};
+
+/** Today's round as the person would find it, without starting it (`partidaId` is empty until they do). */
+export const peekLinea = async (userId: string, now = new Date(), sources = defaultSources): Promise<LineaView | null> => {
+  const partida = await peekDiaria({ userId, juego: LINEA_ID, now, build: buildWith(sources) });
+  return partida ? viewOf(partida) : null;
 };
 
 export type LineaOutcome = { ok: true; correct: boolean; year: number; view: LineaView } | { ok: false; error: string; view?: LineaView };

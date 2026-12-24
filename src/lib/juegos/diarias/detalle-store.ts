@@ -12,7 +12,8 @@ import {
   type DetalleCandidate,
   type DetalleRound,
 } from "@/lib/juegos/diarias/detalle";
-import { appendAnswer, collectStrings, openDiaria, readOwnPartida, recentRoundContents, ShortPoolError } from "@/lib/juegos/diarias/store";
+import { mxToday } from "@/lib/cine-core";
+import { appendAnswer, collectStrings, openDiaria, peekDiaria, readOwnPartida, recentRoundContents, ShortPoolError } from "@/lib/juegos/diarias/store";
 import type { PartidaRow } from "@/lib/juegos/partidas";
 
 /**
@@ -83,23 +84,31 @@ const viewOf = async (partida: PartidaRow): Promise<DetalleView> => {
 
 export type DetalleOpen = { status: "ok"; view: DetalleView } | { status: "unavailable"; day: string };
 
+const buildWith = (sources: DetalleSources) => async (seed: string, day: string) => {
+    const exclude = collectStrings(await recentRoundContents(DETALLE_ID, day), "catalogId");
+    const round = buildDetalleRound({ pool: await sources.pool(), seed, exclude });
+    if (!round) throw new ShortPoolError();
+    return round;
+};
+
 export const openDetalle = async (userId: string, now = new Date(), sources = defaultSources): Promise<DetalleOpen> => {
   const opened = await openDiaria({
     userId,
     juego: DETALLE_ID,
     now,
-    build: async (seed, day) => {
-      const exclude = collectStrings(await recentRoundContents(DETALLE_ID, day), "catalogId");
-      const round = buildDetalleRound({ pool: await sources.pool(), seed, exclude });
-      if (!round) throw new ShortPoolError();
-      return round;
-    },
+    build: buildWith(sources),
   });
   return opened.status === "ok" ? { status: "ok", view: await viewOf(opened.partida) } : opened;
 };
 
 export const readDetalleView = async (userId: string, partidaId: string) => {
   const partida = await readOwnPartida(userId, DETALLE_ID, partidaId);
+  return partida ? viewOf(partida) : null;
+};
+
+/** Today's round as the person would find it, without starting it (`partidaId` is empty until they do). */
+export const peekDetalle = async (userId: string, now = new Date(), sources = defaultSources): Promise<DetalleView | null> => {
+  const partida = await peekDiaria({ userId, juego: DETALLE_ID, now, build: buildWith(sources) });
   return partida ? viewOf(partida) : null;
 };
 
@@ -137,4 +146,14 @@ export const readCropSource = async (userId: string, partidaId: string, index: n
   const poster = round.posters[index]!;
   const film = await db.query.catalog.findFirst({ where: eq(catalog.id, poster.catalogId), columns: { posterPath: true } });
   return film?.posterPath ? { posterPath: film.posterPath, x: poster.x, y: poster.y, level } : null;
+};
+
+/** The first crop of today's round, for whoever has not started it: everyone may see it. Only a round that exists. */
+export const readFirstCropSource = async (userId: string, day: string, now = new Date()) => {
+  if (day !== mxToday(now)) return null;
+  const partida = await peekDiaria({ userId, juego: DETALLE_ID, now });
+  const poster = partida ? roundOf(partida).posters[0] : undefined;
+  if (!poster) return null;
+  const film = await db.query.catalog.findFirst({ where: eq(catalog.id, poster.catalogId), columns: { posterPath: true } });
+  return film?.posterPath ? { posterPath: film.posterPath, x: poster.x, y: poster.y, level: 1 } : null;
 };

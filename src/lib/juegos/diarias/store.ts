@@ -12,6 +12,7 @@ import {
   getOrCreateRonda,
   loadDayTable,
   readDailyPartida,
+  partidaSinAbrir,
   readPartida,
   recordAnswer,
   type DayTableRow,
@@ -74,6 +75,34 @@ export const openDiaria = async <T>(input: {
     const partida = await readDailyPartida(input.userId, input.juego, DIARIA_LENS, day);
     if (!partida) throw error;
     return { status: "ok", partida };
+  }
+};
+
+/**
+ * Today's daily without starting it (FIL-104): the person's partida, or the round as it would open.
+ * Unlike `openDiaria` it never makes a partida. Without `build` it only reads a round someone already
+ * made, for the game whose round costs TMDB calls. Null when there is nothing to show.
+ */
+export const peekDiaria = async (input: {
+  userId: string;
+  juego: DiariaId;
+  now?: Date;
+  build?: (seed: string, day: string) => Promise<unknown> | unknown;
+}): Promise<PartidaRow | null> => {
+  const day = mxToday(input.now ?? new Date());
+  const existing = await readDailyPartida(input.userId, input.juego, DIARIA_LENS, day);
+  if (existing) return existing;
+  const where = and(eq(juegoRondas.juego, input.juego), eq(juegoRondas.lens, DIARIA_LENS), eq(juegoRondas.day, day));
+  const { build } = input;
+  const seed = diariaSeed(input.juego, day);
+  try {
+    const ronda = build
+      ? await getOrCreateRonda({ juego: input.juego, lens: DIARIA_LENS, day, seed, build: () => build(seed, day) })
+      : await db.query.juegoRondas.findFirst({ where });
+    return ronda ? partidaSinAbrir({ userId: input.userId, juego: input.juego, lens: DIARIA_LENS, day, content: ronda.content }) : null;
+  } catch (error) {
+    if (error instanceof ShortPoolError) return null;
+    throw error;
   }
 };
 

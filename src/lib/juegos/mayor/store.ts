@@ -35,6 +35,7 @@ import {
   finishPartida,
   getOrCreateRonda,
   loadDayTable,
+  partidaSinAbrir,
   readDailyPartida,
   readOpenFreePartida,
   readPartida,
@@ -244,6 +245,22 @@ export type DailyOpen = { status: "ok"; view: MayorView } | { status: "unavailab
 
 class ShortPoolError extends Error {}
 
+/** The day's round, made on the first open of the day. */
+const dailyRonda = (day: string, lens: MayorLensId, sources: MayorSources) => {
+  const needed = filmsFor(MAYOR_DAILY_STEPS, lens);
+  return getOrCreateRonda({
+    juego: MAYOR_ID,
+    lens,
+    day,
+    seed: dailySeed(day),
+    build: async () => {
+      const sequence = buildSequence({ pool: await sources.pool(lens), lens, seed: dailySeed(day), length: needed });
+      if (sequence.length < needed) throw new ShortPoolError();
+      return { sequence } satisfies Content;
+    },
+  });
+};
+
 /**
  * Today's daily (Mexico City): the round is made on the first open of the day and is the same for
  * every account; the person's partida is made once and never again that day.
@@ -253,20 +270,9 @@ export const openDailyMayor = async (userId: string, now = new Date(), sources =
   const lens = dailyLensOf(day);
   const existing = await readDailyPartida(userId, MAYOR_ID, lens, day);
   if (existing) return { status: "ok", view: await viewOf(existing) };
-  const needed = filmsFor(MAYOR_DAILY_STEPS, lens);
   let ronda;
   try {
-    ronda = await getOrCreateRonda({
-      juego: MAYOR_ID,
-      lens,
-      day,
-      seed: dailySeed(day),
-      build: async () => {
-        const sequence = buildSequence({ pool: await sources.pool(lens), lens, seed: dailySeed(day), length: needed });
-        if (sequence.length < needed) throw new ShortPoolError();
-        return { sequence } satisfies Content;
-      },
-    });
+    ronda = await dailyRonda(day, lens, sources);
   } catch (error) {
     if (error instanceof ShortPoolError) return { status: "unavailable", day, lens };
     throw error;
@@ -289,6 +295,21 @@ export const openDailyMayor = async (userId: string, now = new Date(), sources =
     const partida = await readDailyPartida(userId, MAYOR_ID, lens, day);
     if (!partida) throw error;
     return { status: "ok", view: await viewOf(partida) };
+  }
+};
+
+/** Today's daily without starting it (FIL-104): the person's partida, or the round as it would open (`partidaId` empty). */
+export const peekDailyMayor = async (userId: string, now = new Date(), sources = defaultSources): Promise<MayorView | null> => {
+  const day = mxToday(now);
+  const lens = dailyLensOf(day);
+  const existing = await readDailyPartida(userId, MAYOR_ID, lens, day);
+  if (existing) return viewOf(existing);
+  try {
+    const ronda = await dailyRonda(day, lens, sources);
+    return await viewOf(partidaSinAbrir({ userId, juego: MAYOR_ID, lens, day, content: ronda.content }));
+  } catch (error) {
+    if (error instanceof ShortPoolError) return null;
+    throw error;
   }
 };
 

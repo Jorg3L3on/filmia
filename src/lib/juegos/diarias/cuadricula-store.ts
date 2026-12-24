@@ -20,7 +20,7 @@ import {
   type GridRound,
   type PlayerCells,
 } from "@/lib/juegos/diarias/cuadricula";
-import { appendAnswer, openDiaria, readOwnPartida, ShortPoolError } from "@/lib/juegos/diarias/store";
+import { appendAnswer, openDiaria, peekDiaria, readOwnPartida, ShortPoolError } from "@/lib/juegos/diarias/store";
 import type { PartidaRow } from "@/lib/juegos/partidas";
 import { seededShuffle } from "@/lib/juegos/seed";
 import type { TmdbCombinedCredits } from "@/lib/person-filmography";
@@ -240,6 +240,12 @@ export const openCuadricula = async (userId: string, now = new Date(), sources: 
     },
   });
   return opened.status === "ok" ? { status: "ok", view: await viewOf(opened.partida) } : opened;
+};
+
+/** Today's grid without starting it, only when someone already opened it: making one calls TMDB, and a look never does. */
+export const peekCuadricula = async (userId: string, now = new Date()): Promise<CuadriculaView | null> => {
+  const partida = await peekDiaria({ userId, juego: CUADRICULA_ID, now });
+  return partida ? viewOf(partida) : null;
 };
 
 export type CuadriculaOutcome =

@@ -15,8 +15,11 @@ export const metadata = { title: "La cuadrícula · La diaria" } as const;
  * La cuadrícula (FIL-I54-4, board J-1-cuadricula): three people by three conditions, nine tries,
  * the same grid for every account. Once over, the grid, the rarity and the day table.
  */
-export default async function CuadriculaPage() {
+export default async function CuadriculaPage({ searchParams }: { searchParams: Promise<{ casilla?: string | string[] }> }) {
   const userId = await requireUserId();
+  // A cell tapped on the portada of Extras arrives already chosen (FIL-104).
+  const { casilla } = await searchParams;
+  const cell = typeof casilla === "string" && /^[0-8]$/.test(casilla) ? Number(casilla) : null;
   const now = new Date();
   const opened = await openCuadricula(userId, now).catch(() => null);
 
@@ -55,7 +58,7 @@ export default async function CuadriculaPage() {
     <div className="tanda-screen mx-auto flex w-full max-w-md flex-1 flex-col">
       <NavLabel label="La cuadrícula" />
       {opened?.status === "ok" ? (
-        <CuadriculaGame key={opened.view.partidaId} initialView={opened.view} />
+        <CuadriculaGame key={opened.view.partidaId} initialView={opened.view} initialCell={cell} />
       ) : (
         <DiariaUnavailable id={CUADRICULA_ID} failed={!opened} />
       )}
