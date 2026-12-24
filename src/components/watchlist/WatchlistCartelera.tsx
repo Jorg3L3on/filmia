@@ -5,10 +5,10 @@ import { useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { WatchlistClosingCard } from "@/components/watchlist/WatchlistClosingCard";
 import { WatchlistMarathon } from "@/components/watchlist/WatchlistMarathon";
-import { WatchlistFicha } from "@/components/watchlist/WatchlistFicha";
 import { WatchlistHeroCompact } from "@/components/watchlist/WatchlistHeroCompact";
 import { WatchlistReorderList } from "@/components/watchlist/WatchlistReorderList";
 import { useWatchlistEditing } from "@/components/watchlist/WatchlistEditing";
+import { WatchlistRow } from "@/components/watchlist/WatchlistRow";
 import { WatchlistSheets } from "@/components/watchlist/WatchlistSheets";
 import { WatchlistStage } from "@/components/watchlist/WatchlistStage";
 import { WatchlistStickyBar } from "@/components/watchlist/WatchlistStickyBar";
@@ -125,7 +125,8 @@ export const WatchlistCartelera = ({
     return displayIds.flatMap((id) => byView.get(id) ?? []);
   }, [displayIds, isEditing, sort, views]);
   const visibleIds = visible.map((view) => view.id);
-  const hiddenInOrder = order.filter((id) => !visibleIds.includes(id));
+  const visibleSet = new Set(visibleIds);
+  const hiddenInOrder = order.filter((id) => !visibleSet.has(id));
   // Desktop (FIL-I24-6): no compact hero; the list starts at #1 and the sticky stage is the hero.
   const hero = isDesktop ? null : (visible[0] ?? null);
   const rows = isDesktop ? visible : visible.slice(1);
@@ -217,8 +218,9 @@ export const WatchlistCartelera = ({
                 aria-label={isDesktop ? "Quiero ver" : "Después"}
               >
                 {rows.map((ficha, index) => (
-                  <WatchlistFicha
+                  <WatchlistRow
                     key={ficha.id}
+                    index={index}
                     ficha={ficha}
                     rank={isDesktop ? index + 1 : index + 2}
                     lead={isDesktop && index === 0 ? heroEyebrow(sortQuery, ficha.platform?.label) : null}
