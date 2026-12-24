@@ -2941,7 +2941,8 @@ i.jg-reto-cara {
 .jg-antojo ul {
   display: flex;
   gap: calc(var(--p) * 14);
-  padding: calc(var(--p) * 10) calc(var(--p) * 48) calc(var(--p) * 16);
+  /* 12 under the posters, not 16: with 16 the row was 2 px taller than its panel and the whole screen scrolled by them. */
+  padding: calc(var(--p) * 10) calc(var(--p) * 48) calc(var(--p) * 12);
   overflow-x: auto;
   scrollbar-width: none;
 }
