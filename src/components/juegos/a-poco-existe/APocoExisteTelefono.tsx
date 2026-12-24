@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import "@/components/juegos/juegos.css";
+import "@/components/juegos/cristal.css";
 import "@/components/juegos/a-poco-existe/a-poco-existe.css";
 import {
   butaca,
@@ -102,7 +103,7 @@ const Escribir = ({
 
   return (
     <form
-      className="ape-tel-cuerpo"
+      className="ape-tel-cuerpo cr-entra"
       onSubmit={(event) => {
         event.preventDefault();
         mandar();
@@ -122,6 +123,7 @@ const Escribir = ({
           </i>
         </span>
         <textarea
+          className="cr-campo"
           rows={2}
           value={title}
           maxLength={APE_TITLE_MAX}
@@ -139,6 +141,7 @@ const Escribir = ({
           </i>
         </span>
         <textarea
+          className="cr-campo"
           rows={3}
           value={plot}
           maxLength={APE_PLOT_MAX}
@@ -149,7 +152,11 @@ const Escribir = ({
         />
       </label>
       <span className="ape-aire" aria-hidden="true" />
-      <button type="submit" className="ape-boton" disabled={!ready || sent}>
+      <button
+        type="submit"
+        className="cr-bt cr-ancho"
+        disabled={!ready || sent}
+      >
         {sent ? "Mandando…" : numero < total ? "Mandar" : "Mandar la última"}
       </button>
     </form>
@@ -293,9 +300,12 @@ export const APocoExisteTelefono = ({
       {sinElenco ? null : (
         <Elenco critters={view.seats.map((seat) => seat.critter)} />
       )}
-      <div className="jg ape ape-tel" data-fase={view.phase}>
+      <div className="jg ape ape-tel cr" data-fase={view.phase}>
         {sinCabeza ? null : (
-          <header className="ape-tel-cabeza" style={{ background: tono.hondo }}>
+          <header
+            className="ape-tel-cabeza cr-tarjeta"
+            style={{ "--cr-c": tono.hondo } as React.CSSProperties}
+          >
             <Monstruito critter={me.critter} seat={me.seat} busto />
             <span className="ape-tel-nombre">{me.name}</span>
             <span className="jg-num ape-tel-esquina">{corner}</span>
@@ -303,7 +313,7 @@ export const APocoExisteTelefono = ({
         )}
 
         {view.phase === "rules" ? (
-          <div className="ape-tel-cuerpo">
+          <div className="ape-tel-cuerpo cr-entra">
             <h2 className="jg-sf ape-tel-titulo">¿A poco existe?</h2>
             <p className="ape-tel-nota">
               Vas a inventar dos películas. Luego salen revueltas con películas
@@ -319,7 +329,7 @@ export const APocoExisteTelefono = ({
             </p>
             <button
               type="button"
-              className="ape-boton"
+              className="cr-bt cr-ancho"
               onClick={() => send({ type: "begin" })}
             >
               Empezar
@@ -338,7 +348,7 @@ export const APocoExisteTelefono = ({
         ) : null}
 
         {view.phase === "write" && mine >= view.perSeat ? (
-          <div className="ape-tel-cuerpo">
+          <div className="ape-tel-cuerpo cr-entra">
             <Mensaje gesto="ok" title="Ya quedaron tus dos" seat={me}>
               <p className="ape-tel-nota">
                 Espera a los demás. No le cuentes a nadie cuáles son.
@@ -356,7 +366,7 @@ export const APocoExisteTelefono = ({
         ) : null}
 
         {view.phase === "vote" && !view.own ? (
-          <div className="ape-tel-cuerpo">
+          <div className="ape-tel-cuerpo cr-entra">
             <Ficha card={view.card} />
             <h2 className="jg-sf ape-tel-titulo">¿A poco existe?</h2>
             <p className="ape-tel-nota">
@@ -368,6 +378,7 @@ export const APocoExisteTelefono = ({
             <div className="ape-opciones">
               <button
                 type="button"
+                className="cr-toca"
                 aria-pressed={view.vote === "exists"}
                 onClick={() =>
                   tocar({ type: "vote", card: view.card.n - 1, vote: "exists" })
@@ -377,6 +388,7 @@ export const APocoExisteTelefono = ({
               </button>
               <button
                 type="button"
+                className="cr-toca"
                 aria-pressed={view.vote === "invented"}
                 onClick={() =>
                   tocar({
@@ -393,7 +405,7 @@ export const APocoExisteTelefono = ({
         ) : null}
 
         {view.phase === "vote" && view.own ? (
-          <div className="ape-tel-cuerpo">
+          <div className="ape-tel-cuerpo cr-entra">
             <Ficha card={view.card} />
             <h2 className="jg-sf ape-tel-titulo">Esta la inventaste tú</h2>
             <p className="ape-tel-nota">
@@ -411,8 +423,8 @@ export const APocoExisteTelefono = ({
                 </p>
                 <button
                   type="button"
-                  className="ape-boton"
-                  data-tono="vidrio"
+                  className="cr-bt cr-ancho"
+                  data-tono="claro"
                   onClick={() =>
                     tocar({ type: "bluff", card: view.card.n - 1 })
                   }
@@ -428,7 +440,7 @@ export const APocoExisteTelefono = ({
           ? (() => {
               const paso = loQuePaso(gente, view);
               return (
-                <div className="ape-tel-cuerpo">
+                <div className="ape-tel-cuerpo cr-entra">
                   <Ficha card={view.card} />
                   <Mensaje gesto={paso.gesto} title={paso.title} seat={me}>
                     <p className="ape-tel-nota">{paso.note}</p>
@@ -439,8 +451,8 @@ export const APocoExisteTelefono = ({
                   </p>
                   <button
                     type="button"
-                    className="ape-boton"
-                    data-tono="vidrio"
+                    className="cr-bt cr-ancho"
+                    data-tono="claro"
                     onClick={() =>
                       tocar({ type: "next", card: view.card.n - 1 })
                     }
@@ -453,7 +465,7 @@ export const APocoExisteTelefono = ({
           : null}
 
         {view.phase === "scores" ? (
-          <div className="ape-tel-cuerpo">
+          <div className="ape-tel-cuerpo cr-entra">
             <h2 className="jg-sf ape-tel-titulo">
               {myRow ? `Quedaste en ${lugarDe(myRow.place)}` : "El marcador"}
             </h2>
@@ -466,7 +478,7 @@ export const APocoExisteTelefono = ({
             <span className="ape-aire" aria-hidden="true" />
             <button
               type="button"
-              className="ape-boton"
+              className="cr-bt cr-ancho"
               onClick={() => send({ type: "finish" })}
             >
               Ver el final
@@ -475,7 +487,7 @@ export const APocoExisteTelefono = ({
         ) : null}
 
         {view.phase === "end" ? (
-          <div className="ape-tel-cuerpo">
+          <div className="ape-tel-cuerpo cr-entra">
             <Mensaje
               gesto={view.awards.winners.includes(me.id) ? "ok" : "n"}
               title={
@@ -501,7 +513,6 @@ export const APocoExisteTelefono = ({
         <Barra
           left={view.phase === "write" || view.phase === "vote" ? left : null}
           phaseMs={view.phaseMs}
-          color={tono.color}
         />
       </div>
     </div>

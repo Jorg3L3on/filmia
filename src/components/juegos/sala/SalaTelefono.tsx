@@ -8,6 +8,7 @@ import { BarraReloj, CifraReloj, Espera, butacaDe } from "@/components/juegos/sa
 import { piezasDe } from "@/components/juegos/sala/juegos";
 import { useSala } from "@/components/juegos/sala/useSala";
 import "@/components/juegos/juegos.css";
+import "@/components/juegos/cristal.css";
 import "@/components/juegos/grupo/grupo.css";
 import "@/components/juegos/sala/sala.css";
 import type { Butaca, VistaBase } from "@/lib/juegos/sala/contrato";
@@ -49,12 +50,20 @@ export const SalaTelefono = ({ clave }: { clave: string }) => {
     setAviso(respuesta.ok ? null : respuesta.error);
   };
 
+  // A game brings its own light; the door and the menu keep the room's.
+  const tinte = foto?.fase === "juego" ? piezasDe(foto.juego?.id)?.tinte : undefined;
+
   const marco = (cabeza: ReactNode, cuerpo: ReactNode, extra?: ReactNode) => (
-    <div className="jg jg-sala sl" data-forma="tel" data-sala="telefono" data-fase={foto?.fase}>
+    <div className="jg jg-sala sl cr" data-forma="tel" data-sala="telefono" data-fase={foto?.fase} style={tinte ? ({ "--cr-t": tinte } as CSSProperties) : undefined}>
       {foto ? <Elenco critters={foto.yo ? foto.butacas.map((cada) => cada.critter) : Array.from({ length: SALA_CRITTERS }, (_, index) => index)} /> : null}
       <div className="sl-tel" data-teclado={teclado?.teclado ? "" : undefined} style={teclado ? ({ "--alto": `${teclado.alto}px` } as CSSProperties) : undefined}>
         {cabeza}
-        <div className="sl-cuerpo">{cuerpo}</div>
+        <div className="sl-cuerpo">
+          {/* A new phase arrives: what it brings rises in a row. */}
+          <div key={foto?.fase ?? "sin"} className="cr-paso cr-entra">
+            {cuerpo}
+          </div>
+        </div>
         {extra}
       </div>
     </div>
@@ -62,12 +71,12 @@ export const SalaTelefono = ({ clave }: { clave: string }) => {
 
   if (sala.error) {
     return marco(
-      <header className="sl-cabeza" style={{ background: "#2b3138" }}>
+      <header className="sl-cabeza cr-tarjeta" style={{ "--cr-c": "#39424c" } as CSSProperties}>
         <strong>Filmia</strong>
       </header>,
       <div className="sl-espera">
         <h2 className="jg-sf">{sala.error}</h2>
-        <Link href="/sala" className="sl-bt sl-ancho">
+        <Link href="/sala" className="cr-bt cr-ancho">
           Escribir otra clave
         </Link>
       </div>,
@@ -86,7 +95,7 @@ export const SalaTelefono = ({ clave }: { clave: string }) => {
   const contesta = vista?.reloj != null && !vista.sigue && !vista.fin;
 
   const cabeza = (
-    <header className="sl-cabeza" style={{ background: tono.hondo }}>
+    <header className="sl-cabeza cr-tarjeta" style={{ "--cr-c": tono.hondo } as CSSProperties}>
       <Monstruito critter={yo.critter} seat={yo.seat} gesto={foto.fase === "juego" ? "n" : "ok"} busto />
       <strong>{yo.nombre}</strong>
       {contesta && vista?.reloj ? <CifraReloj reloj={vista.reloj} ahora={sala.ahora} /> : <span className="jg-num">{foto.mando ? "Organizas" : ""}</span>}
@@ -136,7 +145,7 @@ export const SalaTelefono = ({ clave }: { clave: string }) => {
         />
         {error}
         {foto.mando && !faltan ? (
-          <button type="button" className="sl-bt sl-ancho" disabled={ocupado} onClick={() => void manda({ t: "listos" })}>
+          <button type="button" className="cr-bt cr-ancho" data-brillo="" disabled={ocupado} onClick={() => void manda({ t: "listos" })}>
             Ya estamos todos
           </button>
         ) : null}
@@ -150,7 +159,7 @@ export const SalaTelefono = ({ clave }: { clave: string }) => {
           {foto.juegos.map((juego) => {
             const suyas = piezasDe(juego.id);
             return (
-              <button key={juego.id} type="button" disabled={ocupado} style={{ background: suyas?.color ?? "#2b3138", color: suyas?.tinta ?? "#f0f2f4" }} onClick={() => void manda({ t: "juego", id: juego.id })}>
+              <button key={juego.id} type="button" className="cr-tarjeta cr-toca" disabled={ocupado} style={{ "--cr-c": suyas?.tinte ?? "#39424c" } as CSSProperties} onClick={() => void manda({ t: "juego", id: juego.id })}>
                 <b className="jg-sf">{juego.nombre}</b>
                 <span>{juego.linea}</span>
               </button>
@@ -169,16 +178,16 @@ export const SalaTelefono = ({ clave }: { clave: string }) => {
         {error}
         {foto.mando && vista.fin ? (
           <div className="sl-pie">
-            <button type="button" className="sl-bt sl-ancho" disabled={ocupado} onClick={() => void manda({ t: "otra" })}>
+            <button type="button" className="cr-bt cr-ancho" disabled={ocupado} onClick={() => void manda({ t: "otra" })}>
               Otra partida
             </button>
-            <button type="button" className="sl-bt sl-bt--gris sl-ancho" disabled={ocupado} onClick={() => void manda({ t: "menu" })}>
+            <button type="button" className="cr-bt cr-ancho" data-tono="claro" disabled={ocupado} onClick={() => void manda({ t: "menu" })}>
               Cambiar de juego
             </button>
           </div>
         ) : null}
         {foto.mando && !vista.fin && vista.sigue ? (
-          <button type="button" className="sl-bt sl-ancho" disabled={ocupado} onClick={() => void manda({ t: "sigue", version: foto.version })}>
+          <button type="button" className="cr-bt cr-ancho" disabled={ocupado} onClick={() => void manda({ t: "sigue", version: foto.version })}>
             {vista.sigue}
           </button>
         ) : null}
@@ -188,7 +197,7 @@ export const SalaTelefono = ({ clave }: { clave: string }) => {
     cuerpo = <Espera yo={yo} titulo="Un momento" texto="Mira la pantalla." />;
   }
 
-  return marco(cabeza, cuerpo, contesta && vista?.reloj ? <BarraReloj reloj={vista.reloj} ahora={sala.ahora} color={tono.color} /> : null);
+  return marco(cabeza, cuerpo, contesta && vista?.reloj ? <BarraReloj reloj={vista.reloj} ahora={sala.ahora} /> : null);
 };
 
 const guardado = () => {
@@ -215,7 +224,7 @@ const Entrada = ({ foto, entrar, marco }: { foto: Foto; entrar: (nombre: string,
   const tono = tonoDe(seat ?? 8);
 
   const cabeza = (
-    <header className="sl-cabeza" style={{ background: tono.hondo }}>
+    <header className="sl-cabeza cr-tarjeta" style={{ "--cr-c": tono.hondo } as CSSProperties}>
       <Monstruito critter={critter} seat={seat ?? 8} busto />
       <strong>Filmia</strong>
       <span className="jg-num">
@@ -250,11 +259,13 @@ const Entrada = ({ foto, entrar, marco }: { foto: Foto; entrar: (nombre: string,
 
   return marco(
     cabeza,
-    <form onSubmit={envia} style={{ display: "contents" }}>
+    <form onSubmit={envia} className="cr-entra" style={{ display: "contents" }}>
       <h2 className="jg-sf">¿Cómo te llamas?</h2>
       <input
-        className="sl-ta"
+        className="sl-ta cr-campo"
         aria-label="Tu nombre"
+        // Ready to type for whoever comes for the first time; a name this phone remembers only needs «Entrar».
+        autoFocus={nombre.length === 0}
         value={nombre}
         maxLength={NOMBRE_MAXIMO}
         autoComplete="given-name"
@@ -279,7 +290,7 @@ const Entrada = ({ foto, entrar, marco }: { foto: Foto; entrar: (nombre: string,
           Cambiar de personaje
         </button>
       </div>
-      <button type="submit" className="sl-bt sl-ancho" disabled={ocupado || nombre.trim().length === 0}>
+      <button type="submit" className="cr-bt cr-ancho" disabled={ocupado || nombre.trim().length === 0}>
         Entrar
       </button>
       {eligiendo ? (

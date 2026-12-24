@@ -2,7 +2,8 @@
  * «¿A poco existe?» (FIL-106). Two boards, both written over `--p`, one pixel of the drawing: the
  * shared screen is 1280 × 720 and a phone is 390 wide. Each fills the box it is given (`.ape-caja`)
  * and takes its `--p` from that box, so the same component works full screen in the room and side
- * by side on the trial page. Colors and type come from the games' look (`juegos.css`).
+ * by side on the trial page. Type comes from the games' look (`juegos.css`); glass, colors and motion
+ * from the room games' (`cristal.css`, FIL-108). Its tint is wine. Gold is only for points.
  */
 
 .ape-caja {
@@ -18,8 +19,16 @@
 .ape {
   position: relative;
   box-sizing: border-box;
+  isolation: isolate;
   overflow: hidden;
-  background: var(--jg-fondo);
+  --cr-t: #8f3550;
+  background: radial-gradient(
+      90% 80% at 20% 0%,
+      color-mix(in srgb, var(--cr-t) 62%, #12161b),
+      #0e1114 78%
+    )
+    #0e1114;
+  color: #f0f2f4;
   font-size: calc(var(--p) * 16);
   line-height: 1.35;
   -webkit-tap-highlight-color: transparent;
@@ -51,10 +60,10 @@
   display: flex;
   justify-content: space-between;
   gap: calc(var(--p) * 8);
-  color: #a5adb6;
+  color: var(--cr-suave);
   font-size: calc(var(--p) * 15);
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.12em;
   line-height: calc(var(--p) * 21);
   text-transform: uppercase;
 }
@@ -74,18 +83,31 @@
   flex: 1;
 }
 
+/* The clock: a line of light on the bottom edge. In the last five seconds it turns and beats. */
 .ape-barra {
   position: absolute;
   inset: auto 0 0;
-  height: calc(var(--p) * 12);
-  background: #1d2227;
+  height: calc(var(--p) * 8);
 }
 
 .ape-barra span {
   display: block;
   height: 100%;
-  background: var(--jg-oro-claro);
-  transition: width 0.2s linear;
+  border-radius: 0 999px 999px 0;
+  background: rgb(255 255 255 / 0.92);
+  transition:
+    width 0.2s linear,
+    background-color var(--duration-enter) var(--ease-out);
+}
+
+.ape-barra[data-apuro] span {
+  background: var(--cr-mal);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ape-barra[data-apuro] span {
+    animation: cr-late 1s ease-in-out infinite;
+  }
 }
 
 /* --- The shared screen ------------------------------------------------------ */
@@ -101,14 +123,14 @@
   inset: calc(var(--p) * 28) calc(var(--p) * 48) auto;
   display: flex;
   justify-content: space-between;
-  color: var(--jg-suave);
+  color: var(--cr-suave);
   font-size: calc(var(--p) * 20);
   font-weight: 600;
   line-height: calc(var(--p) * 28);
 }
 
 .ape-tele-arriba b {
-  color: var(--jg-oro-claro);
+  color: #fff;
   font-weight: 600;
 }
 
@@ -127,11 +149,14 @@
   min-width: 0;
   padding: calc(var(--p) * 34) calc(var(--p) * 38);
   border-radius: calc(var(--p) * 34);
-  background: #1d2227;
+  background: var(--cr-panel);
+  box-shadow: var(--cr-filo);
 }
 
 .ape-cartel .ape-etq {
+  color: var(--cr-rotulo);
   font-size: calc(var(--p) * 17);
+  letter-spacing: 0.16em;
   line-height: calc(var(--p) * 23);
 }
 
@@ -147,7 +172,7 @@
 }
 
 .ape-cartel p {
-  color: var(--jg-claro);
+  color: var(--cr-claro);
   font-size: calc(var(--p) * 28);
   line-height: calc(var(--p) * 38);
   overflow-wrap: anywhere;
@@ -161,18 +186,24 @@
   margin-top: auto;
   padding: calc(var(--p) * 18) calc(var(--p) * 28);
   border-radius: calc(var(--p) * 26);
-  background: #11714a;
   color: #fff;
 }
 
-.ape-veredicto[data-verdad="duda"],
-.ape-veredicto[data-verdad="reloj"] {
-  background: #14181d;
-  box-shadow: inset 0 0 0 calc(var(--p) * 2) #2b3138;
+/* It exists: a light green over the glass, and a ring. Never a block of green. */
+.ape-veredicto[data-verdad="si"] {
+  background: color-mix(in srgb, var(--cr-bien) 22%, transparent);
+  box-shadow: inset 0 0 0 calc(var(--p) * 2) var(--cr-bien);
 }
 
-.ape-veredicto[data-verdad="duda"] strong {
-  color: var(--jg-oro-claro);
+.ape-veredicto[data-verdad="si"] .ape-ic {
+  color: var(--cr-bien);
+}
+
+/* Still open, or the clock: a well in the card. */
+.ape-veredicto[data-verdad="duda"],
+.ape-veredicto[data-verdad="reloj"] {
+  background: rgb(10 12 15 / 0.36);
+  box-shadow: var(--cr-filo);
 }
 
 .ape-veredicto strong {
@@ -213,7 +244,8 @@
   min-height: 0;
   padding: calc(var(--p) * 20) calc(var(--p) * 24);
   border-radius: calc(var(--p) * 26);
-  background: #1d2227;
+  background: var(--cr-panel);
+  box-shadow: var(--cr-filo);
 }
 
 .ape-voto .ape-etq {
@@ -255,20 +287,20 @@
 }
 
 .ape-voto-nota[data-tono="bien"] {
-  color: var(--jg-bien);
+  color: var(--cr-bien);
 }
 
 .ape-voto-nota[data-tono="oro"] {
-  color: var(--jg-oro-claro);
+  color: var(--cr-oro);
 }
 
 .ape-voto-nota[data-tono="suave"] {
-  color: var(--jg-suave);
+  color: var(--cr-suave);
 }
 
 .ape-callados {
   padding: 0 calc(var(--p) * 24);
-  color: var(--jg-suave);
+  color: var(--cr-suave);
   font-size: calc(var(--p) * 18);
   line-height: calc(var(--p) * 24);
 }
@@ -279,8 +311,8 @@
   gap: calc(var(--p) * 4);
   padding: calc(var(--p) * 16) calc(var(--p) * 24);
   border-radius: calc(var(--p) * 26);
-  background: #14181d;
-  box-shadow: inset 0 0 0 calc(var(--p) * 2) #2b3138;
+  background: rgb(10 12 15 / 0.3);
+  box-shadow: var(--cr-filo);
 }
 
 .ape-anterior-titulo {
@@ -293,7 +325,7 @@
 }
 
 .ape-anterior-nota {
-  color: var(--jg-suave);
+  color: var(--cr-suave);
   font-size: calc(var(--p) * 18);
   line-height: calc(var(--p) * 24);
 }
@@ -314,7 +346,7 @@
 }
 
 .ape-reglas-texto > p {
-  color: var(--jg-claro);
+  color: var(--cr-claro);
   font-size: calc(var(--p) * 28);
   line-height: calc(var(--p) * 38);
 }
@@ -338,7 +370,8 @@
   width: calc(var(--p) * 38);
   height: calc(var(--p) * 38);
   border-radius: 50%;
-  background: #2b3138;
+  background: var(--cr-panel);
+  box-shadow: var(--cr-filo);
   font-size: calc(var(--p) * 21);
   line-height: calc(var(--p) * 38);
   text-align: center;
@@ -358,7 +391,8 @@
   padding: calc(var(--p) * 6) calc(var(--p) * 22) calc(var(--p) * 6)
     calc(var(--p) * 12);
   border-radius: calc(var(--p) * 22);
-  background: #1d2227;
+  background: var(--cr-panel);
+  box-shadow: var(--cr-filo);
   font-size: calc(var(--p) * 22);
   font-weight: 600;
 }
@@ -370,12 +404,19 @@
 
 .ape-avance li b {
   margin-left: auto;
-  color: var(--jg-suave);
+  color: var(--cr-suave);
   font-weight: 600;
 }
 
+/* Done: the row turns white, as everything chosen does. */
+.ape-avance li[data-listo] {
+  background: var(--cr-blanco);
+  box-shadow: var(--cr-blanco-sombra);
+  color: var(--cr-tinta);
+}
+
 .ape-avance li[data-listo] b {
-  color: var(--jg-bien);
+  color: inherit;
 }
 
 /* The scoreboard */
@@ -390,7 +431,7 @@
 }
 
 .ape-marcador-pie {
-  color: var(--jg-suave);
+  color: var(--cr-suave);
   font-size: calc(var(--p) * 20);
   line-height: calc(var(--p) * 26);
 }
@@ -412,18 +453,23 @@
   min-height: 0;
   padding: 0 calc(var(--p) * 28) 0 calc(var(--p) * 22);
   border-radius: calc(var(--p) * 22);
-  background: #1d2227;
+  background: var(--cr-panel);
+  box-shadow: var(--cr-filo);
   font-size: calc(var(--p) * 26);
   font-weight: 600;
 }
 
 .ape-tabla li[data-primero] {
-  box-shadow: inset 0 0 0 calc(var(--p) * 3) var(--jg-oro-claro);
+  box-shadow: inset 0 0 0 calc(var(--p) * 3) var(--cr-oro);
+}
+
+.ape-tabla li[data-primero] b {
+  color: var(--cr-oro);
 }
 
 .ape-tabla-lugar {
   width: calc(var(--p) * 30);
-  color: var(--jg-suave);
+  color: var(--cr-suave);
   font-size: calc(var(--p) * 28);
   text-align: center;
 }
@@ -440,7 +486,7 @@
 
 .ape-tabla-detalle {
   margin-left: auto;
-  color: var(--jg-suave);
+  color: var(--cr-suave);
   font-size: calc(var(--p) * 20);
   font-weight: 500;
 }
@@ -468,7 +514,7 @@
 }
 
 .ape-tabla[data-chica] li[data-primero] {
-  box-shadow: inset 0 0 0 calc(var(--p) * 2) var(--jg-oro-claro);
+  box-shadow: inset 0 0 0 calc(var(--p) * 2) var(--cr-oro);
 }
 
 .ape-tabla[data-chica] .ape-tabla-lugar {
@@ -501,13 +547,13 @@
   min-width: 0;
   padding: calc(var(--p) * 30);
   border-radius: calc(var(--p) * 34);
-  background: #1d2227;
   text-align: center;
 }
 
 .ape-final-gana .ape-etq {
-  color: var(--jg-oro-claro);
+  color: var(--cr-rotulo);
   font-size: calc(var(--p) * 22);
+  letter-spacing: 0.16em;
   line-height: calc(var(--p) * 28);
 }
 
@@ -535,7 +581,7 @@
 }
 
 .ape-final-gana p {
-  color: var(--jg-claro);
+  color: var(--cr-claro);
   font-size: calc(var(--p) * 30);
   line-height: calc(var(--p) * 38);
 }
@@ -553,6 +599,13 @@
 
 .jg.ape-tel {
   --p: clamp(0.72px, 100cqw / 390, 1.5px);
+  /* On a phone the tint comes down from the top, behind the person's own card. */
+  background: radial-gradient(
+      130% 52% at 50% 0%,
+      color-mix(in srgb, var(--cr-t) 50%, #0e1114),
+      #0e1114 72%
+    )
+    #0e1114;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -566,7 +619,7 @@
   gap: calc(var(--p) * 8);
   min-height: calc(calc(var(--p) * 84) + env(safe-area-inset-top));
   padding: env(safe-area-inset-top) calc(var(--p) * 22) 0 calc(var(--p) * 14);
-  color: #fff;
+  border-radius: 0 0 calc(var(--p) * 30) calc(var(--p) * 30);
 }
 
 .ape-tel-cabeza .jg-mon {
@@ -616,13 +669,13 @@
 }
 
 .ape-tel-nota {
-  color: var(--jg-claro);
+  color: var(--cr-claro);
   font-size: calc(var(--p) * 19);
   line-height: calc(var(--p) * 26);
 }
 
 .ape-tel-pie {
-  color: var(--jg-suave);
+  color: var(--cr-suave);
   font-size: calc(var(--p) * 17);
   line-height: calc(var(--p) * 23);
 }
@@ -639,49 +692,15 @@
   height: calc(var(--p) * 94);
   padding: calc(var(--p) * 16) calc(var(--p) * 20);
   border-radius: calc(var(--p) * 22);
-  background: #fff;
-  color: #14181d;
   /* Never under 16px: iOS zooms the page on smaller fields. */
   font-size: max(16px, calc(var(--p) * 22));
   font-weight: 500;
   line-height: 1.36;
-  outline-offset: 2px;
   resize: none;
 }
 
 .ape-campo + .ape-campo textarea {
   height: calc(var(--p) * 124);
-}
-
-.ape-campo textarea:disabled {
-  opacity: 0.6;
-}
-
-.ape-boton {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: calc(var(--p) * 64);
-  padding: 0 calc(var(--p) * 30);
-  border-radius: 999px;
-  background: var(--jg-oro-claro);
-  color: #241a02;
-  cursor: pointer;
-  font-size: calc(var(--p) * 22);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.ape-boton[data-tono="vidrio"] {
-  background: #2b3138;
-  color: #f0f2f4;
-}
-
-.ape-boton:disabled {
-  cursor: default;
-  opacity: 0.45;
 }
 
 .ape-ficha {
@@ -691,7 +710,12 @@
   gap: calc(var(--p) * 10);
   padding: calc(var(--p) * 22);
   border-radius: calc(var(--p) * 26);
-  background: #1d2227;
+  background: var(--cr-panel);
+  box-shadow: var(--cr-filo);
+}
+
+.ape-ficha .ape-etq {
+  color: var(--cr-rotulo);
 }
 
 .ape-ficha h2 {
@@ -702,7 +726,7 @@
 }
 
 .ape-ficha p {
-  color: var(--jg-claro);
+  color: var(--cr-claro);
   font-size: calc(var(--p) * 19);
   line-height: calc(var(--p) * 26);
   overflow-wrap: anywhere;
@@ -720,17 +744,24 @@
   height: calc(var(--p) * 76);
   padding: 0 calc(var(--p) * 24);
   border-radius: calc(var(--p) * 24);
-  background: #1d2227;
-  color: #f0f2f4;
+  background: var(--cr-panel);
+  box-shadow: var(--cr-filo);
+  color: #fff;
   cursor: pointer;
   font-size: calc(var(--p) * 24);
   font-weight: 600;
   text-align: left;
 }
 
+/* Chosen: white glass, dark letters. The other one steps back. */
 .ape-opciones button[aria-pressed="true"] {
-  background: #f0f2f4;
-  color: #14181d;
+  background: var(--cr-blanco);
+  box-shadow: var(--cr-blanco-sombra);
+  color: var(--cr-tinta);
+}
+
+.ape-opciones:has([aria-pressed="true"]) button:not([aria-pressed="true"]) {
+  opacity: 0.6;
 }
 
 .ape-mensaje {
@@ -758,8 +789,9 @@
   gap: calc(var(--p) * 4);
   padding: calc(var(--p) * 16) calc(var(--p) * 20);
   border-radius: calc(var(--p) * 22);
-  background: #1d2227;
-  color: var(--jg-claro);
+  background: var(--cr-panel);
+  box-shadow: var(--cr-filo);
+  color: var(--cr-claro);
   font-size: calc(var(--p) * 17);
   line-height: calc(var(--p) * 23);
   overflow-wrap: anywhere;
@@ -785,18 +817,19 @@
   height: calc(var(--p) * 48);
   padding: 0 calc(var(--p) * 18) 0 calc(var(--p) * 14);
   border-radius: calc(var(--p) * 16);
-  background: #1d2227;
+  background: var(--cr-panel);
+  box-shadow: var(--cr-filo);
   font-size: calc(var(--p) * 19);
   font-weight: 600;
 }
 
 .ape-posiciones li[data-yo] {
-  box-shadow: inset 0 0 0 calc(var(--p) * 2) #f0f2f4;
+  box-shadow: inset 0 0 0 calc(var(--p) * 2) #fff;
 }
 
 .ape-posiciones li > .jg-num {
   width: calc(var(--p) * 16);
-  color: var(--jg-suave);
+  color: var(--cr-suave);
   text-align: center;
 }
 
@@ -819,7 +852,7 @@
   overflow: hidden auto;
   overscroll-behavior: contain;
   padding: 20px clamp(12px, 3vw, 32px) 48px;
-  background: #272d34;
+  background: #1b1f25;
   color: #f0f2f4;
 }
 
@@ -835,11 +868,12 @@
 .ape-prueba-sello {
   padding: 4px 14px;
   border-radius: 999px;
-  background: var(--jg-oro-claro);
-  color: #241a02;
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  background: var(--cr-panel);
+  box-shadow: var(--cr-filo);
+  color: var(--cr-rotulo);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
 }
 
@@ -852,7 +886,7 @@
 .ape-prueba-arriba p {
   flex: 1 1 320px;
   margin: 0;
-  color: var(--jg-suave);
+  color: var(--cr-suave);
   font-size: 15px;
   line-height: 21px;
 }
@@ -870,8 +904,9 @@
   padding: 0 16px;
   border: 0;
   border-radius: 999px;
-  background: #14181d;
-  color: #f0f2f4;
+  background: var(--cr-panel);
+  box-shadow: var(--cr-filo);
+  color: #fff;
   cursor: pointer;
   font: inherit;
   font-size: 15px;
@@ -880,8 +915,9 @@
 }
 
 .ape-prueba-botones button[aria-pressed="true"] {
-  background: #f0f2f4;
-  color: #14181d;
+  background: var(--cr-blanco);
+  box-shadow: var(--cr-blanco-sombra);
+  color: var(--cr-tinta);
 }
 
 .ape-prueba-mesa {
@@ -896,7 +932,7 @@
   display: block;
   margin: 0 0 8px;
   padding-left: 6px;
-  color: #a5adb6;
+  color: var(--cr-suave);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -910,7 +946,7 @@
   z-index: 2;
   margin: 0 -8px;
   padding: 20px 8px 12px;
-  background: #272d34;
+  background: #1b1f25;
 }
 
 .ape-prueba-tele > span,
@@ -982,7 +1018,8 @@
   margin: 24px auto 0;
   padding: 26px;
   border-radius: 26px;
-  background: #14181d;
+  background: var(--cr-panel);
+  box-shadow: var(--cr-filo);
 }
 
 .ape-prueba-montaje h2 {
@@ -993,7 +1030,7 @@
 
 .ape-prueba-montaje p {
   margin: 0;
-  color: var(--jg-claro);
+  color: var(--cr-claro);
   font-size: 16px;
   line-height: 23px;
 }
@@ -1010,17 +1047,20 @@
 .ape-prueba-montaje legend {
   margin-bottom: 8px;
   padding: 0;
-  color: #a5adb6;
+  color: var(--cr-suave);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
-.ape-prueba-montaje .ape-prueba-botones button {
-  background: #272d34;
-}
-
-.ape-prueba-montaje .ape-prueba-botones button[aria-pressed="true"] {
-  background: #f0f2f4;
+/* --- Motion ----------------------------------------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+  .ape-avance li,
+  .ape-opciones button {
+    transition:
+      transform var(--duration-press) var(--spring),
+      opacity var(--duration-tab) var(--ease-out),
+      color var(--duration-tab) var(--ease-out);
+  }
 }
