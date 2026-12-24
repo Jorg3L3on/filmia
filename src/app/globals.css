@@ -9102,6 +9102,9 @@ li:nth-child(3n) > .universo-node::after {
   height: 900px;
   overflow: hidden;
   pointer-events: none;
+  /* Fades to nothing: a flat colour at the end drew an edge over the page's own atmosphere. */
+  -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent);
+  mask-image: linear-gradient(180deg, #000 55%, transparent);
 }
 
 .cine-ambiente::after {
@@ -9113,8 +9116,7 @@ li:nth-child(3n) > .universo-node::after {
     rgb(14 17 20 / 0.35),
     rgb(14 17 20 / 0.12) 26%,
     rgb(14 17 20 / 0.36) 60%,
-    rgb(14 17 20 / 0.5) 80%,
-    var(--canvas)
+    rgb(14 17 20 / 0.5)
   );
 }
 
