@@ -5,6 +5,8 @@
  */
 
 .jg-sala {
+  /* Room under the system bar (clock, battery): the inset plus a small breath; 0 in a plain browser. */
+  --bajo-barra: calc(env(safe-area-inset-top) + min(env(safe-area-inset-top), calc(var(--p) * 6)));
   position: fixed;
   inset: 0;
   z-index: 60;
@@ -142,7 +144,7 @@
 
 [data-forma="tele"] .jg-marcador {
   left: var(--lado);
-  top: calc(var(--p) * 20);
+  top: calc(var(--bajo-barra) + calc(var(--p) * 20));
   max-width: calc(100% - var(--lado) * 2 - calc(var(--p) * 300));
 }
 
@@ -155,7 +157,7 @@
 [data-forma="tele"] .jg-marcador[data-cuantos="muchos"] {
   flex-wrap: wrap;
   gap: calc(var(--p) * 8) calc(var(--p) * 5);
-  top: calc(var(--p) * 14);
+  top: calc(var(--bajo-barra) + calc(var(--p) * 14));
 }
 
 [data-forma="tele"] .jg-marcador[data-cuantos="muchos"] .jg-ficha {
@@ -196,7 +198,7 @@
 [data-forma="tel"] .jg-marcador {
   left: 0;
   right: 0;
-  top: calc(env(safe-area-inset-top) + calc(var(--p) * 54));
+  top: calc(var(--bajo-barra) + calc(var(--p) * 54));
   gap: calc(var(--p) * 6);
   padding: calc(var(--p) * 14) calc(var(--p) * 14) 0;
 }
@@ -258,7 +260,7 @@
 
 [data-forma="acostado"] .jg-marcador {
   left: var(--lado);
-  top: calc(var(--p) * 10);
+  top: calc(var(--bajo-barra) + calc(var(--p) * 10));
   gap: calc(var(--p) * 6);
   max-width: calc(100% - var(--lado) * 2 - calc(var(--p) * 230));
   padding: calc(var(--p) * 8) calc(var(--p) * 6) 0;
@@ -278,7 +280,7 @@
   position: absolute;
   z-index: 6;
   right: var(--lado);
-  top: calc(var(--p) * 20);
+  top: calc(var(--bajo-barra) + calc(var(--p) * 20));
   display: flex;
   align-items: center;
   gap: calc(var(--p) * 16);
@@ -323,7 +325,7 @@
 [data-forma="tel"] .jg-donde {
   left: calc(var(--p) * 16);
   right: calc(var(--p) * 12);
-  top: calc(env(safe-area-inset-top) + calc(var(--p) * 12));
+  top: calc(var(--bajo-barra) + calc(var(--p) * 12));
   justify-content: space-between;
   text-align: left;
   pointer-events: none;
@@ -352,7 +354,7 @@
 }
 
 [data-forma="acostado"] .jg-donde {
-  top: calc(var(--p) * 8);
+  top: calc(var(--bajo-barra) + calc(var(--p) * 8));
   gap: calc(var(--p) * 12);
 }
 
@@ -743,7 +745,7 @@
 }
 
 [data-forma="tel"] .jg-zona--mas {
-  top: calc(env(safe-area-inset-top) + calc(var(--p) * 110));
+  top: calc(var(--bajo-barra) + calc(var(--p) * 110));
 }
 
 [data-forma="tel"] .jg-zona--mas > span {
@@ -1862,7 +1864,7 @@
   z-index: 3;
   left: 0;
   right: 0;
-  top: calc(var(--p) * 24);
+  top: calc(var(--bajo-barra) + calc(var(--p) * 24));
   text-align: center;
 }
 
@@ -1893,7 +1895,7 @@
 }
 
 [data-forma="tel"] .jg-marquesina {
-  top: calc(env(safe-area-inset-top) + calc(var(--p) * 64));
+  top: calc(var(--bajo-barra) + calc(var(--p) * 64));
 }
 
 [data-forma="tel"] .jg-marquesina h1 {
@@ -1906,7 +1908,7 @@
 }
 
 [data-forma="acostado"] .jg-marquesina {
-  top: calc(var(--p) * 8);
+  top: calc(var(--bajo-barra) + calc(var(--p) * 8));
 }
 
 [data-forma="acostado"] .jg-marquesina > div {
@@ -2188,7 +2190,7 @@
   position: absolute;
   z-index: 4;
   right: var(--lado);
-  top: calc(var(--p) * 20);
+  top: calc(var(--bajo-barra) + calc(var(--p) * 20));
 }
 
 [data-forma="tele"] .jg-podio-engrane {
@@ -2198,7 +2200,7 @@
 
 [data-forma="tel"] .jg-podio-engrane {
   right: calc(var(--p) * 12);
-  top: calc(env(safe-area-inset-top) + calc(var(--p) * 12));
+  top: calc(var(--bajo-barra) + calc(var(--p) * 12));
 }
 
 [data-forma="tel"] .jg-podio-pie {
