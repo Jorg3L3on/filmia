@@ -91,6 +91,80 @@ export const mejorOf = ({
   };
 };
 
-/** The podium reads 2, 1, 3: the first three places in the order they are drawn. */
-export const podioOrder = <T,>(items: readonly T[]): { rank: number; item: T | null }[] =>
-  [2, 1, 3].map((rank) => ({ rank, item: items[rank - 1] ?? null }));
+/** The podium's three places in reading order, a missing one empty; the screen draws them 2, 1, 3 where it is wide (FIL-105). */
+export const podioDe = <T,>(items: readonly T[]): { rank: number; item: T | null }[] =>
+  [1, 2, 3].map((rank) => ({ rank, item: items[rank - 1] ?? null }));
+
+const MX = "America/Mexico_City";
+const monthNumber = new Intl.DateTimeFormat("en-US", { month: "numeric", timeZone: MX });
+const monthShort = new Intl.DateTimeFormat("es-MX", { month: "short", timeZone: MX });
+const monthLong = new Intl.DateTimeFormat("es-MX", { month: "long", timeZone: MX });
+
+/** «Tu año» on the open top (FIL-105): how many, the mean of your ratings, and the month you saw the most. */
+export type TuAno = {
+  count: number;
+  /** «8.2», «9»: one decimal at most; null when nothing is rated. */
+  media: string | null;
+  /** The month with the most films, when at least two share one; null otherwise. */
+  mes: { corto: string; nombre: string; count: number } | null;
+};
+
+export const tuAno = (items: readonly { rating: number | null; watchedAt: Date | null }[]): TuAno => {
+  const ratings = items.flatMap((item) => (item.rating != null ? [item.rating] : []));
+  const media = ratings.length > 0 ? String(Math.round((ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length) * 10) / 10) : null;
+  // By month of the year, whatever the year: a film of 2026 seen in January still counts for January.
+  const months = new Map<number, { count: number; last: Date }>();
+  for (const item of items) {
+    if (!item.watchedAt) continue;
+    const month = Number(monthNumber.format(item.watchedAt));
+    const entry = months.get(month);
+    months.set(month, { count: (entry?.count ?? 0) + 1, last: entry && entry.last > item.watchedAt ? entry.last : item.watchedAt });
+  }
+  // Ties go to the month seen last.
+  const best = [...months.values()].sort((a, b) => b.count - a.count || b.last.getTime() - a.last.getTime())[0];
+  const corto = best ? monthShort.format(best.last).replace(".", "") : "";
+  return {
+    count: items.length,
+    media,
+    mes: best && best.count >= 2 ? { corto: corto.charAt(0).toUpperCase() + corto.slice(1), nombre: monthLong.format(best.last), count: best.count } : null,
+  };
+};
+
+/** Under the title: «11 películas · tu nota media, 8.2». */
+export const mejorResumen = (ano: TuAno) => `${yearTopCountLabel(ano.count)}${ano.media ? ` · tu nota media, ${ano.media}` : ""}`;
+
+/** «tu mes: 5 de las 11». */
+export const tuMesLinea = (ano: TuAno) => (ano.mes ? `tu mes: ${ano.mes.count} de ${ano.count === 1 ? "1" : `las ${ano.count}`}` : "");
+
+/** Rows «Tú y IMDb» lists at most. */
+export const TU_Y_IMDB_FILAS = 5;
+
+export type Coincidencia<T> = { film: T; tu: number; imdb: number };
+
+/**
+ * «Tú y IMDb» (FIL-105): which of your first ten are also in the year's best by IMDb, with the
+ * place in each list. Null when IMDb's list for that year is not there yet: the card hides.
+ */
+export const tuYImdb = <T extends { catalogId: string }>(year: number, top: readonly T[], imdb: readonly { catalogId: string; rank: number }[]) => {
+  const first = top.slice(0, YEAR_TOP_SIZE);
+  if (imdb.length === 0 || first.length === 0) return null;
+  const rankOf = new Map(imdb.map((film) => [film.catalogId, film.rank]));
+  const coinciden: Coincidencia<T>[] = first.flatMap((film, index) => {
+    const rank = rankOf.get(film.catalogId);
+    return rank != null ? [{ film, tu: index + 1, imdb: rank }] : [];
+  });
+  const de = first.length;
+  const tus = de === 1 ? "Tu número 1" : `tus ${de} primeras`;
+  const n = coinciden.length;
+  return {
+    coinciden,
+    title: n === 0 ? "Tu top va por su lado" : de === 1 ? "Coinciden en tu número 1" : `Coinciden en ${n} de las ${de} primeras`,
+    line:
+      n === 0
+        ? `${de === 1 ? "Tu número 1 no está" : `Ninguna de ${tus} está`} entre las ${imdb.length} mejores de ${year} según IMDb.`
+        : de === 1
+          ? `Tu número 1 también está en lo mejor de ${year} según IMDb.`
+          : `${n === 1 ? "Una" : n} de ${tus} también ${n === 1 ? "está" : "están"} en lo mejor de ${year} según IMDb.`,
+    href: `/cine/mejor/${year}`,
+  };
+};
