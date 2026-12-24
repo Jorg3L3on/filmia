@@ -12,13 +12,6 @@ export const parseEditar = (value: string | string[] | undefined): EditarParam |
   return raw === "agregar" || raw === "ordenar" ? raw : null;
 };
 
-/** The places still free, by number: «8», «9», «10». */
-export const lugaresLibres = (count: number) =>
-  Array.from({ length: Math.max(0, YEAR_TOP_SIZE - count) }, (_, index) => count + index + 1);
-
-/** The line under the sheet's list (FIL-I89, no limit): «14 películas · tu siguiente es el 15». */
-export const agregarPie = (count: number) => `${yearTopCountLabel(count)} · tu siguiente es el ${count + 1}`;
-
 /** The row that closes the list: «Agrega tu número 15». */
 export const agregaTuNumero = (count: number) => `Agrega tu número ${count + 1}`;
 
@@ -36,13 +29,6 @@ export const moverALugar = <T,>(order: readonly T[], from: number, rank: number)
 };
 
 const plain = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-
-/** What can still go in: films of the year the person saw that are not in the top, narrowed by the search. */
-export const candidatasDe = <T extends { titleId: string; name: string }>(watched: readonly T[], picked: readonly string[], query: string): T[] => {
-  const taken = new Set(picked);
-  const needle = plain(query);
-  return watched.filter((film) => !taken.has(film.titleId) && (needle === "" || plain(film.name).includes(needle)));
-};
 
 /** One place up or down; the same array when it cannot move. */
 export const moverLugar = <T,>(order: readonly T[], index: number, direction: "up" | "down"): T[] => {
@@ -73,9 +59,6 @@ export const sumarPagina = <T extends { tmdbId: number }>(current: readonly T[],
   return [...current, ...incoming.filter((film) => !seen.has(film.tmdbId))];
 };
 
-/** The notice after «La vi»: «Duna» entró en tu número 4. */
-export const avisoVista = (name: string, rank: number) => `«${name}» entró en tu número ${rank}`;
-
 /** The order without one film, for «Deshacer». */
 export const sinPelicula = (order: readonly string[], id: string) => order.filter((other) => other !== id);
 
@@ -84,3 +67,23 @@ export const coincide = (name: string, query: string) => {
   const needle = plain(query);
   return needle === "" || plain(name).includes(needle);
 };
+
+/** The line over the strip of the add sheet (FIL-105): «Tu siguiente lugar es el 12». */
+export const sigueEl = (count: number) => `Tu siguiente lugar es el ${count + 1}`;
+
+/** Under «Tu top» on a wide screen: «11 películas · sigue el 12». */
+export const topSigue = (count: number) => `${yearTopCountLabel(count)} · sigue el ${count + 1}`;
+
+/** A poster of the add sheet: `rank` is its place (0 when it has none), `nueva` whether it went in on this visit. */
+export type Celda = { name: string; rank: number; nueva: boolean; vista: boolean };
+
+/** What a screen reader hears on a poster: what a tap does, or why it does nothing. */
+export const etiquetaCelda = ({ name, rank, nueva, vista }: Celda) =>
+  rank > 0 ? (nueva ? `Quitar ${name} de tu top` : `${name}, ya es tu número ${rank}`) : `Agregar ${name}${vista ? "" : " y marcarla como vista"}`;
+
+/** The line under a poster: its place, else your rating, else «Vista», else the year. */
+export const metaCelda = ({ rank, rating, vista, year }: { rank: number; rating: number | null; vista: boolean; year: number | null }) =>
+  rank > 0 ? `Tu número ${rank}` : rating != null ? `Tu nota, ${rating}` : vista ? "Vista" : year != null ? String(year) : "";
+
+/** The notice on the last film added: «Es tu número 12». */
+export const esTuNumero = (rank: number) => `Es tu número ${rank}`;

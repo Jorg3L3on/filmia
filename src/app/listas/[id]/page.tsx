@@ -37,7 +37,7 @@ import { AvatarStack } from "@/components/lists/PersonAvatar";
 import { ListHeaderActions } from "@/components/lists/ListHeaderActions";
 import { YearTopEditar } from "@/components/lists/YearTopEditar";
 import { seenOn, YearTopLista } from "@/components/lists/YearTopLista";
-import { getWatchedMoviesOfYear } from "@/lib/cine-top-store";
+import { getWatchedMoviesOfYear, getYearTop } from "@/lib/cine-top-store";
 import { parseEditar } from "@/lib/inicio/mejor-editar";
 import { OwnerRequestsNotice } from "@/components/lists/SharedWithMe";
 import { metadataServicesConfigured } from "@/lib/metadata";
@@ -162,13 +162,15 @@ const ListDetail = async ({
   // The top of the year reads as a podium, not as a deck (FIL-I85-4), and is built right here (FIL-I85-5).
   if (yearTop && list.year != null && list.items.length > 0) {
     const year = list.year;
-    const watched = isOwner ? await getWatchedMoviesOfYear(list.userId, year) : [];
+    const [watched, imdb] = await Promise.all([isOwner ? getWatchedMoviesOfYear(list.userId, year) : [], getYearTop(year)]);
     const top = list.items.map((item) => ({
       id: item.title.id,
+      catalogId: item.catalogId,
       name: item.title.name,
       posterPath: item.title.posterPath,
       rating: item.title.rating,
-      watchedAt: item.title.watchedAt,
+      // «La vi» in the add sheet marks a film seen with no real date: the page says «Vista», not a day.
+      watchedAt: item.title.watchedUndated ? null : item.title.watchedAt,
     }));
     // Short on purpose: the row also holds the arrows.
     const meta = (rating: number | null, seen: string) => (rating != null ? `${seen} · nota ${rating}` : seen);
@@ -178,6 +180,7 @@ const ListDetail = async ({
         <YearTopLista
           year={year}
           items={top}
+          imdb={imdb}
           editor={
             isOwner ? (
               <YearTopEditar
@@ -196,8 +199,11 @@ const ListDetail = async ({
                 text={listShareText(list.name, list.items.length)}
                 fileName={`${slugify(list.name) || "lista"}.png`}
                 ariaLabel="Compartir tu top"
-                className="btn-vidrio press-scale inline-flex min-h-10 shrink-0 items-center rounded-full px-4 text-sm font-semibold text-paper"
+                className="cine-vidrio is-chico press-scale shrink-0"
               >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" className="size-[18px] shrink-0" aria-hidden="true">
+                  <path d="M12 15V4M8 7.5 12 4l4 3.5M7 11H5.5A1.5 1.5 0 0 0 4 12.5v6A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-6a1.5 1.5 0 0 0-1.5-1.5H17" />
+                </svg>
                 Compartir
               </ShareButton>
             ) : null
