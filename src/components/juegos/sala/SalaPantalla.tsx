@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Elenco, Monstruito, butaca as tonoDe } from "@/components/juegos/monstruitos/Monstruito";
 import { Ic } from "@/components/juegos/piezas/Ic";
 import { BarraReloj, butacaDe } from "@/components/juegos/sala/Piezas";
@@ -70,7 +70,19 @@ export const SalaPantalla = ({ clave }: { clave: string }) => {
     <div className="jg jg-sala sl" data-forma="tele" data-sala="pantalla" data-fase={foto.fase} data-fin={foto.fase === "juego" && vista?.fin ? "" : undefined}>
       <Elenco critters={foto.butacas.map((cada) => cada.critter)} />
       <div className="sl-escena">
-        {foto.fase === "sala" ? <Puerta foto={foto} sacar={(butaca) => void manda({ t: "saca", butaca })} /> : null}
+        {foto.fase === "sala" ? (
+          <Puerta
+            foto={foto}
+            sacar={(butaca) => void manda({ t: "saca", butaca })}
+            empezar={
+              enPantalla ? (
+                <button type="button" className="sl-bt" disabled={ocupado || presentes.length < foto.minimo} onClick={() => void manda({ t: "listos" })}>
+                  {presentes.length < foto.minimo ? "Se juega desde tres" : "Ya estamos todos"}
+                </button>
+              ) : null
+            }
+          />
+        ) : null}
         {foto.fase === "menu" ? <Menu foto={foto} elegir={enPantalla ? (id) => void manda({ t: "juego", id }) : undefined} /> : null}
         {foto.fase === "juego" && piezas && vista ? <piezas.Pantalla vista={vista} butacas={foto.butacas} ahora={sala.ahora} /> : null}
 
@@ -103,11 +115,6 @@ export const SalaPantalla = ({ clave }: { clave: string }) => {
 
         {enPantalla ? (
           <div className="sl-mando">
-            {foto.fase === "sala" ? (
-              <button type="button" className="sl-bt" disabled={ocupado || presentes.length < foto.minimo} onClick={() => void manda({ t: "listos" })}>
-                {presentes.length < foto.minimo ? "Se juega desde tres" : "Ya estamos todos"}
-              </button>
-            ) : null}
             {foto.fase === "juego" && vista?.fin ? (
               <>
                 <button type="button" className="sl-bt sl-bt--gris" disabled={ocupado} onClick={() => void manda({ t: "menu" })}>
@@ -132,7 +139,7 @@ export const SalaPantalla = ({ clave }: { clave: string }) => {
   );
 };
 
-const Puerta = ({ foto, sacar }: { foto: Foto; sacar: (butaca: string) => void }) => {
+const Puerta = ({ foto, sacar, empezar }: { foto: Foto; sacar: (butaca: string) => void; empezar: ReactNode }) => {
   const origen = typeof window === "undefined" ? "" : window.location.origin;
   const sitio = origen.replace(/^https?:\/\//, "");
   const presentes = foto.butacas.filter((cada) => !cada.fuera);
@@ -149,6 +156,8 @@ const Puerta = ({ foto, sacar }: { foto: Foto; sacar: (butaca: string) => void }
             <b className="jg-sf">{foto.clave}</b>
           </p>
           {jefe ? <p className="sl-clave">{jefe.nombre} empieza desde su teléfono cuando estén todos.</p> : null}
+          {/* In the flow, under the code: wherever that text ends, the button never lands on it. */}
+          {empezar ? <div className="sl-empezar">{empezar}</div> : null}
         </div>
         {origen ? <Qr texto={`${origen}/sala/${foto.clave}`} className="sl-qr" /> : null}
       </main>

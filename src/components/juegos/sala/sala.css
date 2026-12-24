@@ -185,14 +185,6 @@
   gap: calc(var(--p) * 12);
 }
 
-/* At the door the seats take the bottom: the button goes under the code. */
-.sl[data-fase="sala"] .sl-mando {
-  left: calc(var(--p) * 48);
-  right: auto;
-  bottom: auto;
-  top: calc(var(--p) * 318);
-}
-
 /* At the final the awards take the bottom: the buttons go right above them, at the left. */
 .sl[data-fin] .sl-mando {
   left: calc(var(--p) * 44);
@@ -239,6 +231,11 @@
   margin-top: calc(var(--p) * 20);
   font-size: calc(var(--p) * 27);
   line-height: calc(var(--p) * 36);
+}
+
+/* At the door the seats take the bottom: the button to start goes under the code. */
+.sl-empezar {
+  margin-top: calc(var(--p) * 36);
 }
 
 .sl-entren .sl-clave {
@@ -602,6 +599,14 @@
   flex-direction: column;
   /* The keyboard takes room from the bottom: `--alto` follows what is left (see `useAlto`). */
   height: var(--alto, 100%);
+}
+
+/* Someone joins from a laptop: the phone stays a phone, a column in the middle of the window. */
+@media (min-width: 700px) {
+  .sl-tel {
+    max-width: calc(var(--p) * 430);
+    margin-inline: auto;
+  }
 }
 
 .sl-cabeza {
