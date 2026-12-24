@@ -1,0 +1,223 @@
+"use client";
+
+import Link from "next/link";
+import { useState, type ReactNode } from "react";
+import { Elenco, Monstruito, butaca as tonoDe } from "@/components/juegos/monstruitos/Monstruito";
+import { Ic } from "@/components/juegos/piezas/Ic";
+import { BarraReloj, butacaDe } from "@/components/juegos/sala/Piezas";
+import { Qr } from "@/components/juegos/sala/Qr";
+import { piezasDe } from "@/components/juegos/sala/juegos";
+import { useSala } from "@/components/juegos/sala/useSala";
+import "@/components/juegos/juegos.css";
+import "@/components/juegos/grupo/grupo.css";
+import "@/components/juegos/sala/sala.css";
+import type { VistaBase } from "@/lib/juegos/sala/contrato";
+import type { Foto, Orden } from "@/lib/juegos/sala/core";
+
+/**
+ * The screen everybody looks at (FIL-107): the door with the code, the menu and the game. It never
+ * answers for anyone; it only has buttons when whoever opened the room is not playing from a phone.
+ */
+export const SalaPantalla = ({ clave }: { clave: string }) => {
+  const sala = useSala(clave, "pantalla");
+  const [ocupado, setOcupado] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const { foto } = sala;
+
+  const manda = async (orden: Orden) => {
+    if (ocupado) return;
+    setOcupado(true);
+    const respuesta = await sala.mandar(orden);
+    setOcupado(false);
+    setAviso(respuesta.ok ? null : respuesta.error);
+  };
+
+  const marco = (contenido: React.ReactNode) => (
+    <div className="jg jg-sala sl" data-forma="tele" data-sala="pantalla">
+      <div className="sl-escena">{contenido}</div>
+    </div>
+  );
+
+  if (sala.error) {
+    return marco(
+      <div className="sl-centro">
+        <h1 className="jg-sf">{sala.error}</h1>
+        <Link href="/extras" className="sl-bt">
+          Volver a Extras
+        </Link>
+      </div>,
+    );
+  }
+  if (!foto) return marco(null);
+  if (foto.yo !== "pantalla") {
+    return marco(
+      <div className="sl-centro">
+        <h1 className="jg-sf">Esta pantalla es de quien abrió la sala</h1>
+        <p>Para jugar, entra con tu teléfono.</p>
+        <Link href={`/sala/${foto.clave}`} className="sl-bt">
+          Entrar a jugar
+        </Link>
+      </div>,
+    );
+  }
+
+  const vista = foto.vista as VistaBase | null;
+  const enPantalla = foto.manda === "pantalla";
+  const piezas = piezasDe(foto.juego?.id);
+  const presentes = foto.butacas.filter((cada) => !cada.fuera);
+
+  return (
+    <div className="jg jg-sala sl" data-forma="tele" data-sala="pantalla" data-fase={foto.fase} data-fin={foto.fase === "juego" && vista?.fin ? "" : undefined}>
+      <Elenco critters={foto.butacas.map((cada) => cada.critter)} />
+      <div className="sl-escena">
+        {foto.fase === "sala" ? (
+          <Puerta
+            foto={foto}
+            sacar={(butaca) => void manda({ t: "saca", butaca })}
+            empezar={
+              enPantalla ? (
+                <button type="button" className="sl-bt" disabled={ocupado || presentes.length < foto.minimo} onClick={() => void manda({ t: "listos" })}>
+                  {presentes.length < foto.minimo ? "Se juega desde tres" : "Ya estamos todos"}
+                </button>
+              ) : null
+            }
+          />
+        ) : null}
+        {foto.fase === "menu" ? <Menu foto={foto} elegir={enPantalla ? (id) => void manda({ t: "juego", id }) : undefined} /> : null}
+        {foto.fase === "juego" && piezas && vista ? <piezas.Pantalla vista={vista} butacas={foto.butacas} ahora={sala.ahora} /> : null}
+
+        {foto.fase !== "sala" ? (
+          <div className="sl-esquina">
+            <span className="sl-clavecita">
+              {typeof window === "undefined" ? "" : window.location.host}/sala<b>{foto.clave}</b>
+            </span>
+            <Link href="/extras" className="sl-cerrar" aria-label="Salir de la sala">
+              <Ic name="x" size={22} />
+            </Link>
+          </div>
+        ) : (
+          <div className="sl-esquina">
+            <Link href="/extras" className="sl-cerrar" aria-label="Salir de la sala">
+              <Ic name="x" size={22} />
+            </Link>
+          </div>
+        )}
+
+        {aviso ? (
+          <p className="sl-aviso" role="alert">
+            {aviso}
+          </p>
+        ) : sala.sinRed ? (
+          <p className="sl-aviso" role="status">
+            Sin conexión. Reintentando…
+          </p>
+        ) : null}
+
+        {enPantalla ? (
+          <div className="sl-mando">
+            {foto.fase === "juego" && vista?.fin ? (
+              <>
+                <button type="button" className="sl-bt sl-bt--gris" disabled={ocupado} onClick={() => void manda({ t: "menu" })}>
+                  Cambiar de juego
+                </button>
+                <button type="button" className="sl-bt" disabled={ocupado} onClick={() => void manda({ t: "otra" })}>
+                  Otra partida
+                </button>
+              </>
+            ) : null}
+            {foto.fase === "juego" && !vista?.fin && vista?.sigue ? (
+              <button type="button" className="sl-bt" disabled={ocupado} onClick={() => void manda({ t: "sigue", version: foto.version })}>
+                {vista.sigue}
+                <Ic name="sig" size={24} />
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+      {foto.fase === "juego" && vista?.reloj && !vista.fin ? <BarraReloj reloj={vista.reloj} ahora={sala.ahora} color="var(--jg-oro-claro)" /> : null}
+    </div>
+  );
+};
+
+const Puerta = ({ foto, sacar, empezar }: { foto: Foto; sacar: (butaca: string) => void; empezar: ReactNode }) => {
+  const origen = typeof window === "undefined" ? "" : window.location.origin;
+  const sitio = origen.replace(/^https?:\/\//, "");
+  const presentes = foto.butacas.filter((cada) => !cada.fuera);
+  const lugares = Math.min(foto.maximo, Math.max(4, presentes.length + 1));
+  const jefe = butacaDe(foto.butacas, foto.manda);
+  return (
+    <>
+      <main className="sl-entren">
+        <div>
+          <h1 className="jg-sf">Entren con su teléfono</h1>
+          <p>Escaneen el código. No hace falta tener cuenta.</p>
+          <p className="sl-clave">
+            O entren a <b>{sitio}/sala</b> y escriban la clave
+            <b className="jg-sf">{foto.clave}</b>
+          </p>
+          {jefe ? <p className="sl-clave">{jefe.nombre} empieza desde su teléfono cuando estén todos.</p> : null}
+          {/* In the flow, under the code: wherever that text ends, the button never lands on it. */}
+          {empezar ? <div className="sl-empezar">{empezar}</div> : null}
+        </div>
+        {origen ? <Qr texto={`${origen}/sala/${foto.clave}`} className="sl-qr" /> : null}
+      </main>
+      <ol className="sl-butacas" aria-label="Quién ya entró" data-muchos={lugares > 5 ? "" : undefined}>
+        {Array.from({ length: lugares }, (_, index) => {
+          const quien = presentes[index];
+          if (!quien) {
+            return (
+              <li key={`libre-${index}`}>
+                <span className="sl-tarjeta">Libre</span>
+              </li>
+            );
+          }
+          return (
+            <li key={quien.id}>
+              <span className="sl-sube">
+                <Monstruito critter={quien.critter} seat={quien.seat} gesto="ok" busto />
+              </span>
+              <span className="sl-tarjeta" style={{ background: tonoDe(quien.seat).hondo, color: "#fff" }}>
+                {quien.nombre}
+              </span>
+              <button type="button" className="sl-saca" aria-label={`Sacar a ${quien.nombre}`} onClick={() => sacar(quien.id)}>
+                <Ic name="x" size={18} />
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </>
+  );
+};
+
+const Menu = ({ foto, elegir }: { foto: Foto; elegir?: (id: string) => void }) => {
+  const jefe = butacaDe(foto.butacas, foto.manda);
+  return (
+    <main className="sl-menu">
+      <h1 className="jg-sf">{jefe ? `${jefe.nombre} está escogiendo` : "¿A qué jugamos?"}</h1>
+      <ul>
+        {foto.juegos.map((juego) => {
+          const piezas = piezasDe(juego.id);
+          const estilo = { background: piezas?.color ?? "#2b3138", color: piezas?.tinta ?? "#f0f2f4" };
+          const dentro = (
+            <>
+              <b className="jg-sf">{juego.nombre}</b>
+              <span>{juego.linea}</span>
+            </>
+          );
+          return (
+            <li key={juego.id}>
+              {elegir ? (
+                <button type="button" style={estilo} onClick={() => elegir(juego.id)}>
+                  {dentro}
+                </button>
+              ) : (
+                <div style={estilo}>{dentro}</div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </main>
+  );
+};

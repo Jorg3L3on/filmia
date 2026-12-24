@@ -202,3 +202,12 @@ describe("Qué ver", () => {
     assert.equal(isMobileNavCurrent("/", "/extras/retos"), true);
   });
 });
+
+describe("the game room on a phone (FIL-107)", () => {
+  it("has no header or dock: the game owns the screen and most people have no account", () => {
+    assert.equal(isAuthChromePath("/sala"), true);
+    assert.equal(isAuthChromePath("/sala/PUMA"), true);
+    assert.equal(isAuthChromePath("/salamandra"), false);
+    assert.equal(isAuthChromePath("/extras/sala/PUMA"), false, "the shared screen stays behind the session wall, inside Extras");
+  });
+});
