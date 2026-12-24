@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { readBrowserConnection, scheduleIdleWork } from "@/lib/nav-prefetch";
+import { shareImageRequest } from "@/lib/share-card";
 import { showToast } from "@/lib/toast";
 import { showActionError, TOAST_COPY } from "@/lib/toast-alerts";
 
@@ -9,14 +11,19 @@ type ShareButtonProps = {
   path: string;
   title: string;
   text: string;
-  /** Name of the shared card image, e.g. «athena.png». */
+  /** Name of the shared card image, e.g. «athena.jpg»; its extension is the image's type. */
   fileName: string;
   /** The image to attach; the page's OG card by default (a 9:16 story for compat). */
   imagePath?: string;
+  /** Hash of what the review or title card draws: another version is another image. */
+  cardVersion?: string;
   className?: string;
   ariaLabel?: string;
   children: ReactNode;
 };
+
+/** A page still loading after this (a slow TMDB block) no longer holds the image back. */
+const MAX_WAIT_MS = 4000;
 
 const isAbort = (error: unknown) => error instanceof DOMException && error.name === "AbortError";
 
@@ -30,10 +37,11 @@ const copyLink = async (url: string) => {
 };
 
 /**
- * Compartir (FIL-I15-5): the system share sheet with the card image (the OG
- * PNG) and the public link; without `navigator.share` it copies the link.
- * The image is fetched once the button is on screen, because iOS only opens the
- * sheet inside the tap's user activation, so the click itself never waits.
+ * Compartir (FIL-I15-5): the system share sheet with the card image and
+ * the public link; without `navigator.share` it copies the link. The image is
+ * fetched once the button is on screen and the page is idle, because iOS only
+ * opens the sheet inside the tap's user activation, so the click itself never
+ * waits. With Save-Data it is only fetched when the button is pressed.
  */
 export const ShareButton = ({
   path,
@@ -41,6 +49,7 @@ export const ShareButton = ({
   text,
   fileName,
   imagePath,
+  cardVersion,
   className,
   ariaLabel,
   children,
@@ -53,13 +62,17 @@ export const ShareButton = ({
     if (!button || typeof navigator.share !== "function" || typeof IntersectionObserver === "undefined") {
       return;
     }
+    const request = shareImageRequest(path, { imagePath, cardVersion });
     let cancelled = false;
-    const observer = new IntersectionObserver((entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) {
+    let started = false;
+    let cancelIdle = () => {};
+    let maxWait: number | undefined;
+    const load = () => {
+      if (started) {
         return;
       }
-      observer.disconnect();
-      fetch(imagePath ?? `${path}/opengraph-image`, { cache: "no-store" })
+      started = true;
+      fetch(request.url, { cache: request.cache, priority: "low" })
         .then((response) => (response.ok ? response.blob() : null))
         .then((blob) => {
           if (!cancelled && blob) {
@@ -69,13 +82,37 @@ export const ShareButton = ({
         .catch(() => {
           // The link alone is still worth sharing.
         });
+    };
+    const whenIdle = () => {
+      cancelIdle = scheduleIdleWork(load);
+    };
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) {
+        return;
+      }
+      observer.disconnect();
+      if (document.readyState === "complete") {
+        whenIdle();
+        return;
+      }
+      window.addEventListener("load", whenIdle, { once: true });
+      maxWait = window.setTimeout(load, MAX_WAIT_MS);
     });
-    observer.observe(button);
+    if (!readBrowserConnection()?.saveData) {
+      observer.observe(button);
+    }
+    button.addEventListener("pointerdown", load);
     return () => {
       cancelled = true;
+      // An edited card is another image: the old one is never sent.
+      fileRef.current = null;
       observer.disconnect();
+      window.removeEventListener("load", whenIdle);
+      window.clearTimeout(maxWait);
+      cancelIdle();
+      button.removeEventListener("pointerdown", load);
     };
-  }, [path, fileName, imagePath]);
+  }, [path, fileName, imagePath, cardVersion]);
 
   const share = () => {
     const url = new URL(path, window.location.origin).href;
