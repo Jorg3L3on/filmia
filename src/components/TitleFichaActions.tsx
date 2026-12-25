@@ -129,10 +129,10 @@ export const TitleFichaActions = ({
   // «Vi esto» saved: the stub tears off the button once (FIL-I46-2).
   const [tearKey, setTearKey] = useState(0);
   const [isPinning, setPinning] = useState(false);
-  const [pendingAction, setPendingAction] = useState<"rating" | "watchlist" | null>(null);
-  const { value: state, error, run } = useStickyOptimistic(
+  const { value: state, error, isSaving, run } = useStickyOptimistic(
     { watched, inWatchlist, rating, review, pinned: pinnedTonight },
     sameActionState,
+    `ficha:${titleId ?? `${snapshot?.kind}:${snapshot?.tmdbId}`}`,
   );
   const watchedSpring = useSpringFeedback();
   const pinSpring = useSpringFeedback();
@@ -212,11 +212,10 @@ export const TitleFichaActions = ({
 
   const handleToggleWatchlist = (explicit?: boolean) => {
     // aria-disabled, not disabled, while it saves: a disabled button drops focus to <body> (UX-12).
-    if (pendingAction === "watchlist") {
+    if (isSaving("watchlist")) {
       return;
     }
     const next = explicit ?? !state.inWatchlist;
-    setPendingAction("watchlist");
     watchlistSpring.trigger();
     showToast({
       title: next ? TOAST_COPY.addedWatchlist : TOAST_COPY.removedWatchlist,
@@ -224,27 +223,24 @@ export const TitleFichaActions = ({
       poster,
       action: { label: "Deshacer", onClick: () => handleToggleWatchlist(!next) },
     });
-    run({ ...state, inWatchlist: next }, async () => {
-      try {
-        if (ownedTitleId == null) {
-          const result = await addTitleFromTmdb({
-            ...previewSnapshot(),
-            destination: "watchlist",
-            addToWatchlist: true,
-          });
-          if (!result.ok) {
-            throw new Error(result.error);
-          }
-          becomeOwned(result.titleId, { inWatchlist: true });
-        } else if (next) {
-          await addToWatchlistById(ownedTitleId);
-        } else {
-          await removeFromWatchlistById(ownedTitleId);
+    const save = async () => {
+      if (ownedTitleId == null) {
+        const result = await addTitleFromTmdb({
+          ...previewSnapshot(),
+          destination: "watchlist",
+          addToWatchlist: true,
+        });
+        if (!result.ok) {
+          throw new Error(result.error);
         }
-      } finally {
-        setPendingAction(null);
+        becomeOwned(result.titleId, { inWatchlist: true });
+      } else if (next) {
+        await addToWatchlistById(ownedTitleId);
+      } else {
+        await removeFromWatchlistById(ownedTitleId);
       }
-    });
+    };
+    run({ ...state, inWatchlist: next }, save, "watchlist");
   };
 
   /** «Vista» opens the diary sheet, with its nota: to mark the title seen, or to change both once it is. */
@@ -255,7 +251,6 @@ export const TitleFichaActions = ({
 
   const handleSaveRating = (next: { rating: number | null; review: string }, undoing = false) => {
     const before = { rating: state.rating, review: state.review ?? "" };
-    setPendingAction("rating");
     setRatingOpen(false);
     showToast({
       title: TOAST_COPY.ratingSaved,
@@ -263,30 +258,27 @@ export const TitleFichaActions = ({
       poster,
       action: undoing ? undefined : { label: "Deshacer", onClick: () => handleSaveRating(before, true) },
     });
-    run({ ...state, rating: next.rating, review: next.review || null }, async () => {
-      try {
-        const formData = new FormData();
-        if (next.rating != null) {
-          formData.set("rating", String(next.rating));
-        }
-        formData.set("review", next.review);
-        if (ownedTitleId == null) {
-          // Nothing to keep: no Title for an empty nota.
-          if (next.rating == null && !next.review) {
-            return;
-          }
-          const result = await rateTmdbTitle(previewSnapshot(), formData);
-          if (!result.ok) {
-            throw new Error(result.error);
-          }
-          becomeOwned(result.titleId);
+    const save = async () => {
+      const formData = new FormData();
+      if (next.rating != null) {
+        formData.set("rating", String(next.rating));
+      }
+      formData.set("review", next.review);
+      if (ownedTitleId == null) {
+        // Nothing to keep: no Title for an empty nota.
+        if (next.rating == null && !next.review) {
           return;
         }
-        await setTitleRating(ownedTitleId, formData);
-      } finally {
-        setPendingAction(null);
+        const result = await rateTmdbTitle(previewSnapshot(), formData);
+        if (!result.ok) {
+          throw new Error(result.error);
+        }
+        becomeOwned(result.titleId);
+        return;
       }
-    });
+      await setTitleRating(ownedTitleId, formData);
+    };
+    run({ ...state, rating: next.rating, review: next.review || null }, save, "rating");
   };
 
   /** Preview «Lista»: the Title is born in the confirmed lists. */
@@ -322,6 +314,7 @@ export const TitleFichaActions = ({
     setLogging(true);
     const dayLabel = diaryDayLabel(diaryLog.date);
     const rated = state.rating != null;
+    const from = window.location.pathname;
     run({ ...state, watched: true, inWatchlist: false }, async () => {
       try {
         let loggedId = ownedTitleId;
@@ -354,7 +347,10 @@ export const TitleFichaActions = ({
           poster,
           rated,
         });
-        router.push(diaryMonthHref(diaryLog.date));
+        // Whoever already went elsewhere stays there: the toast tells them it was logged.
+        if (window.location.pathname === from) {
+          router.push(diaryMonthHref(diaryLog.date));
+        }
       } finally {
         setLogging(false);
       }
@@ -390,7 +386,7 @@ export const TitleFichaActions = ({
         <button
           type="button"
           onClick={() => handleToggleWatchlist()}
-          aria-disabled={pendingAction === "watchlist" || undefined}
+          aria-disabled={isSaving("watchlist") || undefined}
           aria-pressed={state.inWatchlist}
           className={cn(
             "press-scale relative flex h-[3.25rem] w-full items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-full bg-paper px-6 text-base font-semibold text-ink sm:w-auto sm:min-w-[11rem] sm:px-9",
@@ -430,7 +426,7 @@ export const TitleFichaActions = ({
         <button
           type="button"
           onClick={() => handleToggleWatchlist()}
-          aria-disabled={pendingAction === "watchlist" || undefined}
+          aria-disabled={isSaving("watchlist") || undefined}
           aria-pressed={state.inWatchlist}
           aria-label={state.inWatchlist ? "En Quiero ver. Quitar" : "Agregar a Quiero ver"}
           className={cn(groupItemClass(state.inWatchlist), watchlistSpring.className)}
@@ -556,7 +552,7 @@ export const TitleFichaActions = ({
         titleId={ownedTitleId ?? "preview"}
         rating={state.rating}
         review={state.review}
-        pending={pendingAction === "rating"}
+        pending={isSaving("rating")}
         onClose={() => setRatingOpen(false)}
         onSave={(next) => handleSaveRating(next)}
       />
