@@ -49,6 +49,9 @@ export { isRemoteImage, TMDB_UNAVAILABLE_COPY, tmdbBackdropUrl, tmdbPosterUrl, t
 
 const TMDB_BASE = "https://api.themoviedb.org/3";
 
+/** The whole call, body included (FIL-117). Long enough for a slow cron; past it TMDB is down, not slow. */
+const TMDB_TIMEOUT_MS = 10_000;
+
 /**
  * Admin panel (FIL-I37): `@/lib/api-usage` installs this on the server. Tests and scripts import
  * this file under tsx, so it must not import server-only code itself. Client components never
@@ -199,14 +202,10 @@ const tmdbFetch = async <T>(path: string, params: Record<string, string> = {}) =
 };
 
 /**
- * `store: false` skips Next's fetch cache: for payloads we trim before caching
- * (getTmdbDetails), the raw response must not be stored on its own.
+ * One network call. `cache` joins equal calls of the same render: Next does it for a plain
+ * fetch, but not for one with an abort signal (FIL-117).
  */
-const fetchTmdbJson = async (
-  path: string,
-  search: string,
-  { store = true }: { store?: boolean } = {},
-): Promise<unknown> => {
+const requestTmdbJson = cache(async (path: string, search: string, store: boolean): Promise<unknown> => {
   const apiKey = getTmdbApiKey();
   if (!apiKey) {
     throw new TmdbRequestError(
@@ -223,6 +222,7 @@ const fetchTmdbJson = async (
     url.searchParams.set("api_key", apiKey);
   }
 
+  const signal = AbortSignal.timeout(TMDB_TIMEOUT_MS);
   let response: Response;
   try {
     response = await fetch(url, {
@@ -230,6 +230,7 @@ const fetchTmdbJson = async (
         ? { next: { revalidate: METADATA_REVALIDATE_SECONDS, tags: [TMDB_CACHE_TAG] } }
         : { cache: "no-store" as const }),
       headers,
+      signal,
     });
   } catch {
     throw new TmdbRequestError(
@@ -257,8 +258,26 @@ const fetchTmdbJson = async (
     );
   }
 
-  return response.json() as Promise<unknown>;
-};
+  try {
+    return (await response.json()) as unknown;
+  } catch (error) {
+    if (signal.aborted) {
+      // A TmdbRequestError, so tmdbFetch does not wait a second time.
+      throw new TmdbRequestError(
+        "network",
+        "No se pudo conectar con TMDB. Revisa tu red.",
+      );
+    }
+    throw error;
+  }
+});
+
+/**
+ * `store: false` skips Next's fetch cache: for payloads we trim before caching
+ * (getTmdbDetails), the raw response must not be stored on its own.
+ */
+const fetchTmdbJson = (path: string, search: string, { store = true }: { store?: boolean } = {}) =>
+  requestTmdbJson(path, search, store);
 
 const loadCachedTmdbJson = unstable_cache(fetchTmdbJson, ["tmdb-json"], {
   revalidate: METADATA_REVALIDATE_SECONDS,

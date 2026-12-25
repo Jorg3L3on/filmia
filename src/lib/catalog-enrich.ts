@@ -9,6 +9,7 @@ import { sampleAmbientFromPosterPath } from "@/lib/poster-ambient-server";
 import { revalidateTitlePages } from "@/lib/revalidate-surfaces";
 import { scheduleTonightRecompute } from "@/lib/tonight-store";
 import { enrichWatchProvidersOnSave } from "@/lib/watch-providers-cache";
+import { withTimeout } from "@/lib/with-timeout";
 
 export type CatalogEnrichTarget = Pick<CatalogRow, "id" | "tmdbId" | "kind" | "name">;
 
@@ -51,10 +52,14 @@ export const enrichCatalog = async (
   return true;
 };
 
+/** The whole ficha waits for this colour: past it the page opens with the warm neutral. */
+const AMBIENT_WAIT_MS = 500;
+
 /**
  * The ficha's poster colour (FIL-I93-1). A row with no colour, or the old indigo
  * reserve, is sampled again from its poster once and saved; the colour comes back
- * so the same visit already shows it. Anything else is returned untouched.
+ * so the same visit already shows it, unless the poster is slow (FIL-117): then the
+ * next visit does. Anything else is returned untouched.
  */
 export const ensurePosterAmbient = async (
   row: { id: string; posterPath: string | null; posterAmbient: string | null },
@@ -65,13 +70,20 @@ export const ensurePosterAmbient = async (
   if (!row.posterPath) {
     return row.posterAmbient && !isLegacyAmbient(row.posterAmbient) ? row.posterAmbient : null;
   }
-  try {
-    const fresh = formatAmbientRgb(await sampleAmbientFromPosterPath(row.posterPath));
-    await db.update(catalog).set({ posterAmbient: fresh }).where(eq(catalog.id, row.id));
-    return fresh;
-  } catch {
-    return null;
-  }
+  const { posterPath } = row;
+  const sample = async () => {
+    try {
+      const fresh = formatAmbientRgb(await sampleAmbientFromPosterPath(posterPath));
+      await db.update(catalog).set({ posterAmbient: fresh }).where(eq(catalog.id, row.id));
+      return fresh;
+    } catch {
+      return null;
+    }
+  };
+  const sampled = sample();
+  // A slow one still gets saved once the response is out.
+  scheduleAfterResponse(async () => void (await sampled));
+  return withTimeout(sampled, AMBIENT_WAIT_MS, null);
 };
 
 /**

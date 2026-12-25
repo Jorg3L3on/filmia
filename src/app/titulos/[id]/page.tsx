@@ -10,6 +10,7 @@ import { FichaWatchedSection } from "@/components/FichaWatchedSection";
 import {
   TitleActionsSkeleton,
   TitleProvidersSkeleton,
+  TrailerSlotSkeleton,
 } from "@/components/PageSkeletons";
 import { RelinkTitleSheet } from "@/components/RelinkTitleSheet";
 import { SeriesStatusPanel } from "@/components/SeriesStatusPanel";
@@ -388,7 +389,9 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
 
       {yaLaViste ? (
         <div className="space-y-8">
-          <TrailerAlFinal trailerPromise={trailerPromise} titleName={title.name} />
+          <Suspense fallback={<TrailerSlotSkeleton className="mx-auto" />}>
+            <TrailerAlFinal trailerPromise={trailerPromise} titleName={title.name} />
+          </Suspense>
           {providers}
           {synopsis}
           {people}
