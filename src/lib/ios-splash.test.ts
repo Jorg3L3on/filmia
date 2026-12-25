@@ -114,6 +114,5 @@ describe("launch wiring", () => {
     const proxy = read("src/proxy.ts");
     assert.match(proxy, /isProxyStaticAsset/);
     assert.match(proxy, /sw\\\\\.js/);
-    assert.match(read("public/sw.js"), /navigationPreload\.enable/);
   });
 });

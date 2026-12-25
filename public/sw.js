@@ -15,21 +15,28 @@ const PRECACHE = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches
-      .open(CACHE)
-      .then((cache) => cache.addAll(PRECACHE))
-      .then(() => self.skipWaiting()),
+    Promise.all([
+      // Page loads go straight to the network, so the browser does not wait for
+      // this worker to boot (FIL-120). Browsers without addRoutes ask the fetch
+      // handler below, which lets navigations through.
+      event.addRoutes
+        ? event
+            .addRoutes({ condition: { requestMode: "navigate" }, source: "network" })
+            .catch(() => undefined)
+        : undefined,
+      caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)),
+    ]).then(() => self.skipWaiting()),
   );
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      // Navigations are not intercepted (no HTML cache). Preload still starts
-      // the document request while this worker boots, so a cold open does not
-      // wait out the worker startup before the network begins.
+      // Navigations are not intercepted (no HTML cache), so nothing here would
+      // read a preloaded page and the browser would ask for it twice. Turned off
+      // explicitly: workers before FIL-120 left it on in the registration.
       if (self.registration.navigationPreload) {
-        await self.registration.navigationPreload.enable();
+        await self.registration.navigationPreload.disable();
       }
       const keys = await caches.keys();
       await Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)));
