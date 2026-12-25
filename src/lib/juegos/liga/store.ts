@@ -1,5 +1,5 @@
 import { alias } from "drizzle-orm/pg-core";
-import { and, eq, gte, inArray, isNotNull, lt, sql, type SQL } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, lt, or, sql, type SQL } from "drizzle-orm";
 import { circleOf } from "@/lib/juegos/circle";
 import { db, juegoPartidas, juegoRetos, users } from "@/db";
 import { addDays, mxToday } from "@/lib/cine-core";
@@ -20,7 +20,8 @@ import { initialOf, retoNames, retoOutcome } from "@/lib/juegos/retos/core";
 
 /**
  * La liga on the database (FIL-I55-3): only reads. Dailies (any game the engine runs), retos
- * between two accounts and bingo lines become events; `liga/core.ts` adds them up.
+ * between two accounts and bingo lines become events; `liga/core.ts` adds them up. The loaders read
+ * only the accounts they are given, never everyone.
  */
 
 /** The bingo started in this month: the all-time table counts its lines from here. */
@@ -31,8 +32,11 @@ type Range = { from: Date; to: Date } | null;
 const inRange = (column: typeof juegoPartidas.finishedAt | typeof juegoRetos.finishedAt, range: Range): SQL[] =>
   range ? [gte(column, range.from), lt(column, range.to)] : [];
 
-/** Finished dailies, each with the best score of its day (for dailies without a declared total). */
-export const loadDailyEvents = async (range: Range): Promise<LigaEvent[]> => {
+/**
+ * Finished dailies of some accounts, each with the best score of its day (for dailies without a
+ * declared total). That best is still everyone's: the subquery does not look at `userIds`.
+ */
+export const loadDailyEvents = async (range: Range, userIds: string[]): Promise<LigaEvent[]> => {
   const rows = await db
     .select({
       userId: juegoPartidas.userId,
@@ -47,15 +51,15 @@ export const loadDailyEvents = async (range: Range): Promise<LigaEvent[]> => {
       )`
     })
     .from(juegoPartidas)
-    .where(and(eq(juegoPartidas.mode, "diaria"), isNotNull(juegoPartidas.finishedAt), ...inRange(juegoPartidas.finishedAt, range)));
+    .where(and(eq(juegoPartidas.mode, "diaria"), isNotNull(juegoPartidas.finishedAt), inArray(juegoPartidas.userId, userIds), ...inRange(juegoPartidas.finishedAt, range)));
   return rows.map((row) => ({ userId: row.userId, kind: "diaria", at: row.finishedAt!, juego: row.juego, score: row.score, dayBest: row.dayBest }));
 };
 
 /**
- * Finished retos between two accounts: one event per side. A link reto (someone without an
- * account) does not count: it could be played against oneself.
+ * Finished retos between two accounts, with at least one of `userIds` on either side: one event per
+ * side. A link reto (someone without an account) does not count: it could be played against oneself.
  */
-export const loadDueloEvents = async (range: Range): Promise<LigaEvent[]> => {
+export const loadDueloEvents = async (range: Range, userIds: string[]): Promise<LigaEvent[]> => {
   const fromPartida = alias(juegoPartidas, "from_partida");
   const toPartida = alias(juegoPartidas, "to_partida");
   const rows = await db
@@ -69,7 +73,15 @@ export const loadDueloEvents = async (range: Range): Promise<LigaEvent[]> => {
     .from(juegoRetos)
     .innerJoin(fromPartida, and(eq(fromPartida.id, juegoRetos.fromPartidaId), isNotNull(fromPartida.finishedAt)))
     .innerJoin(toPartida, and(eq(toPartida.id, juegoRetos.toPartidaId), isNotNull(toPartida.finishedAt)))
-    .where(and(eq(juegoRetos.status, "jugado"), isNotNull(juegoRetos.toUserId), isNotNull(juegoRetos.finishedAt), ...inRange(juegoRetos.finishedAt, range)));
+    .where(
+      and(
+        eq(juegoRetos.status, "jugado"),
+        isNotNull(juegoRetos.toUserId),
+        isNotNull(juegoRetos.finishedAt),
+        or(inArray(juegoRetos.fromUserId, userIds), inArray(juegoRetos.toUserId, userIds)),
+        ...inRange(juegoRetos.finishedAt, range),
+      ),
+    );
   return rows.flatMap((row): LigaEvent[] => {
     const outcome = retoOutcome(row.fromScore, row.toScore);
     const at = row.finishedAt!;
@@ -94,13 +106,13 @@ const linesByUser = (month: string, films: Awaited<ReturnType<typeof loadDatedFi
  * Bingo lines completed during a week: lines with the films up to Sunday minus lines with the films
  * up to the Saturday before, per month the week touches. A week's lines never change later weeks.
  */
-export const loadBingoWeekEvents = async (week: string): Promise<LigaEvent[]> => {
+export const loadBingoWeekEvents = async (week: string, userIds: string[]): Promise<LigaEvent[]> => {
   const sunday = addDays(week, 6);
   const months = [...new Set([monthOf(week), monthOf(sunday)])];
   const events: LigaEvent[] = [];
   for (const month of months) {
     const { from, to } = monthBounds(month);
-    const films = await loadDatedFilms({ from, to });
+    const films = await loadDatedFilms({ from, to, userIds });
     if (films.length === 0) continue;
     const end = sunday < to ? sunday : to;
     const before = addDays(week, -1);
@@ -115,12 +127,12 @@ export const loadBingoWeekEvents = async (week: string): Promise<LigaEvent[]> =>
 };
 
 /** Every bingo line since the league began (each month's card with its films so far). */
-export const loadBingoAllTimeEvents = async (now = new Date()): Promise<LigaEvent[]> => {
+export const loadBingoAllTimeEvents = async (now: Date, userIds: string[]): Promise<LigaEvent[]> => {
   const today = mxToday(now);
   const events: LigaEvent[] = [];
   for (let month = LIGA_FIRST_MONTH; month <= monthOf(today); month = monthOf(addDays(monthBounds(month).to, 1))) {
     const { from, to } = monthBounds(month);
-    const films = await loadDatedFilms({ from, to });
+    const films = await loadDatedFilms({ from, to, userIds });
     for (const [userId, lines] of linesByUser(month, films, to)) if (lines > 0) events.push({ userId, kind: "bingo", week: "todo", lines });
   }
   return events;
@@ -139,12 +151,14 @@ export const loadLiga = async (userId: string, tab: LigaTab, now = new Date()): 
   const week = tab === "semana" ? weekKeyOf(now) : tab === "pasada" ? previousWeek(weekKeyOf(now)) : null;
   const range = week ? weekRange(week) : null;
   const circle = await circleOf(userId);
+  const known = [...circle];
   const [dailies, duelos, bingo] = await Promise.all([
-    loadDailyEvents(range),
-    loadDueloEvents(range),
-    week ? loadBingoWeekEvents(week) : loadBingoAllTimeEvents(now),
+    loadDailyEvents(range, known),
+    loadDueloEvents(range, known),
+    week ? loadBingoWeekEvents(week, known) : loadBingoAllTimeEvents(now, known),
   ]);
-  // Points are earned against everyone, but the table only shows the person and who they know.
+  // Points are earned against everyone, but the table only shows the person and who they know: the
+  // other side of a circle member's duel can still come back here.
   const totals = tallyLiga([...dailies, ...duelos, ...bingo]).filter((row) => row.points > 0 && circle.has(row.userId));
   const ids = totals.map((row) => row.userId);
   const people = ids.length ? await db.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, ids)) : [];
