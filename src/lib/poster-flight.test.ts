@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { after, before, describe, it } from "node:test";
 import { posterFlightFor, rememberPosterFlight, titleIdFromHref } from "./poster-flight";
 
 describe("poster flight (FIL-I46-2)", () => {
@@ -21,7 +21,7 @@ describe("poster flight (FIL-I46-2)", () => {
   });
 });
 
-import { cssTimeMs, flipFrom, markHistoryPop, rememberPosterRect, takePosterReturn } from "./poster-flight";
+import { cssTimeMs, flipFrom, markHistoryPop, rememberPosterRect, takePosterReturn, trackPosterPlace } from "./poster-flight";
 
 describe("poster return flight (FIL-I46-2)", () => {
   const ficha = { x: 110, y: 70, width: 168, height: 252 };
@@ -41,6 +41,93 @@ describe("poster return flight (FIL-I46-2)", () => {
 
   it("maps the ficha poster onto the row tile", () => {
     assert.deepEqual(flipFrom(ficha, row), { x: 94, y: -170, sx: 2, sy: 2 });
+  });
+});
+
+describe("poster place (FIL-125)", () => {
+  /** A poster on a page scrolled 100 px down that counts how often it is measured. */
+  const poster = (rect: { x: number; y: number; width: number; height: number }) => {
+    const node = {
+      isConnected: true,
+      measured: 0,
+      getBoundingClientRect: () => {
+        node.measured += 1;
+        return (node.isConnected ? rect : { x: 0, y: 0, width: 0, height: 0 }) as DOMRect;
+      },
+    };
+    return node;
+  };
+  const view = { scrollX: 0, scrollY: 100, location: { pathname: "/watchlist" } };
+  const globals = globalThis as { window?: unknown };
+  before(() => {
+    globals.window = view;
+  });
+  after(() => {
+    delete globals.window;
+  });
+
+  const row = { x: 16, y: 240, width: 84, height: 126 };
+  const hero = { x: 110, y: 70, width: 168, height: 252 };
+
+  it("never measures a poster the last tap did not open", () => {
+    rememberPosterFlight("open", "");
+    const others = Array.from({ length: 50 }, () => poster(row));
+    const leave = others.map((node, index) => trackPosterPlace(`row-${index}`, node));
+    leave.forEach((cleanup) => cleanup());
+    assert.equal(others.reduce((sum, node) => sum + node.measured, 0), 0);
+  });
+
+  it("records a row opened after it mounted, and the ficha's poster on the way back", () => {
+    const tile = poster(row);
+    const leaveList = trackPosterPlace("a", tile);
+    assert.equal(tile.measured, 0);
+    rememberPosterFlight("a", "");
+    leaveList();
+    assert.equal(tile.measured, 1);
+    const leaveFicha = trackPosterPlace("a", poster(hero));
+    markHistoryPop();
+    leaveFicha();
+    assert.deepEqual(takePosterReturn("a"), hero);
+  });
+
+  it("falls back to where the opened poster mounted when it leaves already detached", () => {
+    rememberPosterFlight("b", "");
+    const node = poster(hero);
+    const leave = trackPosterPlace("b", node);
+    node.isConnected = false;
+    view.scrollY = 130;
+    markHistoryPop();
+    leave();
+    view.scrollY = 100;
+    assert.deepEqual(takePosterReturn("b"), { ...hero, y: hero.y - 30 });
+  });
+
+  it("records the open ficha's own poster even when the next tap opened another one", () => {
+    view.location.pathname = "/titulos/a";
+    const heroNode = poster(hero);
+    const rail = poster(row);
+    const leave = [trackPosterPlace("a", heroNode), trackPosterPlace("c", rail)];
+    rememberPosterFlight("b", "");
+    view.location.pathname = "/titulos/b";
+    leave.forEach((cleanup) => cleanup());
+    assert.equal(rail.measured, 0);
+    rememberPosterFlight("a", ""); // «Volver a A»
+    markHistoryPop();
+    assert.deepEqual(takePosterReturn("a"), hero);
+    view.location.pathname = "/watchlist";
+  });
+
+  it("only the last opened ficha flies: A, then B from A, then back twice", () => {
+    rememberPosterFlight("a", "");
+    const leaveA = trackPosterPlace("a", poster(hero));
+    rememberPosterFlight("b", "");
+    leaveA();
+    const leaveB = trackPosterPlace("b", poster(hero));
+    markHistoryPop();
+    leaveB();
+    assert.equal(takePosterReturn("a"), null);
+    assert.deepEqual(takePosterReturn("b"), hero);
+    assert.equal(takePosterReturn("a"), null);
   });
 });
 
