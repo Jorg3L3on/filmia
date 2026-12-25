@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { flushSync } from "react-dom";
 import { describeKeyTarget, watchlistKeyAction } from "@/lib/watchlist-keys";
 
 type UseWatchlistKeyboardArgs = {
@@ -46,7 +47,8 @@ export const useWatchlistKeyboard = ({
         const next = event.key === "ArrowDown" ? Math.min(ids.length - 1, index + 1) : Math.max(0, index - 1);
         const id = ids[next];
         if (id) {
-          onSelect(id);
+          // Drawn first (FIL-119): a row that was waiting grows, and the scroll must count its real height.
+          flushSync(() => onSelect(id));
           document.querySelector(`[data-ficha="${id}"]`)?.scrollIntoView({ block: "nearest" });
         }
         return;
