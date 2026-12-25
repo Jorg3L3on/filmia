@@ -2,7 +2,6 @@
 
 import { and, asc, desc, eq } from "drizzle-orm";
 import { QUEUE_NOTE_MAX, QUEUE_NOTE_TOO_LONG } from "@/lib/text-limits";
-import { revalidatePath } from "next/cache";
 import { todayDateInput } from "@/lib/dates";
 import {
   parseOptionalDate,
@@ -12,10 +11,7 @@ import {
 } from "@/lib/form-data";
 import { ensureDefaultLists } from "@/lib/lists";
 import { reorderListItems } from "@/lib/list-order";
-import {
-  revalidateDiarySurfaces,
-  revalidateWatchlistSurfaces,
-} from "@/lib/revalidate-surfaces";
+import { refreshAfterSave } from "@/lib/refresh-after-save";
 import { db, listItems, titles } from "@/db";
 import { gone, GONE_COPY, type GoneResult } from "@/lib/action-gone";
 import { catalogIdOfOwnTitle, catalogIdOfTitle } from "@/lib/list-items";
@@ -30,14 +26,6 @@ import {
 } from "@/lib/title-writes";
 import { requireUserId } from "@/lib/session";
 import { scheduleTonightRecompute } from "@/lib/tonight-store";
-
-const revalidateWatchlist = (titleId?: string) => {
-  revalidateWatchlistSurfaces(titleId);
-};
-
-const revalidateDiary = (titleId: string) => {
-  revalidateDiarySurfaces(titleId);
-};
 
 // Not exported: every export of a "use server" file is callable with any arguments.
 const ensureWatchlist = ensureWatchlistFor;
@@ -143,7 +131,7 @@ export const undoMarkWatched = async (titleId: string) => {
     })
     .onConflictDoNothing();
 
-  revalidateDiary(titleId);
+  refreshAfterSave();
   scheduleTonightRecompute(userId);
 };
 
@@ -160,7 +148,7 @@ export const clearTitleWatched = async (titleId: string) => {
     throw new Error("Título no encontrado.");
   }
 
-  revalidateDiary(titleId);
+  refreshAfterSave();
   scheduleTonightRecompute(userId);
 };
 
@@ -190,7 +178,7 @@ export const updateWatchlistNote = async (titleId: string, formData: FormData): 
   // FIL-39 · the title left Quiero ver meanwhile (another tab, marked watched): say so.
   if (changed.length === 0) return gone(GONE_COPY.watchlistItem);
 
-  revalidateWatchlist();
+  refreshAfterSave();
   scheduleTonightRecompute(userId);
 };
 
@@ -211,8 +199,7 @@ export const moveWatchlistItemToTop = async (titleId: string) => {
     catalogId,
     ...items.map((item) => item.catalogId).filter((id) => id !== catalogId),
   ]);
-  revalidateWatchlist();
-  revalidatePath("/");
+  refreshAfterSave();
   scheduleTonightRecompute(userId);
 };
 

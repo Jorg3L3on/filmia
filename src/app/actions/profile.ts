@@ -19,15 +19,11 @@ import { RATE_LIMITS, RATE_LIMIT_MESSAGE, clientIp } from "@/lib/rate-limit";
 import { checkAuthRateLimit } from "@/lib/rate-limit-store";
 import { oauthDeps } from "@/lib/mcp-oauth/deps";
 import { revokeAgentAccessForUser } from "@/lib/mcp-oauth/service";
-import { revalidateProfileSurfaces } from "@/lib/revalidate-surfaces";
+import { refreshAfterSave } from "@/lib/refresh-after-save";
 import { requireUser, requireUserId } from "@/lib/session";
 import { scheduleTonightRecompute } from "@/lib/tonight-store";
 
 export type ProfileActionState = { error: string } | { ok: true } | null;
-
-const revalidateProfile = () => {
-  revalidateProfileSurfaces();
-};
 
 export const updateStreamingPlatforms = async (formData: FormData) => {
   const userId = await requireUserId();
@@ -35,7 +31,7 @@ export const updateStreamingPlatforms = async (formData: FormData) => {
 
   await db.update(users).set({ streamingPlatforms }).where(eq(users.id, userId));
 
-  revalidateProfile();
+  refreshAfterSave();
   scheduleTonightRecompute(userId);
 };
 
@@ -74,7 +70,7 @@ export const updateAccount = async (
 
   await refreshSessionUser({ id: userId, email, name });
 
-  revalidateProfile();
+  refreshAfterSave();
   return { ok: true };
 };
 
@@ -138,6 +134,6 @@ export const updatePassword = async (
     );
   }
 
-  revalidateProfile();
+  refreshAfterSave();
   return { ok: true };
 };

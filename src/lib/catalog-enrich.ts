@@ -6,7 +6,6 @@ import { resolveTitleMetadata } from "@/lib/metadata";
 import { fetchImdbScore } from "@/lib/omdb";
 import { formatAmbientRgb, isLegacyAmbient } from "@/lib/poster-ambient";
 import { sampleAmbientFromPosterPath } from "@/lib/poster-ambient-server";
-import { revalidateTitlePages } from "@/lib/revalidate-surfaces";
 import { scheduleTonightRecompute } from "@/lib/tonight-store";
 import { enrichWatchProvidersOnSave } from "@/lib/watch-providers-cache";
 
@@ -75,13 +74,13 @@ export const ensurePosterAmbient = async (
 };
 
 /**
- * Best-effort enrichment after the response. `userId`/`titleId` only drive the
- * follow-ups for the user who triggered it (their ficha, their Esta noche);
- * other users pick the data up on their next read.
+ * Best-effort enrichment after the response. `userId` only drives the follow-up
+ * for the user who triggered it (their Esta noche); every page picks the data up
+ * on its next read.
  */
 export const scheduleCatalogEnrichment = (
   row: CatalogEnrichTarget,
-  follow: { userId?: string; titleId?: string } = {},
+  follow: { userId?: string } = {},
 ) => {
   scheduleAfterResponse(async () => {
     try {
@@ -90,9 +89,6 @@ export const scheduleCatalogEnrichment = (
       // The catalog row exists with the search snapshot; enrichment is best-effort.
     }
 
-    if (follow.titleId) {
-      revalidateTitlePages(follow.titleId);
-    }
     if (follow.userId) {
       scheduleTonightRecompute(follow.userId);
     }

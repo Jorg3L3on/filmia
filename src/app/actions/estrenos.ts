@@ -1,9 +1,8 @@
 "use server";
 
-import { JUEGOS_PATH } from "@/lib/juegos/core";
 import { parseGuess } from "@/lib/juegos/estrenos/core";
 import { EstrenoClosedError, loadEstrenos, savePronostico, type EstrenoCard } from "@/lib/juegos/estrenos/store";
-import { revalidatePath } from "next/cache";
+import { refreshAfterSave } from "@/lib/refresh-after-save";
 import { requireUserId } from "@/lib/session";
 
 export type SavePronosticoOutcome = { ok: true; card: EstrenoCard } | { ok: false; error: string };
@@ -23,7 +22,7 @@ export const savePronosticoAction = async (catalogId: string, guess: number): Pr
     console.error("[estrenos] save failed", error);
     return { ok: false, error: "No se pudo guardar. Intenta otra vez." };
   }
-  revalidatePath(JUEGOS_PATH);
+  refreshAfterSave();
   const card = (await loadEstrenos(userId)).find((item) => item.catalogId === catalogId);
   return card ? { ok: true, card } : { ok: false, error: "No se pudo leer el estreno." };
 };

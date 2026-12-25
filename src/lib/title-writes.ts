@@ -5,32 +5,16 @@ import { isValidIsoDate, isoDateToUtcNoon, toDateInput } from "@/lib/dates";
 import { DomainError } from "@/lib/domain-error";
 import { catalogIdOfOwnTitle, catalogIdOfTitle } from "@/lib/list-items";
 import { ensureDefaultLists, ensureSeriesStatusList, SERIES_STATUS_LIST_SLUGS, WATCHLIST_SLUG } from "@/lib/lists";
-import {
-  revalidateDiarySurfaces,
-  revalidateListMembership,
-  revalidateRatingSurfaces,
-  revalidateSeriesSurfaces,
-  revalidateWatchlistSurfaces,
-} from "@/lib/revalidate-surfaces";
+import { refreshAfterSharedWrite } from "@/lib/refresh-after-save";
 import { VISTE_RATING } from "@/lib/piezas/core";
 import { seriesStatusListTransition } from "@/lib/series-status-lists";
 import { scheduleTonightRecompute } from "@/lib/tonight-store";
-import { revalidatePath } from "next/cache";
 
 /**
  * A person's writes on their own titles (FIL-I20-5): Quiero ver, vista, calificación, estado de
  * serie. The Server Actions and the MCP tools both call these, so both revalidate the same
  * surfaces and recompute Hoy the same way.
  */
-
-/** revalidatePath only works inside a Next request; scripts and tests have none. */
-const revalidate = (run: () => void) => {
-  try {
-    run();
-  } catch {
-    // Outside a request scope: nothing is cached to invalidate.
-  }
-};
 
 export const ensureWatchlistFor = async (userId: string) => {
   await ensureDefaultLists(userId);
@@ -68,10 +52,7 @@ export const addToWatchlistFor = async (userId: string, titleId: string, queueNo
         .returning({ listId: listItems.listId })
     : await db.insert(listItems).values(values).onConflictDoNothing().returning({ listId: listItems.listId });
 
-  revalidate(() => {
-    revalidateWatchlistSurfaces(titleId);
-    revalidatePath("/");
-  });
+  refreshAfterSharedWrite();
   scheduleTonightRecompute(userId);
   return { catalogId, added: inserted.length > 0 };
 };
@@ -85,10 +66,7 @@ export const removeFromWatchlistFor = async (userId: string, titleId: string) =>
   await db
     .delete(listItems)
     .where(and(eq(listItems.listId, watchlist.id), eq(listItems.catalogId, catalogIdOfTitle(titleId))));
-  revalidate(() => {
-    revalidateWatchlistSurfaces(titleId);
-    revalidatePath("/");
-  });
+  refreshAfterSharedWrite();
   scheduleTonightRecompute(userId);
 };
 
@@ -136,7 +114,7 @@ export const markWatchedFor = async (userId: string, titleId: string, input: Mar
     ]);
   }
 
-  revalidate(() => revalidateDiarySurfaces(titleId));
+  refreshAfterSharedWrite();
   scheduleTonightRecompute(userId);
 };
 
@@ -158,7 +136,7 @@ export const restoreWatchedFor = async (userId: string, titleId: string, isoDate
   if (!watchedAt) {
     throw new DomainError("not_found", "Título no encontrado.");
   }
-  revalidate(() => revalidateDiarySurfaces(titleId));
+  refreshAfterSharedWrite();
   scheduleTonightRecompute(userId);
   return toDateInput(watchedAt);
 };
@@ -175,7 +153,7 @@ export const setRatingFor = async (
     .where(and(eq(titles.id, titleId), eq(titles.userId, userId)))
     .returning({ id: titles.id });
   if (updated.length === 0) throw new DomainError("not_found", "Título no encontrado.");
-  revalidate(() => revalidateRatingSurfaces(titleId));
+  refreshAfterSharedWrite();
   scheduleTonightRecompute(userId);
 };
 
@@ -206,7 +184,7 @@ export const setImpliedRatingFor = async (userId: string, titleOrCatalogId: stri
   if (updated.length === 0) {
     return { written: false, previous: current.impliedRating };
   }
-  revalidate(() => revalidateRatingSurfaces(titleId));
+  refreshAfterSharedWrite();
   scheduleTonightRecompute(userId);
   return { written: true, previous: current.impliedRating, titleId };
 };
@@ -218,7 +196,7 @@ export const restoreImpliedRatingFor = async (userId: string, titleId: string, p
     .update(titles)
     .set({ impliedRating: previous })
     .where(and(eq(titles.id, titleId), eq(titles.userId, userId), isNull(titles.rating)));
-  revalidate(() => revalidateRatingSurfaces(titleId));
+  refreshAfterSharedWrite();
   scheduleTonightRecompute(userId);
 };
 
@@ -283,12 +261,7 @@ export const setSeriesStatusFor = async (userId: string, titleId: string, nextSt
       : []),
   ]);
 
-  revalidate(() => {
-    revalidateSeriesSurfaces(titleId);
-    for (const listId of [joinListId, ...leaveListIds]) {
-      if (listId) revalidateListMembership(listId, titleId);
-    }
-  });
+  refreshAfterSharedWrite();
 };
 
 export { ownedSeries };

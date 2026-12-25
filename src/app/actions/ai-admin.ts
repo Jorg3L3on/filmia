@@ -1,10 +1,10 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { isAdmin } from "@/lib/admin";
 import { limitsFromForm, type AiLimits } from "@/lib/ai/limits";
 import { readAiLimits, readAiSwitch, writeAiLimits, writeAiSwitch } from "@/lib/ai/store";
 import { flipAiSwitch } from "@/lib/ai/switch";
+import { refreshAfterSave } from "@/lib/refresh-after-save";
 import { getLiveSessionUser } from "@/lib/session";
 
 export type AiAdminResult = { ok: true; enabled: boolean } | { ok: false; error: string };
@@ -18,7 +18,7 @@ export const setAiEnabledAction = async (_state: AiAdminResult | null, formData:
   if (!isAdmin(await getLiveSessionUser())) return { ok: false, error: "Solo el admin puede cambiar esto." } as const;
   const enabled = formData.get("enabled") === "on";
   await writeAiSwitch(flipAiSwitch(await readAiSwitch(), enabled));
-  revalidatePath("/admin");
+  refreshAfterSave();
   return { ok: true, enabled } as const;
 };
 
@@ -33,6 +33,6 @@ export const setAiLimitsAction = async (_state: AiLimitsResult | null, formData:
   if (!isAdmin(await getLiveSessionUser())) return { ok: false, error: "Solo el admin puede cambiar esto." };
   const limits = limitsFromForm(formData, await readAiLimits());
   await writeAiLimits(limits);
-  revalidatePath("/admin");
+  refreshAfterSave();
   return { ok: true, limits };
 };

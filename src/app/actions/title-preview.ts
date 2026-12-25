@@ -4,7 +4,7 @@ import { setTitleRating } from "@/app/actions/titles";
 import { publicErrorMessage } from "@/lib/public-error";
 import { markTitleWatched } from "@/app/actions/watchlist";
 import { upsertTitleFromTmdbForUser, type AddTitleFromTmdbInput } from "@/lib/add-title-from-tmdb";
-import { revalidateSearchAddSurfaces } from "@/lib/revalidate-surfaces";
+import { refreshAfterSave } from "@/lib/refresh-after-save";
 import { requireUserId } from "@/lib/session";
 
 export type TitlePreviewActionResult = { ok: true; titleId: string } | { ok: false; error: string };
@@ -37,7 +37,7 @@ export const markTmdbTitleWatched = async (
       return added;
     }
     await markTitleWatched(added.titleId, formData);
-    revalidateSearchAddSurfaces(added.titleId, { watched: true });
+    refreshAfterSave();
     return { ok: true, titleId: added.titleId };
   } catch (caught) {
     return failure(caught);
@@ -56,7 +56,7 @@ export const rateTmdbTitle = async (
       return added;
     }
     await setTitleRating(added.titleId, formData);
-    revalidateSearchAddSurfaces(added.titleId, {});
+    refreshAfterSave();
     return { ok: true, titleId: added.titleId };
   } catch (caught) {
     return failure(caught);

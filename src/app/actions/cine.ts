@@ -2,12 +2,12 @@
 
 import { createId } from "@paralleldrive/cuid2";
 import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
 import { catalog, db, listItems, lists, titles } from "@/db";
 import { mxToday } from "@/lib/cine-core";
 import { FIRST_TOP_YEAR, yearTopError, yearTopName, yearTopSlug } from "@/lib/cine-top";
 import { remindPremiere, type RemindOutcome } from "@/lib/cine-cuenta-store";
 import { MAS_DEL_ANO_PAGINAS, siguientePagina } from "@/lib/inicio/mejor-editar";
+import { refreshAfterSave } from "@/lib/refresh-after-save";
 import { requireUserId } from "@/lib/session";
 import { discoverTmdb, searchTmdb } from "@/lib/tmdb";
 import { ensureOwnTitleFor } from "@/lib/title-writes";
@@ -94,10 +94,7 @@ export const saveYearTop = async (year: number, titleIds: string[]): Promise<Sav
       : []),
   ]);
 
-  revalidatePath("/cine");
-  revalidatePath("/listas");
-  revalidatePath(`/listas/${listId}`);
-  revalidatePath("/perfil");
+  refreshAfterSave();
   return { ok: true, listId };
 };
 
@@ -109,7 +106,7 @@ export const remindPremiereAction = async (catalogId: string): Promise<RemindOut
   }
   const outcome = await remindPremiere(userId, catalogId);
   if (outcome.ok) {
-    revalidatePath("/cine");
+    refreshAfterSave();
   }
   return outcome;
 };

@@ -40,7 +40,8 @@
  *
  * Vercel: env vars + `db:migrate` run outside `next build`. No deploy from
  * this phase. Prefer App Router patterns already in-repo (segment `dynamic`,
- * `unstable_cache` + tags, React `cache` for request dedupe, `revalidatePath`).
+ * `unstable_cache` + tags, React `cache` for request dedupe, `refreshAfterSave` after
+ * a write; `revalidatePath` would expire the shared metadata for everyone, FIL-123).
  * Do not introduce `unstable_noStore` on these surfaces — `force-dynamic`
  * already opts the segment out of static fetch caching.
  */
