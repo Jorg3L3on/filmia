@@ -80,6 +80,21 @@ export const whereToWatch = (data: WatchProvidersMxData | null, mine: readonly P
   return null;
 };
 
+/**
+ * Every known service it streams on in Mexico, the person's own first (FIL-128): the logos on the
+ * card. Add-on channels are left out: they cost extra on top of the service that sells them.
+ */
+export const streamingPlatformsOf = (data: WatchProvidersMxData | null, mine: readonly Platform[]): Platform[] => {
+  if (!data) return [];
+  const found: Platform[] = [];
+  for (const offer of data.flatrate) {
+    if (isAddOnChannel(offer)) continue;
+    const platform = matchWatchProviderPlatform(offer);
+    if (platform && !found.includes(platform)) found.push(platform);
+  }
+  return [...found.filter((platform) => mine.includes(platform)), ...found.filter((platform) => !mine.includes(platform))];
+};
+
 /** How far down Claude's list a title on the person's own platforms may come up to the front. */
 export const FRONT_REACH = 6;
 

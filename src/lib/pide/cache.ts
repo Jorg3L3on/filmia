@@ -19,8 +19,11 @@ export type PideCacheStore = {
   write: (hash: string, picks: readonly PideProposal[], now: Date) => Promise<void>;
 };
 
-/** What makes two requests the same: words (normalised), kind, what was said and shown, the library. */
-export const pideFingerprint = (request: { text: string; kind: string; history: readonly string[]; shown: readonly string[] }, libraryVersion: string) =>
+/** What makes two requests the same: words (normalised), kind, what was said and shown, the library, and «Mis plataformas». */
+export const pideFingerprint = (
+  request: { text: string; kind: string; history: readonly string[]; shown: readonly string[]; scope?: string },
+  libraryVersion: string,
+) =>
   createHash("sha256")
     .update(
       JSON.stringify([
@@ -29,6 +32,8 @@ export const pideFingerprint = (request: { text: string; kind: string; history: 
         request.history.map((item) => item.trim().toLowerCase()),
         request.shown.map((item) => item.trim().toLowerCase()),
         libraryVersion,
+        // «Mis plataformas» asks Claude a different question (FIL-128); "all" keeps the old hash.
+        ...(request.scope === "mine" ? ["mine"] : []),
       ]),
     )
     .digest("hex");

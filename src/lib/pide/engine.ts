@@ -1,5 +1,5 @@
 import type { Platform, TitleKind } from "@/db/enums";
-import { pickTmdbMatch, whereToWatch, type TmdbHit, type Where } from "@/lib/pide/match";
+import { pickTmdbMatch, streamingPlatformsOf, whereToWatch, type TmdbHit, type Where } from "@/lib/pide/match";
 import {
   buildPideParams,
   parsePideAnswer,
@@ -11,6 +11,7 @@ import {
   type PideParams,
   type PideProposal,
 } from "@/lib/pide/request";
+import type { PedidoSummary } from "@/lib/pide/pedidos";
 import type { WatchProvidersMxData } from "@/lib/watch-providers";
 
 /**
@@ -19,9 +20,30 @@ import type { WatchProvidersMxData } from "@/lib/watch-providers";
  * for Mexico as soon as it is complete, and handed to the page with its place in Claude's order
  * (the page shows them while Claude is still writing). Watched or dismissed titles are dropped.
  * When fewer than three survive, Claude is asked once more, told which ones Mexico does not offer.
+ *
+ * FIL-128 · a title also carries what its card draws (scores, runtime, genres, the poster's
+ * colour, every platform): `details` reads them after the title is out, so the card never waits.
+ * With «Mis plataformas» on (`scope: "mine"`) the second call happens when too few are on the
+ * person's own platforms; what is elsewhere is kept for the deck's closing card.
  */
 
 export const PIDE_MIN = 3;
+/** With «Mis plataformas» on: fewer than this on their own platforms asks Claude once more. */
+export const PIDE_MINE_MIN = 5;
+
+/** What the card shows besides the poster. All of it is optional: a title is good without it. */
+export type PideDetails = {
+  /** «Suspenso · Crimen»: its first two TMDB genres. */
+  genre: string | null;
+  runtimeMinutes: number | null;
+  imdbRating: number | null;
+  rtScore: number | null;
+  metascore: number | null;
+  /** The poster's colour, «r g b» (Catalog.posterAmbient): it lights the page. */
+  posterAmbient: string | null;
+};
+
+export const NO_DETAILS: PideDetails = { genre: null, runtimeMinutes: null, imdbRating: null, rtScore: null, metascore: null, posterAmbient: null };
 
 export type PideTitle = {
   /** `M603` / `S1396`, the key the rest of Para ti uses. */
@@ -35,12 +57,23 @@ export type PideTitle = {
   where: Where;
   /** Already in their Quiero ver. */
   saved: boolean;
-  /** Place in Claude's order across the request (the page sorts by it). */
+  /** Place in Claude's order across the request. */
   rank: number;
-};
+  /** Every known service it streams on in Mexico, the person's own first (the logos on the card). */
+  platforms: Platform[];
+  /** Which ask of its thread brought it: 0 the first, 1 the first refine… (FIL-128). */
+  step?: number;
+} & PideDetails;
+
+/** On the person's own platforms: what «Mis plataformas» keeps in the deck. */
+export const isMine = (title: Pick<PideTitle, "where">) => title.where.tier === "mine";
 
 /** One line of the NDJSON stream /api/para-ti/pide sends. */
-export type PideLine = { type: "title"; title: PideTitle } | { type: "done"; source: "claude" | "tmdb" } | { type: "error"; error: string };
+export type PideLine =
+  | { type: "title"; title: PideTitle }
+  | { type: "details"; key: string; details: PideDetails }
+  | { type: "done"; source: "claude" | "tmdb"; pedido?: PedidoSummary }
+  | { type: "error"; error: string };
 
 export type PideDeps = {
   /** Sends the request; calls `onItem` with each pick as soon as Claude has written it. Returns the whole answer. */
@@ -52,6 +85,8 @@ export type PideDeps = {
   /** Keys in their Quiero ver. */
   saved: ReadonlySet<string>;
   platforms: readonly Platform[];
+  /** What the card draws, read once the title is known to be in Mexico. Optional: without it the title goes bare. */
+  details?: (title: PideTitle) => Promise<PideDetails | null>;
 };
 
 export type PideStats = { proposed: number; notFound: number; notInMexico: number; excluded: number; calls: number };
@@ -85,13 +120,29 @@ const check = async (proposal: PideProposal, rank: number, deps: PideDeps): Prom
   if (!hit) return { kind: "notFound", label };
   const key = titleKeyOf(hit.kind, hit.tmdbId);
   if (deps.excluded.has(key)) return { kind: "excluded", label };
-  const where = whereToWatch(await deps.providers(hit.tmdbId, hit.kind).catch(() => null), deps.platforms);
+  const data = await deps.providers(hit.tmdbId, hit.kind).catch(() => null);
+  const where = whereToWatch(data, deps.platforms);
   if (!where) return { kind: "notInMexico", label };
   return {
     kind: "ok",
-    title: { key, tmdbId: hit.tmdbId, kind: hit.kind, name: hit.name, year: hit.year, posterPath: hit.posterPath, why: proposal.why, where, saved: deps.saved.has(key), rank },
+    title: {
+      key,
+      tmdbId: hit.tmdbId,
+      kind: hit.kind,
+      name: hit.name,
+      year: hit.year,
+      posterPath: hit.posterPath,
+      why: proposal.why,
+      where,
+      saved: deps.saved.has(key),
+      rank,
+      platforms: streamingPlatformsOf(data, deps.platforms),
+      ...NO_DETAILS,
+    },
   };
 };
+
+const labelOf = (title: PideTitle) => `${title.name} (${title.year ?? "?"})`;
 
 const kindFits = (kind: PideKind, title: PideTitle) => kind === "all" || title.kind === kind;
 
@@ -100,12 +151,30 @@ export const runPide = async (
   context: PideContext,
   deps: PideDeps,
   onTitle: (title: PideTitle) => void = () => undefined,
+  onDetails: (key: string, details: PideDetails) => void = () => undefined,
 ): Promise<PideOutcome | null> => {
   const stats: PideStats = { proposed: 0, notFound: 0, notInMexico: 0, excluded: 0, calls: 0 };
   const titles: PideTitle[] = [];
   const keys = new Set<string>();
   let rank = 0;
   let current = context;
+  const reading: Array<Promise<void>> = [];
+  // The card's extras come after the title is out; the answer waits for them so what is stored is whole.
+  const readDetails = (title: PideTitle) => {
+    if (!deps.details) return;
+    reading.push(
+      deps
+        .details(title)
+        .then((details) => {
+          if (!details) return;
+          Object.assign(title, details);
+          onDetails(title.key, details);
+        })
+        .catch(() => undefined),
+    );
+  };
+  const mineOnly = context.scope === "mine" && deps.platforms.length > 0;
+  const enough = () => (mineOnly ? titles.filter(isMine).length >= PIDE_MINE_MIN : titles.length >= PIDE_MIN);
   for (let round = 0; round < 2; round++) {
     stats.calls++;
     const started = new Set<string>();
@@ -127,6 +196,7 @@ export const runPide = async (
           keys.add(item.title.key);
           titles.push(item.title);
           onTitle(item.title);
+          readDetails(item.title);
         }),
       );
     };
@@ -138,14 +208,19 @@ export const runPide = async (
     const proposals = parsePideAnswer(text);
     proposals?.forEach(take);
     await Promise.all(checks);
-    if (!proposals && started.size === 0) return round === 0 ? null : { titles, stats };
-    if (titles.length >= PIDE_MIN) break;
+    if (!proposals && started.size === 0) {
+      if (round === 0) return null;
+      break;
+    }
+    if (enough()) break;
     current = {
       ...current,
-      shown: [...current.shown, ...titles.map((title) => `${title.name} (${title.year ?? "?"})`)],
+      shown: [...context.shown, ...titles.map(labelOf)],
       unavailable: [...current.unavailable, ...missing],
+      ...(mineOnly ? { elsewhere: titles.filter((title) => !isMine(title)).map(labelOf) } : {}),
     };
   }
+  await Promise.all(reading);
   titles.sort((a, b) => a.rank - b.rank);
   return { titles, stats };
 };

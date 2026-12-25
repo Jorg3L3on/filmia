@@ -1,10 +1,14 @@
 "use server";
 
 import { and, eq, isNull } from "drizzle-orm";
-import { db, titles } from "@/db";
+import { db, titles, users } from "@/db";
 import { forgetUserAffinity } from "@/lib/affinity-store";
 import { findCatalogByTmdb } from "@/lib/catalog";
-import { parseTitleKey } from "@/lib/pide/engine";
+import { parseTitleKey, type PideTitle } from "@/lib/pide/engine";
+import { isPedidoId } from "@/lib/pide/pedidos";
+import { deleteAllPedidos, deletePedido, loadPedido } from "@/lib/pide/pedidos-store";
+import { parseParaTiPrefs, type ParaTiPrefs } from "@/lib/pide/prefs";
+import { loadPideSets, refreshPideTitles } from "@/lib/pide/store";
 import { refreshAfterSave } from "@/lib/refresh-after-save";
 import { requireUserId } from "@/lib/session";
 import { ensureOwnTitleFor, removeFromWatchlistFor } from "@/lib/title-writes";
@@ -101,5 +105,40 @@ export const undoSeenFromParaTi = async (titleId: string, created: boolean): Pro
   if (created) await db.delete(titles).where(and(owned, isNull(titles.impliedRating)));
   await db.update(titles).set({ watchedAt: null, watchedUndated: false, updatedAt: new Date() }).where(owned);
   refresh(userId);
+  return { ok: true };
+};
+
+/** FIL-128 · «Mis plataformas», «Películas» and «Series» are remembered for the next visit. */
+export const saveParaTiPrefs = async (prefs: ParaTiPrefs): Promise<ParaTiResult> => {
+  const userId = await requireUserId();
+  await db.update(users).set({ paraTiPrefs: parseParaTiPrefs(prefs) }).where(eq(users.id, userId));
+  return { ok: true };
+};
+
+export type OpenPedidoResult = { ok: true; steps: string[]; titles: PideTitle[] } | { ok: false; error: string };
+
+const NO_PEDIDO = "Ese pedido ya no está.";
+
+/** FIL-128 · one of the person's own conversations, with its cards as they are today. */
+export const openPedido = async (id: string): Promise<OpenPedidoResult> => {
+  const userId = await requireUserId();
+  if (!isPedidoId(id)) return { ok: false, error: NO_PEDIDO };
+  const sets = await loadPideSets(userId);
+  const pedido = await loadPedido(userId, id, sets);
+  if (!pedido) return { ok: false, error: NO_PEDIDO };
+  return { ok: true, steps: pedido.steps, titles: await refreshPideTitles(pedido.titles, sets.saved) };
+};
+
+/** FIL-128 · «Borrar» on one conversation of «Tus pedidos». Only the person's own. */
+export const removePedido = async (id: string): Promise<ParaTiResult> => {
+  const userId = await requireUserId();
+  if (!isPedidoId(id) || !(await deletePedido(userId, id))) return { ok: false, error: NO_PEDIDO };
+  return { ok: true };
+};
+
+/** FIL-128 · «Borrar todo»: every stored conversation of this person. */
+export const removeAllPedidos = async (): Promise<ParaTiResult> => {
+  const userId = await requireUserId();
+  await deleteAllPedidos(userId);
   return { ok: true };
 };

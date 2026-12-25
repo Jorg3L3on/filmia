@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { runPide, type PideDeps } from "@/lib/pide/engine";
-import { frontFirst, pickTmdbMatch, whereToWatch, type TmdbHit } from "@/lib/pide/match";
+import { NO_DETAILS, runPide, type PideDeps } from "@/lib/pide/engine";
+import { frontFirst, pickTmdbMatch, streamingPlatformsOf, whereToWatch, type TmdbHit } from "@/lib/pide/match";
 import { buildPideParams, cleanWhy, completePicks, parsePideAnswer, proposalOf, type PideContext, type PideLibrary } from "@/lib/pide/request";
 import type { WatchProvidersMxData } from "@/lib/watch-providers";
 
@@ -274,5 +274,80 @@ describe("pide · a whole request", () => {
     const { deps } = fakeDeps([answer([["Prisoners", 2013], ["Incendies", 2010]]), answer([])]);
     const outcome = await runPide(library, context({ kind: "SERIES" }), deps);
     assert.deepEqual(outcome?.titles, []);
+  });
+});
+
+describe("pide · FIL-128 · what the card draws", () => {
+  it("lists every known platform, the person's own first, without add-on channels", () => {
+    const data = offers({ flatrate: [offer(11, "MUBI"), offer(8, "Netflix"), offer(1899, "HBO Max Amazon Channel"), offer(8, "Netflix")] });
+    assert.deepEqual(streamingPlatformsOf(data, ["NETFLIX"]), ["NETFLIX", "MUBI"]);
+    assert.deepEqual(streamingPlatformsOf(data, []), ["MUBI", "NETFLIX"]);
+    assert.deepEqual(streamingPlatformsOf(null, ["NETFLIX"]), []);
+  });
+
+  it("a title goes out bare and its scores follow: the card never waits for them", async () => {
+    const { deps } = fakeDeps([answer([["Prisoners", 2013], ["Sicario", 2015], ["Incendies", 2010]])], {
+      details: async (title) => (title.key === "M146233" ? { ...NO_DETAILS, genre: "Suspenso · Crimen", runtimeMinutes: 153, imdbRating: 8.2, rtScore: 81, metascore: 70, posterAmbient: "40 60 80" } : null),
+    });
+    const sent: Array<[string, number | null]> = [];
+    const later: string[] = [];
+    const outcome = await runPide(
+      library,
+      context(),
+      deps,
+      (title) => sent.push([title.key, title.imdbRating]),
+      (key, details) => later.push(`${key}:${details.imdbRating}`),
+    );
+    assert.deepEqual(sent.find(([key]) => key === "M146233"), ["M146233", null]);
+    assert.deepEqual(later, ["M146233:8.2"]);
+    const first = outcome?.titles[0];
+    assert.deepEqual([first?.genre, first?.runtimeMinutes, first?.imdbRating, first?.rtScore, first?.metascore, first?.posterAmbient], ["Suspenso · Crimen", 153, 8.2, 81, 70, "40 60 80"]);
+    assert.deepEqual(first?.platforms, ["NETFLIX"]);
+    // One without details is still a whole title.
+    assert.equal(outcome?.titles[1]?.imdbRating, null);
+  });
+
+  it("a details lookup that fails does not lose the title", async () => {
+    const { deps } = fakeDeps([answer([["Prisoners", 2013], ["Sicario", 2015], ["Incendies", 2010]])], {
+      details: async () => {
+        throw new Error("omdb down");
+      },
+    });
+    const outcome = await runPide(library, context(), deps);
+    assert.equal(outcome?.titles.length, 3);
+  });
+});
+
+describe("pide · FIL-128 · «Mis plataformas»", () => {
+  it("says so to Claude only when it is on", () => {
+    const off = buildPideParams(library, context()).messages[0]!.content;
+    assert.doesNotMatch(off, /donde|fuera_de_sus_plataformas/);
+    const on = buildPideParams(library, context({ scope: "mine", elsewhere: ["Sicario (2015)"] })).messages[0]!.content;
+    assert.match(on, /"donde":"solo sus plataformas"/);
+    assert.match(on, /Sicario \(2015\)/);
+    assert.match(buildPideParams(library, context()).system[0]!.text, /fuera_de_sus_plataformas/);
+  });
+
+  it("asks once more when too few are on their platforms, naming what is elsewhere, and keeps those too", async () => {
+    const { deps, asked } = fakeDeps([answer([["Prisoners", 2013], ["Sicario", 2015], ["Incendies", 2010]]), answer([["Memories of Murder", 2003]])]);
+    const outcome = await runPide(library, context({ scope: "mine" }), deps);
+    assert.equal(asked.length, 2);
+    const second = JSON.parse(asked[1]!) as { fuera_de_sus_plataformas: string[]; ya_mostrados: string[] };
+    assert.deepEqual(second.fuera_de_sus_plataformas, ["Sicario (2015)", "Incendios (2010)"]);
+    assert.deepEqual(second.ya_mostrados, ["La sospecha (2013)", "Sicario (2015)", "Incendios (2010)"]);
+    // What is outside their platforms stays in the answer: the deck's closing card offers it.
+    assert.deepEqual(outcome?.titles.map((title) => title.where.tier), ["mine", "rent", "stream", "buy"]);
+  });
+
+  it("anywhere, three are enough: no second call", async () => {
+    const { deps, asked } = fakeDeps([answer([["Prisoners", 2013], ["Sicario", 2015], ["Incendies", 2010]])]);
+    await runPide(library, context({ scope: "all" }), deps);
+    assert.equal(asked.length, 1);
+  });
+
+  it("someone with no platforms is asked as anywhere", async () => {
+    const { deps, asked } = fakeDeps([answer([["Prisoners", 2013], ["Sicario", 2015], ["Incendies", 2010]])], { platforms: [] });
+    await runPide(library, context({ scope: "mine" }), deps);
+    assert.equal(asked.length, 1);
   });
 });

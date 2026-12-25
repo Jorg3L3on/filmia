@@ -1,0 +1,1005 @@
+/* ── Para ti, as a deck (FIL-128) ───────────────────────────────────────────────────────
+ * The page is Inicio's deck with Para ti's controls around it: conversations and switches on
+ * top, the card in the middle said in words under it, one glass field to ask. The deck itself is
+ * Inicio's (`.inicio-deck.is-rail` and friends, in globals.css); only its size and what Para ti
+ * adds live here. Buttons are Cine's clear glass (`.cine-cristal`, `.cine-vidrio`, `.cine-disco`):
+ * a chosen one is white glass with dark text. The light is the middle card's poster colour
+ * (`--inicio-glow`), radial washes only, no blur. Durations and curves are the app's tokens
+ * (docs/motion.md); nothing loops or moves with reduced motion.
+ */
+/*
+ * The page is one screen: the bar, the deck, the card's words and the field to ask all fit between
+ * the top and the dock, and the deck takes whatever height is left. On a screen too short for a
+ * poster of 6.5rem the page scrolls a little instead of shrinking it to a stamp.
+ */
+.pt {
+  --inicio-glow: var(--accent-rgb);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  margin-inline: auto;
+}
+
+.pt-light {
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1.5rem - env(safe-area-inset-top)) -1rem 9rem;
+  background:
+    radial-gradient(62% 50% at 50% 40%, rgb(var(--inicio-glow) / 0.46), rgb(var(--inicio-glow) / 0.14) 48%, transparent 78%),
+    radial-gradient(40% 28% at 88% 0%, rgb(var(--affinity-rgb) / 0.12), transparent 70%);
+  -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent);
+  mask-image: linear-gradient(180deg, #000 62%, transparent);
+  animation: inicio-breath var(--duration-ambient-fast) ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* ── Top: conversations and switches ── */
+.pt-barra {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.pt-top {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.pt-reloj {
+  flex: none;
+}
+
+.pt-hilos {
+  display: flex;
+  flex: 1;
+  gap: 0.375rem;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  /* Room for the focus ring and the glass shadow, which the scroll box would cut. */
+  margin-block: -0.375rem;
+  padding-block: 0.375rem;
+  padding-inline: 2px 1.25rem;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 1.5rem), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 1.5rem), transparent);
+}
+
+.pt-hilos::-webkit-scrollbar {
+  display: none;
+}
+
+.pt-chip.cine-vidrio {
+  flex: none;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  font-size: 13.5px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  transition:
+    background-color var(--duration-tab) var(--ease-out),
+    color var(--duration-tab) var(--ease-out),
+    transform var(--duration-press) var(--spring);
+}
+
+.pt-chip.cine-vidrio:active {
+  transform: scale(0.96);
+}
+
+.pt-chip[aria-pressed="true"] {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.96), rgb(255 255 255 / 0.82));
+  color: #14181d;
+  text-shadow: none;
+}
+
+@media (hover: hover) {
+  .pt-chip.cine-vidrio[aria-pressed="true"]:hover {
+    background: linear-gradient(180deg, #fff, rgb(255 255 255 / 0.9));
+  }
+}
+
+.pt-chip-n {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.62;
+}
+
+.pt-hilo-text {
+  display: inline-block;
+  max-width: 11rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  /* Descenders and the closing quote stay inside the clip. */
+  line-height: 1.3;
+}
+
+.pt-hilo-vivo {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--affinity);
+  animation: pt-pulso 1.2s ease-in-out infinite;
+}
+
+.pt-filtros {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.pt-filtros-tipo {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.pt-aviso {
+  align-self: center;
+  max-width: 32.5rem;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 0.875rem;
+  background: rgb(12 16 24 / 0.55);
+  padding: 0.5rem 0.875rem;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--fog);
+  text-align: center;
+}
+
+/* ── The deck ── */
+.pt-mazo {
+  position: relative;
+  display: flex;
+  /* A basis of 0, not auto: with auto the browser measured the deck against an empty box. */
+  flex: 1 1 0;
+  min-height: calc(6.5rem * 1.83 + 2.25rem);
+  flex-direction: column;
+  justify-content: center;
+  container-type: size;
+}
+
+/*
+ * Inicio gives its deck half the screen; here the card's words, the actions and the field to ask
+ * also have to fit, so the card is sized from the height the page has left for the deck: a centre
+ * card is 1.83 slots tall, plus the dots under it.
+ */
+.pt .inicio-deck.is-rail {
+  --slot: clamp(6.5rem, min(calc((100cqh - 2.25rem) / 1.83), 52vw), 12.5rem);
+}
+
+.pt-deck .inicio-slot {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* A card is dealt when it joins: the ones Claude is still sending, and a whole deck on opening a conversation. */
+.pt-deck .inicio-slot-face,
+.pt-deck .pt-panel,
+.pt-deck .pt-fantasma {
+  animation: pt-reparte var(--duration-morph) var(--ease-out) backwards;
+}
+
+/* Not on the person's platforms: the poster steps back a little and a small word says why. */
+.pt-face.is-fuera {
+  filter: saturate(0.82);
+}
+
+.pt-fuera {
+  align-items: center;
+  gap: 4px;
+}
+
+.pt-fuera .inicio-slot-plat {
+  filter: grayscale(0.55);
+  opacity: 0.85;
+}
+
+.pt-fuera-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding-inline: 7px;
+  border-radius: 999px;
+  background: rgb(10 12 14 / 0.88);
+  color: var(--paper);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow:
+    0 0 0 1.5px rgb(14 17 20 / 0.9),
+    inset 0 0 0 1px rgb(255 255 255 / 0.18),
+    0 6px 14px -4px rgb(0 0 0 / 0.8);
+}
+
+/* A side card keeps its logo and drops the word: there is no room for both under the middle card. */
+.inicio-slot:not(.is-center) .pt-fuera-pill {
+  display: none;
+}
+
+/* While Claude answers: the place the next card will take. */
+.pt-fantasma {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 1.5px dashed rgb(255 255 255 / 0.26);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.035);
+}
+
+.pt-fantasma-luz {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, rgb(var(--affinity-rgb) / 0.2) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: pt-barrido 1.8s var(--ease-out) infinite;
+}
+
+/* The deck's last card: glass, with what is left to do. Sized in the card's own widths. */
+.pt-panel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--slot) * 0.028);
+  overflow: hidden;
+  padding: calc(var(--slot) * 0.07);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.11), rgb(255 255 255 / 0.03)), rgb(18 22 27 / 0.86);
+  box-shadow:
+    0 24px 42px -16px #000,
+    inset 0 1px 1px rgb(255 255 255 / 0.3),
+    inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  color: var(--paper);
+  text-align: center;
+}
+
+.pt-panel-numero {
+  font-family: var(--font-serif);
+  font-size: calc(var(--slot) * 0.3);
+  font-weight: 600;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+}
+
+.pt-panel-titulo {
+  font-family: var(--font-serif);
+  font-size: calc(var(--slot) * 0.092);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.pt-panel-text,
+.pt-panel-detalle {
+  font-size: calc(var(--slot) * 0.066);
+  line-height: 1.25;
+  color: rgb(240 242 244 / 0.78);
+  text-wrap: balance;
+}
+
+.pt-panel-detalle {
+  color: var(--fog);
+}
+
+.pt-panel-acciones {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  gap: calc(var(--slot) * 0.036);
+  margin-top: calc(var(--slot) * 0.04);
+}
+
+/* The middle card is drawn 1.214×, so 36.5 px here is a 44 px target on the screen. */
+.pt-panel-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: max(calc(var(--slot) * 0.23), 36.5px);
+  padding-inline: calc(var(--slot) * 0.04);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.1);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
+  color: var(--paper);
+  font-size: calc(var(--slot) * 0.074);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color var(--duration-tab) var(--ease-out),
+    transform var(--duration-press) var(--spring);
+}
+
+.pt-panel-btn.is-main {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.96), rgb(255 255 255 / 0.82));
+  color: #14181d;
+  box-shadow: none;
+}
+
+.pt-panel-btn:active {
+  transform: scale(0.96);
+}
+
+/* A short deck (a small phone) has no room for the breakdown under the number. */
+@container (height < 17.5rem) {
+  .pt-panel-detalle {
+    display: none;
+  }
+}
+
+/* The closing card holds buttons: it does not bob like a poster. */
+.pt-deck .inicio-slot.is-center .inicio-slot-float.is-quieta {
+  animation: none;
+}
+
+.pt-dot-extra {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4);
+}
+
+.pt-cuenta {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  line-height: 1rem;
+  color: rgb(240 242 244 / 0.7);
+  text-align: center;
+  pointer-events: none;
+}
+
+.pt-cuenta span {
+  color: var(--fog);
+  font-weight: 500;
+}
+
+/* What Claude is doing, on the deck's lower edge, over the dots. */
+.pt-estado {
+  position: absolute;
+  left: 50%;
+  bottom: -0.25rem;
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: calc(100% - 1rem);
+  padding: 0.375rem 0.75rem;
+  border-radius: 999px;
+  background: rgb(14 17 20 / 0.86);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.14),
+    0 10px 24px -10px #000;
+  color: var(--paper);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: pt-aparece var(--duration-enter) var(--ease-out) backwards;
+}
+
+.pt-estado-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--affinity);
+  animation: pt-pulso 1.2s ease-in-out infinite;
+}
+
+/* ── Under the deck: the card in words, the actions, the field ── */
+.pt-bajo {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 32.5rem;
+  margin-inline: auto;
+}
+
+/* Tall enough for a full card (two lines of «why»), so swiping never moves the field under it. */
+.pt-carta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 12.75rem;
+  text-align: center;
+  animation: fade-up 320ms var(--ease-out);
+}
+
+.pt-carta.is-vacia {
+  justify-content: center;
+  animation: none;
+}
+
+.pt-genero {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  line-height: 1rem;
+  text-transform: uppercase;
+  color: rgb(240 242 244 / 0.62);
+}
+
+.pt-nombre {
+  display: -webkit-box;
+  max-width: 20ch;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-family: var(--font-serif);
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  text-shadow: 0 2px 18px rgb(0 0 0 / 0.55);
+  color: var(--paper);
+}
+
+.pt-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 0.625rem;
+  min-height: 1.75rem;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: rgb(240 242 244 / 0.78);
+}
+
+.pt-donde {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fog);
+}
+
+.pt-porque {
+  display: flex;
+  gap: 0.375rem;
+  max-width: 34ch;
+  font-size: 14px;
+  line-height: 1.35;
+  color: rgb(240 242 244 / 0.9);
+  text-align: left;
+}
+
+.pt-porque > span:last-child {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.pt-porque-icon {
+  flex: none;
+  margin-top: 0.15rem;
+  color: var(--affinity);
+}
+
+.pt-acciones {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  margin-top: auto;
+  padding-top: 0.375rem;
+}
+
+.pt-abrir.cine-cristal,
+.pt-abrir.cine-vidrio {
+  flex: 1;
+  min-width: 0;
+  padding: 0 0.875rem;
+  font-size: 15px;
+}
+
+.pt-abrir svg {
+  flex: none;
+}
+
+.pt-abrir-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  /* Room for descenders inside the clip. */
+  line-height: 1.4;
+}
+
+.pt-acciones .cine-disco {
+  flex: none;
+  transition:
+    background-color var(--duration-tab) var(--ease-out),
+    color var(--duration-tab) var(--ease-out),
+    opacity var(--duration-tab) var(--ease-out),
+    transform var(--duration-press) var(--spring);
+}
+
+.pt-acciones .cine-disco:disabled:not([aria-pressed="true"]) {
+  opacity: 0.55;
+}
+
+/* The long press on the poster, reachable by keyboard: it only shows with the focus on it. */
+.pt-esta-noche {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pt-esta-noche:focus-visible {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--paper);
+}
+
+.pt-pensando {
+  max-width: 28ch;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--fog);
+  text-wrap: balance;
+}
+
+.pt-componer.cine-vidrio {
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0 0.375rem 0 1.125rem;
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: rgb(240 242 244 / 0.7);
+  text-shadow: none;
+}
+
+.pt-componer:disabled {
+  cursor: default;
+  color: var(--fog);
+}
+
+.pt-componer-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.4;
+}
+
+.pt-componer-send {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.96), rgb(255 255 255 / 0.82));
+  color: #14181d;
+}
+
+.pt-componer:disabled .pt-componer-send {
+  background: rgb(255 255 255 / 0.12);
+  color: var(--fog);
+}
+
+/* ── Sheets: asking, and «Tus pedidos» ── */
+.pt-sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.75rem 1rem 0.25rem;
+}
+
+.pt-sheet-title {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--paper);
+}
+
+.pt-segmento {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.07);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+
+.pt-segmento-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+  border-radius: 999px;
+  color: rgb(240 242 244 / 0.8);
+  font-size: 13.5px;
+  font-weight: 600;
+  transition:
+    background-color var(--duration-tab) var(--ease-out),
+    color var(--duration-tab) var(--ease-out);
+}
+
+.pt-segmento-item[aria-pressed="true"] {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.96), rgb(255 255 255 / 0.82));
+  color: #14181d;
+}
+
+.pt-segmento-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+
+/* 16 px: iOS zooms the page on a smaller field. */
+.pt-campo {
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0 1rem;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.06);
+  color: var(--paper);
+  font-size: 16px;
+  outline: none;
+  transition: border-color var(--duration-tab) var(--ease-out);
+}
+
+.pt-campo::placeholder {
+  color: var(--fog);
+}
+
+.pt-campo:focus {
+  border-color: rgb(255 255 255 / 0.55);
+}
+
+.pt-sheet-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.pt-sheet-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fog);
+}
+
+.pt-atajos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.pt-atajo {
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+  color: var(--paper);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  transition:
+    background-color var(--duration-tab) var(--ease-out),
+    transform var(--duration-press) var(--spring);
+}
+
+.pt-atajo:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) {
+  .pt-atajo:hover {
+    background: rgb(255 255 255 / 0.12);
+  }
+}
+
+.pt-filtros.is-sheet {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+.pt-sheet-go.cine-cristal {
+  width: 100%;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.96), rgb(255 255 255 / 0.82));
+  color: #14181d;
+  text-shadow: none;
+}
+
+.pt-sheet-go.cine-cristal:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.pt-sheet-note {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--fog);
+  text-align: center;
+}
+
+.pt-pedidos-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.pt-borrar-todo {
+  min-height: 2.75rem;
+  padding-inline: 0.5rem;
+  border-radius: 999px;
+  color: var(--fog);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pt-pedidos-vacio {
+  padding-block: 1.5rem;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--fog);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.pt-pedidos-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.pt-pedidos-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.375rem;
+}
+
+.pt-pedido {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 1rem;
+}
+
+.pt-pedido.is-on {
+  background: rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+}
+
+.pt-pedido-abrir {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  min-height: 4rem;
+  padding: 0.375rem 0.25rem 0.375rem 0.5rem;
+  border-radius: 1rem;
+  text-align: left;
+}
+
+/* Three small posters, fanned like the deck they open. */
+.pt-pedido-fan {
+  position: relative;
+  flex: none;
+  width: 4.5rem;
+  height: 3.25rem;
+}
+
+.pt-pedido-poster {
+  position: absolute;
+  top: 0.25rem;
+  left: 50%;
+  width: 1.875rem;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--well);
+  box-shadow:
+    0 6px 12px -6px #000,
+    inset 0 0 0 1px rgb(255 255 255 / 0.14);
+  transform: translateX(-50%);
+}
+
+.pt-pedido-poster:nth-child(1) {
+  z-index: 2;
+}
+
+.pt-pedido-poster:nth-child(2) {
+  transform: translateX(calc(-50% - 1.25rem)) translateY(0.2rem) rotate(-7deg);
+  filter: brightness(0.8);
+}
+
+.pt-pedido-poster:nth-child(3) {
+  transform: translateX(calc(-50% + 1.25rem)) translateY(0.2rem) rotate(7deg);
+  filter: brightness(0.8);
+}
+
+.pt-pedido-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.pt-pedido-nombre {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--paper);
+}
+
+.pt-pedido-meta {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--fog);
+}
+
+.pt-pedido-borrar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  color: var(--fog);
+}
+
+@media (hover: hover) {
+  .pt-pedido-abrir:hover {
+    background: rgb(255 255 255 / 0.06);
+  }
+
+  .pt-pedido-borrar:hover,
+  .pt-borrar-todo:hover {
+    color: var(--paper);
+  }
+}
+
+/* ── Wider screens: the conversations and the switches share one row, the deck fans five cards. ── */
+@media (min-width: 40rem) {
+  .pt {
+    gap: 0.75rem;
+  }
+
+  .pt-light {
+    inset: -2rem -6rem 8rem;
+    -webkit-mask-image: radial-gradient(ellipse 58% 62% at 50% 42%, #000 35%, transparent 78%);
+    mask-image: radial-gradient(ellipse 58% 62% at 50% 42%, #000 35%, transparent 78%);
+  }
+
+  .pt-barra {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .pt-top {
+    flex: 1;
+  }
+
+  .pt-filtros {
+    flex: none;
+  }
+
+  .pt .inicio-deck.is-rail {
+    --slot: clamp(6.5rem, calc((100cqh - 2.25rem) / 1.83), 12.5rem);
+  }
+}
+
+@keyframes pt-reparte {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
+  }
+}
+
+@keyframes pt-aparece {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pt-pulso {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes pt-barrido {
+  0% {
+    transform: translateX(-120%);
+  }
+  70%,
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pt-light,
+  .pt-carta,
+  .pt-estado,
+  .pt-hilo-vivo,
+  .pt-estado-dot,
+  .pt-deck .inicio-slot-face,
+  .pt-deck .pt-panel,
+  .pt-deck .pt-fantasma,
+  .pt-fantasma-luz {
+    animation: none;
+  }
+
+  .pt-fantasma-luz {
+    content: none;
+    display: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .pt-panel {
+    background: #232a31;
+  }
+
+  .pt-chip[aria-pressed="true"],
+  .pt-segmento-item[aria-pressed="true"],
+  .pt-panel-btn.is-main,
+  .pt-sheet-go.cine-cristal,
+  .pt-componer-send {
+    background: #f0f2f4;
+  }
+}

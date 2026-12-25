@@ -19,6 +19,8 @@ export const PIDE_HISTORY_MAX = 6;
 export const PIDE_SHOWN_MAX = 120;
 
 export type PideKind = "all" | "MOVIE" | "SERIES";
+/** Where the person wants the picks from (FIL-128): only their own platforms, or anywhere in Mexico. */
+export type PideScope = "mine" | "all";
 
 export type PideLibrary = {
   input: PortraitInput;
@@ -38,6 +40,10 @@ export type PideContext = {
   unavailable: string[];
   /** Streamed lately on the person's platforms: Claude cannot know these. */
   recent: Array<{ name: string; year: number | null; kind: "pelicula" | "serie"; platform: string }>;
+  /** «Mis plataformas» is on (FIL-128): Claude sticks to what the person already pays for. */
+  scope?: PideScope;
+  /** Titles Claude proposed that are not on the person's platforms (a retry with `scope: "mine"` is told so). */
+  elsewhere?: string[];
 };
 
 const SYSTEM = `Eres quien recomienda en Filmia, una app mexicana para decidir qué ver. Una persona te dice qué se le antoja (o nada: entonces sorpréndela con algo que le vaya a gustar) y tú propones títulos con todo lo que sabes de cine y series, de cualquier país y época. Recomiendas como un amigo cinéfilo que conoce bien su gusto, no como un algoritmo de lo más popular.
@@ -50,6 +56,7 @@ Reglas:
 - Nunca propongas algo que ya vio, calificó, abandonó o descartó, ni nada de «ya_mostrados». De lo que guardó (saved) pon como máximo 2 en toda la lista y nunca en los tres primeros lugares: ya lo conoce, tu trabajo es encontrarle algo nuevo.
 - Mezcla: unos que casi seguro le gustan y otros menos conocidos que no habría encontrado solo. Evita repetir los mismos clásicos obvios si su historial muestra que ya conoce ese terreno.
 - Puede verlo en sus plataformas o rentarlo; si dos opciones son igual de buenas, prefiere la que está en sus plataformas. «recientes» llegó hace poco a sus plataformas: úsalo si encaja.
+- Si «donde» dice solo sus plataformas: propón únicamente títulos que, hasta donde sabes, están hoy en el catálogo de México de las plataformas de su historial («plataformas»), nada de renta ni de otros servicios. «fuera_de_sus_plataformas» son títulos que propusiste y no están ahí: no los repitas y busca en otra parte de esos catálogos.
 - Respeta el tipo pedido (película, serie o ambos).
 - why: una línea en español de México, en segunda persona, máximo 120 caracteres, concreta y sin spoilers; si puedes, ancla en algo de su historial («Si te atrapó Zodiac…»). Nada genérico como «una gran película». Es solo el texto que verá la persona: sin corchetes, llaves ni comillas de formato.
 - La persona ve cada título en cuanto lo escribes, así que la lista es final desde el primero: nunca te corrijas dentro de ella. Si dudas de un título, no lo escribas; cada why recomienda su propio título, nunca lo descarta ni habla de otro lugar de la lista.
@@ -104,6 +111,8 @@ export const requestBlock = (context: PideContext) =>
     ya_mostrados: context.shown.slice(-PIDE_SHOWN_MAX),
     no_disponibles_en_mexico: context.unavailable,
     recientes: context.recent,
+    // Only said when «Mis plataformas» is on: an older request reads exactly as before.
+    ...(context.scope === "mine" ? { donde: "solo sus plataformas", fuera_de_sus_plataformas: context.elsewhere ?? [] } : {}),
   });
 
 export const buildPideParams = (library: PideLibrary, context: PideContext) => ({
