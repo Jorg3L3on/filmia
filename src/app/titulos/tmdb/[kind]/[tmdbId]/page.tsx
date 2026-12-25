@@ -177,7 +177,7 @@ const TitlePreview = async ({
       />
       <section className="ficha-head" aria-label={title.name}>
         <FichaTopBar
-          trailing={fichaTrailing(row.id, title.name, title.year, diaryLog ? <DiaryDayChip log={diaryLog} /> : undefined)}
+          trailing={fichaTrailing(title, diaryLog ? <DiaryDayChip log={diaryLog} /> : undefined)}
         />
         <Suspense fallback={<TitleHero {...heroProps(title, null, { posterKey, imdbPending: pending, affinity, cinema, saga })} />}>
           <PreviewHero

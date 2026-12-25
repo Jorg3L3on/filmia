@@ -26,6 +26,25 @@ export const ogImageSrc = async (src: string | null) =>
   src?.startsWith("/") ? publicDataUrl(src) : src;
 
 /**
+ * A card's poster already read, or null when TMDB does not answer: Satori would leave a hole and
+ * say nothing, and a card that may be kept has to know its poster is there.
+ */
+export const ogPosterData = async (src: string | null) => {
+  if (!src || src.startsWith("/")) {
+    return ogImageSrc(src);
+  }
+  try {
+    const response = await fetch(src, { next: { revalidate: 86_400 } });
+    const type = response.headers.get("content-type");
+    return response.ok && type?.startsWith("image/")
+      ? `data:${type};base64,${Buffer.from(await response.arrayBuffer()).toString("base64")}`
+      : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
  * Pieces of the share OG cards (FIL-I15-4), for next/og (Satori: flexbox and
  * inline styles only). Colours mirror globals.css: canvas, paper, fog, star, accent.
  */
