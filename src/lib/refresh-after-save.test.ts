@@ -1,13 +1,11 @@
 import "@/lib/test-support/node-async-local-storage";
 
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import { after, before, describe, it } from "node:test";
 // eslint-disable-next-line no-restricted-imports -- what these tests compare against
 import { refresh, revalidatePath, unstable_cache } from "next/cache";
 import { workAsyncStorage } from "next/dist/server/app-render/work-async-storage.external.js";
 import { workUnitAsyncStorage } from "next/dist/server/app-render/work-unit-async-storage.external.js";
-import { IncrementalCache } from "next/dist/server/lib/incremental-cache/index.js";
 import { getImplicitTags } from "next/dist/server/lib/implicit-tags.js";
 import { executeRevalidates } from "next/dist/server/revalidation-utils.js";
 import {
@@ -23,6 +21,7 @@ import { db, lists } from "@/db";
 import { closeLocalPg } from "@/db/local-pg";
 import { refreshAfterSave, refreshAfterSharedWrite } from "@/lib/refresh-after-save";
 import { TMDB_CACHE_TAG } from "@/lib/rendering";
+import { memoryIncrementalCache } from "@/lib/test-support/incremental-cache";
 import { describeWithDb } from "@/lib/test-support/local-db";
 import { runAsUser } from "@/lib/test-support/run-as-user";
 import { seeder } from "@/lib/test-support/seed";
@@ -32,17 +31,7 @@ import { seeder } from "@/lib/test-support/seed";
  * TMDB data through `unstable_cache`; a save runs like a Server Action and then applies what it
  * asked to expire, the way Next does when the action ends.
  */
-const incrementalCache = new IncrementalCache({
-  fs,
-  dev: false,
-  flushToDisk: false,
-  minimalMode: false,
-  serverDistDir: "/no-build-here",
-  requestHeaders: {},
-  maxMemoryCacheSize: 10_000_000,
-  previewProps: { previewModeId: "", previewModeSigningKey: "", previewModeEncryptionKey: "" },
-  prerenderManifest: { version: 4, routes: {}, dynamicRoutes: {}, notFoundRoutes: [], preview: {} },
-} as never);
+const incrementalCache = memoryIncrementalCache();
 
 let tmdbCalls = 0;
 const loadPoster = unstable_cache(

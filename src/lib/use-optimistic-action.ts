@@ -21,7 +21,7 @@ export const actionErrorMessage = (
  * Optimistic value that stays put after the transition ends (until the
  * server prop actually changes). Plain `useOptimistic` snaps back to the
  * stale RSC props the moment the action resolves, which is the flicker
- * Jorge feels while Neon + the re-render catch up.
+ * Jorge feels while Neon + revalidatePath catch up.
  */
 export const useStickyOptimistic = <T,>(
   serverValue: T,
