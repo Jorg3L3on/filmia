@@ -26,6 +26,8 @@
  *   reloj    the clock of the current step, which the room draws on every phone
  *   sigue    the label of the advance button while the organizer may move on
  *   fin      the partida is over: the room offers «Otra partida» and «Cambiar de juego»
+ *   contesta whether people are still answering this step, so a phone shows its clock. Left out,
+ *            the room takes a step with a clock and no advance button for one
  *
  * The components get a view and a way to send actions (`PropsPantalla`, `PropsTelefono`). The
  * shared screen never sends answers for anyone.
@@ -53,6 +55,7 @@ export type VistaBase = {
   reloj?: { hasta: number; total: number } | null;
   sigue?: string | null;
   fin?: boolean;
+  contesta?: boolean;
 };
 
 export type JuegoDeSala<Estado, Accion, Vista extends VistaBase, Contenido> = {
