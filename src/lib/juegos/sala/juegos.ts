@@ -1,6 +1,8 @@
 import bolsa from "@/data/asi-le-pusieron.json";
 import { peliDe, reparte, type FilaBolsa } from "@/lib/juegos/asi-le-pusieron/bolsa";
 import { ASI_ID, asiLePusieron } from "@/lib/juegos/asi-le-pusieron/core";
+import { hayPartida, MAYOR_SALA_ID, MAYOR_SALA_MAXIMO, MAYOR_SALA_MINIMO, MAYOR_SALA_SETUP, mayorEnSala, usadosDe } from "@/lib/juegos/grupo/sala";
+import { buildGrupoDecks } from "@/lib/juegos/grupo/store";
 import type { Juego } from "@/lib/juegos/sala/core";
 
 /**
@@ -20,6 +22,20 @@ export const JUEGOS_DE_SALA: readonly Juego[] = [
       const reparto = reparte((bolsa as unknown as FilaBolsa[]).map(peliDe), seed, vistos);
       if (!reparto) throw new Error("asi-le-pusieron: the pool is too small to deal a partida");
       return reparto;
+    },
+  },
+  {
+    id: MAYOR_SALA_ID,
+    nombre: "Mayor o menor",
+    linea: "¿Más o menos? Cada quien responde en su turno y decide si arriesga su bote.",
+    minimo: MAYOR_SALA_MINIMO,
+    maximo: MAYOR_SALA_MAXIMO,
+    modulo: mayorEnSala,
+    // The films the room already dealt wait their turn, as the group game does with its last partidas.
+    contenido: async ({ seed, vistos }) => {
+      const decks = await buildGrupoDecks({ ...MAYOR_SALA_SETUP, categories: [...MAYOR_SALA_SETUP.categories] }, String(seed), [{ id: "sala", films: [...vistos] }]);
+      if (!hayPartida(decks)) throw new Error("mayor-o-menor: the catalog has no films to deal a partida");
+      return { contenido: { decks }, usados: usadosDe(decks) };
     },
   },
 ];

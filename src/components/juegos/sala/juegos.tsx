@@ -3,7 +3,9 @@
 import type { ComponentType } from "react";
 import { AsiPantalla } from "@/components/juegos/asi-le-pusieron/Pantalla";
 import { AsiTelefono } from "@/components/juegos/asi-le-pusieron/Telefono";
+import { MayorPantalla, MayorTelefono } from "@/components/juegos/grupo/MayorSala";
 import { ASI_ID } from "@/lib/juegos/asi-le-pusieron/core";
+import { MAYOR_SALA_ID } from "@/lib/juegos/grupo/sala";
 import type { PropsPantalla, PropsTelefono } from "@/lib/juegos/sala/contrato";
 
 /**
@@ -20,6 +22,7 @@ export type PiezasDeJuego = {
 
 export const PIEZAS: Record<string, PiezasDeJuego> = {
   [ASI_ID]: { Pantalla: AsiPantalla, Telefono: AsiTelefono, tinte: "#9a5a2c" },
+  [MAYOR_SALA_ID]: { Pantalla: MayorPantalla, Telefono: MayorTelefono, tinte: "#2f6f62" },
 };
 
 export const piezasDe = (id: string | null | undefined) => (id ? PIEZAS[id] : undefined);

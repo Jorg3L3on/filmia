@@ -10,7 +10,8 @@ import type { Butaca, JuegoRegistrado, VistaBase } from "@/lib/juegos/sala/contr
  * phone; otherwise it stays on the shared screen.
  */
 
-export const SALA_MINIMO = 3;
+/** A room is two people or more; each game says how many it takes (FIL-124). */
+export const SALA_MINIMO = 2;
 export const SALA_MAXIMO = 8;
 export const NOMBRE_MAXIMO = 18;
 /** How many monstruitos there are to choose from (`src/components/juegos/monstruitos`). */
@@ -148,11 +149,22 @@ export const butacasDe = (asientos: readonly Asiento[]): Butaca[] =>
     .sort((a, b) => a.seat - b.seat)
     .map(butacaDe);
 
+/**
+ * How many people «Ya estamos todos» waits for: as many as the game the room was opened for takes,
+ * or, in a room with the whole menu, as many as the game that takes the fewest.
+ */
+export const minimoDe = (sala: Pick<Sala, "juego">, juegos: readonly Juego[]) => {
+  const suyo = juegos.find((cada) => cada.id === sala.juego);
+  const pide = suyo ? suyo.minimo : Math.min(...juegos.map((cada) => cada.minimo));
+  return Number.isFinite(pide) ? Math.max(SALA_MINIMO, pide) : SALA_MINIMO;
+};
+
 /** «Ya estamos todos»: to the menu, or straight to the game the room was opened for. */
 export const listos = (sala: Sala, asientos: readonly Asiento[], juegos: readonly Juego[]): { ok: true; paso: "menu" } | { ok: true; paso: "empieza"; juego: Juego } | { ok: false; error: string } => {
   if (sala.fase !== "sala") return { ok: false, error: "La sala ya empezó." };
   const cuantos = presentes(asientos).length;
-  if (cuantos < SALA_MINIMO) return { ok: false, error: "Faltan personas: se juega desde tres." };
+  const minimo = minimoDe(sala, juegos);
+  if (cuantos < minimo) return { ok: false, error: `Faltan personas: se juega desde ${numero(minimo)}.` };
   const juego = juegos.find((cada) => cada.id === sala.juego);
   return juego ? { ok: true, paso: "empieza", juego } : { ok: true, paso: "menu" };
 };
@@ -170,7 +182,8 @@ export const puedeEmpezar = (sala: Sala, asientos: readonly Asiento[], juego: Ju
 };
 
 const NUMEROS = ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho"];
-const numero = (n: number) => NUMEROS[n] ?? String(n);
+/** A count of people as it is said: «tres». */
+export const numero = (n: number) => NUMEROS[n] ?? String(n);
 
 /** A partida starts: the game deals its first state to the people present. */
 export const empezar = (sala: Sala, asientos: readonly Asiento[], juego: Juego, input: { contenido: unknown; usados: readonly string[]; seed: number }, now: number): Sala => {
@@ -291,7 +304,7 @@ export const fotoDe = (sala: Sala, asientos: readonly Asiento[], juegos: readonl
     manda: quienManda(sala, asientos),
     yo: esPantalla ? "pantalla" : (butaca?.id ?? null),
     mando: esPantalla || (butaca != null && puedeMandar(sala, asientos, { butacaId: butaca.id })),
-    minimo: SALA_MINIMO,
+    minimo: minimoDe(sala, juegos),
     maximo: SALA_MAXIMO,
     vista: mirada && enJuego(sala, juego) ? juego.modulo.view(sala.estado, mirada) : null,
   };

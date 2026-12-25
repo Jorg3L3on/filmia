@@ -14,7 +14,7 @@ import "@/components/juegos/cristal.css";
 import "@/components/juegos/grupo/grupo.css";
 import "@/components/juegos/sala/sala.css";
 import type { VistaBase } from "@/lib/juegos/sala/contrato";
-import type { Foto, Orden } from "@/lib/juegos/sala/core";
+import { numero, type Foto, type Orden } from "@/lib/juegos/sala/core";
 
 /**
  * The screen everybody looks at (FIL-107): the door with the code, the menu and the game. It never
@@ -89,7 +89,7 @@ export const SalaPantalla = ({ clave }: { clave: string }) => {
             empezar={
               enPantalla ? (
                 <button type="button" className="cr-bt" data-brillo={presentes.length < foto.minimo ? undefined : ""} disabled={ocupado || presentes.length < foto.minimo} onClick={() => void manda({ t: "listos" })}>
-                  {presentes.length < foto.minimo ? "Se juega desde tres" : "Ya estamos todos"}
+                  {presentes.length < foto.minimo ? `Se juega desde ${numero(foto.minimo)}` : "Ya estamos todos"}
                 </button>
               ) : null
             }
@@ -204,6 +204,7 @@ const Puerta = ({ foto, sacar, empezar }: { foto: Foto; sacar: (butaca: string) 
 
 const Menu = ({ foto, elegir }: { foto: Foto; elegir?: (id: string) => void }) => {
   const jefe = butacaDe(foto.butacas, foto.manda);
+  const somos = foto.butacas.filter((cada) => !cada.fuera).length;
   return (
     <main className="sl-menu cr-entra">
       <h1 className="jg-sf">{jefe ? `${jefe.nombre} está escogiendo` : "¿A qué jugamos?"}</h1>
@@ -211,20 +212,22 @@ const Menu = ({ foto, elegir }: { foto: Foto; elegir?: (id: string) => void }) =
         {foto.juegos.map((juego) => {
           const piezas = piezasDe(juego.id);
           const estilo = { "--cr-c": piezas?.tinte ?? "#39424c" } as CSSProperties;
+          // Not enough people for this one: it stays in the menu, and says how many it takes.
+          const faltan = somos < juego.minimo;
           const dentro = (
             <>
               <b className="jg-sf">{juego.nombre}</b>
-              <span>{juego.linea}</span>
+              <span>{faltan ? `Se juega desde ${numero(juego.minimo)}.` : juego.linea}</span>
             </>
           );
           return (
             <li key={juego.id}>
-              {elegir ? (
+              {elegir && !faltan ? (
                 <button type="button" className="cr-tarjeta cr-toca" style={estilo} onClick={() => elegir(juego.id)}>
                   {dentro}
                 </button>
               ) : (
-                <div className="cr-tarjeta" style={estilo}>
+                <div className="cr-tarjeta" style={estilo} data-faltan={faltan ? "" : undefined}>
                   {dentro}
                 </div>
               )}
