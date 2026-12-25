@@ -1,13 +1,15 @@
 "use client";
 
 import type { ComponentType } from "react";
+import { APocoExisteSalaPantalla, APocoExisteSalaTelefono } from "@/components/juegos/a-poco-existe/EnSala";
 import { AsiPantalla } from "@/components/juegos/asi-le-pusieron/Pantalla";
 import { AsiTelefono } from "@/components/juegos/asi-le-pusieron/Telefono";
+import { APE_GAME_ID } from "@/lib/juegos/a-poco-existe/core";
 import { ASI_ID } from "@/lib/juegos/asi-le-pusieron/core";
 import type { PropsPantalla, PropsTelefono } from "@/lib/juegos/sala/contrato";
 
 /**
- * The two components of each game a room can play (FIL-107), under the same id as its entry in
+ * The two components of each game a room can play (FIL-107, FIL-121), under the same id as its entry in
  * `src/lib/juegos/sala/juegos.ts`. `tinte` is the game's color: its card in the menu and the light behind its screens.
  */
 export type PiezasDeJuego = {
@@ -20,6 +22,7 @@ export type PiezasDeJuego = {
 
 export const PIEZAS: Record<string, PiezasDeJuego> = {
   [ASI_ID]: { Pantalla: AsiPantalla, Telefono: AsiTelefono, tinte: "#9a5a2c" },
+  [APE_GAME_ID]: { Pantalla: APocoExisteSalaPantalla, Telefono: APocoExisteSalaTelefono, tinte: "#8f3550" },
 };
 
 export const piezasDe = (id: string | null | undefined) => (id ? PIEZAS[id] : undefined);

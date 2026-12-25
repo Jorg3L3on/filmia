@@ -87,7 +87,7 @@ describe("proxy public paths", () => {
 
   it("lets a phone into a game room without an account, and keeps the shared screen behind the wall (FIL-107)", () => {
     for (const path of ["/sala", "/sala/PUMA", "/sala/PUMA/estado"]) assert.equal(isPublicPath(path), true, path);
-    for (const path of ["/salas", "/extras/sala/PUMA", "/extras/asi-le-pusieron"]) assert.equal(isPublicPath(path), false, path);
+    for (const path of ["/salas", "/extras/sala/PUMA", "/extras/asi-le-pusieron", "/extras/a-poco-existe"]) assert.equal(isPublicPath(path), false, path);
   });
 
   it("keeps the toast bench off the public list outside development", () => {
