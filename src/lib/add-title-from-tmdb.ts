@@ -235,7 +235,7 @@ export const upsertTitleFromTmdbForUser = async (
   }
 
   if (catalogCreated) {
-    scheduleCatalogEnrichment(shared, { userId, titleId });
+    scheduleCatalogEnrichment(shared, { userId });
   } else {
     scheduleTonightRecompute(userId);
   }

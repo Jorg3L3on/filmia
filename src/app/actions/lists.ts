@@ -16,7 +16,6 @@ import {
   isFixedListSlug,
   isSeriesStatusListSlug,
   listHref,
-  WATCHLIST_SLUG,
 } from "@/lib/lists";
 import {
   type ListMoveDirection,
@@ -24,7 +23,7 @@ import {
   swapAdjacentListItems,
   swapListItemPositions,
 } from "@/lib/list-order";
-import { revalidateSearchAddSurfaces } from "@/lib/revalidate-surfaces";
+import { refreshAfterSave } from "@/lib/refresh-after-save";
 import { requireUserId } from "@/lib/session";
 import { scheduleTonightRecompute } from "@/lib/tonight-store";
 import { isDomainError } from "@/lib/domain-error";
@@ -35,7 +34,6 @@ import {
   parseListName,
   removeFromListFor,
   resolveListItemCatalogIds,
-  revalidateLists,
   userListNameError,
   YEAR_TOP_FROM_CINE,
 } from "@/lib/list-writes";
@@ -91,7 +89,7 @@ const saveListChanges = async (
 
   await db.update(lists).set({ name, description }).where(eq(lists.id, listId));
 
-  revalidateLists(listId);
+  refreshAfterSave();
   return { redirectTo: listHref(existing) };
 };
 
@@ -130,7 +128,7 @@ export const deleteList = async (listId: string) => {
   }
 
   await db.delete(lists).where(eq(lists.id, listId));
-  revalidateLists(listId);
+  refreshAfterSave();
 };
 
 export const addTitleToList = async (listId: string, titleId: string) => {
@@ -187,7 +185,7 @@ export const toggleTitleInList = async (listId: string, titleId: string) => {
       .onConflictDoNothing();
   }
 
-  revalidateLists(listId, titleId, list.slug);
+  refreshAfterSave();
   scheduleTonightRecompute(userId);
 };
 
@@ -197,7 +195,7 @@ export const moveListItem = async (
   direction: ListMoveDirection,
   neighborTitleId?: string | null,
 ) => {
-  const { userId, list } = await requireListAccess(listId, "edit_items");
+  const { userId } = await requireListAccess(listId, "edit_items");
   const catalogIds = await resolveListItemCatalogIds(
     userId,
     listId,
@@ -213,18 +211,18 @@ export const moveListItem = async (
   } else {
     await swapAdjacentListItems(listId, catalogId, direction);
   }
-  revalidateLists(listId, titleId, list.slug);
+  refreshAfterSave();
 };
 
 export const reorderList = async (listId: string, orderedTitleIds: string[]) => {
-  const { userId, list } = await requireListAccess(listId, "edit_items");
+  const { userId } = await requireListAccess(listId, "edit_items");
   const catalogIds = await resolveListItemCatalogIds(userId, listId, orderedTitleIds);
   const changed = await reorderListItems(
     listId,
     orderedTitleIds.flatMap((titleId) => catalogIds.get(titleId) ?? []),
   );
   if (changed) {
-    revalidateLists(listId, undefined, list.slug);
+    refreshAfterSave();
   }
 };
 
@@ -316,12 +314,7 @@ export const saveTmdbTitleInLists = async ({
         .where(and(eq(listItems.catalogId, catalogId), inArray(listItems.listId, removeIds)));
     }
 
-    for (const list of owned) {
-      revalidateLists(list.id, titleId, list.slug);
-    }
-    revalidateSearchAddSurfaces(titleId, {
-      watchlist: owned.some((list) => list.slug === WATCHLIST_SLUG),
-    });
+    refreshAfterSave();
     scheduleTonightRecompute(userId);
 
     return { ok: true, titleId, created: upserted.created };
