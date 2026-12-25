@@ -1,7 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { FILMIA_LISTS_ADMIN_HREF, FILMIA_LISTS_HREF, filmiaListHref, type FilmiaListSource } from "@/lib/filmia-lists/core";
+import { type FilmiaListSource } from "@/lib/filmia-lists/core";
 import {
   saveFilmiaListAsAdmin,
   searchFilmiaListTitlesAsAdmin,
@@ -9,16 +8,14 @@ import {
   type FilmiaListAdminResult,
   type FilmiaListSearchHit,
 } from "@/lib/filmia-lists/admin";
+import { refreshAfterSave } from "@/lib/refresh-after-save";
 import { getLiveSessionUser } from "@/lib/session";
 
 const cut = (value: unknown, max: number) => (typeof value === "string" ? value.slice(0, max) : "");
 
 const refresh = (result: FilmiaListAdminResult) => {
   if (result.ok) {
-    revalidatePath(FILMIA_LISTS_ADMIN_HREF);
-    revalidatePath("/listas");
-    revalidatePath(FILMIA_LISTS_HREF);
-    revalidatePath(filmiaListHref(result.slug));
+    refreshAfterSave();
   }
   return result;
 };

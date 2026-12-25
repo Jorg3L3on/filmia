@@ -25,11 +25,14 @@ export const Espera = ({ yo, gesto = "n", titulo, texto, lugar, final = false, c
   </div>
 );
 
-/** The step's clock as a bar on the bottom edge, in the color given. */
-export const BarraReloj = ({ reloj, ahora, color }: { reloj: { hasta: number; total: number } | null | undefined; ahora: () => number; color: string }) => {
+/** From here down the clock hurries: it changes color and beats. */
+const APURO = 5;
+
+/** The step's clock as a line of light on the bottom edge. */
+export const BarraReloj = ({ reloj, ahora }: { reloj: { hasta: number; total: number } | null | undefined; ahora: () => number }) => {
   const falta = useFalta(reloj, ahora);
   if (!falta) return null;
-  return <span className="sl-reloj" style={{ background: color, transform: `scaleX(${falta.parte})` }} />;
+  return <span className="sl-reloj" data-apuro={falta.segundos <= APURO ? "" : undefined} style={{ transform: `scaleX(${falta.parte})` }} />;
 };
 
 /** The step's clock as «0:12», for a phone's header. */
@@ -37,21 +40,21 @@ export const CifraReloj = ({ reloj, ahora }: { reloj: { hasta: number; total: nu
   const falta = useFalta(reloj, ahora);
   if (!falta) return null;
   return (
-    <span className="jg-num" data-reloj="" aria-label={`Quedan ${falta.segundos} segundos`}>
+    <span className="jg-num" data-reloj="" data-apuro={falta.segundos <= APURO ? "" : undefined} aria-label={`Quedan ${falta.segundos} segundos`}>
       {Math.floor(falta.segundos / 60)}:{String(falta.segundos % 60).padStart(2, "0")}
     </span>
   );
 };
 
-/** Who is done with a step, along the bottom of the shared screen. */
-export const Listos = ({ butacas, listos, hecho = "Listo", falta, tinta, className }: { butacas: readonly Butaca[]; listos: readonly string[]; hecho?: string; falta: string; tinta: string; className?: string }) => (
+/** Who is done with a step, along the bottom of the shared screen. Done turns the pill white. */
+export const Listos = ({ butacas, listos, hecho = "Listo", falta, className }: { butacas: readonly Butaca[]; listos: readonly string[]; hecho?: string; falta: string; className?: string }) => (
   <ol className={className} aria-label="Quién ya terminó">
     {butacas.map((cada) => {
       const ya = listos.includes(cada.id);
       return (
-        <li key={cada.id}>
+        <li key={cada.id} data-listo={ya ? "" : undefined}>
           <Monstruito critter={cada.critter} seat={cada.seat} gesto={ya ? "ok" : "n"} busto />
-          <span style={ya ? { background: tinta, color: "#fff" } : undefined}>{ya ? hecho : falta}</span>
+          <span>{ya ? hecho : falta}</span>
           <b>{cada.nombre}</b>
         </li>
       );

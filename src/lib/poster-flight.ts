@@ -66,6 +66,34 @@ export const markHistoryPop = (now = Date.now()) => {
   popAt = now;
 };
 
+/**
+ * Follows where a shared poster sits; the returned cleanup records it as it leaves the screen.
+ * Only two posters can ever fly home, so no other one is measured (FIL-125): the one the last tap
+ * opened, and the open ficha's own, which the next ficha's «Volver a…» opens again. Each measurement
+ * forces a layout, and Quiero ver mounts and unmounts hundreds of posters at once.
+ */
+export const trackPosterPlace = (
+  titleId: string,
+  node: Pick<HTMLElement, "getBoundingClientRect" | "isConnected">,
+) => {
+  // Where it sits now, in page coordinates: by the time it unmounts it may be detached.
+  let page: Rect | null = null;
+  if (titleId === openedId || titleId === titleIdFromHref(window.location.pathname)) {
+    const placed = node.getBoundingClientRect();
+    page = { x: placed.x + window.scrollX, y: placed.y + window.scrollY, width: placed.width, height: placed.height };
+  }
+  return () => {
+    // A row is opened after it mounted: no place from then, but it is still there to measure.
+    if (!page && titleId !== openedId) return;
+    const rect = node.isConnected ? node.getBoundingClientRect() : null;
+    if (rect && rect.width > 0) {
+      rememberPosterRect(titleId, { x: rect.x, y: rect.y, width: rect.width, height: rect.height });
+    } else if (page) {
+      rememberPosterRect(titleId, { ...page, x: page.x - window.scrollX, y: page.y - window.scrollY });
+    }
+  };
+};
+
 /** Where the poster should fly home from, only right after a back/forward traversal. */
 export const takePosterReturn = (titleId: string, now = Date.now()) => {
   const entry = rects.get(titleId);

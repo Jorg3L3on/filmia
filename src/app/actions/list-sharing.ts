@@ -3,7 +3,6 @@
 import { headers } from "next/headers";
 import { publicErrorMessage } from "@/lib/public-error";
 import { gone, GONE_COPY, type GoneResult } from "@/lib/action-gone";
-import { revalidatePath } from "next/cache";
 import type { ListInviteKind, ListRole } from "@/db";
 import { requireListAccess } from "@/lib/list-access";
 import { shareableRoles } from "@/lib/list-access-core";
@@ -21,6 +20,7 @@ import {
 } from "@/lib/list-invites";
 import { checkAuthRateLimit } from "@/lib/rate-limit-store";
 import { clientIp, RATE_LIMITS, RATE_LIMIT_MESSAGE } from "@/lib/rate-limit";
+import { refreshAfterSave } from "@/lib/refresh-after-save";
 import { getLiveSessionUser, requireUserId } from "@/lib/session";
 
 /**
@@ -30,12 +30,6 @@ import { getLiveSessionUser, requireUserId } from "@/lib/session";
 
 const ROLES: readonly ListRole[] = ["EDITOR", "VIEWER"];
 const KINDS: readonly ListInviteKind[] = ["PERSONAL", "GROUP"];
-
-const revalidateSharing = (listId: string) => {
-  revalidatePath("/listas");
-  revalidatePath(`/listas/${listId}`);
-  revalidatePath(`/listas/${listId}/miembros`);
-};
 
 export type CreateInviteResult = { ok: true; path: string } | { ok: false; error: string };
 
@@ -57,7 +51,7 @@ export const createInvite = async (
       groupMaxUses: input.maxUses,
       list,
     });
-    revalidateSharing(listId);
+    refreshAfterSave();
     return { ok: true, path: invitePath(token) };
   } catch (caught) {
     return { ok: false, error: publicErrorMessage(caught, "No se pudo crear el enlace.") };
@@ -67,7 +61,7 @@ export const createInvite = async (
 export const toggleInvite = async (listId: string, inviteId: string, disabled: boolean): Promise<GoneResult | undefined> => {
   await requireListAccess(listId, "manage");
   const changed = await setInviteDisabled(listId, inviteId, disabled);
-  revalidateSharing(listId);
+  refreshAfterSave();
   return changed ? undefined : gone(GONE_COPY.invite);
 };
 
@@ -78,7 +72,7 @@ export const decideRequests = async (
 ) => {
   const { userId } = await requireListAccess(listId, "manage");
   const decided = await decideJoinRequest(listId, userId, requestIds, decision);
-  revalidateSharing(listId);
+  refreshAfterSave();
   return decided;
 };
 
@@ -88,14 +82,14 @@ export const changeMemberRole = async (listId: string, memberId: string, role: L
     throw new Error("Ese rol no está disponible en esta lista.");
   }
   const changed = await setMemberRole(listId, memberId, role);
-  revalidateSharing(listId);
+  refreshAfterSave();
   return changed ? undefined : gone(GONE_COPY.member);
 };
 
 export const removeListMember = async (listId: string, memberId: string): Promise<GoneResult | undefined> => {
   await requireListAccess(listId, "manage");
   const removed = await removeMember(listId, memberId);
-  revalidateSharing(listId);
+  refreshAfterSave();
   return removed ? undefined : gone(GONE_COPY.member);
 };
 
@@ -106,7 +100,7 @@ export const leaveList = async (listId: string) => {
     throw new Error("Eres la persona dueña de esta lista.");
   }
   await removeMember(listId, userId);
-  revalidatePath("/listas");
+  refreshAfterSave();
 };
 
 export type JoinActionResult = JoinOutcome | { status: "rate_limited"; error: string };
@@ -128,8 +122,7 @@ export const joinWithInvite = async (token: string): Promise<JoinActionResult> =
   }
   const outcome = await requestToJoin(userId, token);
   if (outcome.status !== "unavailable") {
-    revalidatePath("/listas");
-    revalidatePath(`/listas/${outcome.listId}/miembros`);
+    refreshAfterSave();
   }
   return outcome;
 };
@@ -137,11 +130,11 @@ export const joinWithInvite = async (token: string): Promise<JoinActionResult> =
 export const cancelMyRequest = async (requestId: string) => {
   const userId = await requireUserId();
   await cancelJoinRequest(userId, requestId);
-  revalidatePath("/listas");
+  refreshAfterSave();
 };
 
 export const dismissMyRequest = async (requestId: string) => {
   const userId = await requireUserId();
   await dismissJoinOutcome(userId, requestId);
-  revalidatePath("/listas");
+  refreshAfterSave();
 };

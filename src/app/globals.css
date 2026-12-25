@@ -3977,6 +3977,20 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   contain-intrinsic-size: auto 118px;
 }
 
+/* A row waiting to be drawn (FIL-119): as tall as a skipped .ficha-row (118px and its borders),
+   so nothing moves when the row takes its place; the title sits where the row will show it. */
+.ficha-waiting {
+  height: 120px;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: var(--radius-2xl);
+  background: rgb(255 255 255 / 0.04);
+  padding: 12px 10px 0 86px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
 .ficha-row[data-expanded="true"] {
   content-visibility: visible;
   /* `clip` keeps the rounded corners without making the row a scroll container, so the

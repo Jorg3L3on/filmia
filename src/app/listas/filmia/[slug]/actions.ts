@@ -1,13 +1,11 @@
 "use server";
 
 import { and, eq, inArray, isNull } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
 import { catalog, db, titles } from "@/db";
-import { filmiaListHref } from "@/lib/filmia-lists/core";
 import { getUserStateFor } from "@/lib/filmia-lists/read";
 import { getFilmiaListBySlug } from "@/lib/filmia-lists/store";
+import { refreshAfterSave } from "@/lib/refresh-after-save";
 import { requireUserId } from "@/lib/session";
-import { revalidateWatchlistSurfaces } from "@/lib/revalidate-surfaces";
 import { addToWatchlistFor, ensureOwnTitleFor, removeFromWatchlistFor } from "@/lib/title-writes";
 import { scheduleTonightRecompute } from "@/lib/tonight-store";
 
@@ -42,8 +40,7 @@ export const addFilmiaListToWatchlist = async (slug: unknown, catalogId?: unknow
     const result = await addToWatchlistFor(userId, titleId);
     if (result.added) added += 1;
   }
-  revalidatePath(filmiaListHref(list.slug));
-  revalidatePath("/listas");
+  refreshAfterSave();
   return { ok: true, added };
 };
 
@@ -57,13 +54,11 @@ const ownTitleInList = async (userId: string, slug: unknown, catalogId: unknown)
   const row = await db.query.catalog.findFirst({ where: eq(catalog.id, catalogId) });
   if (!row) return null;
   const { titleId } = await ensureOwnTitleFor(userId, row);
-  return { list, titleId };
+  return { titleId };
 };
 
-const done = (userId: string, slug: string, titleId: string) => {
-  revalidateWatchlistSurfaces(titleId);
-  revalidatePath(filmiaListHref(slug));
-  revalidatePath("/listas");
+const done = (userId: string) => {
+  refreshAfterSave();
   scheduleTonightRecompute(userId);
 };
 
@@ -76,7 +71,7 @@ export const removeFilmiaTitleFromWatchlist = async (slug: unknown, catalogId: u
   const found = await ownTitleInList(userId, slug, catalogId);
   if (!found) return { ok: false, error: "Ese título no está en la lista." };
   await removeFromWatchlistFor(userId, found.titleId);
-  done(userId, found.list.slug, found.titleId);
+  done(userId);
   return { ok: true };
 };
 
@@ -103,6 +98,6 @@ export const setFilmiaTitleSeen = async (slug: unknown, catalogId: unknown, seen
       return { ok: false, error: "Está en tu diario con fecha o calificación: cámbiala desde su ficha." };
     }
   }
-  done(userId, found.list.slug, found.titleId);
+  done(userId);
   return { ok: true };
 };

@@ -1,12 +1,11 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { JUEGOS_PATH, parseJuegosEntry, TANDA_PATH } from "@/lib/juegos/core";
+import { parseJuegosEntry } from "@/lib/juegos/core";
 import { isMayorGuess, isMayorTimer, parseMayorLens } from "@/lib/juegos/mayor/core";
 import { answerMayor, startFreeMayor, timeoutMayor, type MayorAnswerOutcome, type MayorView } from "@/lib/juegos/mayor/store";
 import { setJuegosPushFor } from "@/lib/juegos/push-store";
 import { recordJuegosOpened } from "@/lib/juegos/store";
-import { isSeenAnswer, isTandaAnswer } from "@/lib/juegos/tanda/core";
+import { isTandaAnswer } from "@/lib/juegos/tanda/core";
 import {
   answerTanda,
   dealNextTanda,
@@ -18,22 +17,14 @@ import {
 } from "@/lib/juegos/tanda/store";
 import { juegoLimitError } from "@/lib/juegos/rate-limit";
 import { RATE_LIMITS } from "@/lib/rate-limit";
+import { refreshAfterSave } from "@/lib/refresh-after-save";
 import { requireUserId } from "@/lib/session";
 
 /** A visit to the portada: Hoy's «nuevo» dot goes off (FIL-I50-2). */
 export const markJuegosOpened = async (entry: string | null): Promise<void> => {
   const userId = await requireUserId();
   await recordJuegosOpened(userId, parseJuegosEntry(entry));
-  revalidatePath("/");
-};
-
-const revalidateTanda = (seen: boolean) => {
-  revalidatePath("/");
-  revalidatePath(JUEGOS_PATH);
-  revalidatePath(TANDA_PATH);
-  if (seen) {
-    revalidatePath("/perfil");
-  }
+  refreshAfterSave();
 };
 
 /** One card of La tanda (FIL-I50-3). */
@@ -44,7 +35,7 @@ export const answerTandaCard = async (catalogId: string, choice: string): Promis
   }
   const outcome = await answerTanda(userId, catalogId, choice);
   if (outcome.ok) {
-    revalidateTanda(isSeenAnswer(choice));
+    refreshAfterSave();
   }
   return outcome;
 };
@@ -54,7 +45,7 @@ export const undoTandaAnswer = async () => {
   const userId = await requireUserId();
   const outcome = await undoLastTanda(userId);
   if (outcome.ok) {
-    revalidateTanda(true);
+    refreshAfterSave();
   }
   return outcome;
 };
@@ -66,7 +57,7 @@ export const nextTanda = async (): Promise<NextTandaOutcome> => {
   if (limited) return { ok: false, error: limited };
   const outcome = await dealNextTanda(userId).catch(() => ({ ok: false as const, error: "No pudimos repartir otra tanda." }));
   if (outcome.ok) {
-    revalidatePath(JUEGOS_PATH);
+    refreshAfterSave();
   }
   return outcome;
 };
@@ -81,7 +72,7 @@ export const loadTandaCorte = async (): Promise<TandaCorte> => {
 export const setJuegosPush = async (enabled: boolean): Promise<void> => {
   const userId = await requireUserId();
   await setJuegosPushFor(userId, enabled === true);
-  revalidatePath("/perfil");
+  refreshAfterSave();
 };
 
 // ---------------------------------------------------------------------------
@@ -109,7 +100,7 @@ export const answerMayorStep = async (partidaId: string, index: number, guess: s
   if (typeof partidaId !== "string" || !Number.isInteger(index) || index < 0 || !isMayorGuess(guess)) {
     return { ok: false, error: "Respuesta no válida." };
   }
-  // No revalidatePath: it would re-render this route mid-game (a new partida over the closing
+  // No refreshAfterSave: it would re-render this route mid-game (a new partida over the closing
   // panel). Extras and Mayor o menor are force-dynamic; the daily refreshes itself when it ends.
   return answerMayor(userId, partidaId, index, guess);
 };

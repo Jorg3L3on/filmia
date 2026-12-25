@@ -483,6 +483,13 @@ export const TitleActionsSkeleton = () => (
   </div>
 );
 
+/** The white button's place while TMDB answers for the trailer (FIL-117): same height, so nothing moves. */
+export const TrailerSlotSkeleton = ({ className }: SkeletonProps) => (
+  <div className={cn("w-full sm:w-44", className)} aria-hidden="true">
+    <ShimmerBlock className="h-[3.25rem] rounded-full" />
+  </div>
+);
+
 export const TitleProvidersSkeleton = () => (
   <div className="ficha-glass-card h-28 w-full rounded-[1.375rem] motion-safe:animate-pulse" aria-hidden="true" />
 );

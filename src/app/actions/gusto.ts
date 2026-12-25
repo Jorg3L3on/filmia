@@ -1,9 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { addCorrection, isValidCorrection } from "@/lib/gusto/corrections";
 import { removeEntry, upsertEntry, validEntry } from "@/lib/gusto/never-list";
 import { updateCorrections, updateNeverList } from "@/lib/gusto/store";
+import { refreshAfterSave } from "@/lib/refresh-after-save";
 import { requireUserId } from "@/lib/session";
 import { scheduleTonightRecompute } from "@/lib/tonight-store";
 
@@ -16,10 +16,7 @@ export type GustoActionResult = { ok: true } | { ok: false; error: string };
 
 const refresh = (userId: string) => {
   scheduleTonightRecompute(userId);
-  revalidatePath("/perfil/gusto");
-  revalidatePath("/perfil");
-  revalidatePath("/para-ti");
-  revalidatePath("/");
+  refreshAfterSave();
 };
 
 export type NeverAnswer = "confirm" | "reject" | "remove";
@@ -70,7 +67,6 @@ export const correctGusto = async (section: string, key: string): Promise<GustoA
     return { ok: false, error: "No entendimos ese cambio." };
   }
   await updateCorrections(userId, (list) => addCorrection(list, section, key, new Date()));
-  revalidatePath("/perfil/gusto");
-  revalidatePath("/perfil");
+  refreshAfterSave();
   return { ok: true };
 };

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { excerpt, reviewShareText, shareOgUrl, starFills } from "./share-card";
+import { excerpt, reviewShareText, shareImageRequest, shareOgUrl, starFills } from "./share-card";
 
 describe("starFills", () => {
   it("maps 0–10 to five half-star slots", () => {
@@ -35,5 +35,22 @@ describe("shareOgUrl", () => {
   });
   it("stays the path when the host is unknown", () => {
     assert.equal(shareOgUrl(undefined, "/compartir/lista/x"), "/compartir/lista/x");
+  });
+});
+
+describe("shareImageRequest", () => {
+  it("only a versioned card may come from the browser's cache", () => {
+    assert.deepEqual(shareImageRequest("/compartir/resena/x", { cardVersion: "v1" }), {
+      url: "/compartir/resena/x/tarjeta?v=v1",
+      cache: "default",
+    });
+    assert.deepEqual(shareImageRequest("/compartir/lista/x", {}), {
+      url: "/compartir/lista/x/opengraph-image",
+      cache: "no-store",
+    });
+    assert.deepEqual(shareImageRequest("/compartir/compat/x", { imagePath: "/compartir/compat/x/historia" }), {
+      url: "/compartir/compat/x/historia",
+      cache: "no-store",
+    });
   });
 });

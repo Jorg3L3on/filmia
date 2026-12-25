@@ -26,6 +26,7 @@ type TuFuncionProps = {
   platform: Platform | null;
   posterPath?: string | null;
   sharePath: string;
+  cardVersion: string;
 };
 
 /** «Tu función» (FIL-I95-2): your date, platform, rating and line on top of a watched film's ficha. */
@@ -39,6 +40,7 @@ export const TuFuncion = ({
   platform,
   posterPath = null,
   sharePath,
+  cardVersion,
 }: TuFuncionProps) => {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -144,9 +146,10 @@ export const TuFuncion = ({
         </Button>
         <ShareButton
           path={sharePath}
+          cardVersion={cardVersion}
           title={titleName}
           text={reviewShareText(titleName, rating, review)}
-          fileName={`${slugify(titleName) || "filmia"}.png`}
+          fileName={`${slugify(titleName) || "filmia"}.jpg`}
           className={buttonClass({ variant: "secondary", className: "gap-2" })}
         >
           <ShareIcon className="size-4" />

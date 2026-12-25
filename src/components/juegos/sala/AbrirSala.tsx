@@ -7,7 +7,8 @@ import { focusRing } from "@/lib/ui";
 
 /**
  * «Abrir sala»: a new room on this screen, the one everybody will look at. With `otra` the person
- * already has a room open: this is the quiet way to close it and start over.
+ * already has a room open: this is the quiet way to close it and start over. Glass, as the buttons
+ * of Extras (`extras.css`, which the page that draws this brings).
  */
 export const AbrirSala = ({ juego, otra = false }: { juego: string | null; otra?: boolean }) => {
   const [abriendo, empieza] = useTransition();
@@ -18,7 +19,7 @@ export const AbrirSala = ({ juego, otra = false }: { juego: string | null; otra?
         type="button"
         disabled={abriendo}
         data-sala="abrir"
-        className={cn("min-h-14 w-full rounded-full px-6 text-lg font-semibold disabled:opacity-60", otra ? "border border-line text-paper" : "bg-accent text-ink", focusRing)}
+        className={cn("ex-boton w-full disabled:opacity-60", otra ? "ex-vidrio" : "ex-cristal", focusRing)}
         onClick={() =>
           empieza(async () => {
             const respuesta = await abrirSala(juego).catch(() => ({ ok: false as const, error: "No pudimos abrir la sala. Intenta de nuevo." }));

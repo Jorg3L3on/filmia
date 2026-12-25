@@ -2,9 +2,10 @@ import "@/lib/test-support/local-db";
 
 import assert from "node:assert/strict";
 import { after, before, it } from "node:test";
+import { neonConfig } from "@neondatabase/serverless";
 import { createId } from "@paralleldrive/cuid2";
-import { inArray } from "drizzle-orm";
-import { db, juegoPartidas, juegoRetos } from "@/db";
+import { eq, inArray } from "drizzle-orm";
+import { catalog, db, juegoPartidas, juegoRetos } from "@/db";
 import { loadLiga, ligaSummaryFor } from "@/lib/juegos/liga/store";
 import { describeWithDb } from "@/lib/test-support/local-db";
 import { seeder } from "@/lib/test-support/seed";
@@ -122,5 +123,119 @@ describeWithDb("La liga de la semana (FIL-I55-3)", () => {
     assert.equal(await ligaSummaryFor(dani, now), null);
     const summary = await ligaSummaryFor(caro, now);
     assert.deepEqual(summary && { place: summary.place, points: summary.points, ahead: summary.ahead }, { place: 2, points: 40, ahead: { name: "Beto", gap: 50 } });
+  });
+});
+
+/** The liga reads only the circle's rows, with the same points: the week from 2034-02-27 crosses two months. */
+describeWithDb("La liga lee solo al círculo (FIL-115)", () => {
+  const seed = seeder("t-liga-circulo");
+  const february = new Date("2034-02-28T18:00:00Z");
+  const march = new Date("2034-03-02T18:00:00Z");
+  const now = new Date("2034-03-03T18:00:00Z");
+  /** A daily without a declared total: scored against the best of the day, whoever made it. */
+  const juego = "t-sin-total";
+  const partidaIds: string[] = [];
+  const retoIds: string[] = [];
+  const films: string[] = [];
+  let ana = "";
+  let beto = "";
+  let caro = "";
+  let elsa = "";
+  let fito = "";
+
+  const partida = async (userId: string, mode: "diaria" | "reto", score: number, finishedAt: Date) => {
+    const id = createId();
+    partidaIds.push(id);
+    await db.insert(juegoPartidas).values({
+      id, userId, juego, mode, lens: "t", day: mode === "diaria" ? "2034-02-28" : null, content: {}, answers: [], score, startedAt: finishedAt, updatedAt: finishedAt, finishedAt,
+    });
+    return id;
+  };
+  const reto = async (from: string, to: string, fromScore: number, toScore: number) => {
+    const id = createId();
+    retoIds.push(id);
+    await db.insert(juegoRetos).values({
+      id, juego: "trivia", lens: "trivia", seed: id, content: {}, fromUserId: from, toUserId: to,
+      fromPartidaId: await partida(from, "reto", fromScore, march), toPartidaId: await partida(to, "reto", toScore, march),
+      status: "jugado", createdAt: march, sentAt: march, expiresAt: new Date("2034-03-04T18:00:00Z"), finishedAt: march,
+    });
+  };
+  /** Six films in each month of the week, the same ones for everybody. */
+  const logFilms = async (userId: string) => {
+    for (const [index, catalogId] of films.entries()) await seed.title(userId, catalogId, { watchedAt: index % 2 ? march : february });
+  };
+  /** Rows the database sent back while `run` was working, and the text they came in. */
+  const reading = async <T>(run: () => Promise<T>) => {
+    const original = neonConfig.fetchFunction;
+    let rows = 0;
+    let text = "";
+    neonConfig.fetchFunction = async (...args: Parameters<typeof fetch>) => {
+      const response: Response = await original(...args);
+      const body = await response.clone().text();
+      rows += (JSON.parse(body) as { rows?: unknown[] }).rows?.length ?? 0;
+      text += body;
+      return response;
+    };
+    try {
+      return { result: await run(), rows, text };
+    } finally {
+      neonConfig.fetchFunction = original;
+    }
+  };
+  const points = (view: Awaited<ReturnType<typeof loadLiga>>) => view.rows.map((row) => [row.name, row.points, row.partidas, row.duelos, row.bingoLineas]);
+
+  before(async () => {
+    ana = await seed.user("Ana");
+    beto = await seed.user("Beto");
+    caro = await seed.user("Carolina"); // knows Ana, logs no film
+    elsa = await seed.user("Elsa");
+    fito = await seed.user("Fito");
+    await seed.collection(ana, "Juntos", [{ userId: beto, role: "VIEWER" }, { userId: caro, role: "VIEWER" }]);
+    for (let index = 0; index < 12; index += 1) {
+      const film = await seed.film({ name: `Película ${index}`, year: 1975 + (index >> 1) * 5, runtime: index % 4 < 2 ? 160 : 80, genres: ["Animación", "Terror", "Comedia", "Documental", "Ciencia ficción", "Romance", "Crimen", "Western"] });
+      await db.update(catalog).set({ originalLanguage: ["ja", "es", "fr"][(index >> 1) % 3], awards: "Won 2 Oscars. 5 wins total." }).where(eq(catalog.id, film.catalogId));
+      films.push(film.catalogId);
+    }
+    await logFilms(ana);
+    await partida(ana, "diaria", 50, february);
+    await partida(caro, "diaria", 100, february);
+    await reto(beto, elsa, 3, 1); // Elsa plays Beto, but Ana does not know her
+  });
+
+  after(async () => {
+    if (retoIds.length) await db.delete(juegoRetos).where(inArray(juegoRetos.id, retoIds));
+    if (partidaIds.length) await db.delete(juegoPartidas).where(inArray(juegoPartidas.id, partidaIds));
+    await seed.cleanup();
+  });
+
+  it("strangers' films, dailies and duels are not read, and only a day's best reaches the points", async () => {
+    const quiet = await reading(() => loadLiga(ana, "semana", now));
+    const quietEver = await reading(() => loadLiga(ana, "historico", now));
+    const lines = quiet.result.rows.find((row) => row.me)!.bingoLineas;
+    assert.ok(lines > 0, "Ana completed bingo lines this week");
+    assert.equal(quietEver.result.rows.find((row) => row.me)!.bingoLineas, lines, "both months of the week count");
+    assert.deepEqual(points(quiet.result), [
+      ["Tú", 50 + 80 * lines, 1, 0, lines],
+      ["Carolina", 100, 1, 0, 0],
+      ["Beto", 60, 0, 1, 0],
+    ]);
+
+    // Two strangers get busy; Fito's 200 is now the best of the day, so everybody's daily is worth half.
+    await logFilms(elsa);
+    await logFilms(fito);
+    await partida(elsa, "diaria", 10, february);
+    await partida(fito, "diaria", 200, february);
+    await reto(elsa, fito, 5, 5);
+
+    const busy = await reading(() => loadLiga(ana, "semana", now));
+    const busyEver = await reading(() => loadLiga(ana, "historico", now));
+    assert.equal(busy.rows, quiet.rows, "semana: not one more row");
+    assert.equal(busyEver.rows, quietEver.rows, "histórico: not one more row");
+    assert.ok(!busy.text.includes(fito) && !busyEver.text.includes(fito), "a stranger never leaves the database");
+    assert.deepEqual(points(busy.result), [
+      ["Tú", 25 + 80 * lines, 1, 0, lines],
+      ["Beto", 60, 0, 1, 0],
+      ["Carolina", 50, 1, 0, 0],
+    ]);
   });
 });

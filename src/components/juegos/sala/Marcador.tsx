@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { Monstruito, butaca as tonoDe } from "@/components/juegos/monstruitos/Monstruito";
 import { Espera, butacaDe, puntos } from "@/components/juegos/sala/Piezas";
 import type { Butaca, Fila } from "@/lib/juegos/sala/contrato";
@@ -18,7 +19,7 @@ export const MarcadorPantalla = ({ titulo, tabla, butacas }: { titulo: string; t
           const quien = butacaDe(butacas, fila.id);
           if (!quien) return null;
           return (
-            <li key={fila.id} style={{ width: `${40 + (60 * fila.puntos) / mayor}%`, background: tonoDe(quien.seat).hondo }}>
+            <li key={fila.id} className="cr-tarjeta" style={{ width: `${40 + (60 * fila.puntos) / mayor}%`, "--cr-c": tonoDe(quien.seat).hondo } as CSSProperties}>
               <Monstruito critter={quien.critter} seat={quien.seat} gesto={fila.puntos === mayor && fila.puntos > 0 ? "ok" : "n"} busto />
               <span>{quien.nombre}</span>
               <b className="jg-sf jg-num">{fila.puntos}</b>

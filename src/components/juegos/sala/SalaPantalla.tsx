@@ -1,18 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { Elenco, Monstruito, butaca as tonoDe } from "@/components/juegos/monstruitos/Monstruito";
 import { Ic } from "@/components/juegos/piezas/Ic";
 import { BarraReloj, butacaDe } from "@/components/juegos/sala/Piezas";
 import { Qr } from "@/components/juegos/sala/Qr";
 import { piezasDe } from "@/components/juegos/sala/juegos";
+import { useDespierta } from "@/components/juegos/sala/useDespierta";
 import { useSala } from "@/components/juegos/sala/useSala";
 import "@/components/juegos/juegos.css";
+import "@/components/juegos/cristal.css";
 import "@/components/juegos/grupo/grupo.css";
 import "@/components/juegos/sala/sala.css";
 import type { VistaBase } from "@/lib/juegos/sala/contrato";
-import type { Foto, Orden } from "@/lib/juegos/sala/core";
+import { numero, type Foto, type Orden } from "@/lib/juegos/sala/core";
 
 /**
  * The screen everybody looks at (FIL-107): the door with the code, the menu and the game. It never
@@ -23,6 +25,8 @@ export const SalaPantalla = ({ clave }: { clave: string }) => {
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const { foto } = sala;
+  // Nobody touches this screen while the room plays: it must not go to sleep.
+  useDespierta(foto?.yo === "pantalla");
 
   const manda = async (orden: Orden) => {
     if (ocupado) return;
@@ -33,7 +37,7 @@ export const SalaPantalla = ({ clave }: { clave: string }) => {
   };
 
   const marco = (contenido: React.ReactNode) => (
-    <div className="jg jg-sala sl" data-forma="tele" data-sala="pantalla">
+    <div className="jg jg-sala sl cr" data-forma="tele" data-sala="pantalla">
       <div className="sl-escena">{contenido}</div>
     </div>
   );
@@ -42,7 +46,7 @@ export const SalaPantalla = ({ clave }: { clave: string }) => {
     return marco(
       <div className="sl-centro">
         <h1 className="jg-sf">{sala.error}</h1>
-        <Link href="/extras" className="sl-bt">
+        <Link href="/extras" className="cr-bt">
           Volver a Extras
         </Link>
       </div>,
@@ -54,7 +58,7 @@ export const SalaPantalla = ({ clave }: { clave: string }) => {
       <div className="sl-centro">
         <h1 className="jg-sf">Esta pantalla es de quien abrió la sala</h1>
         <p>Para jugar, entra con tu teléfono.</p>
-        <Link href={`/sala/${foto.clave}`} className="sl-bt">
+        <Link href={`/sala/${foto.clave}`} className="cr-bt">
           Entrar a jugar
         </Link>
       </div>,
@@ -67,7 +71,15 @@ export const SalaPantalla = ({ clave }: { clave: string }) => {
   const presentes = foto.butacas.filter((cada) => !cada.fuera);
 
   return (
-    <div className="jg jg-sala sl" data-forma="tele" data-sala="pantalla" data-fase={foto.fase} data-fin={foto.fase === "juego" && vista?.fin ? "" : undefined}>
+    <div
+      className="jg jg-sala sl cr"
+      data-forma="tele"
+      data-sala="pantalla"
+      data-fase={foto.fase}
+      data-fin={foto.fase === "juego" && vista?.fin ? "" : undefined}
+      // A game brings its own light; the door and the menu keep the room's.
+      style={foto.fase === "juego" && piezas ? ({ "--cr-t": piezas.tinte } as CSSProperties) : undefined}
+    >
       <Elenco critters={foto.butacas.map((cada) => cada.critter)} />
       <div className="sl-escena">
         {foto.fase === "sala" ? (
@@ -76,8 +88,8 @@ export const SalaPantalla = ({ clave }: { clave: string }) => {
             sacar={(butaca) => void manda({ t: "saca", butaca })}
             empezar={
               enPantalla ? (
-                <button type="button" className="sl-bt" disabled={ocupado || presentes.length < foto.minimo} onClick={() => void manda({ t: "listos" })}>
-                  {presentes.length < foto.minimo ? "Se juega desde tres" : "Ya estamos todos"}
+                <button type="button" className="cr-bt" data-brillo={presentes.length < foto.minimo ? undefined : ""} disabled={ocupado || presentes.length < foto.minimo} onClick={() => void manda({ t: "listos" })}>
+                  {presentes.length < foto.minimo ? `Se juega desde ${numero(foto.minimo)}` : "Ya estamos todos"}
                 </button>
               ) : null
             }
@@ -91,13 +103,13 @@ export const SalaPantalla = ({ clave }: { clave: string }) => {
             <span className="sl-clavecita">
               {typeof window === "undefined" ? "" : window.location.host}/sala<b>{foto.clave}</b>
             </span>
-            <Link href="/extras" className="sl-cerrar" aria-label="Salir de la sala">
+            <Link href="/extras" className="cr-disco" aria-label="Salir de la sala">
               <Ic name="x" size={22} />
             </Link>
           </div>
         ) : (
           <div className="sl-esquina">
-            <Link href="/extras" className="sl-cerrar" aria-label="Salir de la sala">
+            <Link href="/extras" className="cr-disco" aria-label="Salir de la sala">
               <Ic name="x" size={22} />
             </Link>
           </div>
@@ -117,16 +129,16 @@ export const SalaPantalla = ({ clave }: { clave: string }) => {
           <div className="sl-mando">
             {foto.fase === "juego" && vista?.fin ? (
               <>
-                <button type="button" className="sl-bt sl-bt--gris" disabled={ocupado} onClick={() => void manda({ t: "menu" })}>
+                <button type="button" className="cr-bt" data-tono="claro" disabled={ocupado} onClick={() => void manda({ t: "menu" })}>
                   Cambiar de juego
                 </button>
-                <button type="button" className="sl-bt" disabled={ocupado} onClick={() => void manda({ t: "otra" })}>
+                <button type="button" className="cr-bt" disabled={ocupado} onClick={() => void manda({ t: "otra" })}>
                   Otra partida
                 </button>
               </>
             ) : null}
             {foto.fase === "juego" && !vista?.fin && vista?.sigue ? (
-              <button type="button" className="sl-bt" disabled={ocupado} onClick={() => void manda({ t: "sigue", version: foto.version })}>
+              <button type="button" className="cr-bt" disabled={ocupado} onClick={() => void manda({ t: "sigue", version: foto.version })}>
                 {vista.sigue}
                 <Ic name="sig" size={24} />
               </button>
@@ -134,7 +146,7 @@ export const SalaPantalla = ({ clave }: { clave: string }) => {
           </div>
         ) : null}
       </div>
-      {foto.fase === "juego" && vista?.reloj && !vista.fin ? <BarraReloj reloj={vista.reloj} ahora={sala.ahora} color="var(--jg-oro-claro)" /> : null}
+      {foto.fase === "juego" && vista?.reloj && !vista.fin ? <BarraReloj reloj={vista.reloj} ahora={sala.ahora} /> : null}
     </div>
   );
 };
@@ -148,7 +160,7 @@ const Puerta = ({ foto, sacar, empezar }: { foto: Foto; sacar: (butaca: string) 
   return (
     <>
       <main className="sl-entren">
-        <div>
+        <div className="cr-entra">
           <h1 className="jg-sf">Entren con su teléfono</h1>
           <p>Escaneen el código. No hace falta tener cuenta.</p>
           <p className="sl-clave">
@@ -176,7 +188,7 @@ const Puerta = ({ foto, sacar, empezar }: { foto: Foto; sacar: (butaca: string) 
               <span className="sl-sube">
                 <Monstruito critter={quien.critter} seat={quien.seat} gesto="ok" busto />
               </span>
-              <span className="sl-tarjeta" style={{ background: tonoDe(quien.seat).hondo, color: "#fff" }}>
+              <span className="sl-tarjeta cr-tarjeta" style={{ "--cr-c": tonoDe(quien.seat).hondo } as CSSProperties}>
                 {quien.nombre}
               </span>
               <button type="button" className="sl-saca" aria-label={`Sacar a ${quien.nombre}`} onClick={() => sacar(quien.id)}>
@@ -192,27 +204,32 @@ const Puerta = ({ foto, sacar, empezar }: { foto: Foto; sacar: (butaca: string) 
 
 const Menu = ({ foto, elegir }: { foto: Foto; elegir?: (id: string) => void }) => {
   const jefe = butacaDe(foto.butacas, foto.manda);
+  const somos = foto.butacas.filter((cada) => !cada.fuera).length;
   return (
-    <main className="sl-menu">
+    <main className="sl-menu cr-entra">
       <h1 className="jg-sf">{jefe ? `${jefe.nombre} está escogiendo` : "¿A qué jugamos?"}</h1>
       <ul>
         {foto.juegos.map((juego) => {
           const piezas = piezasDe(juego.id);
-          const estilo = { background: piezas?.color ?? "#2b3138", color: piezas?.tinta ?? "#f0f2f4" };
+          const estilo = { "--cr-c": piezas?.tinte ?? "#39424c" } as CSSProperties;
+          // Not enough people for this one: it stays in the menu, and says how many it takes.
+          const faltan = somos < juego.minimo;
           const dentro = (
             <>
               <b className="jg-sf">{juego.nombre}</b>
-              <span>{juego.linea}</span>
+              <span>{faltan ? `Se juega desde ${numero(juego.minimo)}.` : juego.linea}</span>
             </>
           );
           return (
             <li key={juego.id}>
-              {elegir ? (
-                <button type="button" style={estilo} onClick={() => elegir(juego.id)}>
+              {elegir && !faltan ? (
+                <button type="button" className="cr-tarjeta cr-toca" style={estilo} onClick={() => elegir(juego.id)}>
                   {dentro}
                 </button>
               ) : (
-                <div style={estilo}>{dentro}</div>
+                <div className="cr-tarjeta" style={estilo} data-faltan={faltan ? "" : undefined}>
+                  {dentro}
+                </div>
               )}
             </li>
           );

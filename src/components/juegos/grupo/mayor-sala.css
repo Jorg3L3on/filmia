@@ -1,0 +1,211 @@
+/*
+ * Mayor o menor in a game room (FIL-124). The shared screen is the group table itself (`grupo.css`),
+ * filling the whole screen under the room's own corner and buttons; a phone is drawn with the room's
+ * glass (`cristal.css`). `--p` is one pixel of the drawn board, as everywhere in the games.
+ */
+
+/* --- The shared screen ------------------------------------------------------ */
+
+/* The table owns the screen, as in the group game: it steps out of the room's 1280 × 720 stage. */
+.ms-mesa {
+  position: fixed;
+  inset: 0;
+  /* Its own layer: the room's code and buttons stay over everything on the table. */
+  z-index: 0;
+  isolation: isolate;
+  font-size: 16px;
+  line-height: normal;
+  color: #f0f2f4;
+}
+
+/* The table fills a screen of any shape, so the room's code and the organizer's button go to the screen's own corners. */
+.sl:has(.ms-mesa) :is(.sl-esquina, .sl-mando) {
+  position: fixed;
+}
+
+/* The room's code lives in the top right corner: the table's own corner goes under it. */
+.ms-mesa .jg-donde {
+  top: calc(var(--bajo-barra) + calc(var(--p) * 70));
+}
+
+.ms-mesa .jg-comodines {
+  top: calc(var(--bajo-barra) + calc(var(--p) * 134));
+}
+
+/* A wildcard here only tells whether it was spent: nobody presses it on this screen. */
+.ms-mesa .jg-comodin:disabled {
+  opacity: 1;
+}
+
+.ms-mesa .jg-turno-lado > p[data-grupo="decide-lejos"] b {
+  color: #fff;
+}
+
+/* «Empieza Ana», where the button of a single screen would be. */
+.ms-mesa .jg-categoria-quien {
+  margin-left: auto;
+  font-size: calc(var(--p) * 26);
+  font-weight: 600;
+  color: #f0f2f4;
+  white-space: nowrap;
+}
+
+.ms-mesa .jg-robo-lejos {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--p) * 12);
+  margin: 0;
+  font-size: calc(var(--p) * 26);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* When the organizer's button is on this screen it takes the bottom right corner: who starts goes over it. */
+.sl:has(.sl-mando > button) .ms-mesa :is(.jg-categoria-quien, .jg-robo-lejos) {
+  transform: translateY(calc(var(--p) * -84));
+}
+
+.sl:has(.sl-mando > button) .ms-mesa .jg-turno-lado {
+  visibility: hidden;
+}
+
+/* --- A phone ---------------------------------------------------------------- */
+
+.sl-cuerpo .ms-boton {
+  margin-top: calc(var(--p) * 10);
+}
+
+/* The two films of the question: the one with its number, and the one that hides it. */
+.ms-par {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--p) * 10);
+}
+
+.ms-par figure {
+  position: relative;
+  margin: 0;
+  height: calc(var(--p) * 214);
+  max-height: 27dvh;
+  border-radius: calc(var(--p) * 22);
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.06);
+  box-shadow: var(--cr-filo);
+}
+
+.ms-par .jg-cartel {
+  position: absolute;
+  inset: 0;
+}
+
+.ms-par figcaption {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: calc(var(--p) * 2);
+  padding: calc(var(--p) * 34) calc(var(--p) * 12) calc(var(--p) * 10);
+  background: linear-gradient(180deg, transparent, rgb(8 10 13 / 0.82) 46%, rgb(8 10 13 / 0.94));
+}
+
+.ms-par figcaption b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: calc(var(--p) * 15);
+  line-height: 1.18;
+  font-weight: 600;
+  color: var(--cr-claro);
+}
+
+.ms-par figcaption span {
+  font-size: calc(var(--p) * 27);
+  line-height: 1.05;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.sl-cuerpo h2.ms-pregunta {
+  font-size: calc(var(--p) * 27);
+  line-height: 1.1;
+}
+
+/* «Más» over «Menos», as on the table: one over the line and one under it. */
+.ms-responde {
+  flex: none;
+  display: grid;
+  gap: calc(var(--p) * 10);
+}
+
+.cr .ms-responde .cr-bt {
+  min-height: calc(var(--p) * 76);
+  font-size: calc(var(--p) * 27);
+}
+
+.sl-cuerpo p.ms-apuesta {
+  font-size: calc(var(--p) * 18);
+  line-height: 1.25;
+  text-align: center;
+}
+
+.ms-apuesta b {
+  color: #fff;
+}
+
+.sl-cuerpo p.ms-sellos {
+  font-size: calc(var(--p) * 16);
+  line-height: 1.25;
+  font-weight: 600;
+  text-align: center;
+  color: var(--cr-oro);
+}
+
+.ms-comodines {
+  flex: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: calc(var(--p) * 10);
+  margin-top: auto;
+}
+
+.cr .ms-comodines .cr-bt {
+  min-height: calc(var(--p) * 52);
+  padding: 0 calc(var(--p) * 12);
+  font-size: calc(var(--p) * 18);
+}
+
+/* «Me planto» or «Sigo»: two lines each, what it is and what it does. */
+.ms-decide {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--p) * 10);
+  margin-top: calc(var(--p) * 10);
+}
+
+.cr .ms-decide .cr-bt {
+  flex-direction: column;
+  gap: calc(var(--p) * 3);
+  min-height: calc(var(--p) * 92);
+  padding: 0 calc(var(--p) * 8);
+  border-radius: calc(var(--p) * 30);
+  font-size: calc(var(--p) * 25);
+}
+
+.ms-decide small {
+  font-size: calc(var(--p) * 14);
+  font-weight: 600;
+  letter-spacing: 0;
+  opacity: 0.78;
+  white-space: nowrap;
+}
+
+.ms-rivales {
+  display: grid;
+  gap: calc(var(--p) * 10);
+}
+
+.cr .ms-rivales .cr-bt {
+  justify-content: space-between;
+}

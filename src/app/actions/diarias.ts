@@ -9,7 +9,7 @@ import { requireUserId } from "@/lib/session";
 
 /**
  * Las diarias de FIL-I54. Each action judges one answer on the server and answers with the new
- * view. No revalidatePath: re-rendering the game route mid-game would replace the screen (the
+ * view. No refreshAfterSave: re-rendering the game route mid-game would replace the screen (the
  * same rule as Mayor o menor); a daily that ends refreshes itself into the result.
  */
 

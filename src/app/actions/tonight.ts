@@ -1,16 +1,15 @@
 "use server";
 
 import { and, eq } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
 import { db, titles, users } from "@/db";
 import {
   upsertTitleFromTmdbForUser,
   type AddTitleFromTmdbInput,
 } from "@/lib/add-title-from-tmdb";
 import { findCatalogByTmdb } from "@/lib/catalog";
-import { revalidateSearchAddSurfaces } from "@/lib/revalidate-surfaces";
 import { addToWatchlist } from "@/app/actions/watchlist";
 import { isTitleInWatchlist } from "@/lib/queries";
+import { refreshAfterSave } from "@/lib/refresh-after-save";
 import { getCurrentSession, requireUserId } from "@/lib/session";
 import { actTwoStamp } from "@/lib/service-charts";
 import { answerAfina, loadAfinaCards, type AfinaCard, type AfinaOutcome } from "@/lib/cold-start-store";
@@ -60,8 +59,7 @@ export const markNotTonight = async (titleId: string, lens?: string | null) => {
   const userId = await requireUserId();
   await persistPickEvents(userId, [{ titleId, kind: "not_tonight", lens }]);
   scheduleTonightRecompute(userId);
-  revalidatePath("/");
-  revalidatePath("/watchlist");
+  refreshAfterSave();
 };
 
 /** «Deshacer» on «Ahora no»: the title is back tonight and the ranker forgets the skip. */
@@ -69,8 +67,7 @@ export const undoNotTonight = async (titleId: string) => {
   const userId = await requireUserId();
   await deleteLatestPickEvent(userId, "not_tonight", { titleId });
   scheduleTonightRecompute(userId);
-  revalidatePath("/");
-  revalidatePath("/watchlist");
+  refreshAfterSave();
 };
 
 /** «Esta noche» from Quiero ver: pin the title first in Para ti for tonight. */
@@ -85,8 +82,7 @@ export const pinTonight = async (titleId: string) => {
   }
   await persistPickEvents(userId, [{ titleId, kind: "pinned", lens: "quiero-ver" }]);
   scheduleTonightRecompute(userId);
-  revalidatePath("/");
-  revalidatePath("/watchlist");
+  refreshAfterSave();
 };
 
 export type PinTonightFromSearchInput = Pick<
@@ -135,8 +131,7 @@ export const pinTonightFromSearch = async (
     { titleId: added.titleId, kind: "pinned", lens: SEARCH_PIN_LENS },
   ]);
   scheduleTonightRecompute(userId);
-  revalidateSearchAddSurfaces(added.titleId, { watchlist: true });
-  revalidatePath("/");
+  refreshAfterSave();
   return { ok: true, titleId: added.titleId, created: added.created };
 };
 
@@ -166,9 +161,7 @@ export const pinTonightFromFicha = async (titleId: string): Promise<PinTonightFr
   }
   await persistPickEvents(userId, [{ titleId, kind: "pinned", lens: FICHA_PIN_LENS }]);
   scheduleTonightRecompute(userId);
-  revalidatePath("/");
-  revalidatePath("/watchlist");
-  revalidatePath(`/titulos/${titleId}`);
+  refreshAfterSave();
   return { ok: true, addedToWatchlist: !inWatchlist };
 };
 
@@ -184,7 +177,7 @@ export const sendTasteFeedback = async (
   const userId = await requireUserId();
   await persistPickEvents(userId, [{ ...ref, kind, lens }]);
   scheduleTonightRecompute(userId);
-  revalidatePath("/");
+  refreshAfterSave();
 };
 
 /** «Deshacer» on «No me interesa»: the recommendation may come back and Hoy unlearns the «Menos así». */
@@ -192,7 +185,7 @@ export const undoNotInterested = async (ref: { titleId?: string; catalogId?: str
   const userId = await requireUserId();
   await deleteLatestPickEvent(userId, "less_like", ref);
   scheduleTonightRecompute(userId);
-  revalidatePath("/");
+  refreshAfterSave();
 };
 
 export const updateNightEnds = async (formData: FormData) => {
@@ -204,8 +197,7 @@ export const updateNightEnds = async (formData: FormData) => {
   }
   const nightEndsAt = parseNightEnds({ weekday, weekend });
   await db.update(users).set({ nightEndsAt }).where(eq(users.id, userId));
-  revalidatePath("/");
-  revalidatePath("/perfil");
+  refreshAfterSave();
 };
 
 /**
@@ -240,8 +232,7 @@ export const answerAfinaCard = async (catalogId: string, choice: string): Promis
   }
   const outcome = await answerAfina(userId, await platformsOf(userId), catalogId, choice);
   if (outcome.ok && (choice !== "no" || outcome.reachedGoal)) {
-    revalidatePath("/");
-    revalidatePath("/perfil");
+    refreshAfterSave();
   }
   return outcome;
 };

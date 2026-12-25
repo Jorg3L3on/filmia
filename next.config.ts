@@ -28,8 +28,8 @@ const nextConfig: NextConfig = {
   // staleTimes.dynamic lets warm soft-nav reuse the client RSC payload so
   // those routes skip a blank loading.tsx flash. Public TMDB/OMDb use
   // unstable_cache (86400s) with tags tmdb-metadata / omdb-metadata so
-  // force-dynamic pages still share safe metadata. Mutations still
-  // revalidatePath. Route audit: src/lib/rendering.ts (JOR-215).
+  // force-dynamic pages still share safe metadata. Saves call
+  // refreshAfterSave, never revalidatePath (FIL-123). Route audit: src/lib/rendering.ts (JOR-215).
   experimental: {
     // FIL-74: keep Next.js security-advisory checks on (the default, made explicit
     // by `next upgrade --agent=security`); `next build` stops when the installed
