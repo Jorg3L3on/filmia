@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, notInArray } from "drizzle-orm";
+import { and, eq, isNotNull, notInArray, sql } from "drizzle-orm";
 import { catalog, db, listItems, lists, titles, users, type CatalogRow, type Platform } from "@/db";
 import { parseStoredTmdbGenres } from "@/lib/diary-picks";
 import { PLATFORM_SERVICE_LABEL } from "@/lib/labels";
@@ -63,10 +63,23 @@ export const loadLibraryContext = async (userId: string, now = new Date()): Prom
   };
 };
 
-/** Watched films of the person (catalog rows), for Universo and «¿Las viste?». */
+/**
+ * Watched films of the person, for Universo and the game's Corte: only the columns they read, and of the
+ * people only who `parseThreadPeople` can keep (the rest of the cast is half of each row, FIL-126).
+ */
 export const loadWatchedFilms = async (userId: string, excludeCatalogIds: readonly string[] = []) => {
   const rows = await db
-    .select({ title: titles, film: catalog })
+    .select({
+      title: { watchedAt: titles.watchedAt, createdAt: titles.createdAt },
+      film: {
+        id: catalog.id,
+        tmdbId: catalog.tmdbId,
+        name: catalog.name,
+        year: catalog.year,
+        posterPath: catalog.posterPath,
+        tmdbPeople: sql<unknown>`jsonb_path_query_array(${catalog.tmdbPeople}, '$[*] ? (!(@.role == "cast" && @.order >= 4))')`,
+      },
+    })
     .from(titles)
     .innerJoin(catalog, eq(titles.catalogId, catalog.id))
     .where(
