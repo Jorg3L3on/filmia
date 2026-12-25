@@ -21,7 +21,7 @@ describe("portadaListas (FIL-104)", () => {
     const listas = portadaListas(portadaOf(JUEGOS, "2026-12-25"), DAILY_JUEGO_IDS);
     assert.deepEqual(listas.diarias.map((item) => item.id), ["mayor", "detalle", "linea", "reparto", "cuadricula"]);
     assert.deepEqual(ids(listas.ritmo), ["tanda", "bingo", "muro"]);
-    assert.deepEqual(ids(listas.gente), ["duelos", "grupo", "asi-le-pusieron", "estrenos", "liga"]);
+    assert.deepEqual(ids(listas.gente), ["duelos", "grupo", "asi-le-pusieron", "a-poco-existe", "estrenos", "liga"]);
     assert.equal(listas.seasonal?.id, "quiniela");
   });
 

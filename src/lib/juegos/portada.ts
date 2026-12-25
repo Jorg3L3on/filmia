@@ -11,7 +11,7 @@ import { QUINIELA_SEASON_DATES, type QuinielaSeasonDates } from "@/lib/quinielas
 /** «A tu ritmo»: what one plays alone, with no hurry. */
 const RITMO_IDS: readonly string[] = ["tanda", "bingo", "muro"];
 /** «Con tu gente», in this order; a game nobody placed goes last here. */
-const GENTE_IDS: readonly string[] = ["duelos", "grupo", "asi-le-pusieron", "estrenos", "liga"];
+const GENTE_IDS: readonly string[] = ["duelos", "grupo", "asi-le-pusieron", "a-poco-existe", "estrenos", "liga"];
 
 /** A game in a list. One still to come keeps its place from the start, so nothing moves the day it opens. */
 export type JuegoEnLista = { juego: Juego; pronto: boolean };

@@ -92,7 +92,8 @@ export const SalaTelefono = ({ clave }: { clave: string }) => {
   const piezas = piezasDe(foto.juego?.id);
   const presentes = foto.butacas.filter((cada) => !cada.fuera);
   const jefe = butacaDe(foto.butacas, foto.manda);
-  const contesta = vista?.reloj != null && !vista.sigue && !vista.fin;
+  // A game may say people are still answering even while the organizer can move on (`contesta`).
+  const contesta = vista?.reloj != null && !vista.fin && (vista.contesta ?? !vista.sigue);
 
   const cabeza = (
     <header className="sl-cabeza cr-tarjeta" style={{ "--cr-c": tono.hondo } as CSSProperties}>

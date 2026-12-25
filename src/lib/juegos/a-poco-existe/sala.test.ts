@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { skip, type ApeFilm, type ApeState } from "./core";
-import { aPocoExisteSala as juego, type ApeButaca } from "./sala";
+import { APE_RESERVE, skip, type ApeFilm, type ApeState } from "./core";
+import {
+  aPocoExisteSala as juego,
+  repartoDeSala,
+  type ApeButaca,
+} from "./sala";
 
 const BUTACAS: ApeButaca[] = ["Ana", "Beto", "Caro", "Dani"].map(
   (nombre, index) => ({
@@ -62,11 +66,80 @@ describe("¿A poco existe?: la forma que pide la sala", () => {
       [null, "Empezar", false],
     );
 
-    const vote = juego.view(written(), { tipo: "butaca", id: "b1" });
+    const vote = juego.view(written(), { tipo: "pantalla" });
     assert.equal(vote?.phase, "vote");
     assert.equal(vote?.sigue, "Cerrar la votación");
     assert.deepEqual(vote?.reloj, { hasta: T0 + 10 + 30_000, total: 30_000 });
     assert.equal(vote?.fin, false);
+  });
+
+  it("gives a phone the room's button only once that person has nothing left to do in the step", () => {
+    let state = juego.apply(opened(), "b0", { type: "begin" }, T0);
+    const boton = (s: ApeState, id: string) =>
+      juego.view(s, { tipo: "butaca", id })?.sigue ?? null;
+    // The phone has its own «Empezar», for anyone.
+    assert.equal(boton(opened(), "b0"), null);
+    assert.equal(boton(state, "b0"), null);
+    for (const n of [1, 2]) {
+      state = juego.apply(
+        state,
+        "b0",
+        { type: "invent", title: `Mío ${n}`, plot: `De qué trata ${n}.` },
+        T0 + 10,
+      );
+    }
+    assert.equal(boton(state, "b0"), "Seguir sin esperar");
+    assert.equal(boton(state, "b1"), null);
+
+    const voting = written();
+    const card = voting.deck[voting.turn]!;
+    const author = card.kind === "invented" ? card.author : null;
+    const voter = BUTACAS.find((butaca) => butaca.id !== author)!.id;
+    assert.equal(boton(voting, voter), null);
+    const voted = juego.apply(
+      voting,
+      voter,
+      { type: "vote", card: voting.turn, vote: "exists" },
+      T0 + 20,
+    );
+    assert.equal(boton(voted, voter), "Cerrar la votación");
+    // Whoever wrote the film does not vote: nothing to wait for on their phone.
+    if (author) assert.equal(boton(voting, author), "Cerrar la votación");
+  });
+
+  it("says people are still answering while they write and vote, whoever has the button", () => {
+    const begun = juego.apply(opened(), "b0", { type: "begin" }, T0);
+    const contesta = (s: ApeState) => [
+      juego.view(s, { tipo: "pantalla" })?.contesta,
+      juego.view(s, { tipo: "butaca", id: "b1" })?.contesta,
+    ];
+    assert.deepEqual(contesta(opened()), [false, false]);
+    assert.deepEqual(contesta(begun), [true, true]);
+    assert.deepEqual(contesta(written()), [true, true]);
+    assert.deepEqual(contesta(juego.skip(written(), T0 + 50)), [false, false]);
+  });
+
+  it("deals real films the room has not seen, the same for the same seed", () => {
+    const first = repartoDeSala(FILMS, 7);
+    assert.equal(first.contenido.films.length, APE_RESERVE);
+    assert.deepEqual(first, repartoDeSala(FILMS, 7));
+    assert.equal(new Set(first.usados).size, APE_RESERVE);
+
+    const second = repartoDeSala(FILMS, 8, first.usados);
+    assert.equal(second.contenido.films.length, APE_RESERVE);
+    assert.ok(second.usados.every((id) => !first.usados.includes(id)));
+
+    // With too few unseen films left, it deals from the whole pool again.
+    const seen = [...first.usados, ...second.usados];
+    const third = repartoDeSala(FILMS, 9, seen);
+    assert.equal(third.contenido.films.length, APE_RESERVE);
+
+    // What it sets aside is what the game keeps in reserve.
+    const state = juego.start(BUTACAS, 7, first.contenido, T0);
+    assert.deepEqual(
+      state.reserve.map((film) => film.tmdbId).sort(),
+      first.contenido.films.map((film) => film.tmdbId).sort(),
+    );
   });
 
   it("answers null to someone who is not sitting in this game", () => {

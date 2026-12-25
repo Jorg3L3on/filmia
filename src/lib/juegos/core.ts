@@ -2,6 +2,7 @@ import { addDays, mxToday } from "@/lib/cine-core";
 import { DIARIA_IDS, DIARIAS } from "@/lib/juegos/diarias/core";
 import { BINGO_ID, BINGO_PATH } from "@/lib/juegos/bingo/core";
 import { ESTRENOS_ID, ESTRENOS_PATH } from "@/lib/juegos/estrenos/core";
+import { APE_GAME_ID, APE_PATH } from "@/lib/juegos/a-poco-existe/core";
 import { ASI_ID, ASI_PATH } from "@/lib/juegos/asi-le-pusieron/core";
 import { GRUPO_ID, GRUPO_PATH } from "@/lib/juegos/grupo/core";
 import { MAYOR_ID, MAYOR_PATH } from "@/lib/juegos/mayor/core";
@@ -110,6 +111,16 @@ export const JUEGOS: readonly Juego[] = [
     line: "De 3 a 8 personas, cada quien con su teléfono: reconoce e inventa los títulos de España.",
     status: "available",
     href: ASI_PATH,
+    launchedOn: null,
+    seasons: null,
+  },
+  {
+    // FIL-121: played in a game room too, with real films whose titles sound made up.
+    id: APE_GAME_ID,
+    name: "¿A poco existe?",
+    line: "De 3 a 8 personas, cada quien con su teléfono: inventa películas y adivina cuáles existen de verdad.",
+    status: "available",
+    href: APE_PATH,
     launchedOn: null,
     seasons: null,
   },
