@@ -25,17 +25,22 @@
   box-sizing: border-box;
 }
 
-.sl h1,
-.sl h2,
-.sl p,
-.sl ol,
-.sl ul {
+/*
+ * A game may bring a board drawn somewhere else, with its own type and buttons (Mayor o menor's
+ * table, FIL-124): under `.sl-propio` the room resets nothing. `:where` keeps every rule as strong
+ * as it was.
+ */
+.sl h1:where(:not(.sl-propio *)),
+.sl h2:where(:not(.sl-propio *)),
+.sl p:where(:not(.sl-propio *)),
+.sl ol:where(:not(.sl-propio *)),
+.sl ul:where(:not(.sl-propio *)) {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.sl :where(button) {
+.sl :where(button:not(.sl-propio *)) {
   border: 0;
   padding: 0;
   background: none;
@@ -50,7 +55,7 @@
   outline-offset: calc(var(--p) * 3);
 }
 
-.sl .jg-sf {
+.sl .jg-sf:where(:not(.sl-propio *)) {
   letter-spacing: -0.03em;
   line-height: 1;
   text-wrap: balance;
@@ -379,6 +384,12 @@
   border-radius: calc(var(--p) * 34);
 }
 
+/* A game that takes more people than there are: there, but quiet. */
+.sl-menu li > [data-faltan],
+.sl-juegos button:disabled {
+  opacity: 0.5;
+}
+
 .sl-menu li b {
   font-size: calc(var(--p) * 58);
 }
@@ -518,6 +529,11 @@
 
 .sl-gana h1[data-largo="3"] {
   font-size: calc(var(--p) * 92);
+}
+
+/* With the organizer's buttons on this screen, right under the title, a name on two lines has to be smaller. */
+.sl:has(.sl-mando > button) .sl-gana h1[data-largo="1"] {
+  font-size: calc(var(--p) * 128);
 }
 
 .sl-ganador {

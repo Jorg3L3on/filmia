@@ -48,7 +48,7 @@ const shortDayOf = (day: string) =>
 /** One line per game in the lists, short enough to fit next to its state on a phone. */
 const LINEA_CORTA: Record<string, string> = {
   duelos: "Reta a alguien",
-  grupo: "En la tele, por turnos",
+  grupo: "En la tele o con teléfonos",
   "asi-le-pusieron": "De 3 a 8, con sus teléfonos",
   "a-poco-existe": "Inventa y adivina, con teléfonos",
   estrenos: "¿Qué nota tendrá?",
