@@ -1,9 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { filmiaListHref } from "@/lib/filmia-lists/core";
 import { followFilmiaList, unfollowFilmiaList } from "@/lib/filmia-lists/follow";
 import { getFilmiaListBySlug } from "@/lib/filmia-lists/store";
+import { refreshAfterSave } from "@/lib/refresh-after-save";
 import { requireUserId } from "@/lib/session";
 
 export type FilmiaFollowResult = { ok: true; following: boolean } | { ok: false; error: string };
@@ -16,8 +15,6 @@ export const setFilmiaListFollow = async (slug: unknown, follow: unknown): Promi
   if (!list) return { ok: false, error: "No encontramos esa lista." };
   if (follow) await followFilmiaList(userId, list.id);
   else await unfollowFilmiaList(userId, list.id);
-  revalidatePath(filmiaListHref(list.slug));
-  revalidatePath("/listas");
-  revalidatePath("/listas/filmia");
+  refreshAfterSave();
   return { ok: true, following: follow };
 };

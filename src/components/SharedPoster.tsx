@@ -3,7 +3,7 @@
 import { ViewTransition, useLayoutEffect, useRef, useState } from "react";
 import { posterTransitionName } from "@/lib/motion-ids";
 import { cn } from "@/lib/cn";
-import { cssTimeMs, flipFrom, posterFlightFor, rememberPosterRect, takePosterReturn } from "@/lib/poster-flight";
+import { cssTimeMs, flipFrom, posterFlightFor, takePosterReturn, trackPosterPlace } from "@/lib/poster-flight";
 
 /**
  * Back from a ficha (FIL-I46-2): a history traversal runs no view transition, so the poster
@@ -29,18 +29,7 @@ const usePosterReturn = (titleId: string, enabled: boolean) => {
         { duration, easing: root.getPropertyValue("--ease-cut").trim() || "ease-out" },
       );
     }
-    // Where it sits now, in page coordinates: by the time it unmounts it may be detached.
-    const placed = node.getBoundingClientRect();
-    const page = { x: placed.x + window.scrollX, y: placed.y + window.scrollY, width: placed.width, height: placed.height };
-    return () => {
-      const rect = node.isConnected ? node.getBoundingClientRect() : null;
-      rememberPosterRect(
-        titleId,
-        rect && rect.width > 0
-          ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
-          : { ...page, x: page.x - window.scrollX, y: page.y - window.scrollY },
-      );
-    };
+    return trackPosterPlace(titleId, node);
   }, [titleId, enabled]);
   return ref;
 };

@@ -1,7 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { adminClearWinner, adminSetClose, adminSetWinner, type QuinielaAdminResult } from "@/lib/quinielas/admin";
+import { refreshAfterSave } from "@/lib/refresh-after-save";
 import { getLiveSessionUser } from "@/lib/session";
 
 const text = (formData: FormData, key: string) => {
@@ -11,7 +11,7 @@ const text = (formData: FormData, key: string) => {
 
 const refresh = (ceremonyId: string, result: QuinielaAdminResult) => {
   if (result.ok) {
-    revalidatePath(`/admin/quinielas/${ceremonyId}`);
+    refreshAfterSave();
   }
   return result;
 };

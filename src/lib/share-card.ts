@@ -34,6 +34,18 @@ export const listShareText = (name: string, total: number) =>
   `${name} · ${total === 1 ? "1 título" : `${total} títulos`} en Filmia`;
 
 /**
+ * How «Compartir» asks for its image. With the card's version the URL names its content, so the
+ * phone may keep it; without one the image has to be read again every time.
+ */
+export const shareImageRequest = (
+  path: string,
+  { imagePath, cardVersion }: { imagePath?: string; cardVersion?: string },
+): { url: string; cache: RequestCache } =>
+  cardVersion
+    ? { url: `${path}/tarjeta?v=${cardVersion}`, cache: "default" }
+    : { url: imagePath ?? `${path}/opengraph-image`, cache: "no-store" };
+
+/**
  * What «Compartir» sends for «Tu mes en cine» (FIL-I46-5): only the person's own month — counts,
  * hours, top genre and their best-rated film. Nothing about anyone else.
  */

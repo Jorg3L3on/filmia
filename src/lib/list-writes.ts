@@ -6,7 +6,6 @@ import {
   LIST_NAME_TOO_LONG,
 } from "@/lib/text-limits";
 import { and, desc, eq, inArray } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
 import { db, listItems, lists } from "@/db";
 import { DomainError } from "@/lib/domain-error";
 import { parseRequiredName } from "@/lib/form-data";
@@ -14,7 +13,8 @@ import { canOnList, type ListAction } from "@/lib/list-access-core";
 import { LIST_FORBIDDEN, LIST_NOT_FOUND, listAccessFor } from "@/lib/list-access";
 import { catalogIdOfOwnTitle, catalogIdsOfOwnTitles } from "@/lib/list-items";
 import { hasDuplicateListName, isRenameBlocked, LIST_NAME_TAKEN_MESSAGE } from "@/lib/list-names";
-import { isReservedListSlug, isSeriesStatusListSlug, WATCHLIST_SLUG } from "@/lib/lists";
+import { isReservedListSlug, isSeriesStatusListSlug } from "@/lib/lists";
+import { refreshAfterSharedWrite } from "@/lib/refresh-after-save";
 import { slugify } from "@/lib/labels";
 import { scheduleTonightRecompute } from "@/lib/tonight-store";
 
@@ -33,25 +33,6 @@ export const listAccessOrThrow = async (userId: string, listId: string, action: 
   if (!canOnList(access.role, action)) throw new DomainError("forbidden", LIST_FORBIDDEN);
   return access;
 };
-
-const revalidate = (run: () => void) => {
-  try {
-    run();
-  } catch {
-    // Outside a request scope: nothing to invalidate.
-  }
-};
-
-export const revalidateLists = (listId?: string, titleId?: string, slug?: string | null) =>
-  revalidate(() => {
-    revalidatePath("/listas");
-    if (slug === WATCHLIST_SLUG) revalidatePath("/watchlist");
-    if (listId) {
-      revalidatePath(`/listas/${listId}`);
-      revalidatePath(`/listas/${listId}/editar`);
-    }
-    if (titleId) revalidatePath(`/titulos/${titleId}`);
-  });
 
 /**
  * Error de nombre para una lista propia: choque con otra lista del usuario (diarias incluidas,
@@ -105,7 +86,7 @@ export const createListFor = async (userId: string, input: { name: string; descr
     createdAt: now,
     updatedAt: now,
   });
-  revalidateLists(listId);
+  refreshAfterSharedWrite();
   return { listId, name: parsed.name };
 };
 
@@ -128,7 +109,7 @@ export const addTitleToListFor = async (userId: string, listId: string, titleId:
     .onConflictDoNothing()
     .returning({ listId: listItems.listId });
 
-  revalidateLists(listId, titleId, list.slug);
+  refreshAfterSharedWrite();
   scheduleTonightRecompute(userId);
   return { list, catalogId, added: inserted.length > 0 };
 };
@@ -168,7 +149,7 @@ export const removeFromListFor = async (userId: string, listId: string, id: stri
         .where(and(eq(listItems.listId, listId), eq(listItems.catalogId, catalogId)))
         .returning({ listId: listItems.listId })
     : [];
-  revalidateLists(listId, id, list.slug);
+  refreshAfterSharedWrite();
   scheduleTonightRecompute(userId);
   return { list, removed: removed.length > 0 };
 };

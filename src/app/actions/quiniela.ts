@@ -25,7 +25,7 @@ export const vote = async (ceremonyId: unknown, categoryId: unknown, nomineeId: 
   if (!isShortString(ceremonyId, 40) || !isShortString(categoryId, 80) || !isShortString(nomineeId, 120)) {
     return { ok: false, reason: "invalida" };
   }
-  // No revalidatePath: the ballot pages are dynamic, and a refresh per tap would slow the queue
+  // No refreshAfterSave: the ballot pages are dynamic, and a refresh per tap would slow the queue
   // of votes (server actions run one at a time).
   return castVote({ userId, ceremonyId, categoryId, nomineeId });
 };

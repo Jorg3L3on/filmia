@@ -177,7 +177,7 @@ const TitlePreview = async ({
       />
       <section className="ficha-head" aria-label={title.name}>
         <FichaTopBar
-          trailing={fichaTrailing(row.id, title.name, title.year, diaryLog ? <DiaryDayChip log={diaryLog} /> : undefined)}
+          trailing={fichaTrailing(title, diaryLog ? <DiaryDayChip log={diaryLog} /> : undefined)}
         />
         <Suspense fallback={<TitleHero {...heroProps(title, null, { posterKey, imdbPending: pending, affinity, cinema, saga })} />}>
           <PreviewHero
@@ -305,7 +305,7 @@ const PreviewActions = async ({
   trailerPromise: Promise<FichaTrailer | null>;
   diaryLog: DiaryLog | null;
 }) => {
-  const [lists, cinema, trailer] = await Promise.all([listsPromise, cinemaPromise, trailerPromise]);
+  const [lists, cinema] = await Promise.all([listsPromise, cinemaPromise]);
   return (
     <TitleFichaActions
       titleId={null}
@@ -328,7 +328,7 @@ const PreviewActions = async ({
       platform={null}
       pinnedTonight={false}
       prerelease={isPrerelease(cinema, mxToday())}
-      trailer={trailer}
+      trailer={trailerPromise}
       previewLists={lists}
     />
   );

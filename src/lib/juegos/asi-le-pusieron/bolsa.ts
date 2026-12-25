@@ -11,9 +11,9 @@ import { distintoDeVerdad, mismoTitulo } from "@/lib/juegos/asi-le-pusieron/titu
  * translation) and overwrites the file.
  *
  * PROVISIONAL (2026-12-24): the file in the repo was not built by that script, which needs
- * TMDB_API_KEY. Its 41 rows were listed by hand: ids, Mexican titles and posters from the seeded
- * test catalog, titles in Spain from memory, not checked against TMDB, votes 0. Run the script to
- * replace it with checked data.
+ * TMDB_API_KEY. Its 38 rows were listed by hand: ids, Mexican titles and posters from the seeded
+ * test catalog, votes 0. Each title in Spain was checked against the film's article in Spanish
+ * Wikipedia, not against TMDB. Run the script to replace it with TMDB's data.
  */
 
 export type FilaBolsa = readonly [id: number, mx: string, es: string, poster: string | null, anio: number | null, votos: number];

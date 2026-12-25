@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PersonFaceCircle } from "@/components/ficha/PersonFace";
 import { conocidosDe, ROLE_LABEL } from "@/lib/people/conocidos";
-import { loadConocidosLibrary } from "@/lib/people/conocidos-store";
+import { loadConocidosFilms } from "@/lib/people/conocidos-store";
 import { buildPersonSearchHref, type PersonRole } from "@/lib/person-filmography";
 import { previewFichaHref } from "@/lib/title-preview";
 import type { TmdbPerson, TmdbPersonRole } from "@/lib/tmdb-people";
@@ -25,7 +25,7 @@ export const YaLosConocias = async ({
   userIdPromise: Promise<string>;
 }) => {
   const [people, userId] = await Promise.all([peoplePromise, userIdPromise]);
-  const conocidos = conocidosDe(catalogId, people, await loadConocidosLibrary(userId));
+  const conocidos = conocidosDe(catalogId, people, await loadConocidosFilms(userId, people.map((person) => person.id)));
   if (conocidos.length === 0) {
     return null;
   }

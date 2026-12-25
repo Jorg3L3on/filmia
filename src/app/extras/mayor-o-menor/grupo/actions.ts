@@ -1,7 +1,6 @@
 "use server";
 
 import { createId } from "@paralleldrive/cuid2";
-import { revalidatePath } from "next/cache";
 import { and, eq } from "drizzle-orm";
 import { catalog, db } from "@/db";
 import { upsertTitleFromTmdbForUser } from "@/lib/add-title-from-tmdb";
@@ -22,6 +21,7 @@ import {
   type GrupoState,
 } from "@/lib/juegos/grupo/core";
 import { buildGrupoDecks } from "@/lib/juegos/grupo/store";
+import { refreshAfterSave } from "@/lib/refresh-after-save";
 import { requireUserId } from "@/lib/session";
 
 export type GrupoStartOutcome = { ok: true; state: GrupoState } | { ok: false; error: string };
@@ -95,6 +95,6 @@ export const saveGrupoFilm = async (catalogId: unknown): Promise<{ ok: true } | 
     destination: "watchlist",
   });
   if (!result.ok) return { ok: false, error: result.error };
-  revalidatePath("/quiero-ver");
+  refreshAfterSave();
   return { ok: true };
 };
