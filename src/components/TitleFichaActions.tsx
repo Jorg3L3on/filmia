@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useState, type CSSProperties, type ReactNode } from "react";
+import { Suspense, use, useId, useState, type CSSProperties, type ReactNode } from "react";
 import { saveTmdbTitleInLists } from "@/app/actions/lists";
 import { markTmdbTitleWatched, rateTmdbTitle } from "@/app/actions/title-preview";
 import { pinTonightFromFicha, pinTonightFromSearch } from "@/app/actions/tonight";
 import { addTitleFromTmdb, setTitleRating } from "@/app/actions/titles";
 import { addToWatchlistById, markTitleWatched, removeFromWatchlistById } from "@/app/actions/watchlist";
 import { MarkWatchedSheet } from "@/components/MarkWatchedSheet";
+import { TrailerSlotSkeleton } from "@/components/PageSkeletons";
 import { RatingSheet } from "@/components/RatingSheet";
 import { SearchListPicker } from "@/components/tmdb-search/SearchListPicker";
 import type { Platform } from "@/db/enums";
@@ -62,8 +63,11 @@ type TitleFichaActionsProps = {
   /** A premiere not yet in cinemas (UX-03): only Quiero ver and Lista until it opens. */
   prerelease?: boolean;
   posterPath?: string | null;
-  /** The film's trailer (FIL-I92-1): the white button opens it; without one the button is «Quiero ver». */
-  trailer?: FichaTrailer | null;
+  /**
+   * The film's trailer (FIL-I92-1): the white button opens it; without one the button is «Quiero ver».
+   * A promise, so the other actions never wait for TMDB (FIL-117).
+   */
+  trailer?: Promise<FichaTrailer | null>;
   /** The user's lists panel; a preview passes `previewLists` instead (nothing is written until confirmed). */
   listsPanel?: ReactNode;
   previewLists?: SelectableList[];
@@ -114,7 +118,7 @@ export const TitleFichaActions = ({
   pinnedTonight,
   prerelease = false,
   posterPath = null,
-  trailer = null,
+  trailer,
   listsPanel,
   previewLists = [],
 }: TitleFichaActionsProps) => {
@@ -145,6 +149,8 @@ export const TitleFichaActions = ({
   // Preview: the Title the first action created. The ficha stays on screen (FIL-I30-5).
   const [createdTitleId, setCreatedTitleId] = useState<string | null>(null);
   const ownedTitleId = titleId ?? createdTitleId;
+  // Every action re-renders the page with a new promise: the first one is already on its way.
+  const [firstTrailer] = useState(trailer);
 
   /**
    * Preview: the Title now exists, so the next actions act on it. No navigation:
@@ -362,7 +368,23 @@ export const TitleFichaActions = ({
   };
 
   // The white button: «Tráiler», or «Quiero ver» when there is none (nothing to offer once watched).
-  const showQuieroVerButton = !trailer && !diaryLog && (beforeRelease || !displayedWatched);
+  const quieroVerButton =
+    beforeRelease || !displayedWatched ? (
+      <button
+        type="button"
+        onClick={() => handleToggleWatchlist()}
+        aria-disabled={pendingAction === "watchlist" || undefined}
+        aria-pressed={state.inWatchlist}
+        className={cn(
+          "press-scale relative flex h-[3.25rem] w-full items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-full bg-paper px-6 text-base font-semibold text-ink sm:w-auto sm:min-w-[11rem] sm:px-9",
+          watchlistSpring.className,
+          focusRing,
+        )}
+      >
+        <BookmarkIcon filled={state.inWatchlist} />
+        {state.inWatchlist ? "En Quiero ver" : "Quiero ver"}
+      </button>
+    ) : null;
   const showMoon = !diaryLog && !beforeRelease && !displayedWatched;
 
   return (
@@ -385,23 +407,14 @@ export const TitleFichaActions = ({
           {isLogging ? "Anotando…" : `Registrar vista · ${diaryDayLabel(diaryLog.date)}`}
         </button>
       ) : trailer ? (
-        <TrailerButton trailerKey={trailer.key} titleName={titleName} backdropSrc={trailer.backdropSrc} />
-      ) : showQuieroVerButton ? (
-        <button
-          type="button"
-          onClick={() => handleToggleWatchlist()}
-          aria-disabled={pendingAction === "watchlist" || undefined}
-          aria-pressed={state.inWatchlist}
-          className={cn(
-            "press-scale relative flex h-[3.25rem] w-full items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-full bg-paper px-6 text-base font-semibold text-ink sm:w-auto sm:min-w-[11rem] sm:px-9",
-            watchlistSpring.className,
-            focusRing,
-          )}
-        >
-          <BookmarkIcon filled={state.inWatchlist} />
-          {state.inWatchlist ? "En Quiero ver" : "Quiero ver"}
-        </button>
-      ) : null}
+        <Suspense fallback={<TrailerSlotSkeleton />}>
+          <TrailerOr trailer={firstTrailer ?? trailer} titleName={titleName}>
+            {quieroVerButton}
+          </TrailerOr>
+        </Suspense>
+      ) : (
+        quieroVerButton
+      )}
 
       <div role="group" aria-label="Acciones del título" className="ficha-circles flex items-center justify-center gap-3">
         {showMoon ? (
@@ -561,6 +574,24 @@ export const TitleFichaActions = ({
         onSave={(next) => handleSaveRating(next)}
       />
     </div>
+  );
+};
+
+/** «Tráiler» once TMDB answers; `children` when the film has none. */
+const TrailerOr = ({
+  trailer,
+  titleName,
+  children,
+}: {
+  trailer: Promise<FichaTrailer | null>;
+  titleName: string;
+  children: ReactNode;
+}) => {
+  const found = use(trailer);
+  return found ? (
+    <TrailerButton trailerKey={found.key} titleName={titleName} backdropSrc={found.backdropSrc} />
+  ) : (
+    children
   );
 };
 

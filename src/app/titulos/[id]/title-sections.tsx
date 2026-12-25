@@ -287,11 +287,10 @@ export const TitleActionsBlock = async ({
   trailerPromise?: Promise<FichaTrailer | null>;
   diaryLog?: DiaryLog | null;
 }) => {
-  const [assignableLists, pinnedTitleId, cinema, trailer] = await Promise.all([
+  const [assignableLists, pinnedTitleId, cinema] = await Promise.all([
     listsPromise,
     pinnedPromise,
     cinemaPromise ?? Promise.resolve(null),
-    trailerPromise ?? Promise.resolve(null),
   ]);
   const { memberListIds, inWatchlist, listCount } = titleMembership(title);
 
@@ -311,7 +310,7 @@ export const TitleActionsBlock = async ({
       pinnedTonight={pinnedTitleId === title.id}
       prerelease={isPrerelease(cinema, mxToday())}
       posterPath={title.posterPath}
-      trailer={trailer}
+      trailer={trailerPromise}
       listsPanel={
         <TitleListsPanel
           titleId={title.id}
