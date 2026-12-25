@@ -1054,6 +1054,55 @@
   text-transform: uppercase;
 }
 
+/* --- Inside a room ----------------------------------------------------------
+ * In a game room (`.sl`, FIL-121) the room owns the frame: its light behind everything, each
+ * person's header, the clock and the organizer's buttons. The game keeps only what is its own. */
+
+/* The room's light shows through, so nothing cuts at the edge of the board on a tablet. */
+.sl .ape-caja,
+.sl .jg.ape {
+  background: none;
+}
+
+/* The room draws the clock, as a number on each phone and a line along the bottom. */
+.sl .ape-barra {
+  display: none;
+}
+
+/* The room's code and its way out sit in the top right corner: the step moves next to the name. */
+.sl .ape-tele-arriba {
+  justify-content: flex-start;
+  gap: calc(var(--p) * 18);
+}
+
+/* When the room is run from the shared screen its buttons sit at the bottom right: leave them room. */
+.sl-escena:has(> .sl-mando > .cr-bt) .ape-tele-cuerpo {
+  bottom: calc(var(--p) * 112);
+}
+
+.sl[data-fin]:has(.ape-final) .sl-mando {
+  right: calc(var(--p) * 28);
+  bottom: calc(var(--p) * 30);
+  left: auto;
+}
+
+/* On a phone the room's column does the padding and the scrolling; the game is one more thing in it. */
+.sl[data-sala="telefono"] .ape-caja,
+.sl[data-sala="telefono"] .jg.ape-tel {
+  display: contents;
+}
+
+.sl[data-sala="telefono"] .jg.ape-tel {
+  --p: inherit;
+}
+
+.sl[data-sala="telefono"] .ape-tel-cuerpo {
+  flex: 1 0 auto;
+  max-width: none;
+  overflow: visible;
+  padding: 0;
+}
+
 /* --- Motion ----------------------------------------------------------------- */
 @media (prefers-reduced-motion: no-preference) {
   .ape-avance li,

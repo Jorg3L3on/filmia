@@ -1,12 +1,11 @@
 "use server";
 
 import { and, eq, isNull } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
 import { db, titles } from "@/db";
 import { forgetUserAffinity } from "@/lib/affinity-store";
 import { findCatalogByTmdb } from "@/lib/catalog";
 import { parseTitleKey } from "@/lib/pide/engine";
-import { revalidateWatchlistSurfaces } from "@/lib/revalidate-surfaces";
+import { refreshAfterSave } from "@/lib/refresh-after-save";
 import { requireUserId } from "@/lib/session";
 import { ensureOwnTitleFor, removeFromWatchlistFor } from "@/lib/title-writes";
 import { deleteLatestPickEvent, recordPickEvents, scheduleTonightRecompute } from "@/lib/tonight-store";
@@ -24,8 +23,7 @@ const LENS = "para-ti";
 const refresh = (userId: string) => {
   forgetUserAffinity(userId);
   scheduleTonightRecompute(userId);
-  revalidatePath("/para-ti");
-  revalidatePath("/");
+  refreshAfterSave();
 };
 
 const catalogOf = async (key: unknown) => {
@@ -69,8 +67,7 @@ export const undoSaveFromParaTi = async (titleId: string, created: boolean): Pro
     await db.delete(titles).where(and(eq(titles.id, titleId), eq(titles.userId, userId), isNull(titles.watchedAt), isNull(titles.rating)));
   }
   forgetUserAffinity(userId);
-  revalidateWatchlistSurfaces(titleId);
-  revalidatePath("/para-ti");
+  refreshAfterSave();
   return { ok: true };
 };
 
@@ -93,7 +90,6 @@ export const seenFromParaTi = async (key: string): Promise<SeenResult> => {
     .set({ watchedAt: new Date(), watchedUndated: true, updatedAt: new Date() })
     .where(and(eq(titles.id, titleId), eq(titles.userId, userId), isNull(titles.watchedAt)));
   refresh(userId);
-  revalidateWatchlistSurfaces(titleId);
   return { ok: true, titleId, created };
 };
 
@@ -105,6 +101,5 @@ export const undoSeenFromParaTi = async (titleId: string, created: boolean): Pro
   if (created) await db.delete(titles).where(and(owned, isNull(titles.impliedRating)));
   await db.update(titles).set({ watchedAt: null, watchedUndated: false, updatedAt: new Date() }).where(owned);
   refresh(userId);
-  revalidateWatchlistSurfaces(titleId);
   return { ok: true };
 };

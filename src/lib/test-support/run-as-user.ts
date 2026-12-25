@@ -11,7 +11,7 @@ import { createSessionToken } from "@/lib/auth/session-token";
 export const runAsUser = async <T>(
   userId: string | null,
   task: () => Promise<T>,
-  options: { onboarded?: boolean; pathname?: string } = {},
+  options: { onboarded?: boolean; pathname?: string; workStore?: Record<string, unknown> } = {},
 ): Promise<T> => {
   process.env.AUTH_SECRET ??= "test-secret-for-run-as-user";
   const pathname = options.pathname ?? "/titulos/test";
@@ -30,6 +30,7 @@ export const runAsUser = async <T>(
     dynamicShouldError: false,
     incrementalCache: {},
     pendingRevalidatedTags: [] as unknown[],
+    ...options.workStore,
   };
   const workUnitStore = {
     type: "request" as const,

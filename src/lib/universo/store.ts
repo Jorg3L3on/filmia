@@ -139,7 +139,7 @@ export const loadUniverso = async (userId: string, scope: "summary" | "full"): P
   if (!closest) {
     return { universo, closest: null };
   }
-  const next = await nextFilmOf(userId, closest.node.personIds);
+  const next = await nextFilmOf(userId, closest.node.personIds, new Set(films.map((film) => film.tmdbId)));
   return { universo, closest: { ...closest, next } };
 };
 
@@ -151,27 +151,28 @@ const personPath = (all: readonly PersonFilm[], seenTmdbIds: ReadonlySet<number>
   all.length <= PERSON_FULL_MAX ? [...all] : pickEsenciales(all, seenTmdbIds, new Set());
 
 /** The next film of a director you have not seen yet (what «cierra la más chica» proposes). */
-const nextFilmOf = async (userId: string, personIds: readonly number[]) => {
+const nextFilmOf = async (userId: string, personIds: readonly number[], seenTmdbIds: ReadonlySet<number>) => {
   if (!isTmdbConfigured()) {
     return null;
   }
   try {
-    const [ctx, credits] = await Promise.all([
-      loadLibraryContext(userId),
+    const [user, credits] = await Promise.all([
+      db.query.users.findFirst({ where: eq(users.id, userId), columns: { streamingPlatforms: true } }),
       withTimeout(getTmdbPersonCredits(personIds[0]!), TOTAL_BUDGET_MS, null),
     ]);
     if (!credits) {
       return null;
     }
-    const all = personRoleFilms(credits.credits, "director", ctx.today);
-    const next = personPath(all, ctx.seenTmdbIds).find((film) => !ctx.seenTmdbIds.has(film.tmdbId));
+    const all = personRoleFilms(credits.credits, "director", todayIso());
+    const next = personPath(all, seenTmdbIds).find((film) => !seenTmdbIds.has(film.tmdbId));
     if (!next) {
       return null;
     }
     const film = await db.query.catalog.findFirst({
       where: and(eq(catalog.tmdbId, next.tmdbId), eq(catalog.kind, "MOVIE")),
     });
-    return { name: next.name, tmdbId: next.tmdbId, platformLabel: film ? platformLabelOf(film, ctx.platforms) : null };
+    const platforms = parseStoredStreamingPlatforms(user?.streamingPlatforms);
+    return { name: next.name, tmdbId: next.tmdbId, platformLabel: film ? platformLabelOf(film, platforms) : null };
   } catch {
     return null;
   }

@@ -12,7 +12,7 @@ import "@/components/juegos/cristal.css";
 import "@/components/juegos/grupo/grupo.css";
 import "@/components/juegos/sala/sala.css";
 import type { Butaca, VistaBase } from "@/lib/juegos/sala/contrato";
-import { NOMBRE_MAXIMO, SALA_CRITTERS, type Foto, type Orden } from "@/lib/juegos/sala/core";
+import { NOMBRE_MAXIMO, numero, SALA_CRITTERS, type Foto, type Orden } from "@/lib/juegos/sala/core";
 
 const NOMBRE_GUARDADO = "filmia:sala:nombre";
 
@@ -92,7 +92,8 @@ export const SalaTelefono = ({ clave }: { clave: string }) => {
   const piezas = piezasDe(foto.juego?.id);
   const presentes = foto.butacas.filter((cada) => !cada.fuera);
   const jefe = butacaDe(foto.butacas, foto.manda);
-  const contesta = vista?.reloj != null && !vista.sigue && !vista.fin;
+  // A game may say people are still answering even while the organizer can move on (`contesta`).
+  const contesta = vista?.reloj != null && !vista.fin && (vista.contesta ?? !vista.sigue);
 
   const cabeza = (
     <header className="sl-cabeza cr-tarjeta" style={{ "--cr-c": tono.hondo } as CSSProperties}>
@@ -136,7 +137,7 @@ export const SalaTelefono = ({ clave }: { clave: string }) => {
           texto={
             foto.mando
               ? faltan
-                ? "Faltan personas: se juega desde tres."
+                ? `Faltan personas: se juega desde ${numero(foto.minimo)}.`
                 : `Son ${presentes.length}. Empieza cuando quieras; los demás pueden entrar después.`
               : jefe
                 ? `Mira la pantalla. ${jefe.nombre} empieza cuando estén todos.`
@@ -158,10 +159,11 @@ export const SalaTelefono = ({ clave }: { clave: string }) => {
         <div className="sl-juegos">
           {foto.juegos.map((juego) => {
             const suyas = piezasDe(juego.id);
+            const faltan = presentes.length < juego.minimo;
             return (
-              <button key={juego.id} type="button" className="cr-tarjeta cr-toca" disabled={ocupado} style={{ "--cr-c": suyas?.tinte ?? "#39424c" } as CSSProperties} onClick={() => void manda({ t: "juego", id: juego.id })}>
+              <button key={juego.id} type="button" className="cr-tarjeta cr-toca" disabled={ocupado || faltan} style={{ "--cr-c": suyas?.tinte ?? "#39424c" } as CSSProperties} onClick={() => void manda({ t: "juego", id: juego.id })}>
                 <b className="jg-sf">{juego.nombre}</b>
-                <span>{juego.linea}</span>
+                <span>{faltan ? `Se juega desde ${numero(juego.minimo)}.` : juego.linea}</span>
               </button>
             );
           })}

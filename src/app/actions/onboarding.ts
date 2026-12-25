@@ -14,12 +14,7 @@ import { payoffEmptyKind, pickPayoffCard, type PayoffPayload } from "@/lib/onboa
 import type { YearPickState } from "@/lib/onboarding/year-grid";
 import { formatAmbientRgb } from "@/lib/poster-ambient";
 import { sampleAmbientFromPosterPath } from "@/lib/poster-ambient-server";
-import {
-  revalidateListMembership,
-  revalidateProfileSurfaces,
-  revalidateRatingSurfaces,
-  revalidateWatchlistSurfaces,
-} from "@/lib/revalidate-surfaces";
+import { refreshAfterSave } from "@/lib/refresh-after-save";
 import { runPool } from "@/lib/run-pool";
 import { requireUserId } from "@/lib/session";
 import { parseStoredStreamingPlatforms } from "@/lib/streaming-platforms";
@@ -141,14 +136,13 @@ export const pickAllTimeFavorite = async (
     .where(and(eq(titles.id, result.titleId), eq(titles.userId, userId)));
   if (favoritasId) {
     await appendToList(userId, favoritasId, result.titleId);
-    revalidateListMembership(favoritasId, result.titleId);
   }
 
   if (previous && previous.titleId !== result.titleId && previous.createdByFlow) {
     await deleteFlowTitle(userId, previous.titleId);
   }
 
-  revalidateRatingSurfaces(result.titleId);
+  refreshAfterSave();
   scheduleTonightRecompute(userId);
 
   return {
@@ -198,7 +192,7 @@ export const applyYearPicks = async (changes: YearPickChangeInput[]): Promise<Ye
       .update(titles)
       .set({ rating: change.to === "favorite" ? FAVORITE_RATING : null })
       .where(and(eq(titles.id, result.titleId), eq(titles.userId, userId)));
-    revalidateRatingSurfaces(result.titleId);
+    refreshAfterSave();
     outcomes.push({ tmdbId: change.tmdbId, titleId: result.titleId, created: result.created });
   }
 
@@ -213,7 +207,7 @@ export const addWatchlistPick = async (input: TmdbPickInput): Promise<PickResult
   if (!result.ok) {
     return result;
   }
-  revalidateWatchlistSurfaces(result.titleId);
+  refreshAfterSave();
   return { ok: true, titleId: result.titleId, created: result.created, ambient: null };
 };
 
@@ -228,7 +222,7 @@ export const removeWatchlistPick = async (titleId: string, createdByFlow: boolea
         .where(and(eq(listItems.listId, watchlistId), eq(listItems.catalogId, catalogIdOfTitle(titleId))));
     }
   }
-  revalidateWatchlistSurfaces(titleId);
+  refreshAfterSave();
   scheduleTonightRecompute(userId);
 };
 
@@ -386,6 +380,6 @@ export const finishOnboarding = async (): Promise<FinishOnboardingResult> => {
   if (user) {
     await refreshSessionUser(user, { onboarded: true });
   }
-  revalidateProfileSurfaces();
+  refreshAfterSave();
   return { ok: true };
 };

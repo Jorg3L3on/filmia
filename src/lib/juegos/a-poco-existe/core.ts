@@ -12,6 +12,8 @@ import { seededRandom, seededShuffle } from "@/lib/juegos/seed";
  */
 
 export const APE_GAME_ID = "a-poco-existe" as const;
+/** Its door in Extras; the game itself is played in a game room. */
+export const APE_PATH = "/extras/a-poco-existe";
 export const APE_MIN_SEATS = 3;
 export const APE_MAX_SEATS = 8;
 /** Films each person is asked to invent. */
@@ -20,7 +22,7 @@ export const APE_TITLE_MAX = 60;
 export const APE_PLOT_MAX = 140;
 
 /** Real films set aside at the start: the most a deck can use. */
-const RESERVE = 12;
+export const APE_RESERVE = 12;
 /** A deck is never shorter than about this, even when few inventions arrive. */
 const MIN_CARDS = 10;
 /** Up to four people, both inventions of each come out; with more, one of the two (about ten minutes in all). */
@@ -448,7 +450,7 @@ export const start = (
     phase: "rules",
     ...NO_CLOCK,
     reserve: seededShuffle(films, `${seed}:reserva`)
-      .slice(0, RESERVE)
+      .slice(0, APE_RESERVE)
       .map((film) => ({
         tmdbId: film.tmdbId,
         title: film.title,

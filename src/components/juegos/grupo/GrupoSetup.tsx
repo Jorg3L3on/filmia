@@ -35,6 +35,7 @@ import {
   type GrupoTeamId,
   type GrupoTimer,
 } from "@/lib/juegos/grupo/core";
+import { MAYOR_SALA_PATH } from "@/lib/juegos/grupo/sala";
 import { hashSeed } from "@/lib/juegos/seed";
 import { suena } from "@/lib/juegos/sonidos";
 
@@ -369,7 +370,14 @@ export const GrupoSetupScreen = ({
   const tele = (
     <p className="jg-montaje-tele">
       <Ic name="tv" size={ancho ? 22 : 18} />
-      {ancho ? "Comparte esta pantalla a la tele: AirPlay, Chromecast o un cable" : "Se ve mejor compartido a la tele"}
+      <span>
+        {ancho ? "Comparte esta pantalla a la tele: AirPlay, Chromecast o un cable" : "Se ve mejor compartido a la tele"}
+        {/* The same game in a room (FIL-124): a shared screen and a phone per person. */}
+        {" · "}
+        <Link href={MAYOR_SALA_PATH} data-grupo="a-sala">
+          {ancho ? "o cada quien con su teléfono" : "o con teléfonos"}
+        </Link>
+      </span>
     </p>
   );
   const problem = error ? (

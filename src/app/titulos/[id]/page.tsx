@@ -10,6 +10,7 @@ import { FichaWatchedSection } from "@/components/FichaWatchedSection";
 import {
   TitleActionsSkeleton,
   TitleProvidersSkeleton,
+  TrailerSlotSkeleton,
 } from "@/components/PageSkeletons";
 import { RelinkTitleSheet } from "@/components/RelinkTitleSheet";
 import { SeriesStatusPanel } from "@/components/SeriesStatusPanel";
@@ -38,6 +39,7 @@ import { FichaTopBar } from "@/components/ficha/FichaTopBar";
 import { awardChipLabel } from "@/lib/awards";
 import { imdbTitleUrl } from "@/lib/labels";
 import { requireUserId } from "@/lib/session";
+import { reviewCardVersion } from "@/lib/share-card-version";
 import { sharePath } from "@/lib/share-token";
 import { getPinnedTonightTitleId } from "@/lib/tonight-store";
 import { fichaAffinity } from "@/lib/affinity-store";
@@ -250,7 +252,7 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
       {/* Dirección A «Cartel»: hero, synopsis and actions share one grid (poster left on desktop). */}
       <section className={yaLaViste ? "ficha-head ficha-head-vista" : "ficha-head"} aria-label={title.name}>
         <FichaTopBar
-          trailing={fichaTrailing(title.catalogId, title.name, title.year, diaryLog ? <DiaryDayChip log={diaryLog} /> : undefined)}
+          trailing={fichaTrailing(title, diaryLog ? <DiaryDayChip log={diaryLog} /> : undefined)}
         />
         <Suspense
           fallback={
@@ -303,6 +305,7 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
                 platform={title.platform}
                 posterPath={title.posterPath}
                 sharePath={sharePath("resena", title.id)}
+                cardVersion={reviewCardVersion(title)}
               />
               </VistaSection>
             ),
@@ -377,6 +380,7 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
           platform={title.platform}
           posterPath={title.posterPath}
           sharePath={sharePath("resena", title.id)}
+          cardVersion={reviewCardVersion(title)}
         />
       ) : null}
 
@@ -388,7 +392,9 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
 
       {yaLaViste ? (
         <div className="space-y-8">
-          <TrailerAlFinal trailerPromise={trailerPromise} titleName={title.name} />
+          <Suspense fallback={<TrailerSlotSkeleton className="mx-auto" />}>
+            <TrailerAlFinal trailerPromise={trailerPromise} titleName={title.name} />
+          </Suspense>
           {providers}
           {synopsis}
           {people}

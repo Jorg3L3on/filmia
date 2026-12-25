@@ -58,6 +58,7 @@ type FichaWatchedSectionProps = {
   posterPath?: string | null;
   /** Public review page (FIL-I15-5), signed on the server. */
   sharePath: string;
+  cardVersion: string;
 };
 
 export const FichaWatchedSection = ({
@@ -70,6 +71,7 @@ export const FichaWatchedSection = ({
   platform,
   posterPath = null,
   sharePath,
+  cardVersion,
 }: FichaWatchedSectionProps) => {
   const [open, setOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -138,9 +140,10 @@ export const FichaWatchedSection = ({
         </Button>
         <ShareButton
           path={sharePath}
+          cardVersion={cardVersion}
           title={titleName}
           text={reviewShareText(titleName, rating, review)}
-          fileName={`${slugify(titleName) || "filmia"}.png`}
+          fileName={`${slugify(titleName) || "filmia"}.jpg`}
           className={buttonClass({ variant: "secondary", className: "gap-2" })}
         >
           <ShareIcon className="size-4" />

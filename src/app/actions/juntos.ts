@@ -1,11 +1,11 @@
 "use server";
 
 import { and, desc, eq, isNotNull, ne } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
 import { catalog, db, listItems } from "@/db";
 import { getListPeople } from "@/lib/list-invites";
 import { requireListAccess } from "@/lib/list-access";
 import { canWatchTogether } from "@/lib/group-access";
+import { refreshAfterSave } from "@/lib/refresh-after-save";
 
 /**
  * FIL-I19-3 · the two actions of «Qué vemos juntos». Owner and editors only
@@ -37,17 +37,11 @@ const ensureInList = async (listId: string, catalogId: string, userId: string) =
     .onConflictDoNothing();
 };
 
-const revalidateTogether = (listId: string) => {
-  revalidatePath(`/listas/${listId}`);
-  revalidatePath(`/listas/${listId}/juntos`);
-  revalidatePath("/listas");
-};
-
 /** «A la lista»: a new suggestion joins the list, added by whoever tapped it. */
 export const addSuggestionToList = async (listId: string, catalogId: string) => {
   const { userId } = await requireTogether(listId);
   await ensureInList(listId, catalogId, userId);
-  revalidateTogether(listId);
+  refreshAfterSave();
 };
 
 /**
@@ -68,7 +62,7 @@ export const chooseTonight = async (listId: string, catalogId: string) => {
       .set({ chosenAt: new Date(), chosenByUserId: userId })
       .where(and(eq(listItems.listId, listId), eq(listItems.catalogId, catalogId))),
   ]);
-  revalidateTogether(listId);
+  refreshAfterSave();
 };
 
 /** Undo the pick («Ya no»). */
@@ -78,5 +72,5 @@ export const clearTonight = async (listId: string) => {
     .update(listItems)
     .set({ chosenAt: null, chosenByUserId: null })
     .where(and(eq(listItems.listId, listId), isNotNull(listItems.chosenAt)));
-  revalidateTogether(listId);
+  refreshAfterSave();
 };

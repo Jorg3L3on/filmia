@@ -15,12 +15,8 @@ import {
 import { catalogIdFor, findOrCreateCatalog } from "@/lib/catalog";
 import { scheduleCatalogEnrichment } from "@/lib/catalog-enrich";
 import { SERIES_STATUSES } from "@/lib/labels";
+import { refreshAfterSave } from "@/lib/refresh-after-save";
 import { parseRelinkPick, planRelink } from "@/lib/relink-core";
-import {
-  revalidateDiarySurfaces,
-  revalidateSearchAddSurfaces,
-  revalidateSeriesSurfaces,
-} from "@/lib/revalidate-surfaces";
 import { requireUserId } from "@/lib/session";
 import { scheduleTonightRecompute } from "@/lib/tonight-store";
 import { ownedSeries, setRatingFor, setSeriesStatusFor } from "@/lib/title-writes";
@@ -93,12 +89,11 @@ export const relinkTitle = async (
     .where(and(eq(titles.id, titleId), eq(titles.userId, userId)));
 
   if (created) {
-    scheduleCatalogEnrichment(film, { userId, titleId });
+    scheduleCatalogEnrichment(film, { userId });
   } else {
     scheduleTonightRecompute(userId);
   }
-  revalidateDiarySurfaces(titleId);
-  revalidateSeriesSurfaces(titleId);
+  refreshAfterSave();
 
   return { ok: true, changed: true };
 };
@@ -110,10 +105,7 @@ export const addTitleFromTmdb = async (
   const result = await upsertTitleFromTmdbForUser(userId, input);
 
   if (result.ok) {
-    revalidateSearchAddSurfaces(result.titleId, {
-      watchlist: result.addedToWatchlist,
-      watched: result.markedWatched,
-    });
+    refreshAfterSave();
   }
 
   return result;
@@ -154,5 +146,5 @@ export const setSeriesSeason = async (titleId: string, formData: FormData) => {
 
   await db.update(titles).set({ seriesSeason }).where(eq(titles.id, titleId));
 
-  revalidateSeriesSurfaces(titleId);
+  refreshAfterSave();
 };

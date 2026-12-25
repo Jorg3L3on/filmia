@@ -3874,6 +3874,17 @@ i.jg-reto-cara {
   color: var(--jg-suave);
 }
 
+/* To the same game in a room (FIL-124). The link is the whole height of the line: easy to hit. */
+.jg-montaje-tele a {
+  display: inline-block;
+  padding: calc(var(--p) * 10) 0;
+  margin: calc(var(--p) * -10) 0;
+  font-weight: 600;
+  color: #f0f2f4;
+  text-decoration: underline;
+  text-underline-offset: calc(var(--p) * 4);
+}
+
 .jg-error {
   margin-bottom: calc(var(--p) * 10);
   padding: calc(var(--p) * 10) calc(var(--p) * 16);

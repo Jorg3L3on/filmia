@@ -1,12 +1,10 @@
 "use server";
 
 import { after } from "next/server";
-import { revalidatePath } from "next/cache";
 import { isMayorGuess, isMayorTimer, parseMayorLens } from "@/lib/juegos/mayor/core";
 import { answerMayor, timeoutMayor, type MayorAnswerOutcome } from "@/lib/juegos/mayor/store";
 import { readPartida } from "@/lib/juegos/partidas";
-import { JUEGOS_PATH } from "@/lib/juegos/core";
-import { DUELOS_PATH, parseRetoJuego } from "@/lib/juegos/retos/core";
+import { parseRetoJuego } from "@/lib/juegos/retos/core";
 import { answerGustos, setJuegosNotasFor, startGustosReto, type GustosAnswerOutcome } from "@/lib/juegos/retos/gustos";
 import { answerLinkReto, createLinkReto, linkAsMayorView, type LinkAnswerOutcome } from "@/lib/juegos/retos/link";
 import { retoFromFreeMayor, startMayorReto } from "@/lib/juegos/retos/mayor";
@@ -23,6 +21,7 @@ import {
 } from "@/lib/juegos/retos/trivia";
 import { juegoLimitError } from "@/lib/juegos/rate-limit";
 import { RATE_LIMITS } from "@/lib/rate-limit";
+import { refreshAfterSave } from "@/lib/refresh-after-save";
 import { requireUserId } from "@/lib/session";
 
 /**
@@ -40,13 +39,8 @@ const pushLater = (reto: RetoRow | null) => {
   after(() => notifyRetado(reto).catch((error) => console.error("[retos] push failed", error)));
 };
 
-const revalidateRetos = () => {
-  revalidatePath(JUEGOS_PATH);
-  revalidatePath(DUELOS_PATH);
-};
-
 /**
- * After a partida of a reto ends: send or close the reto. Safe to call twice. No revalidatePath: it would
+ * After a partida of a reto ends: send or close the reto. Safe to call twice. No refreshAfterSave: it would
  * re-render the reto's route and swap the last answer for the result before anyone sees it; the screen
  * calls `router.refresh()` by itself, which also drops what the browser kept of Extras and Duelos.
  */
@@ -66,7 +60,7 @@ export const sendMayorStreak = async (partidaId: string, toUserId: string): Prom
   try {
     const reto = await retoFromFreeMayor({ userId, partidaId, toUserId });
     pushLater(reto);
-    revalidateRetos();
+    refreshAfterSave();
     return { ok: true, retoId: reto.id };
   } catch (error) {
     return { ok: false, error: errorOf(error, "No se pudo mandar el reto.") };
@@ -81,7 +75,7 @@ export const makeMayorLink = async (partidaId: string): Promise<{ ok: true; path
   if (limited) return { ok: false, error: limited };
   try {
     const { reto, path } = await createLinkReto(userId, partidaId);
-    revalidateRetos();
+    refreshAfterSave();
     return { ok: true, path, retoId: reto.id };
   } catch (error) {
     return { ok: false, error: errorOf(error, "No se pudo crear el enlace.") };
@@ -113,7 +107,7 @@ export const startDuel = async (juego: string, toUserId: string, options: { lens
         : id === "gustos"
           ? await startGustosReto({ userId, toUserId, rematchOf })
           : await startMayorReto({ userId, toUserId, lens: parseMayorLens(options.lens) ?? "imdb", timer: isMayorTimer(options.seconds) ? options.seconds : 0, rematchOf });
-    revalidateRetos();
+    refreshAfterSave();
     return { ok: true, retoId: reto.id };
   } catch (error) {
     return { ok: false, error: errorOf(error, "No se pudo empezar el duelo.") };
@@ -126,7 +120,7 @@ export const answerRetoMayor = async (partidaId: string, index: number, guess: s
   if (typeof partidaId !== "string" || !Number.isInteger(index) || index < 0 || !isMayorGuess(guess)) {
     return { ok: false, error: "Respuesta no válida." };
   }
-  // No revalidatePath of the game route mid-game (FIL-I52 gotcha); the screen refreshes at the end.
+  // No refreshAfterSave of the game route mid-game (FIL-I52 gotcha); the screen refreshes at the end.
   const outcome = await answerMayor(userId, partidaId, index, guess);
   if (outcome.ok && outcome.view.finished) await settle(userId, partidaId);
   return outcome;
@@ -202,14 +196,13 @@ export const answerLinkAsMayor = async (token: string, _partidaId: string, index
 export const setRetosPush = async (enabled: boolean): Promise<void> => {
   const userId = await requireUserId();
   await setRetosPushFor(userId, enabled === true);
-  revalidatePath("/perfil");
+  refreshAfterSave();
 };
 
 /** Perfil «Usar mis notas en juegos» (FIL-I53-6): off cancels open Duelos de gustos. */
 export const setJuegosNotas = async (enabled: boolean): Promise<void> => {
   const userId = await requireUserId();
   await setJuegosNotasFor(userId, enabled === true);
-  revalidatePath("/perfil");
-  revalidateRetos();
+  refreshAfterSave();
 };
 

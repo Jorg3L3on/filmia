@@ -10,10 +10,12 @@ import {
   CLAVES,
   critterLibre,
   empezar,
+  fotoDe,
   jugar,
   limpiaClave,
   limpiaNombre,
   listos,
+  minimoDe,
   nuevaClave,
   puedeEmpezar,
   puedeEntrar,
@@ -141,6 +143,24 @@ describe("La sala · quién manda", () => {
 });
 
 describe("La sala · de la espera al juego", () => {
+  it("«Ya estamos todos» waits for as many people as the room's game takes, or the game that takes the fewest", () => {
+    const DOS: Juego = { ...JUEGO, id: "pareja", nombre: "De a dos", minimo: 2 };
+    const par = TRES.slice(0, 2);
+    assert.deepEqual([minimoDe(sala(), [JUEGO, OTRO]), minimoDe(sala(), [JUEGO, DOS]), minimoDe(sala(), [])], [3, 2, 2]);
+    assert.deepEqual([minimoDe(sala({ juego: "otro" }), [JUEGO, OTRO, DOS]), minimoDe(sala({ juego: "pareja" }), [JUEGO, DOS])], [4, 2]);
+    assert.equal(minimoDe(sala({ juego: "ya-no-existe" }), [JUEGO, DOS]), 2);
+    assert.equal(minimoDe(sala(), [{ ...DOS, minimo: 1 }]), 2, "a room is never one person");
+    // Two people: enough for the menu when one game takes two, and for a room opened for that game.
+    assert.deepEqual(listos(sala(), par, [JUEGO, DOS]), { ok: true, paso: "menu" });
+    assert.deepEqual(listos(sala({ juego: "pareja" }), par, [JUEGO, DOS]), { ok: true, paso: "empieza", juego: DOS });
+    assert.deepEqual(listos(sala({ juego: "cuenta" }), par, [JUEGO, DOS]), { ok: false, error: "Faltan personas: se juega desde tres." });
+    assert.deepEqual(listos(sala({ juego: "pareja" }), par.slice(0, 1), [DOS]), { ok: false, error: "Faltan personas: se juega desde dos." });
+    assert.deepEqual(puedeEmpezar(sala(), par, DOS, T0), { ok: true });
+    assert.deepEqual(puedeEmpezar(sala(), par, JUEGO, T0), { ok: false, error: "Faltan personas: La cuenta se juega desde tres." });
+    assert.equal(fotoDe(sala({ juego: "pareja" }), par, [JUEGO, DOS], { pantalla: false, userId: null, butacaId: "b0" }, T0).minimo, 2);
+    assert.equal(fotoDe(sala(), par, [JUEGO], { pantalla: false, userId: null, butacaId: "b0" }, T0).minimo, 3);
+  });
+
   it("«Ya estamos todos» needs three people; it opens the menu, or the game the room was opened for", () => {
     const falta = listos(sala(), TRES.slice(0, 2), [JUEGO]);
     assert.deepEqual(falta, { ok: false, error: "Faltan personas: se juega desde tres." });
