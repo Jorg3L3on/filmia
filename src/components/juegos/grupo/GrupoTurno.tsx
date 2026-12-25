@@ -24,7 +24,7 @@ export const Cartel = ({ film, sizes, className, style, priority }: { film: Grup
 const conjuncion = (names: string[]) => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} y ${names.at(-1)}`);
 
 /** «Categoría 1 de 4»: a wall with the films that are coming. */
-export const Categoria = ({ state, forma, onBegin }: { state: GrupoState; forma: Forma; onBegin: () => void }) => {
+export const Categoria = ({ state, forma, onBegin }: { state: GrupoState; forma: Forma; /** Missing in a game room: whoever starts does it on their own phone (FIL-124). */ onBegin?: () => void }) => {
   const id = currentCategory(state);
   const category = GRUPO_CATEGORIES[id];
   const rounds = GRUPO_LENGTHS[state.length];
@@ -81,10 +81,16 @@ export const Categoria = ({ state, forma, onBegin }: { state: GrupoState; forma:
           ) : next.length > 0 ? (
             <p>Después: {conjuncion(next)}</p>
           ) : null}
-          <button ref={button} type="button" onClick={onBegin} className="jg-cristal jg-press" data-grupo="empezar-categoria">
-            {state.steal > 0 && player ? `Roba ${who}` : who ? `Empieza ${who}` : "Empezar"}
-            <Ic name="sig" size={forma === "tele" ? 26 : 21} />
-          </button>
+          {onBegin ? (
+            <button ref={button} type="button" onClick={onBegin} className="jg-cristal jg-press" data-grupo="empezar-categoria">
+              {state.steal > 0 && player ? `Roba ${who}` : who ? `Empieza ${who}` : "Empezar"}
+              <Ic name="sig" size={forma === "tele" ? 26 : 21} />
+            </button>
+          ) : (
+            <p className="jg-categoria-quien" data-grupo="empieza">
+              {state.steal > 0 && player ? `Roba ${who}` : who ? `Empieza ${who}` : ""}
+            </p>
+          )}
         </div>
       </div>
     </main>
@@ -131,7 +137,7 @@ const recapDe = (state: GrupoState) => {
 const Fondo = ({ film }: { film: GrupoFilm | null | undefined }) => (film ? <Cartel film={film} sizes="50vw" className="jg-turno-fondo" /> : null);
 
 /** «Le toca a…»: a ticket in the person's color, with their monstruito. */
-const LeToca = ({ state, forma, onStart }: { state: GrupoState; forma: Forma; onStart: () => void }) => {
+const LeToca = ({ state, forma, onStart }: { state: GrupoState; forma: Forma; onStart?: () => void }) => {
   const player = state.players[state.turn]!;
   const tono = colorOf(state);
   const recap = recapDe(state);
@@ -157,15 +163,24 @@ const LeToca = ({ state, forma, onStart }: { state: GrupoState; forma: Forma; on
           </h1>
         </div>
         {forma === "tel" ? null : <p className="jg-pase-lugar jg-num">{player.team ? marcadorEquipos(state) : place}</p>}
-        <button ref={button} type="button" onClick={onStart} className="jg-pase-boton jg-press" data-grupo="empezar-turno">
-          <span className="jg-pase-flecha" aria-hidden="true">
-            <Ic name="sig" size={forma === "tele" ? 48 : 36} />
-          </span>
-          <span className="jg-pase-empezar">
-            <b>Empezar</b>
-            <span>{forma === "tel" ? (player.team ? marcadorEquipos(state) : place) : seconds}</span>
-          </span>
-        </button>
+        {onStart ? (
+          <button ref={button} type="button" onClick={onStart} className="jg-pase-boton jg-press" data-grupo="empezar-turno">
+            <span className="jg-pase-flecha" aria-hidden="true">
+              <Ic name="sig" size={forma === "tele" ? 48 : 36} />
+            </span>
+            <span className="jg-pase-empezar">
+              <b>Empezar</b>
+              <span>{forma === "tel" ? (player.team ? marcadorEquipos(state) : place) : seconds}</span>
+            </span>
+          </button>
+        ) : (
+          <div className="jg-pase-boton" data-grupo="juega-lejos">
+            <span className="jg-pase-empezar">
+              <b>En su teléfono</b>
+              <span>{seconds}</span>
+            </span>
+          </div>
+        )}
       </div>
       {recap ? <p className="jg-letoca-recap">{recap}</p> : null}
     </main>
@@ -178,7 +193,7 @@ const marcadorEquipos = (state: GrupoState) =>
     .join(" · ");
 
 /** «¡Robo!»: the other team has one answer for the pot. Without teams it is «¡Rebote!», for whoever follows (FIL-I97). */
-const Robo = ({ state, forma, onStart }: { state: GrupoState; forma: Forma; onStart: () => void }) => {
+const Robo = ({ state, forma, onStart }: { state: GrupoState; forma: Forma; onStart?: () => void }) => {
   const player = state.players[state.turn]!;
   const team = player.team;
   const loser = state.players.find((each) => each.id === state.recap?.playerId);
@@ -213,19 +228,26 @@ const Robo = ({ state, forma, onStart }: { state: GrupoState; forma: Forma; onSt
               {team ? "" : ". Si falla, se quema"}
             </p>
           </div>
-          <button ref={button} type="button" onClick={onStart} className="jg-cristal jg-press" data-grupo="empezar-turno">
-            <Cara state={state} className="jg-robo-cara" />
-            Responde {player.name}
-            {forma === "tele" && team ? ` por ${GRUPO_TEAM_NAMES[team]}` : ""}
-            <Ic name="sig" size={forma === "tele" ? 28 : 21} />
-          </button>
+          {onStart ? (
+            <button ref={button} type="button" onClick={onStart} className="jg-cristal jg-press" data-grupo="empezar-turno">
+              <Cara state={state} className="jg-robo-cara" />
+              Responde {player.name}
+              {forma === "tele" && team ? ` por ${GRUPO_TEAM_NAMES[team]}` : ""}
+              <Ic name="sig" size={forma === "tele" ? 28 : 21} />
+            </button>
+          ) : (
+            <p className="jg-robo-lejos" data-grupo="juega-lejos">
+              <Cara state={state} className="jg-robo-cara" />
+              Responde {player.name}, en su teléfono
+            </p>
+          )}
         </div>
       </div>
     </main>
   );
 };
 
-export const Relevo = (props: { state: GrupoState; forma: Forma; onStart: () => void }) => {
+export const Relevo = (props: { state: GrupoState; forma: Forma; /** Missing in a game room: the turn starts on the person's phone (FIL-124). */ onStart?: () => void }) => {
   if (!props.state.players[props.state.turn]) return null;
   return props.state.steal > 0 ? <Robo {...props} /> : <LeToca {...props} />;
 };

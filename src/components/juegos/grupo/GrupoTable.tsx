@@ -99,7 +99,16 @@ const Rieles = ({ deck, at, category, fase, cambiado }: { deck: readonly GrupoFi
   </div>
 );
 
-export const GrupoTable = ({ state, dispatch, forma }: { state: GrupoState; dispatch: Dispatch<GrupoAction>; forma: Forma }) => {
+/**
+ * In a game room (FIL-124) the table is the screen everybody looks at: it shows the partida and
+ * nobody answers on it. Each person plays on their own phone, and the server keeps the clock.
+ */
+export type MesaEnSala = {
+  /** Milliseconds the question's clock had already run when it shows here. */
+  corrido: number;
+};
+
+export const GrupoTable = ({ state, dispatch, forma, sala }: { state: GrupoState; dispatch: Dispatch<GrupoAction>; forma: Forma; sala?: MesaEnSala }) => {
   const reduced = usePrefersReducedMotion();
   const root = useRef<HTMLDivElement>(null);
   const [gear, setGear] = useState(false);
@@ -125,10 +134,18 @@ export const GrupoTable = ({ state, dispatch, forma }: { state: GrupoState; disp
 
   const revealing = state.phase === "reveal" && pair != null && last != null;
   const answerKey = revealing ? `${state.id}:${pair[1].id}:${last.timedOut ? "timeout" : last.guess}` : null;
-  const live = revealing && liveAnswer === answerKey;
+  const asking = state.phase === "ask" && pair != null;
+  // In a room the answer comes from a phone: its number climbs here when this screen was showing the question.
+  const lugar = `${state.id}:${categoryId}:${state.cursor[categoryId] ?? 0}`;
+  const [asked, setAsked] = useState<{ lugar: string; hidden: string } | null>(null);
+  if (sala && asking && (asked?.lugar !== lugar || asked.hidden !== pair[1].id)) {
+    // Same place, another hidden film: whoever plays used their «Cambio».
+    if (asked?.lugar === lugar) setCambiado(lugar);
+    setAsked({ lugar, hidden: pair[1].id });
+  }
+  const live = revealing && (sala ? asked?.lugar === lugar && asked.hidden === pair[1].id : liveAnswer === answerKey);
   const falling = live && !reduced && landed !== answerKey;
   const settled = revealing && !falling;
-  const asking = state.phase === "ask" && pair != null;
   const ok = settled && last.ok;
   const no = settled && !last.ok;
   const stealing = state.steal > 0;
@@ -252,6 +269,17 @@ export const GrupoTable = ({ state, dispatch, forma }: { state: GrupoState; disp
     else son("turno", { k: seat });
   }, [cueKey, son, stealing, seat, final, team]);
 
+  // In a room the wildcards are used on a phone: the table tells them as they arrive.
+  const lejos = sala != null;
+  const cambioLejos = lejos && asking ? cambiado : null;
+  const retoLejos = lejos && asking ? (state.duel ?? null) : null;
+  useEffect(() => {
+    if (cambioLejos) son("cambio");
+  }, [cambioLejos, son]);
+  useEffect(() => {
+    if (retoLejos) son("reto");
+  }, [retoLejos, son]);
+
   // A golden question announces itself when it comes up.
   const goldenKey = asking && golden ? `${state.id}:${pair[1].id}` : null;
   const gilded = useRef<string | null>(null);
@@ -315,7 +343,7 @@ export const GrupoTable = ({ state, dispatch, forma }: { state: GrupoState; disp
 
   // A laptop host can play from the keyboard: ← ↓ lower, → ↑ higher, Enter / space next («Sigo»).
   useEffect(() => {
-    if (gear || picking) return;
+    if (lejos || gear || picking) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.target instanceof HTMLInputElement || event.metaKey || event.ctrlKey || event.altKey) return;
       if (asking && (event.key === "ArrowLeft" || event.key === "ArrowDown")) answer("lower");
@@ -391,7 +419,9 @@ export const GrupoTable = ({ state, dispatch, forma }: { state: GrupoState; disp
             seconds: state.timer,
             resetKey: `${state.id}:${pair[0].id}:${pair[1].id}`,
             paused: gear || picking,
-            onDone: timeUp,
+            // In a room the clock started on the server, and the server says when it ran out.
+            startElapsedMs: sala?.corrido,
+            onDone: lejos ? undefined : timeUp,
             onSecond: (secs: number) => son("latido", { secs, racha: stealing ? 4 : streak }),
           }
         : null;
@@ -434,7 +464,16 @@ export const GrupoTable = ({ state, dispatch, forma }: { state: GrupoState; disp
     </>
   );
   const big = forma === "tele" ? 24 : 20;
-  const buttons = !settled || guardando ? null : deciding ? (
+  /** In a room, where the buttons would be: who has them in their hand. */
+  const enSuTelefono =
+    lejos && settled && deciding && player ? (
+      <p data-grupo="decide-lejos">
+        <b>{player.name}</b> decide
+        <br />
+        en su teléfono
+      </p>
+    ) : null;
+  const buttons = lejos || !settled || guardando ? null : deciding ? (
     <div className="jg-decide">
       <button type="button" className="jg-cristal jg-press jg-dos" onClick={bank} data-grupo="plantarse">
         {team ? "Nos plantamos" : "Me planto"}
@@ -481,8 +520,8 @@ export const GrupoTable = ({ state, dispatch, forma }: { state: GrupoState; disp
   const wild = extras && asking && !stealing && player != null;
   const rivals = wild ? duelRivals(state) : [];
   const comodines = wild ? (
-    <div className="jg-comodines" data-grupo="comodines" role="group" aria-label={`Comodines de ${player.name}`}>
-      <button type="button" className="jg-comodin jg-press" onClick={swap} disabled={!canSwap(state)} data-gastado={player.swapped ? "true" : undefined} data-grupo="cambio">
+    <div className="jg-comodines" data-grupo="comodines" role="group" aria-label={`Comodines de ${player.name}`} inert={lejos ? true : undefined}>
+      <button type="button" className="jg-comodin jg-press" onClick={swap} disabled={lejos ? Boolean(player.swapped) : !canSwap(state)} data-gastado={player.swapped ? "true" : undefined} data-grupo="cambio">
         <Ic name="cambio" size={forma === "tele" ? 22 : 18} />
         <span>
           <b>Cambio</b>
@@ -528,13 +567,14 @@ export const GrupoTable = ({ state, dispatch, forma }: { state: GrupoState; disp
       data-phase={state.phase}
       data-mode={state.mode}
       data-estado={asking ? "pregunta" : falling ? "cae" : guardando ? "guarda" : ok ? "acierto" : no ? "fallo" : undefined}
+      data-lejos={lejos ? "true" : undefined}
     >
       <Elenco critters={state.players.map((each) => critterOf(state.players, each))} />
 
       {state.phase === "intro" ? (
-        <Categoria state={state} forma={forma} onBegin={() => begin("begin")} />
+        <Categoria state={state} forma={forma} onBegin={lejos ? undefined : () => begin("begin")} />
       ) : state.phase === "turn" ? (
-        <Relevo state={state} forma={forma} onStart={() => begin("start-turn")} />
+        <Relevo state={state} forma={forma} onStart={lejos ? undefined : () => begin("start-turn")} />
       ) : pair && player ? (
         <main className={cn("jg-duelo", no && live && lostPot > 0 && "jg-sacude")} data-dorada={golden ? "true" : undefined} data-final={final ? "true" : undefined}>
           <Rieles deck={state.decks[categoryId] ?? []} at={at} category={categoryId} fase={falling ? fase : null} cambiado={asking && cambiado === `${state.id}:${categoryId}:${at}` ? pair[1].id : null} />
@@ -601,7 +641,7 @@ export const GrupoTable = ({ state, dispatch, forma }: { state: GrupoState; disp
             ) : null}
           </section>
 
-          {asking ? (
+          {asking && !lejos ? (
             <>
               <button type="button" className="jg-zona jg-zona--mas" onClick={() => answer("higher")} data-grupo-key="higher">
                 <span className="jg-vidrio jg-press">
@@ -641,7 +681,7 @@ export const GrupoTable = ({ state, dispatch, forma }: { state: GrupoState; disp
                   ) : (
                     <>
                       {no ? strongLine : null}
-                      {buttons ?? <div className="jg-turno-apuesta">{boletos}</div>}
+                      {buttons ?? enSuTelefono ?? <div className="jg-turno-apuesta">{boletos}</div>}
                     </>
                   )}
                 </div>
@@ -658,7 +698,7 @@ export const GrupoTable = ({ state, dispatch, forma }: { state: GrupoState; disp
                   </div>
                 </div>
                 {boletos}
-                <div className="jg-turno-lado">{buttons ?? (asking || falling ? <p>{stakes}</p> : null)}</div>
+                <div className="jg-turno-lado">{buttons ?? enSuTelefono ?? (asking || falling ? <p>{stakes}</p> : null)}</div>
               </>
             )}
           </section>
@@ -706,9 +746,11 @@ export const GrupoTable = ({ state, dispatch, forma }: { state: GrupoState; disp
             </div>
           </div>
         )}
-        <button type="button" className="jg-vidrio jg-redondo jg-press" aria-label="Ajustes de la partida" disabled={guardando || falling} onClick={() => setGear(true)}>
-          <Ic name="engrane" size={forma === "tele" ? 24 : 20} />
-        </button>
+        {lejos ? null : (
+          <button type="button" className="jg-vidrio jg-redondo jg-press" aria-label="Ajustes de la partida" disabled={guardando || falling} onClick={() => setGear(true)}>
+            <Ic name="engrane" size={forma === "tele" ? 24 : 20} />
+          </button>
+        )}
       </div>
 
       {gear ? <GrupoAjustes state={state} dispatch={dispatch} onClose={() => setGear(false)} /> : null}
