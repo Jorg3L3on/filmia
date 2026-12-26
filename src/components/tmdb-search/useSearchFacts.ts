@@ -28,6 +28,8 @@ type FactsSource = {
   limit?: number;
   /** Waits before each retry; a filmography's MX availability (FIL-I30-1) gets a second one. */
   retryDelaysMs?: readonly number[];
+  /** Ask about every result, `limit` at a time (Buscar's wall after «Cargar 20 más»), not only the first `limit`. */
+  chunked?: boolean;
 };
 
 /**
@@ -37,7 +39,7 @@ type FactsSource = {
  */
 export const useSearchFacts = (
   results: readonly Pick<TmdbCatalogResult, "kind" | "tmdbId">[],
-  { load = getSearchResultFacts, limit = SEARCH_FACTS_LOOKUP_LIMIT, retryDelaysMs = RETRY_DELAYS_MS }: FactsSource = {},
+  { load = getSearchResultFacts, limit = SEARCH_FACTS_LOOKUP_LIMIT, retryDelaysMs = RETRY_DELAYS_MS, chunked = false }: FactsSource = {},
 ) => {
   const [facts, setFacts] = useState<Record<string, SearchResultFacts>>({});
   const [loading, setLoading] = useState<ReadonlySet<string>>(() => new Set());
@@ -48,10 +50,8 @@ export const useSearchFacts = (
 
   const items = useMemo(
     () =>
-      results
-        .slice(0, limit)
-        .map((result) => ({ tmdbId: result.tmdbId, kind: result.kind })),
-    [results, limit],
+      (chunked ? results : results.slice(0, limit)).map((result) => ({ tmdbId: result.tmdbId, kind: result.kind })),
+    [results, limit, chunked],
   );
   const signature = items.map(itemKey).join(",");
 
@@ -112,7 +112,9 @@ export const useSearchFacts = (
       }
     };
 
-    void run(ask, 0);
+    for (let start = 0; start < ask.length; start += limit) {
+      void run(ask.slice(start, start + limit), 0);
+    }
     return () => {
       cancelled = true;
       for (const timer of timers) {

@@ -317,19 +317,13 @@ export const SearchKindChipsSkeleton = () => (
 );
 
 /** Buscar «Fichas» rows: 56 px poster, serif title, meta, chevron (two columns on desktop). */
-export const SearchResultsSkeleton = ({ count = 6 }: { count?: number }) => (
-  <div className={cn(skeletonWellClass, "grid grid-cols-[minmax(0,1fr)] gap-2 lg:grid-cols-2 lg:gap-3")} aria-hidden="true">
+export const SearchResultsSkeleton = ({ count = 9 }: { count?: number }) => (
+  <div className={cn(skeletonWellClass, "grid grid-cols-3 gap-x-2.5 gap-y-5 sm:grid-cols-4 lg:grid-cols-6 lg:gap-x-3.5")} aria-hidden="true">
     {Array.from({ length: count }, (_, index) => (
-      <div
-        key={index}
-        className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-2.5"
-      >
-        <ShimmerBlock className="h-[84px] w-14 shrink-0 rounded-poster" />
-        <div className="min-w-0 flex-1 space-y-2">
-          <ShimmerBlock className="h-4 w-40 rounded-full sm:w-52" />
-          <ShimmerBlock className="h-3 w-24 rounded-full" />
-        </div>
-        <ShimmerBlock className="h-4 w-3 rounded" />
+      <div key={index} className="space-y-2">
+        <ShimmerBlock className="aspect-[2/3] w-full rounded-[10px]" />
+        <ShimmerBlock className="h-3.5 w-4/5 rounded-full" />
+        <ShimmerBlock className="h-3 w-1/2 rounded-full" />
       </div>
     ))}
   </div>

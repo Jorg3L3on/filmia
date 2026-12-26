@@ -1,12 +1,13 @@
 /**
- * Buscar's result list (FIL-IDEA65, step 1): which title wins clearly, and
+ * Buscar's poster wall (FIL-I98): which title wins clearly, and
  * which part of a title (or its original title) matches what was typed.
- * Pure: no screen uses it yet.
+ * and which platform it shows. Pure.
  */
 
 import type { Platform } from "@/db";
-import { primaryAvailabilityPlatform } from "@/lib/streaming-platforms";
-import type { WatchProviderOffer } from "@/lib/watch-providers";
+import { PLATFORM_SERVICE_LABEL } from "@/lib/labels";
+import type { SearchResultFacts } from "@/lib/search-result-facts";
+import { matchWatchProviderPlatform } from "@/lib/streaming-platforms";
 
 export type MatchCandidate = {
   name: string;
@@ -95,16 +96,32 @@ export const originalTitleMatch = (c: MatchCandidate, query: string): MatchPart[
   return markMatch(c.originalName, query);
 };
 
-/** The one platform a result shows: one of yours first, else the first, drawn as an outline. */
-export type SearchPlatformChoice = { platform: Platform; mine: boolean } | null;
+/**
+ * A long original title shows from the word that holds the match, so what was
+ * typed stays in view on one line: «…Autobahn[poli]zei».
+ */
+export const clipToMatch = (parts: MatchPart[], lead = 10): MatchPart[] => {
+  const [first, ...rest] = parts;
+  if (!first || first.match || rest.length === 0 || first.text.length <= lead) return parts;
+  const word = first.text.slice(first.text.search(/\S*$/));
+  return [{ text: `…${word}`, match: false }, ...rest];
+};
 
-export const chooseSearchPlatform = (
-  flatrate: readonly Pick<WatchProviderOffer, "providerId" | "name">[] | null | undefined,
-  userPlatforms: readonly Platform[],
-): SearchPlatformChoice => {
-  const list = flatrate ?? [];
-  const mine = primaryAvailabilityPlatform(list, null, userPlatforms);
-  if (mine && userPlatforms.includes(mine)) return { platform: mine, mine: true };
-  const first = primaryAvailabilityPlatform(list, null);
-  return first ? { platform: first, mine: false } : null;
+/** The one platform a result shows: one of yours first (bright), else the first one (dim). */
+export type SearchPlatform = { platform: Platform | null; name: string; mine: boolean };
+
+export const searchPlatformOf = (
+  facts: Pick<SearchResultFacts, "minePlatform" | "platform" | "providersPending"> | null | undefined,
+): SearchPlatform | null => {
+  // Still checking TMDB: wait, so a title never flips from «another» to «yours».
+  if (!facts || facts.providersPending) return null;
+  if (facts.minePlatform) {
+    return { platform: facts.minePlatform, name: PLATFORM_SERVICE_LABEL[facts.minePlatform], mine: true };
+  }
+  if (!facts.platform) return null;
+  return {
+    platform: matchWatchProviderPlatform({ providerId: -1, name: facts.platform }),
+    name: facts.platform,
+    mine: false,
+  };
 };

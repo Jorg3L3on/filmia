@@ -1,14 +1,18 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
 import { SearchResultsSkeleton } from "@/components/PageSkeletons";
-import { SearchResultRow, type SearchRowWiring } from "@/components/tmdb-search/SearchResultRow";
+import { SearchBestResult } from "@/components/tmdb-search/SearchBestResult";
+import { SearchPeopleRow } from "@/components/tmdb-search/SearchPeopleRow";
+import { SearchPosterTile } from "@/components/tmdb-search/SearchPosterTile";
+import type { SearchRowWiring } from "@/components/tmdb-search/SearchResultRow";
 import { WatchlistCountTicker } from "@/components/watchlist/WatchlistCountTicker";
 import { cn } from "@/lib/cn";
+import type { PersonHit } from "@/lib/person-filmography";
+import { pickClearWinner } from "@/lib/search-match";
 import type { SearchKind } from "@/lib/search-session";
-import { staggerStyle } from "@/lib/motion";
 import { focusRing } from "@/lib/ui";
 import type { TmdbCatalogResult } from "@/lib/tmdb";
 import type { TmdbCatalogEntry } from "@/lib/tmdb-search-catalog";
@@ -36,7 +40,16 @@ type TmdbSearchResultsProps = {
   /** Empty state (FIL-I22-5): the same words under the «Persona» chip, or without the year. */
   onSearchPeople?: () => void;
   onDropYear?: (query: string) => void;
+  /** The user picked streaming platforms: «Mis plataformas» is offered (FIL-I98). */
+  hasPlatforms?: boolean;
+  /** «Todos»: the people whose name matches, as a row of faces after the titles. */
+  people?: PersonHit[];
+  onOpenPerson?: (person: PersonHit) => void;
 };
+
+/** The wall deals its posters 40 ms apart, 12 at most; a page loaded later deals again from its first. */
+const SEARCH_PAGE_SIZE = 20;
+const dealStyle = (index: number) => ({ "--stagger": Math.min(index % SEARCH_PAGE_SIZE, 11) }) as CSSProperties;
 
 /** «Interestelar 2014» → the year to drop, if any. */
 export const trailingYear = (query: string) => /\s\d{4}$/.test(query.trim()) ? query.trim().slice(0, -4).trim() : null;
@@ -47,14 +60,12 @@ const emptyChipClass = cn(
 );
 
 /**
- * The count lives in the header only (UX-09): «19 resultados», «19 de 31 resultados» while more
- * can load, «11 de 16 películas» when a chip filters what loaded.
+ * Buscar's results as a wall of posters (FIL-I98). When one title clearly answers what was typed
+ * it opens the wall as the «Mejor resultado» card; the rest are three posters a row on a phone,
+ * each with its IMDb and the platform it streams on. A tap opens the ficha; a hold, the sheet.
+ * The count lives in the header only (UX-09): «19», «19 de 31» while more can load, «3 de 19»
+ * with «Mis plataformas» on.
  */
-const KIND_NOUN: Record<Exclude<SearchKind, "ALL">, [string, string]> = {
-  MOVIE: ["película", "películas"],
-  SERIES: ["serie", "series"],
-};
-
 export const TmdbSearchResults = ({
   results,
   catalog,
@@ -73,73 +84,116 @@ export const TmdbSearchResults = ({
   query = "",
   onSearchPeople,
   onDropYear,
+  hasPlatforms = false,
+  people = [],
+  onOpenPerson,
 }: TmdbSearchResultsProps) => {
+  const [onlyMine, setOnlyMine] = useState(false);
+
   if (results.length > 0) {
+    const mine = hasPlatforms && onlyMine;
+    const shown = mine ? results.filter((result) => rows.factsFor?.(result)?.minePlatform != null) : results;
+    // The winner is picked among everything found, so the toggle never crowns a different title.
+    const winnerIndex = pickClearWinner(
+      results.map((result) => ({ name: result.name, originalName: result.originalName ?? null })),
+      query,
+    );
+    const winner = winnerIndex !== null && shown.includes(results[winnerIndex]) ? results[winnerIndex] : null;
+    const wall = winner ? shown.filter((result) => result !== winner) : shown;
     const filtered = kind !== "ALL" && results.length !== loadedCount;
-    const noun = kind !== "ALL" ? KIND_NOUN[kind] : (["resultado", "resultados"] as const);
-    const denominator = filtered ? loadedCount : canLoadMore ? Math.max(total, loadedCount) : null;
+    const denominator = mine ? results.length : filtered ? loadedCount : canLoadMore ? Math.max(total, loadedCount) : null;
+    const local = (result: (typeof results)[number]) =>
+      catalog.get(tmdbCatalogKey(result.tmdbId, result.kind)) ?? catalog.get(String(result.tmdbId));
+    const statusOf = (entry: ReturnType<typeof local>) => (entry?.watched ? "watched" : entry?.inWatchlist ? "watchlist" : null);
+
     return (
-      <section className="space-y-3" aria-labelledby="buscar-resultados">
-        <header className="flex items-baseline justify-between gap-3">
-          <h2 id="buscar-resultados" className="text-[11px] font-medium uppercase tracking-[0.2em] text-mist">
-            Resultados
-          </h2>
-          {/* Stays mounted while a new search runs so the digits roll to the new count. */}
-          <p className="flex items-baseline gap-1.5 text-xs text-mist" data-search-count>
-            {isSearching ? <span className="buscar-shiny">Buscando…</span> : null}
-            {denominator != null ? (
-              <>
-                <WatchlistCountTicker count={results.length} noun={false} />
-                <span>
-                  de {denominator} {denominator === 1 ? noun[0] : noun[1]}
-                </span>
-              </>
-            ) : (
-              <WatchlistCountTicker count={results.length} singular={noun[0]} plural={noun[1]} />
-            )}
-          </p>
-        </header>
-        <ul className="grid grid-cols-[minmax(0,1fr)] gap-2 lg:grid-cols-2 lg:gap-3">
-          {results.map((result, index) => {
-            const key = tmdbCatalogKey(result.tmdbId, result.kind);
-            const local = catalog.get(key) ?? catalog.get(String(result.tmdbId));
-            const titleId = local?.titleId ?? null;
-            return (
-              <li key={key} className="stagger-in" style={staggerStyle(index)}>
-                <SearchResultRow
-                  result={result}
-                  titleId={titleId}
-                  status={local?.watched ? "watched" : local?.inWatchlist ? "watchlist" : null}
-                  facts={rows.factsFor?.(result) ?? null}
-                  href={rows.hrefFor(result, titleId)}
-                  onOpen={rows.onOpen}
-                  onMenu={rows.onMenu}
-                  log={rows.logFor?.(result) ?? null}
-                  pinned={titleId !== null && titleId === rows.pinnedTitleId}
-                  priority={index < 3}
-                />
-              </li>
-            );
-          })}
-        </ul>
-        <footer className="space-y-3 pt-1" data-search-more>
-          {canLoadMore && onLoadMore ? (
-            <div className="flex items-center justify-end gap-3">
-              <Button
+      <div className="space-y-7">
+        <section className="space-y-3" aria-labelledby="buscar-resultados">
+          {winner ? (
+            <SearchBestResult
+              key={tmdbCatalogKey(winner.tmdbId, winner.kind)}
+              result={winner}
+              titleId={local(winner)?.titleId ?? null}
+              status={statusOf(local(winner))}
+              rows={rows}
+              query={query}
+            />
+          ) : null}
+          <header className="flex min-h-11 items-center justify-between gap-3">
+            <div className="flex min-w-0 items-baseline gap-2.5">
+              <h2 id="buscar-resultados" className="text-[11px] font-medium uppercase tracking-[0.2em] text-mist">
+                Títulos
+              </h2>
+              {/* Stays mounted while a new search runs so the digits roll to the new count. */}
+              <p className="flex items-baseline gap-1.5 truncate text-xs text-paper/68" data-search-count>
+                {isSearching ? <span className="buscar-shiny">Buscando…</span> : null}
+                <WatchlistCountTicker count={shown.length} noun={false} />
+                {denominator != null ? <span>de {denominator}</span> : null}
+              </p>
+            </div>
+            {hasPlatforms ? (
+              <button
                 type="button"
-                variant="secondary"
-                onClick={onLoadMore}
-                pending={isLoadingMore}
-                pendingLabel="Cargando…"
-                className="h-11 min-h-11 press-scale"
+                aria-pressed={onlyMine}
+                onClick={() => setOnlyMine((on) => !on)}
+                data-search-mine
+                className={cn("cine-vidrio buscar-filtro press-scale shrink-0", focusRing)}
               >
-                Cargar 20 más
-              </Button>
+                Mis plataformas
+              </button>
+            ) : null}
+          </header>
+          {wall.length > 0 ? (
+            <ul className="grid grid-cols-3 gap-x-2.5 gap-y-5 sm:grid-cols-4 lg:grid-cols-6 lg:gap-x-3.5" data-search-wall>
+              {wall.map((result, index) => {
+                const key = tmdbCatalogKey(result.tmdbId, result.kind);
+                const entry = local(result);
+                const titleId = entry?.titleId ?? null;
+                return (
+                  <li key={key} className="buscar-entra min-w-0" style={dealStyle(index)}>
+                    <SearchPosterTile
+                      result={result}
+                      titleId={titleId}
+                      status={statusOf(entry)}
+                      facts={rows.factsFor?.(result) ?? null}
+                      href={rows.hrefFor(result, titleId)}
+                      query={query}
+                      onOpen={rows.onOpen}
+                      onMenu={rows.onMenu}
+                      log={rows.logFor?.(result) ?? null}
+                      pinned={titleId !== null && titleId === rows.pinnedTitleId}
+                      priority={index < 6}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          ) : mine && !winner ? (
+            <div className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-6 text-center" data-search-mine-empty>
+              <p className="text-sm leading-relaxed text-paper/80">
+                Ninguno de estos títulos está en tus plataformas{canLoadMore ? " por ahora" : ""}.
+              </p>
+              <button type="button" onClick={() => setOnlyMine(false)} className={cn("cine-vidrio buscar-filtro press-scale", focusRing)}>
+                Ver todos
+              </button>
             </div>
           ) : null}
-          {hint}
-        </footer>
-      </section>
+          {canLoadMore && onLoadMore ? (
+            <div className="flex justify-center pt-2" data-search-more>
+              <button
+                type="button"
+                onClick={onLoadMore}
+                disabled={isLoadingMore}
+                className={cn("cine-vidrio buscar-filtro press-scale", focusRing)}
+              >
+                {isLoadingMore ? "Cargando…" : "Cargar 20 más"}
+              </button>
+            </div>
+          ) : null}
+        </section>
+        {onOpenPerson && people.length > 0 ? <SearchPeopleRow people={people} query={query} onOpen={onOpenPerson} /> : null}
+        {hint ? <footer>{hint}</footer> : null}
+      </div>
     );
   }
 

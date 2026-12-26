@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { markMatch, originalTitleMatch, pickClearWinner } from "./search-match";
+import { clipToMatch, markMatch, originalTitleMatch, pickClearWinner, searchPlatformOf } from "./search-match";
 
 const c = (name: string, originalName: string | null = null) => ({ name, originalName });
 
@@ -64,15 +64,40 @@ test("«Poli» marks «polizei» in the original title under «Alarma para cobra
   assert.equal(originalTitleMatch(c("Policía", "Policía"), "Poli"), null);
 });
 
-test("platform: one of yours first, else the first one as an outline, else none", async () => {
-  const { chooseSearchPlatform } = await import("./search-match");
-  const flat = [
-    { providerId: 8, name: "Netflix" },
-    { providerId: 11, name: "MUBI" },
-  ];
-  assert.deepEqual(chooseSearchPlatform(flat, ["MUBI"]), { platform: "MUBI", mine: true });
-  assert.deepEqual(chooseSearchPlatform(flat, []), { platform: "NETFLIX", mine: false });
-  assert.deepEqual(chooseSearchPlatform(flat, ["DISNEY"]), { platform: "NETFLIX", mine: false });
-  assert.equal(chooseSearchPlatform([], ["MUBI"]), null);
-  assert.equal(chooseSearchPlatform(null, []), null);
+test("a long original title is cut to the word that holds the match", () => {
+  const parts = markMatch("Alarm für Cobra 11 – Die Autobahnpolizei", "poli");
+  assert.deepEqual(clipToMatch(parts), [
+    { text: "…Autobahn", match: false },
+    { text: "poli", match: true },
+    { text: "zei", match: false },
+  ]);
+  // Short lead, or no match: left as it is.
+  assert.deepEqual(clipToMatch(markMatch("Riot Police", "poli")), markMatch("Riot Police", "poli"));
+  assert.deepEqual(clipToMatch(markMatch("Antidisturbios y más cosas", "poli")), [
+    { text: "Antidisturbios y más cosas", match: false },
+  ]);
+});
+
+test("platform: one of yours first, else the first one (dim), else none", () => {
+  const facts = { minePlatform: null, platform: null, providersPending: false };
+  assert.deepEqual(searchPlatformOf({ ...facts, minePlatform: "MUBI", platform: "Netflix" }), {
+    platform: "MUBI",
+    name: "MUBI",
+    mine: true,
+  });
+  assert.deepEqual(searchPlatformOf({ ...facts, platform: "Netflix" }), {
+    platform: "NETFLIX",
+    name: "Netflix",
+    mine: false,
+  });
+  // A service Filmia has no logo for still shows its name.
+  assert.deepEqual(searchPlatformOf({ ...facts, platform: "Canal Raro" }), {
+    platform: null,
+    name: "Canal Raro",
+    mine: false,
+  });
+  assert.equal(searchPlatformOf(facts), null);
+  assert.equal(searchPlatformOf(null), null);
+  // While TMDB is being asked, nothing: it never flips from «another» to «yours».
+  assert.equal(searchPlatformOf({ ...facts, platform: "Netflix", providersPending: true }), null);
 });
