@@ -42,7 +42,6 @@ import { requireUserId } from "@/lib/session";
 import { reviewCardVersion } from "@/lib/share-card-version";
 import { sharePath } from "@/lib/share-token";
 import { getPinnedTonightTitleId } from "@/lib/tonight-store";
-import { fichaAffinity } from "@/lib/affinity-store";
 import { parseStoredTmdbGenres } from "@/lib/diary-picks";
 import { resolveTitleExtras, storedTitleExtras } from "@/lib/title-extras";
 import { resolveTitlePeople } from "@/lib/title-people";
@@ -53,8 +52,6 @@ import { getFichaSaga } from "@/lib/saga/store";
 import { SagaPillSlot, SagaSection } from "@/components/ficha/saga/SagaSection";
 import TitleLoading from "./loading";
 import {
-  AffinitySlot,
-  affinityRowOf,
   CinemaSlot,
   titleInWatchlist,
   TitleActionsBlock,
@@ -191,13 +188,6 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
   const pinnedPromise = title.watchedAt
     ? Promise.resolve(null)
     : requireUserId().then((userId) => getPinnedTonightTitleId(userId));
-  // «Para ti» (FIL-I9): only for a film you have not watched (a watched one shows your rating).
-  const affinity = title.watchedAt ? null : (
-    <AffinitySlot
-      promise={requireUserId().then((userId) => fichaAffinity(userId, affinityRowOf(title)))}
-      titleName={title.name}
-    />
-  );
   const trailerPromise = getFichaTrailer({
     tmdbId: title.tmdbId,
     kind: title.kind,
@@ -260,7 +250,6 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
               title={title}
               extras={storedTitleExtras(title)}
               imdbPending={scorePromise != null}
-              affinity={affinity}
               cinema={cinema}
               saga={saga}
             />
@@ -270,7 +259,6 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
             title={title}
             extrasPromise={extrasPromise}
             scorePromise={scorePromise}
-            affinity={affinity}
             cinema={cinema}
             saga={saga}
           />

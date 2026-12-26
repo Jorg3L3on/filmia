@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
-import { AffinityChip } from "@/components/affinity/AffinityChip";
 import { usePosterAmbientColor } from "@/components/coverflow/usePosterAmbientColor";
 import { PlatformLogo } from "@/components/PlatformLogo";
 import { PosterImage } from "@/components/PosterImage";
@@ -414,7 +413,6 @@ const FilmDetails = ({
     facts?.genre,
   ].filter(Boolean);
   const rating = status === "watched" ? (facts?.watched?.rating ?? null) : null;
-  const affinity = !upcoming && status !== "watched" ? facts?.affinity : null;
   return (
     <div className="flex flex-col items-center gap-[1.125rem] text-center">
       <div className="persona-film" aria-live="polite">
@@ -431,8 +429,6 @@ const FilmDetails = ({
             <span className="text-paper">
               Tu nota <span className="font-semibold text-star">★ {formatStarScore(rating)}</span>
             </span>
-          ) : affinity ? (
-            <AffinityChip level={affinity.level} label={affinity.label} lowConfidence={affinity.lowConfidence} className="text-[0.90625rem]" />
           ) : null}
         </p>
       </div>
