@@ -49,11 +49,11 @@ export const recordOpenedPerson = async (person: {
   }
 };
 
-/** ✕ (ids) or «Borrar» (no ids; `directorsOnly` under the Director chip). Answers what it removed. */
-export const removeOpenedPeople = async ({ ids, directorsOnly = false }: { ids?: number[]; directorsOnly?: boolean } = {}): Promise<RecentPerson[]> => {
+/** ✕ (ids) or «Borrar» (no ids). Answers what it removed. */
+export const removeOpenedPeople = async ({ ids }: { ids?: number[] } = {}): Promise<RecentPerson[]> => {
   const userId = await requireUserId();
   const cleanIds = ids === undefined ? undefined : ids.filter(validId).slice(0, RESTORE_MAX);
-  return removeOpenedPeopleFor(userId, { ids: cleanIds, role: directorsOnly ? "director" : undefined });
+  return removeOpenedPeopleFor(userId, { ids: cleanIds });
 };
 
 /** «Deshacer» after ✕ or «Borrar». */

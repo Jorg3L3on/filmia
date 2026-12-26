@@ -2,16 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
-import { EmptyState } from "@/components/EmptyState";
 import { useNavLabel } from "@/components/NavOriginTracker";
 import { SearchResultsSkeleton } from "@/components/PageSkeletons";
 import { TmdbSearchUnavailable } from "@/components/TmdbSearchUnavailable";
 import { TmdbSearchResults } from "@/components/TmdbSearchResults";
 import { BuscarStart } from "@/components/tmdb-search/BuscarStart";
-import { DirectorStart } from "@/components/tmdb-search/history/DirectorStart";
+import { PersonStart } from "@/components/tmdb-search/history/PersonStart";
 import {
-  DirectorPicker,
   DirectorSuggestion,
+  PersonMatches,
+  pendingFromHit,
   PersonView,
   type PersonViewState,
 } from "@/components/tmdb-search/PersonSearch";
@@ -35,7 +35,7 @@ import type { StartArrival, StartDirector } from "@/lib/buscar-start";
 import type { BuscarHistory } from "@/lib/history/types";
 import type { DecadeTitle } from "@/lib/decades";
 import type { SelectableList } from "@/lib/list-selection";
-import { resolveDirectorQuery, type PersonFilmography } from "@/lib/person-filmography";
+import { resolvePersonQuery, roleForDepartment, type PersonFilmography, type PersonHit } from "@/lib/person-filmography";
 import { buildSearchHref, liveSearchState, type SearchKind, type SearchMode } from "@/lib/search-session";
 import type { TmdbCatalogResult } from "@/lib/tmdb";
 import type { UserTmdbEntry } from "@/lib/queries";
@@ -53,7 +53,7 @@ type TmdbSearchAddProps = {
   lists?: SelectableList[];
   memberships?: Record<string, string[]>;
   pinnedTitleId?: string | null;
-  /** `?tipo=director`. */
+  /** `?tipo=persona` (or its old name, `director`). */
   initialMode?: SearchMode;
   initialKind?: SearchKind;
   /** `?persona=…&rol=…`: the person view, loaded on the server. */
@@ -103,7 +103,7 @@ export const TmdbSearchAdd = ({
     changeMode,
     settledQuery,
     director,
-    directors,
+    people,
     pendingPerson,
     openPerson,
     switchPersonRole,
@@ -163,14 +163,14 @@ export const TmdbSearchAdd = ({
   const [listsFor, setListsFor] = useState<TmdbCatalogResult | null>(null);
   const factsFor = useSearchFacts(visibleResults);
 
-  // Director chip: one clear match shows the person right here (URL stays
-  // ?q=…&tipo=director, so «atrás» never bounces back into it).
-  const directorResolution =
-    mode === "director" && hasSearched && !isSearching
-      ? resolveDirectorQuery(directors, settledQuery)
+  // «Persona» chip: one clear match shows the person right here (URL stays
+  // ?q=…&tipo=persona, so «atrás» never bounces back into it), in the role they are known for.
+  const personResolution =
+    mode === "person" && hasSearched && !isSearching
+      ? resolvePersonQuery(people, settledQuery)
       : null;
-  const inlinePerson = directorResolution?.kind === "person" ? directorResolution.hit : null;
-  const inline = usePersonFilmography(inlinePerson);
+  const inlinePerson = personResolution?.kind === "person" ? personResolution.hit : null;
+  const inline = usePersonFilmography(inlinePerson, roleForDepartment(inlinePerson?.department));
   const personPage = person !== null || pendingPerson !== null;
 
   // The person on screen asks the Catalog about its whole work (useFilmographyFacts).
@@ -222,6 +222,10 @@ export const TmdbSearchAdd = ({
     rememberQuery();
     openPerson(hit);
   };
+  const openFound = (hit: PersonHit) => {
+    rememberQuery();
+    openPerson(hit, roleForDepartment(hit.department));
+  };
   const switchRole = (role: PersonFilmography["role"]) => {
     if (shownPerson) {
       switchPersonRole(shownPerson.person, role);
@@ -238,8 +242,8 @@ export const TmdbSearchAdd = ({
   };
 
   const onChip = (value: BuscarChipValue) => {
-    if (value === "DIRECTOR") {
-      changeMode("director");
+    if (value === "PERSON") {
+      changeMode("person");
       return;
     }
     setKindFilter(value);
@@ -296,7 +300,7 @@ export const TmdbSearchAdd = ({
         <>
           <div className="sticky top-[calc(4.25rem+env(safe-area-inset-top))] z-30 sm:top-[calc(3rem+env(safe-area-inset-top))] -mx-4 bg-canvas/90 px-4 py-2 backdrop-blur sm:static sm:mx-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
             <TmdbKindFilterChips
-              value={mode === "director" ? "DIRECTOR" : kindFilter}
+              value={mode === "person" ? "PERSON" : kindFilter}
               onChange={onChip}
             />
           </div>
@@ -308,19 +312,20 @@ export const TmdbSearchAdd = ({
             />
           ) : null}
 
-          {error && (mode === "director" ? directors.length > 0 : visibleResults.length > 0) ? (
+          {error && (mode === "person" ? people.length > 0 : visibleResults.length > 0) ? (
             <p role="alert" className="rounded-xl border border-danger-line bg-danger-well px-3 py-2 text-sm text-danger">
               {error}
             </p>
           ) : null}
 
-          {mode === "director" ? (
+          {mode === "person" ? (
             isSearching ? (
               <SearchResultsSkeleton />
             ) : inlinePerson ? (
               <PersonView
                 state={inline.state}
-                pending={null}
+                // Until the work lands, the name, the photo and the role come from the search itself.
+                pending={inline.state ? null : pendingFromHit(inlinePerson)}
                 statusOf={statusOf}
                 rows={rows}
                 onRetry={inline.retry}
@@ -330,14 +335,8 @@ export const TmdbSearchAdd = ({
                 hasPlatforms={hasPlatforms}
                 embedded
               />
-            ) : directorResolution?.kind === "choose" ? (
-              <DirectorPicker directors={directorResolution.hits} onOpen={(hit) => openDirector(hit)} />
-            ) : directorResolution?.kind === "none" && !error ? (
-              <EmptyState
-                variant="buscar"
-                title="No encontramos a ese director"
-                description="Revisa el nombre, o búscalo en Todos para ver sus películas por título."
-              />
+            ) : personResolution?.kind === "choose" || (personResolution?.kind === "none" && !error) ? (
+              <PersonMatches people={personResolution.kind === "choose" ? personResolution.hits : []} onOpen={openFound} />
             ) : hasSearched && error ? (
               <TmdbSearchResults
                 results={[]}
@@ -372,7 +371,7 @@ export const TmdbSearchAdd = ({
                   <p className="text-xs text-mist">Si no aparece, prueba con el título original o un año.</p>
                 }
                 query={settledQuery}
-                onSearchAsDirector={() => changeMode("director")}
+                onSearchPeople={() => changeMode("person")}
                 onDropYear={onQueryChange}
               />
             </>
@@ -380,8 +379,8 @@ export const TmdbSearchAdd = ({
 
           {/* The start screen leaves as soon as there is text: the skeleton takes its place (FIL-I22-4). */}
           {!hasSearched && !query.trim() ? (
-            mode === "director" ? (
-              <DirectorStart directors={startDirectors} history={startHistory} showHistory={!logMode} />
+            mode === "person" ? (
+              <PersonStart directors={startDirectors} history={startHistory} showHistory={!logMode} />
             ) : (
               <BuscarStart
                 recents={recents}
