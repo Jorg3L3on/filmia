@@ -28,6 +28,22 @@ test("the original title can win", () => {
   assert.equal(pickClearWinner([c("Parásitos", "Gisaengchung"), c("Otra")], "gisaengchung"), 0);
 });
 
+test("a leading article does not count: «padrino» is the whole of «El Padrino»", () => {
+  assert.equal(
+    pickClearWinner([c("El Padrino de Harlem"), c("Mi padrino"), c("El Padrino", "The Godfather"), c("Padrino Pelao")], "padrino"),
+    2,
+  );
+  assert.equal(pickClearWinner([c("Matrix Recargado"), c("Matrix", "The Matrix")], "the matrix"), 1);
+  // An article alone is a title, not something to drop.
+  assert.equal(pickClearWinner([c("La"), c("La La Land")], "la la"), 1);
+});
+
+test("a title that only starts with the query wins from TMDB's first three, not from far down", () => {
+  const far = [c("El gran golpe"), c("Mi vida"), c("Otra cosa"), c("Golpe bajo")];
+  assert.equal(pickClearWinner(far, "golpe"), null);
+  assert.equal(pickClearWinner([c("Otra cosa"), c("Golpe bajo"), c("El gran golpe")], "golpe"), 1);
+});
+
 test("marks the matching part of a title", () => {
   assert.deepEqual(markMatch("Parasite", "para"), [
     { text: "Para", match: true },

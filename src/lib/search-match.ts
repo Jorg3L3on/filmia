@@ -1,7 +1,7 @@
 /**
- * Buscar's poster wall (FIL-I98): which title wins clearly, and
- * which part of a title (or its original title) matches what was typed.
- * and which platform it shows. Pure.
+ * Buscar's poster wall (FIL-I98): which title wins clearly, which part of a
+ * title (or its original title) matches what was typed, and which platform it
+ * shows. Pure.
  */
 
 import type { Platform } from "@/db";
@@ -25,15 +25,24 @@ export const foldSearchText = (value: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 
+/** A leading article does not count: «padrino» is the whole of «El Padrino», «matrix» of «The Matrix». */
+const LEADING_ARTICLE = /^(?:el|la|los|las|lo|un|una|unos|unas|the|a|an|le|les|l) (?=.)/;
+const withoutArticle = (value: string) => foldSearchText(value).replace(LEADING_ARTICLE, "");
+
 /** 3 = whole title, 2 = title starts with it, 1 = it appears inside, 0 = no. */
-const score = (title: string, query: string) => {
-  const t = foldSearchText(title);
-  const q = foldSearchText(query);
+const rank = (t: string, q: string) => {
   if (!q || !t) return 0;
   if (t === q) return 3;
   if (t.startsWith(q)) return 2;
   if (t.includes(q)) return 1;
   return 0;
+};
+
+/** As typed, or with the leading articles dropped when what is left is still a real query («la la» stays as typed). */
+const score = (title: string, query: string) => {
+  const asTyped = rank(foldSearchText(title), foldSearchText(query));
+  const q = withoutArticle(query);
+  return q.length < MIN_WINNER_QUERY_LENGTH ? asTyped : Math.max(asTyped, rank(withoutArticle(title), q));
 };
 
 const bestScore = (c: MatchCandidate, query: string) =>
@@ -42,10 +51,13 @@ const bestScore = (c: MatchCandidate, query: string) =>
 /** A query this short never crowns a winner: too many titles share it. */
 export const MIN_WINNER_QUERY_LENGTH = 3;
 
+/** A title that only starts with the query wins from TMDB's first places, never from far down the list. */
+const STARTS_WITH_WINNER_REACH = 3;
+
 /**
- * Index of the title that wins clearly: it matches the whole query as an
- * entire title, or it is the only one that starts with it. Otherwise null
- * (no card). Candidates come in the order TMDB ranks them.
+ * Index of the title that wins clearly: the only one whose entire title is the
+ * query, or the only one that starts with it when TMDB also ranks it among its
+ * first three. Otherwise null (no card). Candidates come in TMDB's order.
  */
 export const pickClearWinner = (candidates: MatchCandidate[], query: string): number | null => {
   if (foldSearchText(query).length < MIN_WINNER_QUERY_LENGTH) return null;
@@ -53,8 +65,8 @@ export const pickClearWinner = (candidates: MatchCandidate[], query: string): nu
   const top = Math.max(0, ...scores);
   if (top < 2) return null;
   const leaders = scores.flatMap((s, i) => (s === top ? [i] : []));
-  if (top === 3) return leaders.length === 1 ? leaders[0] : null;
-  return leaders.length === 1 ? leaders[0] : null;
+  if (leaders.length !== 1) return null;
+  return top === 3 || leaders[0] < STARTS_WITH_WINNER_REACH ? leaders[0] : null;
 };
 
 /** Splits `text` into parts, marking where `query` matches (accent-blind). */
