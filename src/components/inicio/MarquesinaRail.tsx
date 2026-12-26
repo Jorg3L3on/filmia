@@ -77,12 +77,12 @@ export const MarquesinaLinea = ({ fallback }: { fallback: string }) => {
  * The fan, in card widths (CSS `--slot`, the row's step): the middle card 1.214×, the far ones
  * 0.768×. Drawn first with 7rem cards; the CSS now sizes the card to the screen.
  */
-const CENTER_SCALE = 8.5 / 7;
+export const CENTER_SCALE = 8.5 / 7;
 const FAR_SCALE = 5.375 / 7;
-const slotLength = (cards: number) => `calc(var(--slot) * ${cards.toFixed(4)})`;
+export const slotLength = (cards: number) => `calc(var(--slot) * ${cards.toFixed(4)})`;
 
-/** Where a card sits `distance` cards from the middle: the fan of the old marquee, in between too. */
-const placeAt = (distance: number, reduce: boolean) => {
+/** Where a card sits `distance` cards from the middle: the fan of the old marquee, in between too. Para ti's deck fans the same way (FIL-128). */
+export const placeAt = (distance: number, reduce: boolean) => {
   const side = Math.sign(distance);
   const near = Math.min(Math.abs(distance), 1);
   const far = Math.max(0, Math.min(Math.abs(distance), 2) - 1);

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { and, count, eq, gt, lt, max } from "drizzle-orm";
 import { db, pideCache, titles } from "@/db";
 import type { PideDeps } from "@/lib/pide/engine";
-import { parsePideAnswer, proposalOf, type PideProposal } from "@/lib/pide/request";
+import { parsePideAnswer, PIDE_RULES_VERSION, proposalOf, type PideProposal } from "@/lib/pide/request";
 
 /**
  * FIL-95 · the same Para ti request from the same person, with the same library, is answered with
@@ -19,8 +19,11 @@ export type PideCacheStore = {
   write: (hash: string, picks: readonly PideProposal[], now: Date) => Promise<void>;
 };
 
-/** What makes two requests the same: words (normalised), kind, what was said and shown, the library. */
-export const pideFingerprint = (request: { text: string; kind: string; history: readonly string[]; shown: readonly string[] }, libraryVersion: string) =>
+/** What makes two requests the same: words (normalised), kind, what was said and shown, the library, and «Mis plataformas». */
+export const pideFingerprint = (
+  request: { text: string; kind: string; history: readonly string[]; shown: readonly string[]; scope?: string },
+  libraryVersion: string,
+) =>
   createHash("sha256")
     .update(
       JSON.stringify([
@@ -29,6 +32,9 @@ export const pideFingerprint = (request: { text: string; kind: string; history: 
         request.history.map((item) => item.trim().toLowerCase()),
         request.shown.map((item) => item.trim().toLowerCase()),
         libraryVersion,
+        // «Mis plataformas» asks Claude a different question (FIL-128); "all" keeps the old hash.
+        ...(request.scope === "mine" ? ["mine"] : []),
+        `reglas:${PIDE_RULES_VERSION}`,
       ]),
     )
     .digest("hex");
@@ -50,7 +56,7 @@ export const dbPideCache = (userId: string): PideCacheStore => ({
     if (!row || !Array.isArray(row.picks)) return null;
     const picks = row.picks.flatMap((item): PideProposal[] => {
       const record = item as Record<string, unknown>;
-      const proposal = proposalOf({ title: record.title, original_title: record.originalTitle, year: record.year, kind: record.kind === "SERIES" ? "serie" : "pelicula", why: record.why });
+      const proposal = proposalOf({ title: record.title, original_title: record.originalTitle, year: record.year, kind: record.kind === "SERIES" ? "serie" : "pelicula", why: record.why, es_la_que_busca: record.match === true });
       return proposal ? [proposal] : [];
     });
     return picks.length > 0 ? picks : null;
@@ -81,7 +87,7 @@ export const withPideCache = (ask: PideDeps["ask"], options: { enabled: boolean;
     const hit = await options.store.read(options.hash, now()).catch(() => null);
     if (hit) {
       for (const proposal of hit) {
-        onItem({ title: proposal.title, original_title: proposal.originalTitle, year: proposal.year, kind: proposal.kind === "SERIES" ? "serie" : "pelicula", why: proposal.why });
+        onItem({ title: proposal.title, original_title: proposal.originalTitle, year: proposal.year, kind: proposal.kind === "SERIES" ? "serie" : "pelicula", why: proposal.why, es_la_que_busca: proposal.match === true });
       }
       return null;
     }

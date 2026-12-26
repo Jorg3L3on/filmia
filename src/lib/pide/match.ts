@@ -47,8 +47,12 @@ export const pickTmdbMatch = (hits: readonly TmdbHit[], wanted: { title: string;
   return best.hit;
 };
 
-/** `channel`: a paid add-on sold through another service («Sony One Amazon Channel»). */
-export type WhereTier = "mine" | "stream" | "channel" | "rent" | "buy";
+/**
+ * `channel`: a paid add-on sold through another service («Sony One Amazon Channel»). `none`: Mexico
+ * does not offer it; only the title the person was looking for is shown like that.
+ */
+export type WhereTier = "mine" | "stream" | "channel" | "rent" | "buy" | "none";
+
 
 export type Where = {
   tier: WhereTier;
@@ -57,6 +61,9 @@ export type Where = {
   /** The streaming service it is on, when Filmia knows it (opens the app); null for stores. */
   platform: Platform | null;
 };
+
+/** The title they looked for exists, but nobody streams, rents or sells it in Mexico today. */
+export const NOWHERE: Where = { tier: "none", label: "Hoy no está en ninguna plataforma en México", platform: null };
 
 const first = (offers: readonly WatchProviderOffer[]) => offers.find((offer) => !isAddOnChannel(offer)) ?? offers[0] ?? null;
 
@@ -78,6 +85,21 @@ export const whereToWatch = (data: WatchProvidersMxData | null, mine: readonly P
   const buy = first(data.buy);
   if (buy) return { tier: "buy", label: `Compra en ${buy.name}`, platform: null };
   return null;
+};
+
+/**
+ * Every known service it streams on in Mexico, the person's own first (FIL-128): the logos on the
+ * card. Add-on channels are left out: they cost extra on top of the service that sells them.
+ */
+export const streamingPlatformsOf = (data: WatchProvidersMxData | null, mine: readonly Platform[]): Platform[] => {
+  if (!data) return [];
+  const found: Platform[] = [];
+  for (const offer of data.flatrate) {
+    if (isAddOnChannel(offer)) continue;
+    const platform = matchWatchProviderPlatform(offer);
+    if (platform && !found.includes(platform)) found.push(platform);
+  }
+  return [...found.filter((platform) => mine.includes(platform)), ...found.filter((platform) => !mine.includes(platform))];
 };
 
 /** How far down Claude's list a title on the person's own platforms may come up to the front. */
