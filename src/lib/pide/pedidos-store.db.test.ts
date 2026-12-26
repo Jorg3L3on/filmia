@@ -69,6 +69,17 @@ describeWithDb("FIL-128 · «Tus pedidos» and Para ti's switches", () => {
     assert.deepEqual([row?.id, row?.count, row?.saved], [id, 3, 1]);
   });
 
+  it("the title they asked to find stays in its conversation after they mark it watched", async () => {
+    const id = randomUUID();
+    await savePedidoAnswer(ana, id, "la del maestro que mandan al norte", [title(21, { rank: 1 }), title(22, { rank: 0, match: true })]);
+    const watched = { excluded: new Set(["M21", "M22"]), saved: new Set<string>() };
+    const later = await loadPedido(ana, id, watched);
+    assert.deepEqual(later?.titles.map((item) => [item.key, item.match ?? false]), [["M22", true]]);
+    const row = (await listPedidos(ana, watched)).find((item) => item.id === id);
+    assert.equal(row?.count, 1);
+    await deletePedido(ana, id);
+  });
+
   it("a pedido is only its owner's: another person cannot read, extend or delete it", async () => {
     const id = randomUUID();
     await savePedidoAnswer(ana, id, "comedia", [title(21)]);

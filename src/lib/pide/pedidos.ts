@@ -32,7 +32,7 @@ const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** The page makes the id (a UUID) so a new pedido has its place before Claude answers. */
 export const isPedidoId = (value: unknown): value is string => typeof value === "string" && ID.test(value);
 
-const TIERS = new Set<WhereTier>(["mine", "stream", "channel", "rent", "buy"]);
+const TIERS = new Set<WhereTier>(["mine", "stream", "channel", "rent", "buy", "none"]);
 
 const numberOrNull = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : null);
 const textOrNull = (value: unknown) => (typeof value === "string" && value.length > 0 ? value : null);
@@ -68,6 +68,7 @@ export const readStoredTitle = (value: unknown): PideTitle | null => {
     rtScore: numberOrNull(item.rtScore),
     metascore: numberOrNull(item.metascore),
     posterAmbient: textOrNull(item.posterAmbient),
+    ...(item.match === true ? { match: true as const } : {}),
   };
 };
 
@@ -89,6 +90,12 @@ export const deckOrder = (titles: readonly PideTitle[]): PideTitle[] => {
     .map((entry) => entry.title);
 };
 
+/** An answer with the title the person was looking for in front (Claude's order among several), the rest as they came. */
+export const foundFirst = <T extends { match?: true; rank: number }>(titles: readonly T[]): T[] => [
+  ...titles.filter((title) => title.match).sort((a, b) => a.rank - b.rank),
+  ...titles.filter((title) => !title.match),
+];
+
 /**
  * One more answer joins a conversation. `text` is the person's words for this turn; `null` means
  * «más de lo mismo» (another batch): no new step, the titles join the last one.
@@ -98,7 +105,8 @@ export const addToPedido = (before: Pedido | null, id: string, text: string | nu
   if (text !== null || steps.length === 0) steps.push((text ?? "").trim().slice(0, PIDE_TEXT_MAX));
   const step = steps.length - 1;
   const known = new Set((before?.titles ?? []).map((title) => title.key));
-  const fresh = arrived.filter((title) => !known.has(title.key)).map((title) => ({ ...title, step }));
+  // The title they were looking for leads its answer, whenever its check came back.
+  const fresh = foundFirst(arrived.filter((title) => !known.has(title.key))).map((title) => ({ ...title, step }));
   const titles = deckOrder([...(before?.titles ?? []), ...fresh]).slice(0, PEDIDO_TITLES_MAX);
   return { id, steps: steps.slice(-PEDIDO_STEPS_MAX), titles };
 };

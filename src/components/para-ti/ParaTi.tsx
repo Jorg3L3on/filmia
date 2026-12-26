@@ -12,8 +12,8 @@ import { ParaTiPedidos } from "@/components/para-ti/ParaTiPedidos";
 import { streamPide } from "@/components/para-ti/stream";
 import { useDecision, type DecisionHost } from "@/components/para-ti/useDecision";
 import { cn } from "@/lib/cn";
-import { isMine, type PideTitle } from "@/lib/pide/engine";
-import { isPedidoId, pedidoChipLabel, type PedidoSummary } from "@/lib/pide/pedidos";
+import { isFound, isMine, type PideTitle } from "@/lib/pide/engine";
+import { foundFirst, isPedidoId, pedidoChipLabel, type PedidoSummary } from "@/lib/pide/pedidos";
 import { kindFitsPrefs, kindOfPrefs, scopeOfPrefs, togglePref, type ParaTiPrefs } from "@/lib/pide/prefs";
 import { PIDE_SHOWN_MAX } from "@/lib/pide/request";
 import { showActionError } from "@/lib/toast-alerts";
@@ -25,6 +25,8 @@ import { focusRing } from "@/lib/ui";
  * under it. Three switches on top decide what is in the deck («Mis plataformas», «Películas»,
  * «Series»), at once and remembered. Each thing the person asks is its own conversation, kept as
  * a chip on top and in «Tus pedidos», so asking for something else never loses the last one.
+ * Asking can also be a search: when the person describes a title they cannot name, the one Claude
+ * recognises leads its deck, marked, whatever the switches say.
  */
 
 const HOY = "hoy";
@@ -77,7 +79,14 @@ const outsideLabel = (title: PideTitle, hasPlatforms: boolean) => {
   if (tier === "rent") return "Renta";
   if (tier === "buy") return "Compra";
   if (tier === "channel") return "Canal";
+  if (tier === "none") return "No disponible";
   return hasPlatforms ? "Otro" : null;
+};
+
+/** What the card says of a title the person was looking for: sure when it is the only candidate of its ask. */
+const foundLabel = (title: PideTitle, all: readonly PideTitle[]) => {
+  if (!isFound(title)) return null;
+  return all.filter((item) => isFound(item) && (item.step ?? 0) === (title.step ?? 0)).length > 1 ? "Puede ser esta" : "La que buscas";
 };
 
 const urlFor = (threadId: string, card: string | undefined) => {
@@ -105,10 +114,12 @@ export const ParaTi = ({ platforms, aiOn, hoy, prefs: storedPrefs, pedidos: stor
   const [thinking, setThinking] = useState(0);
 
   // What an answer that arrives later needs to read as it is then, not as it was when asked.
-  const live = useRef({ threads, prefs, removed, hasPlatforms });
+  const live = useRef({ threads, prefs, removed, hasPlatforms, cards });
   useEffect(() => {
-    live.current = { threads, prefs, removed, hasPlatforms };
+    live.current = { threads, prefs, removed, hasPlatforms, cards };
   });
+  /** The card each deck was brought to by an answer, not by the person: a better one may still take the middle. */
+  const brought = useRef<Record<string, { key: string; found: boolean; rank: number } | undefined>>({});
   const hoyStarted = useRef(false);
   const kindsAsked = useRef(new Set<string>());
 
@@ -122,27 +133,46 @@ export const ParaTi = ({ platforms, aiOn, hoy, prefs: storedPrefs, pedidos: stor
 
   /** In the deck right now, for this person's switches. */
   const fits = useCallback((title: PideTitle, of: Thread, now = live.current) => {
-    if (now.removed.has(title.key) || !kindFitsPrefs(title.kind, now.prefs)) return false;
+    if (now.removed.has(title.key)) return false;
+    // What they asked to find is in the deck whatever its kind and wherever it streams.
+    if (isFound(title)) return true;
+    if (!kindFitsPrefs(title.kind, now.prefs)) return false;
     return !(now.prefs.mine && now.hasPlatforms && !of.showAll) || isMine(title);
   }, []);
 
   const run = useCallback(
     async (id: string, body: Record<string, unknown>, mode: Run["mode"], step: number) => {
       patch(id, (before) => ({ ...before, run: { mode, count: 0 }, error: null, showAll: false }));
-      setCards((all) => ({ ...all, [id]: GHOST }));
+      const center = (key: string) => {
+        live.current.cards = { ...live.current.cards, [id]: key };
+        setCards((all) => ({ ...all, [id]: key }));
+      };
+      center(GHOST);
+      brought.current[id] = undefined;
       const failed = await streamPide(body, {
         onTitle: (title) => {
           const of = live.current.threads[id];
           patch(id, (before) => {
             if (!before.run || before.titles.some((item) => item.key === title.key)) return before;
             const stepped = { ...title, step };
-            const at = before.run.count;
-            const titles = before.run.mode === "front" ? [...before.titles.slice(0, at), stepped, ...before.titles.slice(at)] : [...before.titles, stepped];
-            return { ...before, titles, run: { ...before.run, count: at + 1 } };
+            // This answer's cards sit together (in front, or at the end); the title they asked to find leads them.
+            const count = before.run.count;
+            const from = before.run.mode === "front" ? 0 : before.titles.length - count;
+            const batch = foundFirst([...before.titles.slice(from, from + count), stepped]);
+            const titles = [...before.titles.slice(0, from), ...batch, ...before.titles.slice(from + count)];
+            return { ...before, titles, run: { ...before.run, count: count + 1 } };
           });
           // The first new card that came takes the middle from the empty one; after that the person drives.
+          // The title they asked to find takes it from a card an answer put there, never from one they chose.
           const isNew = of != null && !of.titles.some((item) => item.key === title.key);
-          if (of && isNew && fits(title, { ...of, showAll: false })) setCards((all) => (all[id] === GHOST ? { ...all, [id]: title.key } : all));
+          if (!of || !isNew || !fits(title, { ...of, showAll: false })) return;
+          const at = live.current.cards[id];
+          const was = brought.current[id];
+          const found = isFound(title);
+          const better = found && was != null && at === was.key && (!was.found || title.rank < was.rank);
+          if (at !== GHOST && !better) return;
+          brought.current[id] = { key: title.key, found, rank: title.rank };
+          center(title.key);
         },
         onDetails: (key, details) => patch(id, (before) => ({ ...before, titles: before.titles.map((item) => (item.key === key ? { ...item, ...details } : item)) })),
         onDone: (_source, pedido) => {
@@ -310,16 +340,18 @@ export const ParaTi = ({ platforms, aiOn, hoy, prefs: storedPrefs, pedidos: stor
 
   // ── The deck ──────────────────────────────────────────────────────────────────────────
   const filterMine = prefs.mine && hasPlatforms;
-  const inKind = active.titles.filter((title) => !removed.has(title.key) && kindFitsPrefs(title.kind, prefs));
-  const mine = inKind.filter(isMine);
-  const elsewhere = inKind.filter((title) => !isMine(title));
+  const inKind = active.titles.filter((title) => !removed.has(title.key) && (isFound(title) || kindFitsPrefs(title.kind, prefs)));
+  // What they asked to find counts as theirs here: «Mis plataformas» never sends it to the closing card.
+  const stays = (title: PideTitle) => isFound(title) || isMine(title);
+  const mine = inKind.filter(stays);
+  const elsewhere = inKind.filter((title) => !stays(title));
   const hidden = filterMine && !active.showAll ? elsewhere : [];
   const visibleCount = inKind.length - hidden.length;
 
   const openComposer = (mode?: ComposerMode) => setComposer({ open: true, mode: mode ?? (activeId === HOY ? "nuevo" : "afinar") });
 
   const slides: DeckSlide[] = [];
-  const titleSlide = (title: PideTitle): DeckSlide => ({ id: title.key, type: "title", title, outside: outsideLabel(title, hasPlatforms) });
+  const titleSlide = (title: PideTitle): DeckSlide => ({ id: title.key, type: "title", title, outside: outsideLabel(title, hasPlatforms), found: foundLabel(title, active.titles) });
   if (!active.loaded) slides.push({ id: GHOST, type: "ghost" });
   else if (filterMine && active.showAll && !active.run) {
     // «Ver las 5»: the ones outside come right after the person's own, where the closing card was.
@@ -327,7 +359,7 @@ export const ParaTi = ({ platforms, aiOn, hoy, prefs: storedPrefs, pedidos: stor
   } else {
     active.titles.forEach((title, index) => {
       if (active.run?.mode === "front" && index === active.run.count) slides.push({ id: GHOST, type: "ghost" });
-      if (fits(title, active, { threads, prefs, removed, hasPlatforms })) slides.push(titleSlide(title));
+      if (fits(title, active, { threads, prefs, removed, hasPlatforms, cards })) slides.push(titleSlide(title));
     });
     if (active.run && !slides.some((slide) => slide.type === "ghost")) slides.push({ id: GHOST, type: "ghost" });
   }
@@ -443,7 +475,7 @@ export const ParaTi = ({ platforms, aiOn, hoy, prefs: storedPrefs, pedidos: stor
       </div>
       <div className="pt-bajo">
         {centerTitle ? (
-          <ParaTiCarta title={centerTitle} decision={decision} />
+          <ParaTiCarta title={centerTitle} decision={decision} found={foundLabel(centerTitle, active.titles)} />
         ) : (
           <div className="pt-carta is-vacia" data-para-ti="info">
             {active.loaded && (center?.type === "ghost" || pending) ? <p className="pt-pensando">Claude está armando tu mazo. Las cartas llegan una por una.</p> : null}

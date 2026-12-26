@@ -15,16 +15,19 @@ export const listPedidos = async (userId: string, sets: { excluded: ReadonlySet<
   const rows = await db.select().from(paraTiPedido).where(eq(paraTiPedido.userId, userId)).orderBy(desc(paraTiPedido.updatedAt)).limit(PEDIDOS_KEEP);
   return rows.map((row) => {
     const pedido = pedidoOf(row);
-    return summaryOf({ ...pedido, titles: pedido.titles.filter((title) => !sets.excluded.has(title.key)) }, row.updatedAt, sets.saved);
+    return summaryOf({ ...pedido, titles: pedido.titles.filter((title) => stays(title, sets.excluded)) }, row.updatedAt, sets.saved);
   });
 };
+
+/** What the person watched or dismissed leaves a conversation, except the title they asked it to find. */
+const stays = (title: PideTitle, excluded: ReadonlySet<string>) => title.match === true || !excluded.has(title.key);
 
 /** One conversation with its cards, minus what the person watched or dismissed since; null when it is not theirs. */
 export const loadPedido = async (userId: string, id: string, sets: { excluded: ReadonlySet<string>; saved: ReadonlySet<string> }): Promise<Pedido | null> => {
   const row = await db.query.paraTiPedido.findFirst({ where: and(eq(paraTiPedido.id, id), eq(paraTiPedido.userId, userId)) });
   if (!row) return null;
   const pedido = pedidoOf(row);
-  return { ...pedido, titles: pedido.titles.filter((title) => !sets.excluded.has(title.key)).map((title) => ({ ...title, saved: sets.saved.has(title.key) })) };
+  return { ...pedido, titles: pedido.titles.filter((title) => stays(title, sets.excluded)).map((title) => ({ ...title, saved: sets.saved.has(title.key) })) };
 };
 
 /**

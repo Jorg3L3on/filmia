@@ -16,6 +16,7 @@ import { focusRing } from "@/lib/ui";
  * The card in the middle, said in words (FIL-128): its genres, its name, the year, how long it
  * runs and its three scores, why Claude chose it, and what to do with it. «Abrir en …» opens the
  * title itself on the service when its id is known. Every action is one tap and can be undone.
+ * A title the person asked Para ti to find says so first («La que buscas»).
  */
 
 export const asDecisionTitle = (title: PideTitle): DecisionTitle => ({
@@ -94,7 +95,7 @@ const Primary = ({ title }: { title: PideTitle }) => {
       </a>
     );
   }
-  const label = tier === "rent" || tier === "buy" ? storeLabel(title.where.label) : "Dónde verla";
+  const label = tier === "rent" || tier === "buy" ? storeLabel(title.where.label) : tier === "none" ? "Ver la ficha" : "Dónde verla";
   return (
     <Link href={previewFichaHref(title.kind, title.tmdbId)} className={cn("cine-vidrio pt-abrir press-scale", focusRing)} aria-label={`${label}: ficha de ${title.name}`} data-para-ti="abrir">
       <ArrowIcon />
@@ -105,13 +106,23 @@ const Primary = ({ title }: { title: PideTitle }) => {
 
 type Decision = ReturnType<typeof useDecision>;
 
-export const ParaTiCarta = ({ title, decision }: { title: PideTitle; decision: Decision }) => {
+export const ParaTiCarta = ({ title, decision, found = null }: { title: PideTitle; decision: Decision; found?: string | null }) => {
   const target = asDecisionTitle(title);
   const busy = decision.busy != null;
   const elsewhere = title.where.tier !== "mine";
   return (
     <div key={title.key} className="pt-carta" data-para-ti="info">
-      <p className="pt-genero">{title.genre ?? (title.kind === "SERIES" ? "Serie" : "Película")}</p>
+      <p className="pt-genero">
+        {found ? (
+          <>
+            <span className="pt-hallada" data-para-ti="hallada">
+              {found}
+            </span>
+            {" · "}
+          </>
+        ) : null}
+        {title.genre ?? (title.kind === "SERIES" ? "Serie" : "Película")}
+      </p>
       <h2 className={cn("pt-nombre", nameSize(title.name))}>{title.name}</h2>
       <div className="pt-meta">
         <span>{metaLine(title)}</span>

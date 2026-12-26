@@ -108,7 +108,7 @@ const Form = ({
         value={text}
         onChange={(event) => setText(event.target.value)}
         maxLength={PIDE_TEXT_MAX}
-        placeholder={afinar ? "Más oscura, sin subtítulos, de los noventa…" : "Suspenso, una comedia rara, algo para llorar…"}
+        placeholder={afinar ? "Más oscura, sin subtítulos, de los noventa…" : "Un antojo, o describe la que no recuerdas…"}
         autoComplete="off"
         enterKeyHint="send"
         data-no-sheet-drag

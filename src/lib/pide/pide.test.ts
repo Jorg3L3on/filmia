@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { NO_DETAILS, runPide, type PideDeps } from "@/lib/pide/engine";
+import { PIDE_SCHEMA } from "@/lib/pide/request";
 import { frontFirst, pickTmdbMatch, streamingPlatformsOf, whereToWatch, type TmdbHit } from "@/lib/pide/match";
 import { buildPideParams, cleanWhy, completePicks, parsePideAnswer, proposalOf, type PideContext, type PideLibrary } from "@/lib/pide/request";
 import type { WatchProvidersMxData } from "@/lib/watch-providers";
@@ -238,7 +239,7 @@ describe("pide · a whole request", () => {
     );
     assert.equal(outcome?.titles[0]!.name, "La sospecha");
     assert.equal(outcome?.titles[0]!.why, "Por Prisoners");
-    assert.deepEqual(outcome?.stats, { proposed: 6, notFound: 1, notInMexico: 1, excluded: 1, calls: 1 });
+    assert.deepEqual(outcome?.stats, { proposed: 6, notFound: 1, notInMexico: 1, excluded: 1, calls: 1, found: 0 });
     assert.equal(asked.length, 1);
   });
 
@@ -349,5 +350,61 @@ describe("pide · FIL-128 · «Mis plataformas»", () => {
     const { deps, asked } = fakeDeps([answer([["Prisoners", 2013], ["Sicario", 2015], ["Incendies", 2010]])], { platforms: [] });
     await runPide(library, context({ scope: "mine" }), deps);
     assert.equal(asked.length, 1);
+  });
+});
+
+/** Claude's answer when the person is looking for one title: the candidates are marked. */
+const search = (picks: Array<[string, number, boolean, string?]>) =>
+  JSON.stringify({
+    picks: picks.map(([title, year, found, kind = "pelicula"]) => ({ title, original_title: title, year, kind, why: `Por ${title}`, es_la_que_busca: found })),
+  });
+
+describe("pide · FIL-128 · looking for one title", () => {
+  it("Claude is told to find the title a description points at, and says which one it is", () => {
+    const system = buildPideParams(library, context()).system[0]!.text;
+    assert.match(system, /Busca UN título concreto/);
+    assert.match(system, /aunque ya lo haya visto/);
+    assert.match(system, /remakes o versiones locales/);
+    assert.ok(PIDE_SCHEMA.properties.picks.items.required.includes("es_la_que_busca"));
+    assert.equal(proposalOf({ title: "Zodiaco", original_title: "Zodiac", year: 2007, kind: "pelicula", why: "Es la del asesino de las cartas", es_la_que_busca: true })?.match, true);
+    // An answer kept from before the rule reads as a plain recommendation.
+    assert.equal("match" in (proposalOf({ title: "Zodiaco", original_title: "Zodiac", year: 2007, kind: "pelicula", why: "Por Zodiac" }) ?? {}), false);
+  });
+
+  it("the title they were looking for comes even when they already watched it, and one is enough", async () => {
+    const { deps, asked } = fakeDeps([search([["Zodiac", 2007, true], ["Prisoners", 2013, false]])]);
+    const outcome = await runPide(library, context({ text: "la del asesino que mandaba cartas cifradas a los periódicos", scope: "mine" }), deps);
+    assert.deepEqual(
+      outcome?.titles.map((title) => [title.key, title.match ?? false, title.where.tier]),
+      [
+        ["M1949", true, "mine"],
+        ["M146233", false, "mine"],
+      ],
+    );
+    // Two titles on their platforms would ask Claude again; the one they wanted is the answer.
+    assert.equal(asked.length, 1);
+    assert.deepEqual(outcome?.stats, { proposed: 2, notFound: 0, notInMexico: 0, excluded: 0, calls: 1, found: 1 });
+  });
+
+  it("comes even when Mexico does not offer it, and whatever kind the switches ask for", async () => {
+    const { deps } = fakeDeps([search([["Nowhere", 2015, true], ["Incendies", 2010, false]])]);
+    const outcome = await runPide(library, context({ text: "una película donde nadie llega a ningún lado", kind: "SERIES" }), deps);
+    assert.deepEqual(outcome?.titles.map((title) => [title.key, title.match ?? false]), [["M999", true]]);
+    assert.deepEqual(outcome?.titles[0]!.where, { tier: "none", label: "Hoy no está en ninguna plataforma en México", platform: null });
+    assert.deepEqual(outcome?.titles[0]!.platforms, []);
+  });
+
+  it("a candidate that does not exist is not shown: the rest is treated as any other answer", async () => {
+    const { deps, asked } = fakeDeps([search([["Inventada", 2020, true], ["Prisoners", 2013, false]]), search([["Sicario", 2015, false], ["Incendies", 2010, false]])]);
+    const outcome = await runPide(library, context({ text: "la de un maestro que mandan lejos" }), deps);
+    assert.equal(asked.length, 2);
+    assert.match(asked[1]!, /Inventada \(2020\)/);
+    assert.deepEqual(outcome?.titles.map((title) => title.match ?? false), [false, false, false]);
+  });
+
+  it("nobody is looking for a title when nothing was typed: watched ones stay out", async () => {
+    const { deps } = fakeDeps([search([["Zodiac", 2007, true], ["Prisoners", 2013, false], ["Sicario", 2015, false], ["Incendies", 2010, false]])]);
+    const outcome = await runPide(library, context({ text: "" }), deps);
+    assert.deepEqual(outcome?.titles.map((title) => [title.key, title.match ?? false]), [["M146233", false], ["M273481", false], ["M46738", false]]);
   });
 });

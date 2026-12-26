@@ -47,8 +47,12 @@ export const pickTmdbMatch = (hits: readonly TmdbHit[], wanted: { title: string;
   return best.hit;
 };
 
-/** `channel`: a paid add-on sold through another service («Sony One Amazon Channel»). */
-export type WhereTier = "mine" | "stream" | "channel" | "rent" | "buy";
+/**
+ * `channel`: a paid add-on sold through another service («Sony One Amazon Channel»). `none`: Mexico
+ * does not offer it; only the title the person was looking for is shown like that.
+ */
+export type WhereTier = "mine" | "stream" | "channel" | "rent" | "buy" | "none";
+
 
 export type Where = {
   tier: WhereTier;
@@ -57,6 +61,9 @@ export type Where = {
   /** The streaming service it is on, when Filmia knows it (opens the app); null for stores. */
   platform: Platform | null;
 };
+
+/** The title they looked for exists, but nobody streams, rents or sells it in Mexico today. */
+export const NOWHERE: Where = { tier: "none", label: "Hoy no está en ninguna plataforma en México", platform: null };
 
 const first = (offers: readonly WatchProviderOffer[]) => offers.find((offer) => !isAddOnChannel(offer)) ?? offers[0] ?? null;
 

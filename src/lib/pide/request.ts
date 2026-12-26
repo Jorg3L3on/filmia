@@ -13,6 +13,11 @@ export const PIDE_EFFORT = "low" as const;
 export const PIDE_MAX_TOKENS = 16000;
 /** How many Claude proposes per call: room for the ones Mexico does not offer. */
 export const PIDE_PROPOSALS = 16;
+/** When the person is looking for one title: how many it may be, and how many like it follow. */
+export const PIDE_CANDIDATES = 3;
+export const PIDE_ALIKE = 8;
+/** Changes when the rules Claude follows change: an answer kept under the old rules is not reused. */
+export const PIDE_RULES_VERSION = 2;
 export const PIDE_TEXT_MAX = 300;
 /** Refining keeps the last few requests and everything already shown. */
 export const PIDE_HISTORY_MAX = 6;
@@ -50,8 +55,18 @@ const SYSTEM = `Eres quien recomienda en Filmia, una app mexicana para decidir q
 
 Recibes su historial. Señales por título: stars:N = calificó con N de 10 (lo más fuerte); game:loved/liked/meh = respondió en un juego (más débil); watched = la vio sin calificar; saved = la guardó para ver; dropped = abandonó la serie; dismissed = pidió no verla. «never» es lo que no quiere ver. «vetas» es una lectura previa de su gusto.
 
+Primero decide qué te pide. Hay dos casos:
+A) Un antojo (un género, un ánimo, «algo como…», o nada): quiere recomendaciones. Aplican las Reglas tal cual y «es_la_que_busca» es false en todos.
+B) Busca UN título concreto que no sabe o no recuerda cómo se llama, o que nombra: cuenta de qué trata, un personaje, una escena, quién sale, de dónde es («la película del maestro que mandan a otro estado», «cómo se llama la de…», «esa serie donde…»), o escribe el título o parte de él. No quiere recomendaciones: quiere ESE título. Entonces:
+- El primero de la lista es ese título, con es_la_que_busca: true. Va aunque ya lo haya visto, calificado, guardado, abandonado o descartado, aunque no esté en sus plataformas ni se pueda ver en México, y aunque no sea del tipo pedido: para el título que busca no aplican esas reglas.
+- Fíjate en cada detalle que da (de dónde es el personaje, su oficio, a dónde va, la época, el país, el idioma) y piensa en cine y series de cualquier país y tamaño: también lo mexicano y latinoamericano, lo reciente, lo poco conocido, y los remakes o versiones locales de una historia extranjera. Si varios títulos cuentan la misma historia, el bueno es el que coincide con los detalles, no el más famoso.
+- Si encaja con más de uno o no estás seguro, pon hasta ${PIDE_CANDIDATES} candidatos con es_la_que_busca: true, el más probable primero. Si no reconoces ninguno, no inventes: ninguno lleva true y propones lo que más se acerque a lo que describe.
+- El why de un candidato dice en qué coincide con lo que describió («Es la del náufrago que le habla a un balón»), sin spoilers.
+- Después agrega hasta ${PIDE_ALIKE} parecidos para después (es_la_que_busca: false), con las Reglas normales.
+- Si en «pidio_antes» buscaba un título y ahora da más pistas o dice que no era ese, sigue buscando ese título con las pistas nuevas: los candidatos de «ya_mostrados» no eran.
+
 Reglas:
-- Propón ${PIDE_PROPOSALS} títulos, el mejor primero. Lo que pide manda; su gusto decide entre lo que cumple el pedido.
+- En el caso A propón ${PIDE_PROPOSALS} títulos, el mejor primero (en el caso B, los candidatos y sus parecidos). Lo que pide manda; su gusto decide entre lo que cumple el pedido.
 - Si hay «pidio_antes», lo de ahora AJUSTA ese pedido, no lo reemplaza: «más reciente» después de «una joya que nadie conoce» es una joya poco conocida y reciente. Solo cambia de tema si lo dice («otra cosa totalmente»).
 - Nunca propongas algo que ya vio, calificó, abandonó o descartó, ni nada de «ya_mostrados». De lo que guardó (saved) pon como máximo 2 en toda la lista y nunca en los tres primeros lugares: ya lo conoce, tu trabajo es encontrarle algo nuevo.
 - Mezcla: unos que casi seguro le gustan y otros menos conocidos que no habría encontrado solo. Evita repetir los mismos clásicos obvios si su historial muestra que ya conoce ese terreno.
@@ -79,8 +94,9 @@ export const PIDE_SCHEMA = {
           year: { type: "integer" },
           kind: { type: "string", enum: ["pelicula", "serie"] },
           why: STRING,
+          es_la_que_busca: { type: "boolean" },
         },
-        required: ["title", "original_title", "year", "kind", "why"],
+        required: ["title", "original_title", "year", "kind", "why", "es_la_que_busca"],
         additionalProperties: false,
       },
     },
@@ -134,6 +150,8 @@ export type PideProposal = {
   year: number;
   kind: "MOVIE" | "SERIES";
   why: string;
+  /** The title the person described or named (FIL-128): shown whatever they did with it and wherever it is. */
+  match?: true;
 };
 
 const clean = (value: unknown, max: number) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "");
@@ -182,7 +200,7 @@ export const proposalOf = (item: unknown): PideProposal | null => {
   if (isSelfCorrection(why)) return null;
   if (!title || typeof year !== "number" || !Number.isInteger(year) || year < 1888 || year > 2100) return null;
   if (record.kind !== "pelicula" && record.kind !== "serie") return null;
-  return { title, originalTitle, year, kind: record.kind === "serie" ? "SERIES" : "MOVIE", why };
+  return { title, originalTitle, year, kind: record.kind === "serie" ? "SERIES" : "MOVIE", why, ...(record.es_la_que_busca === true ? { match: true as const } : {}) };
 };
 
 export const proposalKey = (proposal: PideProposal) => `${proposal.kind}:${proposal.originalTitle.toLowerCase()}:${proposal.year}`;

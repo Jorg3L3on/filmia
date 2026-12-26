@@ -228,6 +228,39 @@
   display: none;
 }
 
+/* The title the person asked Para ti to find: said on the middle card's poster and under it. */
+.pt-hallada-pill {
+  position: absolute;
+  left: 50%;
+  bottom: 0.6rem;
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding-inline: 9px;
+  border-radius: 999px;
+  background: rgb(10 12 14 / 0.9);
+  color: var(--affinity);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  box-shadow:
+    0 0 0 1.5px rgb(14 17 20 / 0.9),
+    inset 0 0 0 1px rgb(var(--affinity-rgb) / 0.45),
+    0 6px 14px -4px rgb(0 0 0 / 0.8);
+}
+
+.inicio-slot:not(.is-center) .pt-hallada-pill {
+  display: none;
+}
+
+.pt-hallada {
+  color: var(--affinity);
+}
+
 /* While Claude answers: the place the next card will take. */
 .pt-fantasma {
   position: absolute;

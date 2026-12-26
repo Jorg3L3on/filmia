@@ -33,7 +33,7 @@ import { focusRing } from "@/lib/ui";
  */
 
 export type DeckSlide =
-  | { id: string; type: "title"; title: PideTitle; outside: string | null }
+  | { id: string; type: "title"; title: PideTitle; outside: string | null; found?: string | null }
   | { id: string; type: "ghost" }
   | { id: string; type: "panel"; label: string; node: ReactNode };
 
@@ -63,8 +63,8 @@ const Plataformas = ({ title, outside }: { title: PideTitle; outside: string | n
     </span>
   );
 
-const titleLabel = (title: PideTitle, isCenter: boolean) =>
-  `${title.name}${title.year ? ` (${title.year})` : ""}. ${title.where.label}${title.platforms.length > 1 ? `, también en ${title.platforms.slice(1).map((platform) => PLATFORM_SERVICE_LABEL[platform]).join(", ")}` : ""}${
+const titleLabel = (title: PideTitle, isCenter: boolean, found: string | null) =>
+  `${found ? `${found}: ` : ""}${title.name}${title.year ? ` (${title.year})` : ""}. ${title.where.label}${title.platforms.length > 1 ? `, también en ${title.platforms.slice(1).map((platform) => PLATFORM_SERVICE_LABEL[platform]).join(", ")}` : ""}${
     title.imdbRating != null ? `. IMDb ${title.imdbRating.toFixed(1)}` : ""
   }. ${isCenter ? "Abrir la ficha" : "Traer al centro"}`;
 
@@ -303,7 +303,7 @@ export const ParaTiDeck = ({ slides, activeId, onActive, onHold, deckKey }: Prop
                   ref={setRef}
                   href={previewFichaHref(title.kind, title.tmdbId)}
                   {...common}
-                  aria-label={titleLabel(title, isCenter)}
+                  aria-label={titleLabel(title, isCenter, slide.found ?? null)}
                   aria-current={isCenter ? "true" : undefined}
                   draggable={false}
                   onClick={(event) => onSlotClick(event, slot)}
@@ -327,6 +327,11 @@ export const ParaTiDeck = ({ slides, activeId, onActive, onHold, deckKey }: Prop
                         <PosterImage name={title.name} posterPath={title.posterPath} ratio="fill" sizes="(max-width: 640px) 66vw, 260px" priority={slot === home} tmdbSize="w500" />
                       </span>
                       <Plataformas title={title} outside={slide.outside} />
+                      {slide.found ? (
+                        <span className="pt-hallada-pill" aria-hidden="true">
+                          {slide.found}
+                        </span>
+                      ) : null}
                       {title.imdbRating != null ? (
                         <span className="inicio-slot-imdb" aria-hidden="true">
                           <span className="inicio-slot-imdb-star">★</span>

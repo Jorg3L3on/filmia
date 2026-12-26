@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { mexicoDay } from "@/lib/pide/day";
 import { NO_DETAILS, type PideTitle } from "@/lib/pide/engine";
-import { addToPedido, deckOrder, isPedidoId, pedidoChipLabel, pedidoSection, pedidoTrail, PEDIDO_TITLES_MAX, readStoredTitle, summaryOf } from "@/lib/pide/pedidos";
+import { addToPedido, deckOrder, foundFirst, isPedidoId, pedidoChipLabel, pedidoSection, pedidoTrail, PEDIDO_TITLES_MAX, readStoredTitle, summaryOf } from "@/lib/pide/pedidos";
 import { DEFAULT_PREFS, kindFitsPrefs, kindOfPrefs, parseParaTiPrefs, scopeOfPrefs, togglePref } from "@/lib/pide/prefs";
 
 const title = (tmdbId: number, change: Partial<PideTitle> = {}): PideTitle => ({
@@ -111,5 +111,22 @@ describe("FIL-128 · «Tus pedidos», pure", () => {
     assert.equal(readStoredTitle({ key: "X1", name: "nope", where: { tier: "mine", label: "x" } }), null);
     assert.equal(readStoredTitle({ key: "M1", name: "x", where: { tier: "gratis", label: "x" } }), null);
     assert.equal(readStoredTitle("M1"), null);
+  });
+});
+
+describe("FIL-128 · the title the person was looking for", () => {
+  it("leads its answer, whenever its check came back", () => {
+    const arrived = [title(1, { rank: 2 }), title(2, { rank: 1, match: true }), title(3, { rank: 3 }), title(4, { rank: 0, match: true })];
+    assert.deepEqual(foundFirst(arrived).map((item) => item.key), ["M4", "M2", "M1", "M3"]);
+    const pedido = addToPedido(null, "p", "la del maestro que mandan al norte", arrived);
+    assert.deepEqual(pedido.titles.map((item) => [item.key, item.match ?? false]), [["M4", true], ["M2", true], ["M1", false], ["M3", false]]);
+  });
+
+  it("is read back as found, also when Mexico does not offer it", () => {
+    const stored = JSON.parse(JSON.stringify(title(9, { match: true, where: { tier: "none", label: "Hoy no está en ninguna plataforma en México", platform: null }, platforms: [] })));
+    const read = readStoredTitle(stored);
+    assert.equal(read?.match, true);
+    assert.equal(read?.where.tier, "none");
+    assert.equal("match" in (readStoredTitle(JSON.parse(JSON.stringify(title(10)))) ?? {}), false);
   });
 });
