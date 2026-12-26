@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { searchDirectors, searchTmdbDiscover } from "@/app/actions/metadata";
-import type { DirectorHit } from "@/lib/person-filmography";
+import { searchPeople, searchTmdbDiscover } from "@/app/actions/metadata";
+import type { DirectorHit, PersonHit } from "@/lib/person-filmography";
 import type { TmdbCatalogResult } from "@/lib/tmdb";
 import {
   SEARCH_DEBOUNCE_MS,
@@ -19,7 +19,7 @@ type UseTmdbDiscoverSearchArgs = {
   initialQuery?: string;
   initialResults?: TmdbCatalogResult[];
   initialError?: string | null;
-  /** Buscar's «Director» chip searches people instead of titles. */
+  /** Buscar's «Persona» chip searches people instead of titles. */
   initialMode?: SearchMode;
   /** Called with the settled query ("" when cleared) — Buscar syncs the URL here. */
   onSettled?: (trimmed: string, mode: SearchMode) => void;
@@ -42,7 +42,7 @@ export const useTmdbDiscoverSearch = ({
   const modeRef = useRef(initialMode);
   const [results, setResults] = useState<TmdbCatalogResult[]>(initialResults);
   const [director, setDirector] = useState<DirectorHit | null>(null);
-  const [directors, setDirectors] = useState<DirectorHit[]>([]);
+  const [people, setPeople] = useState<PersonHit[]>([]);
   /** The words the current results answer (the field may already say more). */
   const [settledQuery, setSettledQuery] = useState("");
   const [error, setError] = useState<string | null>(initialError);
@@ -67,7 +67,7 @@ export const useTmdbDiscoverSearch = ({
     setTyping(false);
     setResults(value.results);
     setDirector(value.director ?? null);
-    setDirectors(value.directors ?? []);
+    setPeople(value.people ?? []);
     setPaging({
       pages: value.pages ?? 1,
       totalPages: value.totalPages ?? 0,
@@ -96,10 +96,10 @@ export const useTmdbDiscoverSearch = ({
       startSearch(async () => {
         setError(null);
         const value: Omit<CachedSearch, "at"> =
-          nextMode === "director"
-            ? await searchDirectors(trimmed).then(({ directors: hits, error: searchError }) => ({
+          nextMode === "person"
+            ? await searchPeople(trimmed).then(({ people: hits, error: searchError }) => ({
                 results: [],
-                directors: hits,
+                people: hits,
                 error: searchError ?? null,
               }))
             : await searchTmdbDiscover(trimmed).then(
@@ -168,7 +168,7 @@ export const useTmdbDiscoverSearch = ({
       requestIdRef.current += 1;
       setResults([]);
       setDirector(null);
-      setDirectors([]);
+      setPeople([]);
       setHasSearched(false);
       setTyping(false);
       setError(null);
@@ -216,7 +216,7 @@ export const useTmdbDiscoverSearch = ({
     });
   };
 
-  /** Titles ⇄ Director: search the same words again in the other mode. */
+  /** Titles ⇄ Persona: search the same words again in the other mode. */
   const changeMode = (nextMode: SearchMode) => {
     if (nextMode === modeRef.current) {
       return;
@@ -238,7 +238,7 @@ export const useTmdbDiscoverSearch = ({
     setQuery("");
     setResults([]);
     setDirector(null);
-    setDirectors([]);
+    setPeople([]);
     setHasSearched(false);
     setTyping(false);
     setError(null);
@@ -251,7 +251,7 @@ export const useTmdbDiscoverSearch = ({
     settledQuery,
     results,
     director,
-    directors,
+    people,
     error,
     setError,
     hasSearched,

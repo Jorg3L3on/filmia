@@ -9,10 +9,13 @@ import {
   DIRECTING_DEPARTMENT,
   hasDirectedWork,
   parseFilmography,
+  roleWithWork,
   summarizeFilmography,
   todayIso,
+  toPersonHits,
   type DirectorHit,
   type PersonFilmography,
+  type PersonHit,
   type PersonRole,
   type TmdbCombinedCredits,
 } from "@/lib/person-filmography";
@@ -794,7 +797,7 @@ export const getTmdbTitleExtras = cache(async (
 });
 
 // ---------------------------------------------------------------------------
-// People (FIL-I3-5): Buscar's Director chip, the «Ver filmografía» suggestion
+// People (FIL-I3-5): Buscar's «Persona» filter, the «Ver filmografía» suggestion
 // and the person view (/buscar?persona=<id>&rol=…). Parsing lives in
 // person-filmography.ts; this block only fetches (same 24 h cache).
 // ---------------------------------------------------------------------------
@@ -866,14 +869,14 @@ export const searchTmdbMultiDirectors = async (query: string): Promise<DirectorH
   );
 };
 
-/** Director chip: `/search/person`, keeping the people who direct. */
-export const searchTmdbDirectors = async (query: string): Promise<DirectorHit[]> => {
+/** Buscar's «Persona» filter (FIL-131): `/search/person`, whatever each one is known for. */
+export const searchTmdbPeople = async (query: string): Promise<PersonHit[]> => {
   const trimmed = query.trim();
   if (!trimmed) {
     return [];
   }
   const data = await tmdbFetch<{ results: TmdbPersonHit[] }>("/search/person", { query: trimmed });
-  return (await directorsAmong(data.results, trimmed)).slice(0, 8);
+  return toPersonHits(data.results);
 };
 
 /** Just the photo; shares the cached `/person/:id` response with the filmography. */
@@ -891,7 +894,10 @@ export const getTmdbPersonGender = async (personId: number): Promise<number | nu
   return typeof person.gender === "number" ? person.gender : null;
 };
 
-/** One filmography per person and role (director | reparto | fotografia). */
+/**
+ * One filmography per person and role. A role with nothing in it gives way to the one with the
+ * most work (FIL-131): the answer's `role` says which one it is.
+ */
 export const getTmdbPersonFilmography = async (
   personId: number,
   role: PersonRole,
@@ -912,6 +918,9 @@ export const getTmdbPersonFilmography = async (
   const name = person.name?.trim() || "";
   const isoDate = (value: string | null | undefined) => (value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null);
   const today = todayIso();
+  const roles = countRoles(credits, name, today);
+  const asked = parseFilmography(credits, role, name);
+  const shown = asked.length > 0 ? role : roleWithWork(role, roles);
   return summarizeFilmography(
     {
       id: person.id,
@@ -923,9 +932,9 @@ export const getTmdbPersonFilmography = async (
       deathday: isoDate(person.deathday),
       placeOfBirth: person.place_of_birth?.trim() || null,
     },
-    role,
-    parseFilmography(credits, role, name),
-    { today, roles: countRoles(credits, name, today) },
+    shown,
+    shown === role ? asked : parseFilmography(credits, shown, name),
+    { today, roles },
   );
 };
 

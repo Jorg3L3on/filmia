@@ -4,12 +4,12 @@ import type { PersonOscars } from "@/lib/person-oscars";
 
 /**
  * Buscar's person view (FIL-I3-5): one filmography per person and role, for
- * `/buscar?persona=<tmdbPersonId>&rol=director|reparto|fotografia`. Pure
+ * `/buscar?persona=<tmdbPersonId>&rol=director|reparto|fotografia|guion|musica`. Pure
  * parsing of TMDB `combined_credits` plus the name rule behind the «Ver
  * filmografía» suggestion, so both are unit-tested without the network.
  */
 
-export const PERSON_ROLES = ["director", "reparto", "fotografia"] as const;
+export const PERSON_ROLES = ["director", "reparto", "fotografia", "guion", "musica"] as const;
 export type PersonRole = (typeof PERSON_ROLES)[number];
 
 export const isPersonRole = (value: unknown): value is PersonRole =>
@@ -19,6 +19,8 @@ export const PERSON_ROLE_LABEL: Record<PersonRole, string> = {
   director: "Director",
   reparto: "Reparto",
   fotografia: "Dirección de fotografía",
+  guion: "Guion",
+  musica: "Música",
 };
 
 /**
@@ -108,6 +110,24 @@ const SELF_CHARACTER = /^(self|himself|herself|themselves|themself)\b/i;
 const DIRECTOR_JOBS = new Set(["Director"]);
 const SERIES_DIRECTOR_JOBS = new Set(["Director", "Creator"]);
 const CINEMATOGRAPHY_JOBS = new Set(["Director of Photography"]);
+/** Who wrote the film itself; the author of the novel or of the characters is not its writer. */
+const WRITING_JOBS = new Set(["Screenplay", "Writer", "Story", "Teleplay"]);
+const MUSIC_JOBS = new Set(["Original Music Composer"]);
+
+type CrewRole = Exclude<PersonRole, "reparto">;
+
+const crewJobs = (role: CrewRole, series: boolean) => {
+  switch (role) {
+    case "director":
+      return series ? SERIES_DIRECTOR_JOBS : DIRECTOR_JOBS;
+    case "fotografia":
+      return CINEMATOGRAPHY_JOBS;
+    case "guion":
+      return WRITING_JOBS;
+    case "musica":
+      return MUSIC_JOBS;
+  }
+};
 
 const kindOf = (credit: CreditBase): TitleKind | null =>
   credit.media_type === "movie" ? "MOVIE" : credit.media_type === "tv" ? "SERIES" : null;
@@ -190,16 +210,9 @@ const castEntries = (cast: readonly TmdbCastCredit[], personName: string) =>
     return entry ? [entry] : [];
   });
 
-const crewEntries = (crew: readonly TmdbCrewCredit[], role: "director" | "fotografia") =>
+const crewEntries = (crew: readonly TmdbCrewCredit[], role: CrewRole) =>
   crew.flatMap((credit) => {
-    const job = credit.job ?? "";
-    const matches =
-      role === "fotografia"
-        ? CINEMATOGRAPHY_JOBS.has(job)
-        : credit.media_type === "tv"
-          ? SERIES_DIRECTOR_JOBS.has(job)
-          : DIRECTOR_JOBS.has(job);
-    if (!matches) {
+    if (!crewJobs(role, credit.media_type === "tv").has(credit.job ?? "")) {
       return [];
     }
     // Music videos and video compilations (Madonna, Aerosmith) are not films.
@@ -280,6 +293,8 @@ export const splitFilmography = (entries: readonly FilmographyEntry[], today: st
   return { work, upcoming: upcoming.sort(compareUpcoming), others };
 };
 
+const NO_ROLES: Record<PersonRole, number> = { director: 0, reparto: 0, fotografia: 0, guion: 0, musica: 0 };
+
 export const summarizeFilmography = (
   person: PersonSummary,
   role: PersonRole,
@@ -297,7 +312,7 @@ export const summarizeFilmography = (
     movies: work.filter((entry) => entry.kind === "MOVIE").length,
     series: work.filter((entry) => entry.kind === "SERIES").length,
     years: years.length > 0 ? { from: Math.min(...years), to: Math.max(...years) } : null,
-    roles: { director: 0, reparto: 0, fotografia: 0, ...roles, [role]: work.length },
+    roles: { ...NO_ROLES, ...roles, [role]: work.length },
   };
 };
 
@@ -309,17 +324,62 @@ export const countRoles = (
 ): Record<PersonRole, number> => {
   const count = (role: PersonRole) =>
     splitFilmography(parseFilmography(credits, role, personName), today).work.length;
-  return { director: count("director"), reparto: count("reparto"), fotografia: count("fotografia") };
+  return {
+    director: count("director"),
+    reparto: count("reparto"),
+    fotografia: count("fotografia"),
+    guion: count("guion"),
+    musica: count("musica"),
+  };
 };
+
+/**
+ * The role to show when the one asked for has nothing (FIL-131): a person found by name is opened
+ * by what TMDB knows them for, and a producer or an editor has no page of that kind. The role with
+ * the most work wins; with no work anywhere the asked one stays, and the page says there is none.
+ */
+export const roleWithWork = (asked: PersonRole, counts: Record<PersonRole, number>): PersonRole =>
+  counts[asked] > 0
+    ? asked
+    : PERSON_ROLES.reduce((best, role) => (counts[role] > counts[best] ? role : best), asked);
 
 /** A role is offered in the menu once its work has this many titles (Fincher's 6 making-ofs are not). */
 export const ROLE_MENU_MIN_TITLES = 3;
 
+/** TMDB's «known for» of each role: what a person found by name is opened as (FIL-131). */
+const DEPARTMENT_ROLE: Record<string, PersonRole> = {
+  Directing: "director",
+  Acting: "reparto",
+  Camera: "fotografia",
+  Writing: "guion",
+  Sound: "musica",
+};
+
+/** The role a person is opened in from their TMDB department; the page moves to their work when it has none there. */
+export const roleForDepartment = (department: string | null | undefined): PersonRole =>
+  (department && DEPARTMENT_ROLE[department]) || "director";
+
+/**
+ * Guion and Música are offered to the people they describe: those TMDB knows for them, and those
+ * with most of their work there (TMDB files Aaron Sorkin under Directing). A director who also
+ * writes some of their films keeps the menu they had.
+ */
+const HOME_ONLY_ROLES: ReadonlySet<PersonRole> = new Set(["guion", "musica"]);
+
 /** The roles the person view offers: the current one plus any with enough work, in a fixed order. */
-export const menuRoles = (filmography: Pick<PersonFilmography, "role" | "roles">) =>
-  PERSON_ROLES.filter(
-    (role) => role === filmography.role || filmography.roles[role] >= ROLE_MENU_MIN_TITLES,
+export const menuRoles = (
+  filmography: Pick<PersonFilmography, "role" | "roles"> & { person?: Pick<PersonSummary, "department"> },
+) => {
+  const { roles } = filmography;
+  const home = DEPARTMENT_ROLE[filmography.person?.department ?? ""];
+  const most = PERSON_ROLES.reduce((best, role) => (roles[role] > roles[best] ? role : best));
+  return PERSON_ROLES.filter(
+    (role) =>
+      role === filmography.role ||
+      (roles[role] >= ROLE_MENU_MIN_TITLES &&
+        (!HOME_ONLY_ROLES.has(role) || home === undefined || home === role || most === role)),
   );
+};
 
 const plural = (count: number, one: string, many: string) =>
   `${count} ${count === 1 ? one : many}`;
@@ -416,23 +476,93 @@ export const hasDirectedWork = (
   today: string,
 ) => splitFilmography(parseFilmography(credits, "director", personName), today).work.length > 0;
 
+/** A person of Buscar's «Persona» filter (FIL-131): anyone TMDB has by that name, with what they are known for. */
+export type PersonHit = DirectorHit & {
+  /** TMDB's `known_for_department` («Acting», «Directing», «Camera»…), null when it has none. */
+  department: string | null;
+};
+
+const DEPARTMENT_LABEL: Record<string, string> = {
+  Acting: "Actuación",
+  Directing: "Dirección",
+  Camera: "Fotografía",
+  Writing: "Guion",
+  Sound: "Música y sonido",
+  Production: "Producción",
+  Editing: "Montaje",
+  Art: "Arte",
+  "Costume & Make-Up": "Vestuario y maquillaje",
+  "Visual Effects": "Efectos visuales",
+  Lighting: "Iluminación",
+  Crew: "Equipo técnico",
+  Creator: "Creación",
+};
+
+/** «Actuación», «Dirección», «Fotografía»…: what the person is known for, in the app's words; null when unknown. */
+export const departmentLabel = (department: string | null | undefined): string | null =>
+  (department && DEPARTMENT_LABEL[department]) || null;
+
+/** How many people one «Persona» search lists. */
+export const PERSON_SEARCH_LIMIT = 10;
+
+/** The people of a `/search/person` answer, in TMDB's order: every department, a name required. */
+export const toPersonHits = (
+  people: readonly {
+    id: number;
+    name?: string;
+    known_for_department?: string;
+    profile_path?: string | null;
+    popularity?: number;
+  }[],
+): PersonHit[] =>
+  people
+    .flatMap((person) =>
+      person.name?.trim()
+        ? [
+            {
+              id: person.id,
+              name: person.name.trim(),
+              profilePath: person.profile_path ?? null,
+              popularity: person.popularity ?? 0,
+              department: person.known_for_department?.trim() || null,
+            },
+          ]
+        : [],
+    )
+    .slice(0, PERSON_SEARCH_LIMIT);
+
+/** A homonym TMDB knows nothing about: no photo, no popularity (FIL-I22-7). */
+export const isObscurePerson = (hit: Pick<DirectorHit, "profilePath" | "popularity">) =>
+  hit.profilePath === null && hit.popularity < 1;
+
 /**
- * Director mode: one clear match opens the person view; several (or none that
+ * Persona mode: one clear match opens the person view; several (or none that
  * match by name) become cards to pick from; none at all is the empty state.
+ * Homonyms TMDB knows nothing about do not stand between the name and the one
+ * person everybody means («brad pitt» has a second, empty Brad Pitt), and neither
+ * does a longer name («christopher nolan» is not Christopher Patrick Nolan).
  */
-export const resolveDirectorQuery = (
-  hits: readonly DirectorHit[],
+export const resolvePersonQuery = <T extends Pick<DirectorHit, "name" | "profilePath" | "popularity">>(
+  hits: readonly T[],
   query: string,
-): { kind: "person"; hit: DirectorHit } | { kind: "choose"; hits: DirectorHit[] } | { kind: "none" } => {
+): { kind: "person"; hit: T } | { kind: "choose"; hits: T[] } | { kind: "none" } => {
   if (hits.length === 0) {
     return { kind: "none" };
   }
   const named = hits.filter((hit) => personNameMatchesQuery(hit.name, query));
-  if (named.length === 1) {
-    return { kind: "person", hit: named[0]! };
+  const known = named.filter((hit) => !isObscurePerson(hit));
+  const typed = normalizePersonName(query);
+  const exact = known.filter((hit) => normalizePersonName(hit.name) === typed);
+  const clear = named.length === 1 ? named[0] : known.length === 1 ? known[0] : exact.length === 1 ? exact[0] : undefined;
+  if (clear) {
+    return { kind: "person", hit: clear };
   }
   return { kind: "choose", hits: named.length > 1 ? named : [...hits] };
 };
+
+/** `?tipo=persona`: Buscar's «Persona» filter. `director` is its old name, still read (old links, Back). */
+export const PERSON_TIPO = "persona";
+export const isPersonTipo = (tipo: string | null | undefined) => tipo === PERSON_TIPO || tipo === "director";
 
 /** `/buscar?persona=…`: the person view, keeping what was typed for «atrás». */
 /** `&ver=todas`: the person's «Ver las N» wall (FIL-99). */
@@ -450,7 +580,8 @@ export const buildPersonSearchHref = ({
   role: PersonRole;
   name?: string | null;
   query?: string | null;
-  mode?: "director" | null;
+  /** The «Persona» filter is on: «atrás» lands on it. */
+  mode?: "person" | null;
 }) => {
   const params = new URLSearchParams();
   const q = query?.trim();
@@ -458,7 +589,7 @@ export const buildPersonSearchHref = ({
     params.set("q", q);
   }
   if (mode) {
-    params.set("tipo", mode);
+    params.set("tipo", PERSON_TIPO);
   }
   params.set("persona", String(personId));
   params.set("rol", role);

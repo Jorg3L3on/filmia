@@ -5,10 +5,10 @@ import { KIND_CHIPS } from "@/lib/catalog-filters";
 import { cn } from "@/lib/cn";
 import { auraPillClass, focusRing } from "@/lib/ui";
 
-/** Buscar's chips: the shared kind chips plus «Director» (only here, not in Quiero ver). */
+/** Buscar's chips: the shared kind chips plus «Persona» (only here, not in Quiero ver): anyone who makes films, by name (FIL-131). */
 export const BUSCAR_CHIPS = [
   ...KIND_CHIPS,
-  { value: "DIRECTOR" as const, label: "Director" },
+  { value: "PERSON" as const, label: "Persona" },
 ] as const;
 
 export type BuscarChipValue = (typeof BUSCAR_CHIPS)[number]["value"];

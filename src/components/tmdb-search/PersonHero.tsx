@@ -49,7 +49,13 @@ export const PersonPhoto = ({
 };
 
 /** The roles as the person's work, for the switch. */
-export const ROLE_WORK: Record<PersonRole, string> = { director: "Dirección", reparto: "Actuación", fotografia: "Fotografía" };
+export const ROLE_WORK: Record<PersonRole, string> = {
+  director: "Dirección",
+  reparto: "Actuación",
+  fotografia: "Fotografía",
+  guion: "Guion",
+  musica: "Música",
+};
 
 /** «Dirección 17 · Fotografía 4»: the same person in another role. */
 export const RoleSwitch = ({
@@ -63,7 +69,7 @@ export const RoleSwitch = ({
   counts: Record<PersonRole, number>;
   onSwitch: (role: PersonRole) => void;
 }) => (
-  <div role="group" aria-label="Rol" className="persona-roles inline-flex max-w-full rounded-full p-[3px]">
+  <div role="group" aria-label="Rol" className="persona-roles inline-flex max-w-full overflow-x-auto rounded-full p-[3px] [scrollbar-width:none]">
     {roles.map((option) => (
       <button
         key={option}

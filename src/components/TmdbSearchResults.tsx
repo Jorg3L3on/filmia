@@ -33,8 +33,8 @@ type TmdbSearchResultsProps = {
   hint?: ReactNode;
   /** The words searched (the empty state offers to drop a trailing year). */
   query?: string;
-  /** Empty state (FIL-I22-5): the same words under the Director chip, or without the year. */
-  onSearchAsDirector?: () => void;
+  /** Empty state (FIL-I22-5): the same words under the «Persona» chip, or without the year. */
+  onSearchPeople?: () => void;
   onDropYear?: (query: string) => void;
 };
 
@@ -71,7 +71,7 @@ export const TmdbSearchResults = ({
   onLoadMore,
   hint,
   query = "",
-  onSearchAsDirector,
+  onSearchPeople,
   onDropYear,
 }: TmdbSearchResultsProps) => {
   if (results.length > 0) {
@@ -177,11 +177,11 @@ export const TmdbSearchResults = ({
         title="Nada con esa búsqueda"
         description="Prueba otro título, o cambia entre Películas y Series."
         actions={
-          onSearchAsDirector || (withoutYear && onDropYear) ? (
+          onSearchPeople || (withoutYear && onDropYear) ? (
             <>
-              {onSearchAsDirector ? (
-                <button type="button" onClick={onSearchAsDirector} className={emptyChipClass}>
-                  Buscar como director
+              {onSearchPeople ? (
+                <button type="button" onClick={onSearchPeople} className={emptyChipClass}>
+                  Buscar personas
                 </button>
               ) : null}
               {withoutYear && onDropYear ? (

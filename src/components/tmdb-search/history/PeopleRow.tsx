@@ -39,9 +39,9 @@ const Face = ({ person, priority }: { person: RecentPerson; priority: boolean })
 /**
  * «Personas que viste» (FIL-I81-3): the last 15 people whose page was opened, a round face with
  * their role («Dirección», «Actriz», «Guion»…); a tap opens their page in that role. ✕ forgets one,
- * «Borrar» the row, both with «Deshacer». Under the Director chip only the directors stay.
+ * «Borrar» the row, both with «Deshacer».
  */
-export const PeopleRow = ({ people, directorsOnly = false }: { people: RecentPerson[]; directorsOnly?: boolean }) => {
+export const PeopleRow = ({ people }: { people: RecentPerson[] }) => {
   const [shown, setShown] = useState(people);
   const [from, setFrom] = useState(people);
   const [, startTransition] = useTransition();
@@ -51,7 +51,7 @@ export const PeopleRow = ({ people, directorsOnly = false }: { people: RecentPer
     setShown(people);
   }
 
-  const visible = directorsOnly ? shown.filter((person) => person.role === "director") : shown;
+  const visible = shown;
   if (visible.length === 0) {
     return null;
   }
@@ -85,7 +85,7 @@ export const PeopleRow = ({ people, directorsOnly = false }: { people: RecentPer
     setShown((current) => current.filter((person) => !cleared.includes(person)));
     startTransition(async () => {
       // The server answers every row it removed (also the older ones past the 15): Deshacer brings all back.
-      const removed = await removeOpenedPeople({ directorsOnly }).catch(() => cleared);
+      const removed = await removeOpenedPeople().catch(() => cleared);
       undoable(removed.length > 0 ? removed : cleared, "Borraste las personas que viste");
     });
   };

@@ -206,8 +206,8 @@ assert(
   const buscarChips = read("src/components/tmdb-search/TmdbKindFilterChips.tsx");
   assert(
     !/Director/.test(sharedChips.slice(sharedChips.indexOf("KIND_CHIPS"), sharedChips.indexOf("] as const"))) &&
-      buscarChips.includes('value: "DIRECTOR"'),
-    "«Director» chip lives only in Buscar; the shared KIND_CHIPS (Quiero ver) stay Todos/Películas/Series",
+      buscarChips.includes('value: "PERSON"'),
+    "«Persona» chip lives only in Buscar; the shared KIND_CHIPS (Quiero ver) stay Todos/Películas/Series",
   );
 }
 {
