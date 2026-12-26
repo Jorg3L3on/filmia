@@ -359,19 +359,25 @@ const DEPARTMENT_ROLE: Record<string, PersonRole> = {
 export const roleForDepartment = (department: string | null | undefined): PersonRole =>
   (department && DEPARTMENT_ROLE[department]) || "director";
 
-/** Guion and Música are not offered to someone known for another of the roles: a director who writes keeps the menu they had. */
+/**
+ * Guion and Música are offered to the people they describe: those TMDB knows for them, and those
+ * with most of their work there (TMDB files Aaron Sorkin under Directing). A director who also
+ * writes some of their films keeps the menu they had.
+ */
 const HOME_ONLY_ROLES: ReadonlySet<PersonRole> = new Set(["guion", "musica"]);
 
 /** The roles the person view offers: the current one plus any with enough work, in a fixed order. */
 export const menuRoles = (
   filmography: Pick<PersonFilmography, "role" | "roles"> & { person?: Pick<PersonSummary, "department"> },
 ) => {
+  const { roles } = filmography;
   const home = DEPARTMENT_ROLE[filmography.person?.department ?? ""];
+  const most = PERSON_ROLES.reduce((best, role) => (roles[role] > roles[best] ? role : best));
   return PERSON_ROLES.filter(
     (role) =>
       role === filmography.role ||
-      (filmography.roles[role] >= ROLE_MENU_MIN_TITLES &&
-        (!HOME_ONLY_ROLES.has(role) || home === undefined || home === role)),
+      (roles[role] >= ROLE_MENU_MIN_TITLES &&
+        (!HOME_ONLY_ROLES.has(role) || home === undefined || home === role || most === role)),
   );
 };
 
@@ -488,6 +494,7 @@ const DEPARTMENT_LABEL: Record<string, string> = {
   "Costume & Make-Up": "Vestuario y maquillaje",
   "Visual Effects": "Efectos visuales",
   Lighting: "Iluminación",
+  Crew: "Equipo técnico",
   Creator: "Creación",
 };
 
@@ -524,11 +531,18 @@ export const toPersonHits = (
     )
     .slice(0, PERSON_SEARCH_LIMIT);
 
+/** A homonym TMDB knows nothing about: no photo, no popularity (FIL-I22-7). */
+export const isObscurePerson = (hit: Pick<DirectorHit, "profilePath" | "popularity">) =>
+  hit.profilePath === null && hit.popularity < 1;
+
 /**
  * Persona mode: one clear match opens the person view; several (or none that
  * match by name) become cards to pick from; none at all is the empty state.
+ * Homonyms TMDB knows nothing about do not stand between the name and the one
+ * person everybody means («brad pitt» has a second, empty Brad Pitt), and neither
+ * does a longer name («christopher nolan» is not Christopher Patrick Nolan).
  */
-export const resolvePersonQuery = <T extends Pick<DirectorHit, "name">>(
+export const resolvePersonQuery = <T extends Pick<DirectorHit, "name" | "profilePath" | "popularity">>(
   hits: readonly T[],
   query: string,
 ): { kind: "person"; hit: T } | { kind: "choose"; hits: T[] } | { kind: "none" } => {
@@ -536,8 +550,12 @@ export const resolvePersonQuery = <T extends Pick<DirectorHit, "name">>(
     return { kind: "none" };
   }
   const named = hits.filter((hit) => personNameMatchesQuery(hit.name, query));
-  if (named.length === 1) {
-    return { kind: "person", hit: named[0]! };
+  const known = named.filter((hit) => !isObscurePerson(hit));
+  const typed = normalizePersonName(query);
+  const exact = known.filter((hit) => normalizePersonName(hit.name) === typed);
+  const clear = named.length === 1 ? named[0] : known.length === 1 ? known[0] : exact.length === 1 ? exact[0] : undefined;
+  if (clear) {
+    return { kind: "person", hit: clear };
   }
   return { kind: "choose", hits: named.length > 1 ? named : [...hits] };
 };

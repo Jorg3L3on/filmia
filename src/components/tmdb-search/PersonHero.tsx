@@ -69,7 +69,7 @@ export const RoleSwitch = ({
   counts: Record<PersonRole, number>;
   onSwitch: (role: PersonRole) => void;
 }) => (
-  <div role="group" aria-label="Rol" className="persona-roles inline-flex max-w-full rounded-full p-[3px]">
+  <div role="group" aria-label="Rol" className="persona-roles inline-flex max-w-full overflow-x-auto rounded-full p-[3px] [scrollbar-width:none]">
     {roles.map((option) => (
       <button
         key={option}

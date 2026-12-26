@@ -19,6 +19,7 @@ import { careerFilms, originLine, seeAllLabel, seenLine, wallTitle } from "@/lib
 import {
   buildPersonSearchHref,
   departmentLabel,
+  isObscurePerson,
   menuRoles,
   PERSON_ROLE_LABEL,
   roleForDepartment,
@@ -68,8 +69,7 @@ export const DirectorSuggestion = ({
   </button>
 );
 
-/** A homonym TMDB knows nothing about: no photo, no popularity (FIL-I22-7). */
-const isObscure = (person: PersonHit) => person.profilePath === null && person.popularity < 1;
+const isObscure = isObscurePerson;
 
 /** «Actuación», «Dirección · sin foto»: what the person is known for, so two of the same name can be told apart. */
 const knownForLine = (person: PersonHit) =>

@@ -226,6 +226,14 @@ describe("filmography cleanup (FIL-I16-3, real TMDB credits)", () => {
     assert.deepEqual(countRoles({ crew }, "X", today), { ...none, guion: 1, musica: 1 });
   });
 
+  it("offers Guion to someone filed under Directing whose work is mostly writing (FIL-131)", () => {
+    const sorkin = { ...none, director: 8, reparto: 3, guion: 20 };
+    assert.deepEqual(
+      menuRoles({ role: "director", roles: sorkin, person: { department: "Directing" } }),
+      ["director", "reparto", "guion"],
+    );
+  });
+
   it("offers Guion and Música to the people known for them, not to a director who also writes (FIL-131)", () => {
     const roles = { ...none, director: 12, reparto: 4, guion: 11, musica: 5 };
     const known = (department: string | null) => ({ person: { department } });
@@ -312,6 +320,23 @@ describe("resolvePersonQuery", () => {
     assert.deepEqual(ambiguous.kind === "choose" ? ambiguous.hits.map((h) => h.id) : [], [1, 2]);
     const loose = resolvePersonQuery([hit(1, "David Fincher")], "fincer");
     assert.equal(loose.kind, "choose");
+  });
+
+  it("opens the one everybody means when the other of that name is someone TMDB knows nothing about", () => {
+    const brad = { id: 287, name: "Brad Pitt", profilePath: "/b.jpg", popularity: 30 };
+    const other = { id: 9001, name: "Brad Pitt", profilePath: null, popularity: 0.1 };
+    const result = resolvePersonQuery([brad, other], "brad pitt");
+    assert.equal(result.kind === "person" ? result.hit.id : null, 287);
+    // Two known people of that name are still a choice.
+    const twin = { id: 9002, name: "Brad Pitt", profilePath: "/c.jpg", popularity: 2 };
+    assert.equal(resolvePersonQuery([brad, twin, other], "brad pitt").kind, "choose");
+    // A longer name that holds the same words is another person, not a doubt.
+    const patrick = { id: 9004, name: "Brad Patrick Pitt", profilePath: "/p.jpg", popularity: 3 };
+    const named = resolvePersonQuery([brad, patrick, other], "Brad Pitt");
+    assert.equal(named.kind === "person" ? named.hit.id : null, 287);
+    assert.equal(resolvePersonQuery([brad, patrick], "pitt").kind, "choose");
+    // Only obscure ones: a choice among them.
+    assert.equal(resolvePersonQuery([other, { ...other, id: 9003 }], "brad pitt").kind, "choose");
   });
 
   it("is empty with nobody", () => {
