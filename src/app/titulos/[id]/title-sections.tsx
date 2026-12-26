@@ -1,7 +1,5 @@
 import { Suspense, type CSSProperties, type ReactNode } from "react";
 import type { WatchIds } from "@/lib/provider-links";
-import { AffinityChipSkeleton } from "@/components/affinity/AffinityChip";
-import { FichaAffinityBlock } from "@/components/affinity/FichaAffinityBlock";
 import { PeopleRail } from "@/components/ficha/PeopleRail";
 import type { FichaTrailer } from "@/components/ficha/TrailerButton";
 import { TitleFichaActions } from "@/components/TitleFichaActions";
@@ -22,7 +20,6 @@ import { impliedRatingLabel } from "@/lib/piezas/core";
 import { titleListMemberships } from "@/lib/list-membership";
 import { formatRuntime, imdbTitleUrl, TITLE_KIND_LABEL } from "@/lib/labels";
 import { getTmdbTrailer, isTmdbConfigured, tmdbBackdropUrl, type TmdbTitleExtras } from "@/lib/tmdb";
-import type { AffinityCatalogRow, FichaAffinity } from "@/lib/affinity-store";
 import type { DiaryLog } from "@/lib/title-preview";
 import { peopleRailItems, type TmdbPerson } from "@/lib/tmdb-people";
 import type { WatchProvidersResult } from "@/lib/watch-providers-cache";
@@ -92,7 +89,6 @@ export const heroProps = (
   options: {
     posterKey?: string;
     imdbPending?: boolean;
-    affinity?: ReactNode;
     cinema?: ReactNode;
     saga?: ReactNode;
   } = {},
@@ -124,7 +120,6 @@ export const heroProps = (
     reaction: title.rating == null ? impliedRatingLabel(title.impliedRating) : null,
     watched: Boolean(title.watchedAt),
     posterAmbient: title.posterAmbient,
-    affinity: options.affinity,
     cinema: options.cinema,
     saga: options.saga,
   };
@@ -134,23 +129,20 @@ export const TitleHeroFallback = ({
   title,
   extras,
   imdbPending,
-  affinity,
   cinema,
   saga,
 }: {
   title: TitleDetail;
   extras?: TmdbTitleExtras | null;
   imdbPending?: boolean;
-  affinity?: ReactNode;
   cinema?: ReactNode;
   saga?: ReactNode;
-}) => <TitleHero {...heroProps(title, extras, { imdbPending, affinity, cinema, saga })} />;
+}) => <TitleHero {...heroProps(title, extras, { imdbPending, cinema, saga })} />;
 
 export const TitleHeroBlock = async ({
   title,
   extrasPromise,
   scorePromise,
-  affinity,
   cinema,
   saga,
 }: {
@@ -158,13 +150,12 @@ export const TitleHeroBlock = async ({
   extrasPromise: Promise<TmdbTitleExtras | null>;
   /** The OMDb score a row with an IMDb id but no score streams in (FIL-61); stored values win. */
   scorePromise?: Promise<CatalogEnrichmentPatch | null> | null;
-  affinity?: ReactNode;
   cinema?: ReactNode;
   saga?: ReactNode;
 }) => {
   const [extras, score] = await Promise.all([extrasPromise, scorePromise ?? null]);
   const withScore = score ? { ...title, ...onlyMissingFields(score, title as Record<string, unknown>) } : title;
-  return <TitleHero {...heroProps(withScore, extras, { affinity, cinema, saga })} />;
+  return <TitleHero {...heroProps(withScore, extras, { cinema, saga })} />;
 };
 
 /**
@@ -231,46 +222,6 @@ export const getFichaTrailer = async ({
   const backdrop = backdropPath ?? (await extrasPromise)?.backdropPath ?? null;
   return { key: trailer.key, backdropSrc: backdrop ? tmdbBackdropUrl(backdrop, "w1280") : null };
 };
-
-/** The Catalog fields «Para ti» reads, from a flat ficha title (owned or preview). */
-export const affinityRowOf = (title: {
-  catalogId: string;
-  tmdbId: number;
-  kind: TitleDetail["kind"];
-  name: string;
-  year: number | null;
-  imdbRating: number | null;
-  imdbVotes: number | null;
-  tmdbGenres: unknown;
-  tmdbKeywords: unknown;
-  tmdbPeople: unknown;
-  originalLanguage: string | null;
-}): AffinityCatalogRow => ({
-  id: title.catalogId,
-  tmdbId: title.tmdbId,
-  kind: title.kind,
-  name: title.name,
-  year: title.year,
-  imdbRating: title.imdbRating,
-  imdbVotes: title.imdbVotes,
-  tmdbGenres: title.tmdbGenres,
-  tmdbKeywords: title.tmdbKeywords,
-  tmdbPeople: title.tmdbPeople,
-  originalLanguage: title.originalLanguage,
-});
-
-/** The chip, streamed in its own boundary so the hero never waits for the profile. */
-export const AffinitySlot = ({
-  promise,
-  titleName,
-}: {
-  promise: Promise<FichaAffinity | null>;
-  titleName: string;
-}) => (
-  <Suspense fallback={<AffinityChipSkeleton />}>
-    <FichaAffinityBlock promise={promise} titleName={titleName} />
-  </Suspense>
-);
 
 export const TitleActionsBlock = async ({
   title,
