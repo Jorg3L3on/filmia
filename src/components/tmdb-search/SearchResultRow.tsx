@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { AffinityChip } from "@/components/affinity/AffinityChip";
 import { ImdbBadge } from "@/components/ImdbBadge";
 import { PlatformLogo } from "@/components/PlatformLogo";
 import { PosterImage } from "@/components/PosterImage";
@@ -273,23 +272,12 @@ const SearchFactsLine = ({ facts }: { facts: SearchResultFacts | null }) => {
   if (facts.imdbRating != null) {
     first.push(<ImdbBadge key="imdb" rating={facts.imdbRating} compact />);
   }
-  // «Para ti» (FIL-I9): a watched film shows your rating, never a prediction.
   if (facts.watched?.rating != null) {
     first.push(
       <span key="mine" className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-semibold text-star">
         ★ {formatStarScore(facts.watched.rating)}
         <span className="font-normal text-fog">tu nota</span>
       </span>,
-    );
-  } else if (facts.affinity) {
-    first.push(
-      <AffinityChip
-        key="affinity"
-        level={facts.affinity.level}
-        label={facts.affinity.label}
-        lowConfidence={facts.affinity.lowConfidence}
-        className="shrink-0"
-      />,
     );
   }
   if (facts.awardLabel) {
