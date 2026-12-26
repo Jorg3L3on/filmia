@@ -49,7 +49,13 @@ export const PersonPhoto = ({
 };
 
 /** The roles as the person's work, for the switch. */
-export const ROLE_WORK: Record<PersonRole, string> = { director: "Dirección", reparto: "Actuación", fotografia: "Fotografía" };
+export const ROLE_WORK: Record<PersonRole, string> = {
+  director: "Dirección",
+  reparto: "Actuación",
+  fotografia: "Fotografía",
+  guion: "Guion",
+  musica: "Música",
+};
 
 /** «Dirección 17 · Fotografía 4»: the same person in another role. */
 export const RoleSwitch = ({

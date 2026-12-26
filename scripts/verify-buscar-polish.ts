@@ -19,7 +19,7 @@ const results = read("src/components/TmdbSearchResults.tsx");
 assert(results.includes("WatchlistCountTicker") && results.includes("lg:grid-cols-2"), "Results count rolls; desktop shows two columns");
 
 const chips = read("src/components/tmdb-search/TmdbKindFilterChips.tsx");
-assert(chips.includes("buscar-chip-pill") && chips.includes("DIRECTOR"), "Chips keep Director and slide one pill under the current one");
+assert(chips.includes("buscar-chip-pill") && chips.includes('"PERSON"') && chips.includes('"Persona"'), "Chips keep Persona and slide one pill under the current one");
 
 const add = read("src/components/TmdbSearchAdd.tsx");
 assert(add.includes("BuscarStart") && add.includes("useSearchRecents"), "Buscar opens on the start screen (Recientes + directors)");
@@ -67,7 +67,7 @@ assert(menu.includes("scrimPointerRef") && menu.includes('via === "touch"'), "FI
 assert(row.includes("data-search-facts") && row.includes("FactsRow"), "FIL-I22-2: the data line is two lines (IMDb · afinidad / premio · plataforma)");
 assert(add.includes("DiaryBand") && row.includes("data-search-log") && row.includes("Registrada · "), "FIL-I22-3: Diario band + check per row");
 assert(results.includes("Cargar 20 más") && read("src/lib/tmdb.ts").includes("searchTmdbMultiPage") && read("src/components/tmdb-search/useSearchFacts.ts").includes("RETRY_DELAYS_MS = [2500]"), "FIL-I22-4: TMDB pages, «Cargar 20 más», one facts retry");
-assert(read("src/lib/person-filmography.ts").includes("isRealDirectorFor") && results.includes("Buscar como director") && row.includes("Esta noche"), "FIL-I22-5: real director, empty state that keeps searching, pinned row");
+assert(read("src/lib/person-filmography.ts").includes("isRealDirectorFor") && results.includes("Buscar personas") && row.includes("Esta noche"), "FIL-I22-5: real director, empty state that keeps searching, pinned row");
 assert(read("src/components/BottomNav.tsx").includes("search-back") && read("src/lib/dock-search.ts").includes("setBack"), "FIL-I22-6: the dock's disc is the one «atrás» over a search");
 assert(read("src/components/PageSkeletons.tsx").includes('"hidden h-12 rounded-xl sm:block"'), "FIL-I22-7: no ghost field in the search skeleton on phones");
 assert(read("src/components/DockSearchField.tsx").includes("disabled={disabled}") && read("src/components/TmdbSearchUnavailable.tsx").includes("DockSearchDisabled"), "FIL-I22-7: TMDB off disables the dock field");

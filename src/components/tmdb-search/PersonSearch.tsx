@@ -18,14 +18,17 @@ import { pageKeyOf } from "@/lib/nav-origin";
 import { careerFilms, originLine, seeAllLabel, seenLine, wallTitle } from "@/lib/person-career";
 import {
   buildPersonSearchHref,
+  departmentLabel,
   menuRoles,
   PERSON_ROLE_LABEL,
+  roleForDepartment,
   todayIso,
   WALL_PARAM,
   WALL_VALUE,
   type DirectorHit,
   type FilmographyEntry,
   type PersonFilmography,
+  type PersonHit,
   type PersonRole,
 } from "@/lib/person-filmography";
 import { focusRing, glassPanelClass } from "@/lib/ui";
@@ -66,43 +69,47 @@ export const DirectorSuggestion = ({
 );
 
 /** A homonym TMDB knows nothing about: no photo, no popularity (FIL-I22-7). */
-const isObscure = (director: DirectorHit) => director.profilePath === null && director.popularity < 1;
+const isObscure = (person: PersonHit) => person.profilePath === null && person.popularity < 1;
 
-/** Director chip with several (or loose) matches: pick one; the obscure homonyms go last, in gray. */
-export const DirectorPicker = ({
-  directors,
+/** «Actuación», «Dirección · sin foto»: what the person is known for, so two of the same name can be told apart. */
+const knownForLine = (person: PersonHit) =>
+  [departmentLabel(person.department), isObscure(person) ? "sin foto" : null].filter(Boolean).join(" · ") || "Persona";
+
+/** «Persona» chip with several (or loose) matches: pick one; the obscure homonyms go last, in gray. */
+export const PersonPicker = ({
+  people,
   onOpen,
 }: {
-  directors: DirectorHit[];
-  onOpen: (director: DirectorHit) => void;
+  people: PersonHit[];
+  onOpen: (person: PersonHit) => void;
 }) => (
   <section className="space-y-3">
     <header className="flex items-end justify-between">
-      <h2 className="text-lg font-semibold text-paper">Directores</h2>
-      <p className="text-sm text-mist">{directors.length}</p>
+      <h2 className="text-lg font-semibold text-paper">Personas</h2>
+      <p className="text-sm text-mist">{people.length}</p>
     </header>
     <ul className="space-y-2">
-      {[...directors.filter((d) => !isObscure(d)), ...directors.filter(isObscure)].map((director, index) => (
-        <li key={director.id} className="stagger-in" style={staggerStyle(index)} data-director={isObscure(director) ? "obscure" : "known"}>
+      {[...people.filter((d) => !isObscure(d)), ...people.filter(isObscure)].map((person, index) => (
+        <li key={person.id} className="stagger-in" style={staggerStyle(index)} data-person={isObscure(person) ? "obscure" : "known"}>
           <button
             type="button"
-            onClick={() => onOpen(director)}
+            onClick={() => onOpen(person)}
             className={cn(
               "group card-physics press-scale flex w-full min-w-0 items-center gap-3 rounded-2xl border border-line bg-surface px-3 py-2.5 text-left hover:border-accent/40",
               focusRing,
             )}
           >
             <PersonPhoto
-              profilePath={director.profilePath}
-              name={director.name}
+              profilePath={person.profilePath}
+              name={person.name}
               className="size-12"
               sizes="48px"
             />
             <span className="min-w-0 flex-1">
-              <span className={cn("line-clamp-2 font-medium leading-snug", isObscure(director) ? "text-fog" : "text-paper")}>
-                {director.name}
+              <span className={cn("line-clamp-2 font-medium leading-snug", isObscure(person) ? "text-fog" : "text-paper")}>
+                {person.name}
               </span>
-              <span className="block text-sm text-fog">{isObscure(director) ? "Director · sin foto" : "Director"}</span>
+              <span className="block text-sm text-fog">{knownForLine(person)}</span>
             </span>
             <span className="shrink-0 text-mist" aria-hidden="true">
               ›
@@ -113,6 +120,25 @@ export const DirectorPicker = ({
     </ul>
   </section>
 );
+
+/** What the «Persona» filter answers when it is not one clear person: the people to pick from, or nobody of that name. */
+export const PersonMatches = ({ people, onOpen }: { people: PersonHit[]; onOpen: (person: PersonHit) => void }) =>
+  people.length > 0 ? (
+    <PersonPicker people={people} onOpen={onOpen} />
+  ) : (
+    <EmptyState
+      variant="buscar"
+      title="No encontramos a esa persona"
+      description="Revisa el nombre, o busca en Todos una de sus películas."
+    />
+  );
+
+/** A person found by name, painted before their work lands: in the role TMDB knows them for. */
+export const pendingFromHit = (hit: PersonHit) => ({
+  name: hit.name,
+  profilePath: hit.profilePath,
+  role: roleForDepartment(hit.department),
+});
 
 export type PersonViewState =
   | { kind: "ready"; data: PersonFilmography }
@@ -133,7 +159,7 @@ type PersonViewProps = {
   onSwitchRole?: (role: PersonRole) => void;
   /** The user saved streaming platforms in Perfil: they go first on the wall (FIL-I30-2). */
   hasPlatforms?: boolean;
-  /** Inside Buscar's Director chip: the search stays on top, so no «atrás» and no full-height portrait. */
+  /** Inside Buscar's «Persona» chip: the search stays on top, so no «atrás» and no full-height portrait. */
   embedded?: boolean;
 };
 

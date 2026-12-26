@@ -3,16 +3,21 @@ import { describe, it } from "node:test";
 import {
   buildPersonSearchHref,
   countRoles,
+  departmentLabel,
   directorCandidates,
   hasDirectedWork,
+  isPersonTipo,
   menuRoles,
   parseFilmography,
   isRealDirectorFor,
   personNameMatchesQuery,
   personRoleLine,
   personYearsLabel,
-  resolveDirectorQuery,
+  resolvePersonQuery,
+  roleForDepartment,
+  roleWithWork,
   summarizeFilmography,
+  toPersonHits,
   type TmdbCombinedCredits,
 } from "./person-filmography";
 
@@ -142,6 +147,7 @@ describe("filmography cleanup (FIL-I16-3, real TMDB credits)", () => {
     ],
   };
   const today = "2026-10-17";
+  const none = { director: 0, reparto: 0, fotografia: 0, guion: 0, musica: 0 };
 
   it("marks appearances instead of dropping them, and dates series by the first episode", () => {
     const entries = parseFilmography(pitt, "reparto", "Brad Pitt");
@@ -198,13 +204,44 @@ describe("filmography cleanup (FIL-I16-3, real TMDB credits)", () => {
 
   it("offers a role in the menu only with enough work", () => {
     const roles = countRoles({ ...fincher, cast: pitt.cast }, "Brad Pitt", today);
-    assert.deepEqual(roles, { director: 1, reparto: 3, fotografia: 0 });
+    assert.deepEqual(roles, { director: 1, reparto: 3, fotografia: 0, guion: 0, musica: 0 });
     assert.deepEqual(menuRoles({ role: "director", roles }), ["director", "reparto"]);
-    assert.deepEqual(menuRoles({ role: "director", roles: { director: 23, reparto: 2, fotografia: 0 } }), ["director"]);
+    assert.deepEqual(menuRoles({ role: "director", roles: { ...none, director: 23, reparto: 2 } }), ["director"]);
     assert.deepEqual(
-      menuRoles({ role: "director", roles: { director: 46, reparto: 76, fotografia: 0 } }),
+      menuRoles({ role: "director", roles: { ...none, director: 46, reparto: 76 } }),
       ["director", "reparto"],
     );
+  });
+
+  it("reads who wrote and who scored a film from the crew (FIL-131)", () => {
+    const crew = [
+      movie(1, "Escrita", "2010-01-01", { job: "Screenplay" }),
+      movie(1, "Escrita", "2010-01-01", { job: "Story" }),
+      movie(2, "Adaptada", "2012-01-01", { job: "Novel" }),
+      movie(3, "Con música", "2014-01-01", { job: "Original Music Composer" }),
+      movie(4, "Canción", "2015-01-01", { job: "Songs" }),
+    ];
+    assert.deepEqual(parseFilmography({ crew }, "guion").map((entry) => entry.name), ["Escrita"]);
+    assert.deepEqual(parseFilmography({ crew }, "musica").map((entry) => entry.name), ["Con música"]);
+    assert.deepEqual(countRoles({ crew }, "X", today), { ...none, guion: 1, musica: 1 });
+  });
+
+  it("offers Guion and Música to the people known for them, not to a director who also writes (FIL-131)", () => {
+    const roles = { ...none, director: 12, reparto: 4, guion: 11, musica: 5 };
+    const known = (department: string | null) => ({ person: { department } });
+    assert.deepEqual(menuRoles({ role: "director", roles, ...known("Directing") }), ["director", "reparto"]);
+    assert.deepEqual(menuRoles({ role: "guion", roles, ...known("Writing") }), ["director", "reparto", "guion"]);
+    assert.deepEqual(menuRoles({ role: "director", roles, ...known("Writing") }), ["director", "reparto", "guion"]);
+    assert.deepEqual(menuRoles({ role: "musica", roles, ...known("Sound") }), ["director", "reparto", "musica"]);
+    // Opened in that role, it stays in the menu; someone TMDB files nowhere we know keeps every role.
+    assert.deepEqual(menuRoles({ role: "guion", roles, ...known("Directing") }), ["director", "reparto", "guion"]);
+    assert.deepEqual(menuRoles({ role: "director", roles, ...known("Editing") }), ["director", "reparto", "guion", "musica"]);
+  });
+
+  it("moves to the role with the most work only when the asked one has none (FIL-131)", () => {
+    assert.equal(roleWithWork("director", { ...none, reparto: 40, guion: 3 }), "reparto");
+    assert.equal(roleWithWork("director", { ...none, director: 1, reparto: 40 }), "director");
+    assert.equal(roleWithWork("fotografia", none), "fotografia");
   });
 });
 
@@ -257,28 +294,58 @@ describe("personNameMatchesQuery", () => {
   });
 });
 
-describe("resolveDirectorQuery", () => {
+describe("resolvePersonQuery", () => {
   const hit = (id: number, name: string) => ({ id, name, profilePath: null, popularity: 1 });
 
   it("opens the person when exactly one name matches", () => {
-    const result = resolveDirectorQuery([hit(1, "David Fincher"), hit(2, "Davida Fincherson")], "david fincher");
+    const result = resolvePersonQuery([hit(1, "David Fincher"), hit(2, "Davida Fincherson")], "david fincher");
     assert.equal(result.kind, "person");
     assert.equal(result.kind === "person" ? result.hit.id : null, 1);
   });
 
   it("asks to choose when several match, or none match by name", () => {
-    const ambiguous = resolveDirectorQuery(
+    const ambiguous = resolvePersonQuery(
       [hit(1, "Wes Anderson"), hit(2, "Paul Thomas Anderson"), hit(3, "Roy Andersson")],
       "anderson",
     );
     assert.equal(ambiguous.kind, "choose");
     assert.deepEqual(ambiguous.kind === "choose" ? ambiguous.hits.map((h) => h.id) : [], [1, 2]);
-    const loose = resolveDirectorQuery([hit(1, "David Fincher")], "fincer");
+    const loose = resolvePersonQuery([hit(1, "David Fincher")], "fincer");
     assert.equal(loose.kind, "choose");
   });
 
-  it("is empty with no directors", () => {
-    assert.equal(resolveDirectorQuery([], "zzz").kind, "none");
+  it("is empty with nobody", () => {
+    assert.equal(resolvePersonQuery([], "zzz").kind, "none");
+  });
+});
+
+describe("the people of Buscar's «Persona» filter (FIL-131)", () => {
+  it("keeps every department and says what each is known for", () => {
+    const hits = toPersonHits([
+      { id: 287, name: " Brad Pitt ", known_for_department: "Acting", profile_path: "/b.jpg", popularity: 30 },
+      { id: 151, name: "Roger Deakins", known_for_department: "Camera" },
+      { id: 947, name: "Hans Zimmer", known_for_department: "Sound" },
+      { id: 5, name: "", known_for_department: "Acting" },
+      { id: 6, name: "Alguien" },
+    ]);
+    assert.deepEqual(hits.map((hit) => hit.id), [287, 151, 947, 6]);
+    assert.deepEqual(hits[0], { id: 287, name: "Brad Pitt", profilePath: "/b.jpg", popularity: 30, department: "Acting" });
+    assert.deepEqual(hits.map((hit) => departmentLabel(hit.department)), ["Actuación", "Fotografía", "Música y sonido", null]);
+    assert.deepEqual(hits.map((hit) => roleForDepartment(hit.department)), ["reparto", "fotografia", "musica", "director"]);
+  });
+
+  it("opens each kind of person in their own role", () => {
+    assert.equal(roleForDepartment("Directing"), "director");
+    assert.equal(roleForDepartment("Writing"), "guion");
+    assert.equal(roleForDepartment("Production"), "director");
+    assert.equal(roleForDepartment(null), "director");
+  });
+
+  it("reads the filter from the URL by its name and by its old one", () => {
+    assert.equal(isPersonTipo("persona"), true);
+    assert.equal(isPersonTipo("director"), true);
+    assert.equal(isPersonTipo("serie"), false);
+    assert.equal(isPersonTipo(undefined), false);
   });
 });
 
@@ -320,8 +387,8 @@ describe("directors TMDB files under another department (FIL-130)", () => {
 describe("buildPersonSearchHref", () => {
   it("keeps the query and mode for back/forward and encodes the name", () => {
     assert.equal(
-      buildPersonSearchHref({ personId: 7467, role: "director", name: "David Fincher", query: "fincher", mode: "director" }),
-      "/buscar?q=fincher&tipo=director&persona=7467&rol=director&nombre=David+Fincher",
+      buildPersonSearchHref({ personId: 7467, role: "director", name: "David Fincher", query: "fincher", mode: "person" }),
+      "/buscar?q=fincher&tipo=persona&persona=7467&rol=director&nombre=David+Fincher",
     );
     assert.equal(
       buildPersonSearchHref({ personId: 1, role: "reparto" }),

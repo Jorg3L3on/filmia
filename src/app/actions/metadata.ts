@@ -10,12 +10,13 @@ import {
   isRealDirectorFor,
   type DirectorHit,
   type PersonFilmography,
+  type PersonHit,
   type PersonRole,
 } from "@/lib/person-filmography";
 import {
   getTmdbPersonFilmography,
-  searchTmdbDirectors,
   searchTmdbMultiDirectors,
+  searchTmdbPeople,
   TMDB_UNAVAILABLE_COPY,
   tmdbErrorMessage,
   type TmdbCatalogResult,
@@ -74,17 +75,17 @@ export const searchTmdbDiscover = async (query: string, page = 1): Promise<TmdbD
   }
 };
 
-/** Buscar's «Director» chip. */
-export const searchDirectors = async (query: string) => {
+/** Buscar's «Persona» filter (FIL-131): the people of that name, whatever they do in films. */
+export const searchPeople = async (query: string) => {
   await requireUserId();
   if (!metadataServicesConfigured().tmdb) {
-    return { directors: [] as DirectorHit[], error: TMDB_UNAVAILABLE_COPY };
+    return { people: [] as PersonHit[], error: TMDB_UNAVAILABLE_COPY };
   }
 
   try {
-    return { directors: await searchTmdbDirectors(query), error: null };
+    return { people: await searchTmdbPeople(query), error: null };
   } catch (error) {
-    return { directors: [] as DirectorHit[], error: tmdbErrorMessage(error) };
+    return { people: [] as PersonHit[], error: tmdbErrorMessage(error) };
   }
 };
 
@@ -92,7 +93,7 @@ export type PersonFilmographyResult =
   | { ok: true; data: PersonFilmography }
   | { ok: false; error: string };
 
-/** Filmography of one person and role (person view; Director chip with one clear match). */
+/** Filmography of one person and role (person view; the «Persona» filter with one clear match). */
 export const loadPersonFilmography = async (
   personId: number,
   role: PersonRole,
