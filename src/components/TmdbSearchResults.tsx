@@ -10,6 +10,7 @@ import { SearchPosterTile } from "@/components/tmdb-search/SearchPosterTile";
 import type { SearchRowWiring } from "@/components/tmdb-search/SearchResultRow";
 import { WatchlistCountTicker } from "@/components/watchlist/WatchlistCountTicker";
 import { cn } from "@/lib/cn";
+import { useSearchPeopleRow } from "@/components/tmdb-search/useSearchPeopleRow";
 import type { PersonHit } from "@/lib/person-filmography";
 import { pickClearWinner } from "@/lib/search-match";
 import type { SearchKind } from "@/lib/search-session";
@@ -42,9 +43,10 @@ type TmdbSearchResultsProps = {
   onDropYear?: (query: string) => void;
   /** The user picked streaming platforms: «Mis plataformas» is offered (FIL-I98). */
   hasPlatforms?: boolean;
-  /** «Todos»: the people whose name matches, as a row of faces after the titles. */
-  people?: PersonHit[];
+  /** «Todos»: the people whose name matches come as a row of faces after the titles; a tap opens one. */
   onOpenPerson?: (person: PersonHit) => void;
+  /** A person the page already shows above the results (the director suggestion): not repeated in the row. */
+  personAbove?: number;
 };
 
 /** The wall deals its posters 40 ms apart, 12 at most; a page loaded later deals again from its first. */
@@ -85,10 +87,11 @@ export const TmdbSearchResults = ({
   onSearchPeople,
   onDropYear,
   hasPlatforms = false,
-  people = [],
   onOpenPerson,
+  personAbove,
 }: TmdbSearchResultsProps) => {
   const [onlyMine, setOnlyMine] = useState(false);
+  const people = useSearchPeopleRow(query, kind === "ALL" && hasSearched && Boolean(onOpenPerson), personAbove);
 
   if (results.length > 0) {
     const mine = hasPlatforms && onlyMine;

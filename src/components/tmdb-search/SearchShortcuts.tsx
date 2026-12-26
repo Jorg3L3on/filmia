@@ -35,8 +35,8 @@ type SearchShortcutsProps = {
   liftFor?: (result: TmdbCatalogResult) => ReactNode;
   /** Second line under «Quiero ver» for this result (Cine: the premiere day it will warn about). */
   watchlistHintFor?: (result: TmdbCatalogResult) => string | null;
-  /** Buscar's wall (a target with `peek`): the sheet marks what was typed in the title. */
-  peekQuery?: string;
+  /** Buscar's wall: holding a poster opens the sheet with its data (not the anchored menu), with what was typed marked. */
+  peekQuery?: string | null;
 };
 
 /**
@@ -65,7 +65,7 @@ export const SearchShortcuts = ({
   onOpenFicha,
   liftFor,
   watchlistHintFor,
-  peekQuery = "",
+  peekQuery = null,
 }: SearchShortcutsProps) => {
   const listsTitleId = useId();
   const held = menu ? statusOf(menu.result) : null;
@@ -96,7 +96,7 @@ export const SearchShortcuts = ({
         onOpenFicha={run((result) => onOpenFicha(hrefFor(result, statusOf(result).titleId)))}
         lift={menu && liftFor ? liftFor(menu.result) : undefined}
         watchlistHint={menu && watchlistHintFor ? watchlistHintFor(menu.result) : null}
-        peek={menu?.peek ? { query: peekQuery } : null}
+        peek={peekQuery !== null ? { query: peekQuery } : null}
       />
 
       <Sheet

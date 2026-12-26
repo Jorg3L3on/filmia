@@ -10,8 +10,9 @@ const NOBODY: PersonHit[] = [];
 /**
  * The people whose name holds what was typed, for the «Personas» row under the titles of
  * «Todos» (FIL-I98). One call per settled search; a failure just leaves the row out.
+ * `shownAboveId`: a person the page already shows (the director suggestion).
  */
-export const useSearchPeopleRow = (query: string, enabled: boolean): PersonHit[] => {
+export const useSearchPeopleRow = (query: string, enabled: boolean, shownAboveId?: number): PersonHit[] => {
   const [found, setFound] = useState<{ query: string; people: PersonHit[] } | null>(null);
   const trimmed = query.trim();
   const wanted = enabled && trimmed.length >= MIN_WINNER_QUERY_LENGTH;
@@ -34,5 +35,9 @@ export const useSearchPeopleRow = (query: string, enabled: boolean): PersonHit[]
     };
   }, [trimmed, wanted]);
 
-  return wanted && found?.query === trimmed ? found.people : NOBODY;
+  if (!wanted || found?.query !== trimmed) {
+    return NOBODY;
+  }
+  // The director suggested on top of the results is not repeated in the row.
+  return shownAboveId === undefined ? found.people : found.people.filter((person) => person.id !== shownAboveId);
 };

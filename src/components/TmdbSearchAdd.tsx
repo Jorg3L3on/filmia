@@ -28,8 +28,7 @@ import {
 import { usePersonFilmography } from "@/components/tmdb-search/usePersonFilmography";
 import { TmdbSearchForm } from "@/components/tmdb-search/TmdbSearchForm";
 import { useFilmographyFacts } from "@/components/tmdb-search/useFilmographyFacts";
-import { useSearchFacts } from "@/components/tmdb-search/useSearchFacts";
-import { useSearchPeopleRow } from "@/components/tmdb-search/useSearchPeopleRow";
+import { useWallFacts } from "@/components/tmdb-search/useSearchFacts";
 import { useSearchRecents } from "@/components/tmdb-search/useSearchRecents";
 import { useTmdbSearchAdd } from "@/components/tmdb-search/useTmdbSearchAdd";
 import type { StartArrival, StartDirector } from "@/lib/buscar-start";
@@ -42,8 +41,6 @@ import type { TmdbCatalogResult } from "@/lib/tmdb";
 import type { UserTmdbEntry } from "@/lib/queries";
 import { lookupTmdbCatalogEntry, tmdbCatalogKey } from "@/lib/tmdb-search-catalog";
 import { ownedFichaHref, previewFichaHref } from "@/lib/title-preview";
-
-const WALL_FACTS = { chunked: true, retryDelaysMs: [2500, 3500] } as const;
 
 type TmdbSearchAddProps = {
   configured: { tmdb: boolean; omdb: boolean };
@@ -164,10 +161,7 @@ export const TmdbSearchAdd = ({
   const [menu, setMenu] = useState<SearchMenuTarget | null>(null);
   const closeMenu = useCallback(() => setMenu(null), []);
   const [listsFor, setListsFor] = useState<TmdbCatalogResult | null>(null);
-  // The wall shows the platform on every poster: every result is asked about, and MX availability gets a second look.
-  const factsFor = useSearchFacts(visibleResults, WALL_FACTS);
-  // «Todos»: the people of that name, as a row of faces after the titles.
-  const namedPeople = useSearchPeopleRow(settledQuery, mode === "titles" && kindFilter === "ALL" && hasSearched);
+  const factsFor = useWallFacts(visibleResults);
 
   // «Persona» chip: one clear match shows the person right here (URL stays
   // ?q=…&tipo=persona, so «atrás» never bounces back into it), in the role they are known for.
@@ -222,14 +216,6 @@ export const TmdbSearchAdd = ({
     onMenu: (result, anchor, via) => {
       rememberQuery();
       setMenu({ result, anchor, via });
-    },
-  };
-  // Buscar's wall: holding a poster opens the sheet with its data, not the anchored menu.
-  const wallRows: SearchRowWiring = {
-    ...rows,
-    onMenu: (result, anchor, via) => {
-      rememberQuery();
-      setMenu({ result, anchor, via, peek: true });
     },
   };
   const openDirector: typeof openPerson = (hit) => {
@@ -373,7 +359,7 @@ export const TmdbSearchAdd = ({
                 isSearching={isSearching}
                 hasSearched={hasSearched}
                 error={error}
-                rows={wallRows}
+                rows={rows}
                 onRetry={handleSearch}
                 kind={kindFilter}
                 loadedCount={loadedCount}
@@ -381,15 +367,13 @@ export const TmdbSearchAdd = ({
                 canLoadMore={canLoadMore}
                 isLoadingMore={isLoadingMore}
                 onLoadMore={loadMore}
-                hint={
-                  <p className="text-xs text-mist">Si no aparece, prueba con el título original o un año.</p>
-                }
+                hint={<p className="text-xs text-mist">Si no aparece, prueba con el título original o un año.</p>}
                 query={settledQuery}
                 onSearchPeople={() => changeMode("person")}
                 onDropYear={onQueryChange}
                 hasPlatforms={hasPlatforms}
-                people={director ? namedPeople.filter((hit) => hit.id !== director.id) : namedPeople}
                 onOpenPerson={openFound}
+                personAbove={director?.id}
               />
             </>
           )}
@@ -434,7 +418,7 @@ export const TmdbSearchAdd = ({
         onPickLists={setListsFor}
         onSaveLists={handleSaveLists}
         onOpenFicha={(href) => router.push(href)}
-        peekQuery={settledQuery}
+        peekQuery={mode === "titles" && !personPage ? settledQuery : null}
       />
 
       <p className="sr-only">{isSearching ? "Buscando" : isAdding ? "Guardando" : ""}</p>

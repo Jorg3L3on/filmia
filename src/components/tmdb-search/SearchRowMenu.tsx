@@ -16,13 +16,7 @@ import { focusRing, glassRowClass } from "@/lib/ui";
 /** How the menu opened: a touch hold skips the focus ring (FIL-I22-1); mouse, pen and keyboard get it. */
 export type SearchMenuVia = "touch" | "pointer";
 
-export type SearchMenuTarget = {
-  result: TmdbCatalogResult;
-  anchor: DOMRect;
-  via?: SearchMenuVia;
-  /** Held on Buscar's wall: the sheet with the title's data opens, not the anchored menu. */
-  peek?: boolean;
-};
+export type SearchMenuTarget = { result: TmdbCatalogResult; anchor: DOMRect; via?: SearchMenuVia };
 
 /** `via` for a pointer type (`PointerEvent.pointerType`); a contextmenu or key is «pointer». */
 export const menuVia = (pointerType: string | null | undefined): SearchMenuVia =>

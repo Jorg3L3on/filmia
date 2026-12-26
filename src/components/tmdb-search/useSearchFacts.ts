@@ -18,6 +18,9 @@ const PENDING_RETRIES = 1;
 
 const itemKey = (item: SearchFactsItem) => searchFactsKey(item.kind, item.tmdbId);
 
+/** Buscar's wall (FIL-I98): the platform is on every poster, so every result is asked about and MX availability gets a second look. */
+const WALL_FACTS = { chunked: true, retryDelaysMs: [2500, 3500] } as const;
+
 /** Still filling: its IMDb line, or its MX availability (FIL-I30-1). */
 const isFilling = (facts: SearchResultFacts | undefined) => Boolean(facts && (facts.pending || facts.providersPending));
 
@@ -133,3 +136,7 @@ export const useSearchFacts = (
     [facts, loading],
   );
 };
+
+/** The facts of Buscar's poster wall: every result, also the ones «Cargar 20 más» brings. */
+export const useWallFacts = (results: readonly Pick<TmdbCatalogResult, "kind" | "tmdbId">[]) =>
+  useSearchFacts(results, WALL_FACTS);
