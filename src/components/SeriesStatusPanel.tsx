@@ -52,11 +52,11 @@ export const SeriesStatusPanel = ({
   posterPath = null,
 }: SeriesStatusPanelProps) => {
   const poster = toastPoster(posterPath);
-  const { value, error, run } = useStickyOptimistic(
+  const { value, error, isSaving, run } = useStickyOptimistic(
     { status: seriesStatus, season: seriesSeason },
     sameSeriesState,
+    `serie:${titleId}`,
   );
-  const [pendingKind, setPendingKind] = useState<"status" | "season" | null>(null);
   const [seasonDraft, setSeasonDraft] = useState(
     seriesSeason != null ? String(seriesSeason) : "",
   );
@@ -65,7 +65,6 @@ export const SeriesStatusPanel = ({
 
   const handleStatus = (status: SeriesStatus) => {
     const nextStatus = value.status === status ? null : status;
-    setPendingKind("status");
     const listName = statusListName(nextStatus);
     showToast({
       title: nextStatus ? TOAST_COPY.seriesStatusUpdated : TOAST_COPY.seriesStatusCleared,
@@ -77,26 +76,14 @@ export const SeriesStatusPanel = ({
         status: nextStatus,
         season: nextStatus == null ? null : value.season,
       },
-      async () => {
-        try {
-          await setSeriesStatus(titleId, nextStatus == null ? "NONE" : nextStatus);
-        } finally {
-          setPendingKind(null);
-        }
-      },
+      () => setSeriesStatus(titleId, nextStatus == null ? "NONE" : nextStatus),
+      "status",
     );
   };
 
   const handleClear = () => {
-    setPendingKind("status");
     showToast({ title: TOAST_COPY.seriesStatusCleared, poster });
-    run({ status: null, season: null }, async () => {
-      try {
-        await setSeriesStatus(titleId, "NONE");
-      } finally {
-        setPendingKind(null);
-      }
-    });
+    run({ status: null, season: null }, () => setSeriesStatus(titleId, "NONE"), "status");
   };
 
   const handleSeason = (event: FormEvent<HTMLFormElement>) => {
@@ -111,14 +98,7 @@ export const SeriesStatusPanel = ({
       return;
     }
 
-    setPendingKind("season");
-    run({ ...value, season }, async () => {
-      try {
-        await setSeriesSeason(titleId, formData);
-      } finally {
-        setPendingKind(null);
-      }
-    });
+    run({ ...value, season }, () => setSeriesSeason(titleId, formData), "season");
   };
 
   return (
@@ -147,7 +127,7 @@ export const SeriesStatusPanel = ({
               key={status}
               type="button"
               onClick={() => handleStatus(status)}
-              disabled={pendingKind === "status"}
+              disabled={isSaving("status")}
               aria-pressed={isCurrent}
               aria-label={
                 isCurrent
@@ -185,7 +165,7 @@ export const SeriesStatusPanel = ({
         </label>
         <Button
           type="submit"
-          pending={pendingKind === "season"}
+          pending={isSaving("season")}
           pendingLabel="Guardando…"
         >
           Guardar temporada
@@ -197,7 +177,7 @@ export const SeriesStatusPanel = ({
           type="button"
           variant="ghost"
           onClick={handleClear}
-          disabled={pendingKind === "status"}
+          disabled={isSaving("status")}
           aria-label="Quitar estado de la serie"
         >
           Quitar estado
