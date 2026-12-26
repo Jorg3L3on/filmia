@@ -3,6 +3,8 @@ import { describe, it } from "node:test";
 import {
   buildPersonSearchHref,
   countRoles,
+  directorCandidates,
+  hasDirectedWork,
   menuRoles,
   parseFilmography,
   isRealDirectorFor,
@@ -277,6 +279,41 @@ describe("resolveDirectorQuery", () => {
 
   it("is empty with no directors", () => {
     assert.equal(resolveDirectorQuery([], "zzz").kind, "none");
+  });
+});
+
+describe("directors TMDB files under another department (FIL-130)", () => {
+  const person = (id: number, name: string, known_for_department: string) => ({ id, name, known_for_department });
+  const people = [
+    person(190, "Clint Eastwood", "Acting"),
+    person(58225, "Scott Eastwood", "Acting"),
+    person(7, "Andrew Stanton", "Directing"),
+    person(8, "Clint Howard", "Acting"),
+  ];
+
+  it("looks up the people the typed words name, not the ones known for Directing", () => {
+    assert.deepEqual(directorCandidates(people, "Clint eastwood").map((p) => p.id), [190]);
+    assert.deepEqual(directorCandidates(people, "eastwood").map((p) => p.id), [190, 58225]);
+    assert.deepEqual(directorCandidates(people, "stanton"), []);
+  });
+
+  it("looks nobody up for a first name alone, and at most four people", () => {
+    assert.deepEqual(directorCandidates(people, "clint"), []);
+    const many = Array.from({ length: 9 }, (_, index) => person(index + 1, `Ana ${index} Eastwood`, "Acting"));
+    assert.equal(directorCandidates(many, "eastwood").length, 4);
+  });
+
+  it("counts a released film or series as directing, not a music video or an announced film", () => {
+    const today = "2026-12-25";
+    const directed = (extra: object, date = "1992-08-07") => ({
+      cast: [movie(1, "Gran Torino", "2008-12-12", { character: "Walt" })],
+      crew: [movie(2, "Unforgiven", date, { job: "Director", ...extra })],
+    });
+    assert.equal(hasDirectedWork(directed({}), "Clint Eastwood", today), true);
+    assert.equal(hasDirectedWork(directed({ video: true }), "Clint Eastwood", today), false);
+    assert.equal(hasDirectedWork(directed({}, "2027-05-01"), "Clint Eastwood", today), false);
+    assert.equal(hasDirectedWork({ cast: directed({}).cast, crew: [movie(3, "Cry Macho", "2021-09-17", { job: "Producer" })] }, "Clint Eastwood", today), false);
+    assert.equal(hasDirectedWork(null, "Clint Eastwood", today), false);
   });
 });
 
