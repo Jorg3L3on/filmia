@@ -385,6 +385,37 @@ export const isRealDirectorFor = (hit: Pick<DirectorHit, "name" | "profilePath">
   personNameMatchesQuery(hit.name, query) &&
   (hit.profilePath !== null || normalizePersonName(hit.name) === normalizePersonName(query));
 
+/** TMDB's «known for» of the people a director search keeps without looking further. */
+export const DIRECTING_DEPARTMENT = "Directing";
+
+/** How many people known for something else one director search looks up (one TMDB call each). */
+export const DIRECTOR_CHECK_LIMIT = 4;
+
+/**
+ * The people of a search to look up for work as a director (FIL-130): TMDB files Clint Eastwood
+ * and Greta Gerwig under Acting, so «known for Directing» alone never found them. Only those the
+ * typed words name, in TMDB's order, so «tom» does not turn every actor into a lookup.
+ */
+export const directorCandidates = <T extends { name?: string; known_for_department?: string }>(
+  people: readonly T[],
+  query: string,
+): T[] =>
+  people
+    .filter(
+      (person) =>
+        person.known_for_department !== DIRECTING_DEPARTMENT &&
+        Boolean(person.name?.trim()) &&
+        personNameMatchesQuery(person.name ?? "", query),
+    )
+    .slice(0, DIRECTOR_CHECK_LIMIT);
+
+/** Has this person directed a released film or series? (Music videos and announced titles do not count.) */
+export const hasDirectedWork = (
+  credits: TmdbCombinedCredits | null | undefined,
+  personName: string,
+  today: string,
+) => splitFilmography(parseFilmography(credits, "director", personName), today).work.length > 0;
+
 /**
  * Director mode: one clear match opens the person view; several (or none that
  * match by name) become cards to pick from; none at all is the empty state.

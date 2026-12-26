@@ -5,6 +5,9 @@ import { collectionIdOf, type TmdbCollectionPayload } from "@/lib/saga";
 import { discoverTmdbParams, type TmdbDiscoverOptions } from "@/lib/tmdb-discover-params";
 import {
   countRoles,
+  directorCandidates,
+  DIRECTING_DEPARTMENT,
+  hasDirectedWork,
   parseFilmography,
   summarizeFilmography,
   todayIso,
@@ -805,11 +808,10 @@ type TmdbPersonHit = {
   popularity?: number;
 };
 
-const DIRECTING_DEPARTMENT = "Directing";
-
-const toDirectorHits = (people: readonly TmdbPersonHit[]): DirectorHit[] =>
+/** People known for Directing, plus those in `alsoDirect` (FIL-130), in TMDB's order. */
+const toDirectorHits = (people: readonly TmdbPersonHit[], alsoDirect: ReadonlySet<number> = new Set()): DirectorHit[] =>
   people.flatMap((person) =>
-    person.known_for_department === DIRECTING_DEPARTMENT && person.name?.trim()
+    (person.known_for_department === DIRECTING_DEPARTMENT || alsoDirect.has(person.id)) && person.name?.trim()
       ? [
           {
             id: person.id,
@@ -821,6 +823,36 @@ const toDirectorHits = (people: readonly TmdbPersonHit[]): DirectorHit[] =>
       : [],
   );
 
+/**
+ * The directors among the people of a search. TMDB's «known for» is one department per person,
+ * so an actor who directs (Clint Eastwood, Greta Gerwig) is looked up by credits when the typed
+ * words name them: the same `combined_credits` the person view reads, cached 24 h. A lookup that
+ * fails keeps the person: the person view says what went wrong, instead of «no such director».
+ */
+const directorsAmong = async (people: readonly TmdbPersonHit[], query: string): Promise<DirectorHit[]> => {
+  const candidates = directorCandidates(people, query);
+  if (candidates.length === 0) {
+    return toDirectorHits(people);
+  }
+  const today = todayIso();
+  const checked = await Promise.allSettled(
+    candidates.map(async (person) =>
+      hasDirectedWork(
+        await tmdbFetch<TmdbCombinedCredits>(`/person/${person.id}/combined_credits`),
+        person.name?.trim() ?? "",
+        today,
+      ),
+    ),
+  );
+  const alsoDirect = new Set(
+    candidates.flatMap((person, index) => {
+      const answer = checked[index];
+      return answer?.status === "rejected" || answer?.value ? [person.id] : [];
+    }),
+  );
+  return toDirectorHits(people, alsoDirect);
+};
+
 /** Directors among the people of `/search/multi` (same request as searchTmdbMulti, cached). */
 export const searchTmdbMultiDirectors = async (query: string): Promise<DirectorHit[]> => {
   const trimmed = query.trim();
@@ -828,17 +860,20 @@ export const searchTmdbMultiDirectors = async (query: string): Promise<DirectorH
     return [];
   }
   const data = await tmdbFetch<{ results: TmdbPersonHit[] }>("/search/multi", { query: trimmed });
-  return toDirectorHits(data.results.filter((item) => item.media_type === "person"));
+  return directorsAmong(
+    data.results.filter((item) => item.media_type === "person"),
+    trimmed,
+  );
 };
 
-/** Director chip: `/search/person`, keeping people known for Directing. */
+/** Director chip: `/search/person`, keeping the people who direct. */
 export const searchTmdbDirectors = async (query: string): Promise<DirectorHit[]> => {
   const trimmed = query.trim();
   if (!trimmed) {
     return [];
   }
   const data = await tmdbFetch<{ results: TmdbPersonHit[] }>("/search/person", { query: trimmed });
-  return toDirectorHits(data.results).slice(0, 8);
+  return (await directorsAmong(data.results, trimmed)).slice(0, 8);
 };
 
 /** Just the photo; shares the cached `/person/:id` response with the filmography. */
