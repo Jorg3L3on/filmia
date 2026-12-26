@@ -10,16 +10,19 @@ const assert = (condition: unknown, message: string) => {
 const read = (file: string) => readFileSync(path.join(process.cwd(), file), "utf8");
 
 // FIL-I5-4 · Buscar polish, direction A «Fichas» (canvas https://claude.ai/artifact/2rSJnRDQ5tNQbNaZp396u8).
+// FIL-I98 · the results became a wall of posters: `tile` is a result; `row` stays as the body the
+// anchored menu lifts and a person's «Otros trabajos» use.
 const row = read("src/components/tmdb-search/SearchResultRow.tsx");
-assert(row.includes("glassRowClass") && row.includes("font-serif"), "Result rows use La cartelera's glass row with a serif title");
-assert(row.includes("En Quiero ver") && row.includes("La viste"), "Rows say where the title already is, in words");
-assert(row.includes("originalName"), "Rows show the original title when it differs");
+const tile = read("src/components/tmdb-search/SearchPosterTile.tsx");
+assert(tile.includes("buscar-poster") && tile.includes("font-serif"), "Results are poster tiles with a serif title");
+assert(tile.includes("En Quiero ver") && tile.includes("Vista"), "Tiles say where the title already is");
+assert(tile.includes("originalName"), "Tiles show the original title when the match is there");
 
 const results = read("src/components/TmdbSearchResults.tsx");
-assert(results.includes("WatchlistCountTicker") && results.includes("lg:grid-cols-2"), "Results count rolls; desktop shows two columns");
+assert(results.includes("WatchlistCountTicker") && results.includes("grid-cols-3") && results.includes("lg:grid-cols-6"), "Results count rolls; three posters a row on a phone, six on desktop");
 
 const chips = read("src/components/tmdb-search/TmdbKindFilterChips.tsx");
-assert(chips.includes("buscar-chip-pill") && chips.includes('"PERSON"') && chips.includes('"Persona"'), "Chips keep Persona and slide one pill under the current one");
+assert(chips.includes("buscar-filtro") && chips.includes('"PERSON"') && chips.includes('"Persona"'), "Chips keep Persona and are clear glass, the chosen one white");
 
 const add = read("src/components/TmdbSearchAdd.tsx");
 assert(add.includes("BuscarStart") && add.includes("useSearchRecents"), "Buscar opens on the start screen (Recientes + directors)");
@@ -36,16 +39,16 @@ assert(
 
 // FIL-I8 · Buscar without the sheet (canvas https://claude.ai/artifact/Kqz6rhKQLiXDgFH2qd6Fg2).
 assert(!add.includes("SearchPreviewSheet"), "Buscar no longer opens the preview sheet");
-assert(row.includes("<Link") && row.includes("prefetch={false}"), "A result is a link to its ficha, never prefetched (no Catalog upserts on scroll)");
+assert(tile.includes("<Link") && tile.includes("prefetch={false}"), "A result is a link to its ficha, never prefetched (no Catalog upserts on scroll)");
 const hold = read("src/components/tmdb-search/useHoldMenu.ts");
-assert(row.includes("useHoldMenu(") && hold.includes("useLongPress") && hold.includes("onContextMenu"), "Holding (or right-clicking) a row opens the shortcuts");
+assert(tile.includes("useHoldMenu(") && hold.includes("useLongPress") && hold.includes("onContextMenu"), "Holding (or right-clicking) a row opens the shortcuts");
 assert(add.includes("previewFichaHref") && add.includes("ownedFichaHref"), "Rows go to your ficha or the TMDB preview, keeping Diario mode");
 const hook = read("src/components/tmdb-search/useTmdbSearchAdd.ts");
 assert(!hook.includes("handleOpen"), "Opening a ficha never creates a Title (the old FICHA button did)");
 assert(read("src/components/tmdb-search/SearchRowMenu.tsx").includes("createPortal"), "Mantener A: the menu is anchored over a blurred list");
 
 // FIL-I8-4 · row A «Línea de datos»: IMDb · premio · plataforma from the shared Catalog.
-assert(row.includes("SearchFactsLine") && row.includes("ImdbBadge") && row.includes("LaurelIcon"), "Rows show IMDb, the award and the platform (row A)");
+assert(tile.includes("SearchFactsBlock") && tile.includes("ImdbBadge") && tile.includes("LaurelIcon") && tile.includes("searchPlatformOf"), "Results show IMDb, the award and the platform");
 const facts = read("src/app/actions/search-facts.ts");
 assert(
   facts.includes("pickEnrichmentCandidates") && facts.includes("takeEnrichBudget") && facts.includes("scheduleAfterResponse"),
@@ -57,19 +60,30 @@ assert(page.includes("getFavoriteDirectors") && page.includes("loadPersonView"),
 
 const css = read("src/app/globals.css");
 const reduced = css.slice(css.indexOf(".buscar-shiny {"));
-assert(/prefers-reduced-motion: reduce\)\s*\{\s*\.buscar-chip-pill/.test(reduced), "Reduced motion stops the chip pill and the shiny text");
+assert(/prefers-reduced-motion: reduce\)\s*\{\s*\.buscar-shiny/.test(reduced), "Reduced motion stops the shiny text");
+assert(/prefers-reduced-motion: reduce\)\s*\{\s*\.buscar-entra,\s*\.buscar-vistazo\s*\{\s*animation: none/.test(css), "Reduced motion: the wall and the peek sheet appear in place");
 assert(/\.search-menu-panel\s*\{\s*animation: none/.test(reduced), "Reduced motion keeps the held-row menu still");
-assert(read("docs/motion.md").includes("buscar-chip-pill"), "docs/motion.md documents the Buscar polish");
+assert(read("docs/motion.md").includes("buscar-filtro") && read("docs/motion.md").includes("buscar-vistazo"), "docs/motion.md documents the Buscar wall");
 
 // FIL-I22 · Buscar pulido (canvas https://claude.ai/artifact/FmK4trqhXrqydNESCz71aT).
 const menu = read("src/components/tmdb-search/SearchRowMenu.tsx");
 assert(menu.includes("scrimPointerRef") && menu.includes('via === "touch"'), "FIL-I22-1: the scrim ignores the opening hold's click; touch skips the focus ring");
 assert(row.includes("data-search-facts") && row.includes("FactsRow"), "FIL-I22-2: the data line is two lines (IMDb · afinidad / premio · plataforma)");
-assert(add.includes("DiaryBand") && row.includes("data-search-log") && row.includes("Registrada · "), "FIL-I22-3: Diario band + check per row");
+assert(add.includes("DiaryBand") && tile.includes("data-search-log") && tile.includes("Registrada · "), "FIL-I22-3: Diario band + check per result");
 assert(results.includes("Cargar 20 más") && read("src/lib/tmdb.ts").includes("searchTmdbMultiPage") && read("src/components/tmdb-search/useSearchFacts.ts").includes("RETRY_DELAYS_MS = [2500]"), "FIL-I22-4: TMDB pages, «Cargar 20 más», one facts retry");
-assert(read("src/lib/person-filmography.ts").includes("isRealDirectorFor") && results.includes("Buscar personas") && row.includes("Esta noche"), "FIL-I22-5: real director, empty state that keeps searching, pinned row");
+assert(read("src/lib/person-filmography.ts").includes("isRealDirectorFor") && results.includes("Buscar personas") && tile.includes("Esta noche"), "FIL-I22-5: real director, empty state that keeps searching, pinned result");
 assert(read("src/components/BottomNav.tsx").includes("search-back") && read("src/lib/dock-search.ts").includes("setBack"), "FIL-I22-6: the dock's disc is the one «atrás» over a search");
 assert(read("src/components/PageSkeletons.tsx").includes('"hidden h-12 rounded-xl sm:block"'), "FIL-I22-7: no ghost field in the search skeleton on phones");
 assert(read("src/components/DockSearchField.tsx").includes("disabled={disabled}") && read("src/components/TmdbSearchUnavailable.tsx").includes("DockSearchDisabled"), "FIL-I22-7: TMDB off disables the dock field");
 
-console.log("✓ Buscar · Fichas: filas, chips con pill, conteo, inicio (Recientes + directores), escritorio en 2 columnas · sin hoja: fila = ficha, mantener = menú anclado");
+// FIL-I98 · Buscar: muro de pósters (canvas https://claude.ai/artifact/NsnCtu3B3zhGkRwBKesKAg).
+assert(!tile.includes("onAdd") && !/<button[^>]*>\s*\+/.test(tile), "A wall tile has no «+»: a tap opens the ficha");
+assert(results.includes("SearchBestResult") && results.includes("pickClearWinner"), "A clear winner opens the wall as the «Mejor resultado» card");
+const best = read("src/components/tmdb-search/SearchBestResult.tsx");
+assert(best.includes('onAdd?.(result, "watchlist")') && best.includes('onAdd?.(result, "watched")') && best.includes("SearchFactsBlock"), "The card saves without opening the ficha and shows the title's data");
+assert(results.includes("data-search-mine") && results.includes("minePlatform != null"), "«Mis plataformas» keeps only what streams on yours");
+assert(results.includes("SearchPeopleRow") && results.includes("useSearchPeopleRow") && add.includes("onOpenPerson={openFound}"), "«Todos» shows the people of that name after the titles");
+assert(menu.includes("buscar-vistazo") && menu.includes("SearchFactsBlock") && add.includes("peekQuery="), "Holding a poster opens the peek sheet with the title's data");
+assert(facts.includes("providers: true, everyone: true") && read("src/components/tmdb-search/useSearchFacts.ts").includes("chunked: true") && add.includes("useWallFacts"), "Every result is asked about, MX availability included");
+
+console.log("✓ Buscar · muro de pósters: mejor resultado, plataforma en cada póster, chips de vidrio, conteo, inicio (Recientes + directores) · tocar = ficha, mantener = vistazo");

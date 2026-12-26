@@ -28,7 +28,7 @@ import {
 import { usePersonFilmography } from "@/components/tmdb-search/usePersonFilmography";
 import { TmdbSearchForm } from "@/components/tmdb-search/TmdbSearchForm";
 import { useFilmographyFacts } from "@/components/tmdb-search/useFilmographyFacts";
-import { useSearchFacts } from "@/components/tmdb-search/useSearchFacts";
+import { useWallFacts } from "@/components/tmdb-search/useSearchFacts";
 import { useSearchRecents } from "@/components/tmdb-search/useSearchRecents";
 import { useTmdbSearchAdd } from "@/components/tmdb-search/useTmdbSearchAdd";
 import type { StartArrival, StartDirector } from "@/lib/buscar-start";
@@ -161,7 +161,7 @@ export const TmdbSearchAdd = ({
   const [menu, setMenu] = useState<SearchMenuTarget | null>(null);
   const closeMenu = useCallback(() => setMenu(null), []);
   const [listsFor, setListsFor] = useState<TmdbCatalogResult | null>(null);
-  const factsFor = useSearchFacts(visibleResults);
+  const factsFor = useWallFacts(visibleResults);
 
   // «Persona» chip: one clear match shows the person right here (URL stays
   // ?q=…&tipo=persona, so «atrás» never bounces back into it), in the role they are known for.
@@ -367,12 +367,13 @@ export const TmdbSearchAdd = ({
                 canLoadMore={canLoadMore}
                 isLoadingMore={isLoadingMore}
                 onLoadMore={loadMore}
-                hint={
-                  <p className="text-xs text-mist">Si no aparece, prueba con el título original o un año.</p>
-                }
+                hint={<p className="text-xs text-mist">Si no aparece, prueba con el título original o un año.</p>}
                 query={settledQuery}
                 onSearchPeople={() => changeMode("person")}
                 onDropYear={onQueryChange}
+                hasPlatforms={hasPlatforms}
+                onOpenPerson={openFound}
+                personAbove={director?.id}
               />
             </>
           )}
@@ -417,6 +418,7 @@ export const TmdbSearchAdd = ({
         onPickLists={setListsFor}
         onSaveLists={handleSaveLists}
         onOpenFicha={(href) => router.push(href)}
+        peekQuery={mode === "titles" && !personPage ? settledQuery : null}
       />
 
       <p className="sr-only">{isSearching ? "Buscando" : isAdding ? "Guardando" : ""}</p>
