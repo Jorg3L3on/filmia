@@ -75,7 +75,6 @@
   --duration-sheen: 4.5s;
   --duration-curtain: 640ms;
   --star-step: 60ms;
-  --affinity-step: 140ms;
   --duration-chase: 1.6s;
   --duration-fan: 560ms;
   --duration-neon: 1.1s;
@@ -5810,56 +5809,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   }
 }
 
-/* «Para ti» (FIL-I9): three-dot meter + label. Level sets how many dots light up. */
-.affinity-chip {
-  --affinity-on: var(--affinity);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-  color: var(--affinity);
-}
-.affinity-chip[data-level="baja"] {
-  --affinity-on: var(--fog);
-  color: var(--fog);
-}
-.affinity-chip[data-low-confidence="true"] {
-  opacity: 0.72;
-}
-.affinity-dots {
-  display: inline-flex;
-  gap: 2px;
-}
-.affinity-dots > i {
-  display: block;
-  width: 5px;
-  height: 5px;
-  border-radius: 9999px;
-  background: rgb(255 255 255 / 0.18);
-}
-.affinity-dots > i.is-on {
-  background: var(--affinity-on);
-  box-shadow: 0 0 6px -1px var(--affinity-on);
-}
-.affinity-chip-ficha {
-  height: 28px;
-  padding: 0 10px 0 9px;
-  border-radius: 9999px;
-  font-size: 12px;
-  font-weight: 600;
-  background: rgb(var(--affinity-rgb) / 0.1);
-  box-shadow: inset 0 0 0 1px rgb(var(--affinity-rgb) / 0.32);
-}
-.affinity-chip-ficha[data-level="baja"] {
-  background: rgb(255 255 255 / 0.06);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
-}
-.affinity-chip-ficha[data-low-confidence="true"] {
-  box-shadow: inset 0 0 0 1px rgb(var(--affinity-rgb) / 0.32);
-  background: transparent;
-  border: 1px dashed rgb(var(--affinity-rgb) / 0.35);
-}
-
 /* --- Launch: mark and reveal (FIL-43, option A) -------------------------
  * The iOS startup PNG is this loader at rest: the canvas, a faint warm glow
  * and the cream F (72px) centered at 43% of the height. Nothing moves until
@@ -7694,25 +7643,6 @@ html[data-que-ver-lite] .coverflow-card-sheen {
 .ficha-chips-cascade > :nth-child(7) { animation-delay: calc(var(--cascade-3) + 6 * var(--cascade-step)); }
 .ficha-chips-cascade > :nth-child(n + 8) { animation-delay: calc(var(--cascade-3) + 7 * var(--cascade-step)); }
 
-/* «Para ti» on the ficha: the lit dots count up, one after another. */
-.affinity-chip-ficha .affinity-dots > i.is-on {
-  animation: affinity-count var(--duration-pop) var(--spring) backwards;
-  animation-delay: calc(var(--cascade-last) + var(--affinity-step));
-}
-.affinity-chip-ficha .affinity-dots > i.is-on:nth-child(2) {
-  animation-delay: calc(var(--cascade-last) + 2 * var(--affinity-step));
-}
-.affinity-chip-ficha .affinity-dots > i.is-on:nth-child(3) {
-  animation-delay: calc(var(--cascade-last) + 3 * var(--affinity-step));
-}
-
-@keyframes affinity-count {
-  from {
-    opacity: 0;
-    transform: scale(0.2);
-  }
-}
-
 /* Rating sheet: the five stars arrive 60 ms apart. */
 .rating-stars-cascade > * {
   animation: cascade-rise var(--duration-enter) var(--spring) backwards;
@@ -7804,8 +7734,7 @@ html[data-que-ver-lite] .coverflow-card-sheen {
 
   .ficha-title-wipe,
   .ficha-chips-cascade > *,
-  .rating-stars-cascade > *,
-  .affinity-chip-ficha .affinity-dots > i.is-on {
+  .rating-stars-cascade > * {
     animation: cascade-fade var(--duration-reduced) linear backwards !important;
     animation-delay: var(--cascade-0) !important;
   }

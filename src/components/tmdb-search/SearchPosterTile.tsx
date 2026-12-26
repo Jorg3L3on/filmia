@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useRef } from "react";
-import { AffinityChip } from "@/components/affinity/AffinityChip";
 import { ImdbBadge } from "@/components/ImdbBadge";
 import { OriginalTitle } from "@/components/OriginalTitle";
 import { PlatformLogo } from "@/components/PlatformLogo";
@@ -113,7 +112,7 @@ export const SearchFactsBlock = ({
           <span className="shimmer inline-block h-3 w-12 rounded-full" />
           <span className="shimmer inline-block h-3 w-20 rounded-full" />
         </span>
-      ) : facts && (facts.imdbRating != null || mine != null || facts.affinity) ? (
+      ) : facts && (facts.imdbRating != null || mine != null) ? (
         <span className="flex h-5 min-w-0 items-center gap-2 overflow-hidden">
           <ImdbBadge rating={facts.imdbRating} compact />
           {mine != null ? (
@@ -121,13 +120,6 @@ export const SearchFactsBlock = ({
               ★ {formatStarScore(mine)}
               <span className="font-normal text-paper/75">tu nota</span>
             </span>
-          ) : facts.affinity ? (
-            <AffinityChip
-              level={facts.affinity.level}
-              label={facts.affinity.label}
-              lowConfidence={facts.affinity.lowConfidence}
-              className="min-w-0"
-            />
           ) : null}
         </span>
       ) : null}
@@ -142,9 +134,8 @@ export const SearchFactsBlock = ({
   );
 };
 
-const DOTS = { alta: 3, media: 2, baja: 1 } as const;
 
-/** The tile's corner under the poster: where it lives in your Filmia, else how close it is to your taste. */
+/** The tile's corner under the poster: where it lives in your Filmia. */
 const TileStatus = ({
   status,
   facts,
@@ -187,23 +178,6 @@ const TileStatus = ({
       <span className="shrink-0 text-paper">
         <BookmarkIcon size={14} />
         <span className="sr-only">En Quiero ver</span>
-      </span>
-    );
-  }
-  if (facts?.affinity) {
-    return (
-      <span
-        className="affinity-chip shrink-0"
-        data-level={facts.affinity.level}
-        data-low-confidence={facts.affinity.lowConfidence ? "true" : undefined}
-        title={facts.affinity.label}
-      >
-        <span className="affinity-dots" aria-hidden="true">
-          {[0, 1, 2].map((index) => (
-            <i key={index} className={index < DOTS[facts.affinity!.level] ? "is-on" : undefined} />
-          ))}
-        </span>
-        <span className="sr-only">{facts.affinity.label}</span>
       </span>
     );
   }
