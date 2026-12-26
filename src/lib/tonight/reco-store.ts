@@ -283,6 +283,12 @@ export const buildRecoPool = async (
   let spent = 0;
   const materialized: RecoPick[] = [];
   await runPool(chosen, 4, async (pick) => {
+    const known = rowByKey.get(pick.candidate.key);
+    if (known && hasTaste(known)) {
+      // Already in Catalog and enriched: nothing to create, nothing to fetch.
+      materialized.push(pick);
+      return;
+    }
     const { row, created } = await findOrCreateCatalog({
       tmdbId: pick.candidate.tmdbId,
       kind: pick.candidate.kind,
