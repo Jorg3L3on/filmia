@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { mexicoDay } from "@/lib/pide/hoy";
+import { mexicoDay } from "@/lib/pide/day";
 import { parseWatchIds, platformOpenHref, providerWatchHref } from "@/lib/provider-links";
 
 describe("watch links · the title itself when its id is known", () => {
