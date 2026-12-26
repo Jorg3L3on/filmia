@@ -4,6 +4,10 @@
  * Pure: no screen uses it yet.
  */
 
+import type { Platform } from "@/db";
+import { primaryAvailabilityPlatform } from "@/lib/streaming-platforms";
+import type { WatchProviderOffer } from "@/lib/watch-providers";
+
 export type MatchCandidate = {
   name: string;
   originalName: string | null;
@@ -89,4 +93,18 @@ export const originalTitleMatch = (c: MatchCandidate, query: string): MatchPart[
   if (score(c.name, query) > 0) return null;
   if (score(c.originalName, query) === 0) return null;
   return markMatch(c.originalName, query);
+};
+
+/** The one platform a result shows: one of yours first, else the first, drawn as an outline. */
+export type SearchPlatformChoice = { platform: Platform; mine: boolean } | null;
+
+export const chooseSearchPlatform = (
+  flatrate: readonly Pick<WatchProviderOffer, "providerId" | "name">[] | null | undefined,
+  userPlatforms: readonly Platform[],
+): SearchPlatformChoice => {
+  const list = flatrate ?? [];
+  const mine = primaryAvailabilityPlatform(list, null, userPlatforms);
+  if (mine && userPlatforms.includes(mine)) return { platform: mine, mine: true };
+  const first = primaryAvailabilityPlatform(list, null);
+  return first ? { platform: first, mine: false } : null;
 };

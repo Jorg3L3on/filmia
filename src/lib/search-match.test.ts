@@ -63,3 +63,16 @@ test("«Poli» marks «polizei» in the original title under «Alarma para cobra
   assert.equal(parts?.find((p) => p.match)?.text, "poli");
   assert.equal(originalTitleMatch(c("Policía", "Policía"), "Poli"), null);
 });
+
+test("platform: one of yours first, else the first one as an outline, else none", async () => {
+  const { chooseSearchPlatform } = await import("./search-match");
+  const flat = [
+    { providerId: 8, name: "Netflix" },
+    { providerId: 11, name: "MUBI" },
+  ];
+  assert.deepEqual(chooseSearchPlatform(flat, ["MUBI"]), { platform: "MUBI", mine: true });
+  assert.deepEqual(chooseSearchPlatform(flat, []), { platform: "NETFLIX", mine: false });
+  assert.deepEqual(chooseSearchPlatform(flat, ["DISNEY"]), { platform: "NETFLIX", mine: false });
+  assert.equal(chooseSearchPlatform([], ["MUBI"]), null);
+  assert.equal(chooseSearchPlatform(null, []), null);
+});
