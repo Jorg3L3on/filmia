@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { logoutUser } from "@/app/actions/auth";
 import { joinWithInvite } from "@/app/actions/list-sharing";
+import { answerOr } from "@/lib/action-answer";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 
@@ -126,7 +127,7 @@ export const JoinListActions = ({
         Entras como <span className="text-paper">{signedInAs}</span> ·{" "}
         <button
           type="button"
-          onClick={() => startTransition(() => logoutUser(callbackPath))}
+          onClick={() => startTransition(() => answerOr(() => logoutUser(callbackPath), setMessage))}
           className={cn("underline-offset-4 hover:text-paper hover:underline", focusRing)}
         >
           No soy yo

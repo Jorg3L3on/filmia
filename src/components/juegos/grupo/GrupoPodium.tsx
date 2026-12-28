@@ -9,6 +9,7 @@ import { Cartel } from "@/components/juegos/grupo/GrupoTurno";
 import { Elenco } from "@/components/juegos/monstruitos/Monstruito";
 import { Ic } from "@/components/juegos/piezas/Ic";
 import { cabe, Confeti, u } from "@/components/juegos/piezas/Piezas";
+import { answerOr } from "@/lib/action-answer";
 import { cn } from "@/lib/cn";
 import {
   critterOf,
@@ -250,7 +251,7 @@ const Guardar = ({ film }: { film: GrupoFilm }) => {
       aria-label={saved ? `${film.name}, en Quiero ver` : `Guardar ${film.name} en Quiero ver`}
       onClick={() =>
         start(async () => {
-          const result = await saveGrupoFilm(film.id);
+          const result = await answerOr(() => saveGrupoFilm(film.id), (error) => ({ ok: false as const, error }));
           if (result.ok) setSaved(true);
           else showActionError({ title: result.error });
         })

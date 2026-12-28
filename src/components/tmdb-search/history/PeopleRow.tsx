@@ -4,12 +4,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { removeOpenedPeople, restoreOpenedPeople } from "@/app/actions/history-people";
+import { actionErrorMessage } from "@/lib/action-answer";
 import type { RecentPerson } from "@/lib/history/types";
 import { cn } from "@/lib/cn";
 import { staggerStyle } from "@/lib/motion";
 import { buildPersonSearchHref, isPersonRole } from "@/lib/person-filmography";
 import { tmdbProfileUrl } from "@/lib/tmdb-images";
 import { showToast } from "@/lib/toast";
+import { showActionError, TOAST_COPY } from "@/lib/toast-alerts";
 import { focusRing } from "@/lib/ui";
 
 const initialsOf = (name: string) =>
@@ -56,6 +58,16 @@ export const PeopleRow = ({ people }: { people: RecentPerson[] }) => {
     return null;
   }
 
+  const showAgain = (back: RecentPerson[]) =>
+    setShown((current) =>
+      [...current.filter((person) => !back.some((gone) => gone.tmdbPersonId === person.tmdbPersonId)), ...back].sort(byOpenedAt),
+    );
+
+  const stillThere = (back: RecentPerson[], caught: unknown) => {
+    showAgain(back);
+    showActionError({ title: TOAST_COPY.couldNotRemove, description: actionErrorMessage(caught) });
+  };
+
   const undoable = (removed: RecentPerson[], title: string) => {
     showToast({
       key: "historial-personas",
@@ -63,9 +75,12 @@ export const PeopleRow = ({ people }: { people: RecentPerson[] }) => {
       action: {
         label: "Deshacer",
         onClick: () => {
-          setShown((current) => [...current.filter((person) => !removed.some((gone) => gone.tmdbPersonId === person.tmdbPersonId)), ...removed].sort(byOpenedAt));
+          showAgain(removed);
           startTransition(async () => {
-            await restoreOpenedPeople(removed).catch(() => undefined);
+            await restoreOpenedPeople(removed).catch((caught: unknown) => {
+              setShown((current) => current.filter((person) => !removed.some((gone) => gone.tmdbPersonId === person.tmdbPersonId)));
+              showActionError({ title: TOAST_COPY.couldNotUndo, description: actionErrorMessage(caught) });
+            });
           });
         },
       },
@@ -74,9 +89,13 @@ export const PeopleRow = ({ people }: { people: RecentPerson[] }) => {
 
   const forget = (person: RecentPerson) => {
     setShown((current) => current.filter((other) => other.tmdbPersonId !== person.tmdbPersonId));
-    undoable([person], `Quitaste a ${person.name}`);
     startTransition(async () => {
-      await removeOpenedPeople({ ids: [person.tmdbPersonId] }).catch(() => undefined);
+      try {
+        await removeOpenedPeople({ ids: [person.tmdbPersonId] });
+        undoable([person], `Quitaste a ${person.name}`);
+      } catch (caught) {
+        stillThere([person], caught);
+      }
     });
   };
 
@@ -85,8 +104,12 @@ export const PeopleRow = ({ people }: { people: RecentPerson[] }) => {
     setShown((current) => current.filter((person) => !cleared.includes(person)));
     startTransition(async () => {
       // The server answers every row it removed (also the older ones past the 15): Deshacer brings all back.
-      const removed = await removeOpenedPeople().catch(() => cleared);
-      undoable(removed.length > 0 ? removed : cleared, "Borraste las personas que viste");
+      try {
+        const removed = await removeOpenedPeople();
+        undoable(removed.length > 0 ? removed : cleared, "Borraste las personas que viste");
+      } catch (caught) {
+        stillThere(cleared, caught);
+      }
     });
   };
 

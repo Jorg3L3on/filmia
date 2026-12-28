@@ -2,8 +2,16 @@
 
 import { useActionState } from "react";
 import { clearWinnerAction, setCloseAction, setWinnerAction } from "@/app/actions/quiniela-admin";
+import { answerOr } from "@/lib/action-answer";
 import type { QuinielaAdminResult } from "@/lib/quinielas/admin";
 import { buttonClass, fieldClass } from "@/lib/ui";
+
+type AdminAction = (previous: QuinielaAdminResult | null, formData: FormData) => Promise<QuinielaAdminResult>;
+
+const offline =
+  (action: AdminAction): AdminAction =>
+  (previous, formData) =>
+    answerOr(() => action(previous, formData), (error) => ({ ok: false, error }));
 
 const Status = ({ state, okText }: { state: QuinielaAdminResult | null; okText: string }) =>
   state ? (
@@ -14,7 +22,7 @@ const Status = ({ state, okText }: { state: QuinielaAdminResult | null; okText: 
 
 /** When the ballots close (the ceremony's start), Mexico City time. */
 export const QuinielaCloseForm = ({ ceremonyId, value }: { ceremonyId: string; value: string }) => {
-  const [state, action, pending] = useActionState(setCloseAction, null);
+  const [state, action, pending] = useActionState(offline(setCloseAction), null);
   return (
     <form action={action} className="flex flex-wrap items-end gap-2.5" data-admin-close>
       <input type="hidden" name="ceremonyId" value={ceremonyId} />
@@ -50,8 +58,8 @@ export const QuinielaWinnerForm = ({
   winnerId: string | null;
   winnerLine: string | null;
 }) => {
-  const [state, action, pending] = useActionState(setWinnerAction, null);
-  const [clearState, clear, clearing] = useActionState(clearWinnerAction, null);
+  const [state, action, pending] = useActionState(offline(setWinnerAction), null);
+  const [clearState, clear, clearing] = useActionState(offline(clearWinnerAction), null);
   return (
     <div className="flex flex-col gap-2 rounded-2xl border border-line bg-well p-3" data-admin-category={categoryId}>
       <form action={action} className="flex flex-wrap items-end gap-2">

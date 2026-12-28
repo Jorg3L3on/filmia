@@ -26,6 +26,7 @@ import { WatchlistStep } from "@/components/onboarding/WatchlistStep";
 import { YearStep, type YearTitleRef } from "@/components/onboarding/YearStep";
 import { flowTitleKey, type FlowTitle } from "@/components/onboarding/types";
 import type { Platform } from "@/db/enums";
+import { answerOr } from "@/lib/action-answer";
 import { cn } from "@/lib/cn";
 import type { LibraryEntry, SuggestionItem, YearGrid, YearGridItem } from "@/lib/onboarding/load";
 import type { PayoffPayload } from "@/lib/onboarding/payoff";
@@ -43,6 +44,7 @@ import {
   type OnboardingStepId,
 } from "@/lib/onboarding/steps";
 import type { YearGridSelection } from "@/lib/onboarding/year-grid";
+import { showActionError, TOAST_COPY } from "@/lib/toast-alerts";
 import type { NightEnds } from "@/lib/tonight/types";
 import { btnLink, focusRing } from "@/lib/ui";
 import { useKeyboardInset } from "@/lib/use-keyboard-inset";
@@ -416,7 +418,7 @@ export const OnboardingFlow = ({
             <span className="text-faint" aria-hidden="true">
               ·
             </span>
-            <button type="button" onClick={() => void logoutUser()} className={cn("text-xs text-faint hover:text-paper", focusRing)}>
+            <button type="button" onClick={() => void answerOr(() => logoutUser(), (error) => showActionError({ title: TOAST_COPY.couldNotLeave, description: error }))} className={cn("text-xs text-faint hover:text-paper", focusRing)}>
               Salir
             </button>
           </div>

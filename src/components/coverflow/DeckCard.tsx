@@ -34,6 +34,7 @@ import {
 import { PICKS_SAVE_LABEL } from "@/lib/mark-seen";
 import { deckAvailabilityPlatform, providerDisplayName } from "@/lib/streaming-platforms";
 import type { Platform } from "@/db/enums";
+import type { QueuePlace } from "@/lib/queue-place";
 import { recoPreviewHref } from "@/lib/tonight/reco-card";
 
 const DeckAvailabilityMark = ({
@@ -302,12 +303,12 @@ export const DeckCard = memo(function DeckCard({
     );
   }
 
-  const handleStubSaved = () => {
+  const handleStubSaved = (place: QueuePlace | null) => {
     setStamped(true);
     onMarkedSeen?.(title.id);
     window.setTimeout(() => {
       void flyPosterToProfile(rootRef.current, tmdbPosterUrl(title.posterPath, "w185")).then(
-        () => sala?.onWatched(title),
+        () => sala?.onWatched(title, place),
       );
     }, STAMP_MS);
   };

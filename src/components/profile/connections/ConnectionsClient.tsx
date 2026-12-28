@@ -5,6 +5,7 @@ import { createMcpToken, revokeMcpGrant, revokeMcpToken } from "@/app/actions/mc
 import { Button } from "@/components/Button";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { ChevronIcon } from "@/components/profile/ProfileRows";
+import { answerOr, SAVE_OFFLINE } from "@/lib/action-answer";
 import { cn } from "@/lib/cn";
 import { relativeTimeEs } from "@/lib/relative-time";
 import { TOOL_ERROR_LABEL, toolActivityLabel } from "@/lib/mcp/tool-labels";
@@ -156,8 +157,15 @@ export const ConnectionCard = ({
 
   const handleConfirmRevoke = () => {
     startTransition(async () => {
-      const result = disconnect ? await revokeMcpGrant(id) : await revokeMcpToken(id);
+      const result = await answerOr(
+        () => (disconnect ? revokeMcpGrant(id) : revokeMcpToken(id)),
+        () => null,
+      );
       setConfirming(false);
+      if (!result) {
+        showActionError({ title: TOAST_COPY.couldNotSave, description: SAVE_OFFLINE });
+        return;
+      }
       if (result.ok) {
         showToast({
           title: disconnect ? TOAST_COPY.connectionClosed : TOAST_COPY.tokenRevoked,
@@ -285,7 +293,7 @@ const NewTokenForm = ({ onDone }: { onDone?: () => void }) => {
     event.preventDefault();
     setError(null);
     startTransition(async () => {
-      const result = await createMcpToken({ name, days, allowWrite });
+      const result = await answerOr(() => createMcpToken({ name, days, allowWrite }), (error) => ({ ok: false as const, error, code: "validation" as const }));
       if (!result.ok) {
         setError(result.error);
         return;

@@ -10,6 +10,7 @@ import { CriticsPill } from "@/components/CriticsPill";
 import { FilmiaListMenuButton, FilmiaListMenuSheet } from "@/components/filmia-lists/detail/FilmiaListMenu";
 import { PersonFaceCircle } from "@/components/ficha/PersonFace";
 import { PosterImage } from "@/components/PosterImage";
+import { answerOr } from "@/lib/action-answer";
 import { cn } from "@/lib/cn";
 import { isOnMyPlatforms } from "@/lib/filmia-lists/ficha";
 import type { FilmiaListTitle } from "@/lib/filmia-lists/read";
@@ -226,7 +227,7 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
     setBusy(key);
     setMessage(null);
     startTransition(async () => {
-      const result = await work();
+      const result = await answerOr(() => work(), (error) => ({ ok: false as const, error }));
       setBusy(null);
       if (!result.ok) {
         setMessage(result.error);
@@ -273,7 +274,7 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
     setBusy("all");
     setMessage(null);
     startTransition(async () => {
-      const result = await addFilmiaListToWatchlist(slug);
+      const result = await answerOr(() => addFilmiaListToWatchlist(slug), (error) => ({ ok: false as const, error }));
       setBusy(null);
       if (!result.ok) return setMessage(result.error);
       setQueued((set) => new Set([...set, ...addable.map((item) => item.catalogId)]));

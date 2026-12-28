@@ -10,6 +10,8 @@ import {
 import { FilmiaListDraftPanel } from "@/components/filmia-lists/admin/draft/FilmiaListDraftPanel";
 import { ListItemOrderControls } from "@/components/ListItemOrderControls";
 import { PosterImage } from "@/components/PosterImage";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { answerOr } from "@/lib/action-answer";
 import { cn } from "@/lib/cn";
 import {
   attributionLabel,
@@ -94,7 +96,20 @@ export const FilmiaListsEditor = ({
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<FilmiaEditorTitle[]>([]);
 
+  // The list asked for while this one has changes not saved: the dialog decides.
+  const [leaving, setLeaving] = useState<{ to: string | null } | null>(null);
+
   const pick = (id: string | null) => {
+    if (id === selected && id !== null) return;
+    if (JSON.stringify(current ? toForm(current) : EMPTY) !== JSON.stringify(form)) {
+      setLeaving({ to: id });
+      return;
+    }
+    show(id);
+  };
+
+  const show = (id: string | null) => {
+    setLeaving(null);
     setSelected(id);
     const list = lists.find((row) => row.id === id);
     setForm(list ? toForm(list) : EMPTY);
@@ -107,7 +122,10 @@ export const FilmiaListsEditor = ({
     if (words.length < 2) return;
     let live = true;
     const timer = setTimeout(async () => {
-      const found = await searchFilmiaListTitlesAction(words);
+      const found = await answerOr(() => searchFilmiaListTitlesAction(words), (error) => {
+        if (live) setProblems([error]);
+        return [];
+      });
       if (live) setHits(found);
     }, 250);
     return () => {
@@ -146,7 +164,7 @@ export const FilmiaListsEditor = ({
       return;
     }
     startTransition(async () => {
-      const result = await saveFilmiaListAction({
+      const result = await answerOr(() => saveFilmiaListAction({
         id: form.id,
         name: form.name,
         description: form.description,
@@ -157,7 +175,7 @@ export const FilmiaListsEditor = ({
         year: form.year ? Number(form.year) : null,
         catalogIds: form.items.map((item) => item.catalogId),
         pendingCatalogIds: form.items.filter((item) => item.pending).map((item) => item.catalogId),
-      });
+      }), (error) => ({ ok: false as const, problems: [error] }));
       if (!result.ok) {
         setProblems(result.problems);
         return;
@@ -173,7 +191,7 @@ export const FilmiaListsEditor = ({
   const publish = (published: boolean) => {
     if (!current) return;
     startTransition(async () => {
-      const result = await setFilmiaListPublishedAction(current.id, published);
+      const result = await answerOr(() => setFilmiaListPublishedAction(current.id, published), (error) => ({ ok: false as const, problems: [error] }));
       if (!result.ok) {
         setProblems(result.problems);
         return;
@@ -189,6 +207,16 @@ export const FilmiaListsEditor = ({
 
   return (
     <div className="flex flex-col gap-6" data-part="filmia-lists-admin">
+      <ConfirmDialog
+        open={leaving != null}
+        onClose={() => setLeaving(null)}
+        title="¿Dejar los cambios?"
+        description={`Lo que cambiaste en «${form.name.trim() || "la lista nueva"}» no está guardado y se pierde.`}
+        confirmLabel="Dejar los cambios"
+        onConfirm={() => {
+          if (leaving) show(leaving.to);
+        }}
+      />
       <section className="flex flex-col gap-2" aria-label="Tus listas">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-sm font-semibold uppercase tracking-[0.08em] text-fog">Listas</h2>

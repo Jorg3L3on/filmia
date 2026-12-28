@@ -17,11 +17,11 @@ import {
 } from "@/lib/dates";
 import { PLATFORM_LABEL } from "@/lib/labels";
 import { WATCHLIST_SAVE_LABEL } from "@/lib/mark-seen";
+import type { QueuePlace } from "@/lib/queue-place";
+import { reviewMax } from "@/lib/text-limits";
 import { showToast } from "@/lib/toast";
 import { TOAST_COPY, toastPoster } from "@/lib/toast-alerts";
 import { fieldClass, focusRing } from "@/lib/ui";
-
-const NOTE_MAX = 200;
 
 /** What the folded «Más detalles» row holds: «Hoy · Netflix · nota». */
 const detailsSummary = (
@@ -86,13 +86,13 @@ type MarkWatchedSheetProps = {
   toastOnError?: boolean;
   onClose: () => void;
   /** Called with the YYYY-MM-DD the user just confirmed, once the write has landed (UX-10). */
-  onSaved?: (watchedAt: string, rating: number | null) => void;
+  onSaved?: (watchedAt: string, rating: number | null, saved: { review: string | null; place: QueuePlace | null }) => void;
   onError?: (message: string) => void;
   /**
    * Replaces `markTitleWatched(titleId, …)`: the ficha preview (FIL-I8) has no
    * Title yet and creates it watched with the same form. Throw to report.
    */
-  submit?: (formData: FormData) => Promise<void>;
+  submit?: (formData: FormData) => Promise<QueuePlace | null | void>;
 };
 
 export const MarkWatchedSheet = ({
@@ -160,7 +160,8 @@ const MarkWatchedSheetFields = ({
     initialWatchedAt || todayDateInput(),
   );
   const [value, setValue] = useState<number | null>(rating);
-  const [note, setNote] = useState((review ?? "").slice(0, NOTE_MAX));
+  const [note, setNote] = useState(review ?? "");
+  const noteMax = reviewMax(review);
   const [selectedPlatform, setSelectedPlatform] = useState<Platform | "">(platform ?? "");
   const [platformDirty, setPlatformDirty] = useState(false);
   // Stars and Guardar first (FIL-I21-8); Fecha, Dónde la vi and Reseña fold under «Más detalles»,
@@ -198,22 +199,22 @@ const MarkWatchedSheetFields = ({
 
     setError(null);
     startTransition(async () => {
+      let place: QueuePlace | null = null;
       try {
         const formData = new FormData();
         formData.set("watchedAt", watchedAt);
         if (value != null) {
           formData.set("rating", String(value));
         }
-        formData.set("review", note.trim());
+        // Untouched, it is not sent: a caller that did not know there was a review never wipes it.
+        if (note !== (review ?? "")) {
+          formData.set("review", note.trim());
+        }
         if (platform !== undefined || platformDirty) {
           // "" = Ninguna → null server-side (parsePlatform).
           formData.set("platform", selectedPlatform);
         }
-        if (submit) {
-          await submit(formData);
-        } else {
-          await markTitleWatched(titleId, formData);
-        }
+        place = (await (submit ? submit(formData) : markTitleWatched(titleId, formData))) ?? null;
       } catch (caught) {
         const message = actionErrorMessage(caught, "No se pudo guardar.");
         onError?.(message);
@@ -221,7 +222,7 @@ const MarkWatchedSheetFields = ({
         setError(isSessionExpiredError(caught) ? null : message);
         return;
       }
-      onSaved?.(watchedAt, value);
+      onSaved?.(watchedAt, value, { review: note.trim() || null, place });
       onClose();
       if (!silent) {
         showToast({
@@ -357,14 +358,14 @@ const MarkWatchedSheetFields = ({
               </span>
               <textarea
                 value={note}
-                onChange={(event) => setNote(event.target.value.slice(0, NOTE_MAX))}
-                maxLength={NOTE_MAX}
+                onChange={(event) => setNote(event.target.value.slice(0, noteMax))}
+                maxLength={noteMax}
                 rows={3}
                 placeholder="Una línea, un spoiler, un veredicto…"
                 className={cn(fieldClass, "resize-none bg-canvas")}
               />
               <span className="block text-right text-[11px] text-mist" aria-live="polite">
-                {note.length}/{NOTE_MAX}
+                {note.length}/{noteMax}
               </span>
             </label>
           </div>

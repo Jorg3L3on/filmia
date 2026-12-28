@@ -324,7 +324,7 @@ export const TonightSala = ({ decks, initialSlug = null, initialCardId = null }:
     onOpened: (title) => impressions.push(pickRefOf(title), "opened"),
     onOpenReco: openReco,
     markRecoSeen: (title, formData) => reco.markSeen(title, formData),
-    onWatched: (title) => {
+    onWatched: (title, place) => {
       impressions.push(pickRefOf(title), "watched");
       // A recommendation becomes a real title the moment it is seen: undo works on that one.
       const titleId = reco.titleIdOf(title.id) ?? title.id;
@@ -351,7 +351,7 @@ export const TonightSala = ({ decks, initialSlug = null, initialCardId = null }:
               hide(title.id);
               addTo(setWatchedIds, title.id);
             },
-            undo: () => undoMarkWatched(titleId),
+            undo: () => undoMarkWatched(titleId, place),
             poster,
             description: title.name,
           });
@@ -374,33 +374,32 @@ export const TonightSala = ({ decks, initialSlug = null, initialCardId = null }:
     hide(title.id);
     addTo(setNotTonightIds, title.id);
     const poster = toastPoster(title.posterPath);
-    const saved = markNotTonight(title.id, title.tonight?.lens ?? activeLens?.slug).then(
-      () => true,
+    // The card leaves at once; the toast waits for the save, so it never says yes and then no.
+    void markNotTonight(title.id, title.tonight?.lens ?? activeLens?.slug).then(
+      () =>
+        showToast({
+          title: TOAST_COPY.notTonight,
+          description: `${title.name} vuelve en dos semanas.`,
+          poster,
+          action: {
+            label: "Deshacer",
+            onClick: () => {
+              unhide(title.id);
+              removeFrom(setNotTonightIds, title.id);
+              void undoNotTonight(title.id).catch(() => {
+                hide(title.id);
+                addTo(setNotTonightIds, title.id);
+                showActionError({ title: TOAST_COPY.couldNotUndo, poster });
+              });
+            },
+          },
+        }),
       () => {
         unhide(title.id);
         removeFrom(setNotTonightIds, title.id);
         reportPickFailure(poster);
-        return false;
       },
     );
-    showToast({
-      title: TOAST_COPY.notTonight,
-      description: `${title.name} vuelve en dos semanas.`,
-      poster,
-      action: {
-        label: "Deshacer",
-        onClick: () => {
-          unhide(title.id);
-          removeFrom(setNotTonightIds, title.id);
-          // After the save lands, so a quick tap never leaves the skip behind.
-          void saved.then((ok) => (ok ? undoNotTonight(title.id) : undefined)).catch(() => {
-            hide(title.id);
-            addTo(setNotTonightIds, title.id);
-            showActionError({ title: TOAST_COPY.couldNotUndo, poster });
-          });
-        },
-      },
-    });
   };
 
   /** «No me interesa» on a recommendation: gone for good (Menos así) and Hoy learns. Deshacer brings it back. */
@@ -408,32 +407,29 @@ export const TonightSala = ({ decks, initialSlug = null, initialCardId = null }:
     setMenuTitle(null);
     hide(title.id);
     const poster = toastPoster(title.posterPath);
-    const saved = sendTasteFeedback({ catalogId: title.id }, "less_like", title.tonight?.lens ?? activeLens?.slug).then(
-      () => true,
+    void sendTasteFeedback({ catalogId: title.id }, "less_like", title.tonight?.lens ?? activeLens?.slug).then(
+      () =>
+        showToast({
+          title: TOAST_COPY.neverSuggest,
+          description: title.name,
+          poster,
+          action: {
+            label: "Deshacer",
+            onClick: () => {
+              unhide(title.id);
+              void undoNotInterested({ catalogId: title.id }).catch(() => {
+                hide(title.id);
+                showActionError({ title: TOAST_COPY.couldNotUndo, poster });
+              });
+            },
+          },
+        }),
       () => {
         unhide(title.id);
         // A taste signal is not idempotent: a timeout may already have counted.
-        showActionError({
-          title: TOAST_COPY.couldNotSave,
-          poster,
-        });
-        return false;
+        showActionError({ title: TOAST_COPY.couldNotSave, poster });
       },
     );
-    showToast({
-      title: TOAST_COPY.neverSuggest,
-      description: title.name,
-      poster,
-      action: {
-        label: "Deshacer",
-        onClick: () => {
-          unhide(title.id);
-          void saved.then((ok) => (ok ? undoNotInterested({ catalogId: title.id }) : undefined)).catch(() => {
-            showActionError({ title: TOAST_COPY.couldNotUndo, poster });
-          });
-        },
-      },
-    });
   };
 
   const handleRemove = (title: CoverflowTitle) => {
@@ -480,7 +476,7 @@ export const TonightSala = ({ decks, initialSlug = null, initialCardId = null }:
       onOpened: (title) => latestHandlers.current.onOpened(title),
       onOpenReco: (title) => latestHandlers.current.onOpenReco(title),
       markRecoSeen: (title, formData) => latestHandlers.current.markRecoSeen(title, formData),
-      onWatched: (title) => latestHandlers.current.onWatched(title),
+      onWatched: (title, place) => latestHandlers.current.onWatched(title, place),
       onWatchError: (title, message) => latestHandlers.current.onWatchError(title, message),
     }),
     // hClosing is rebuilt each render: depend on what is in it.

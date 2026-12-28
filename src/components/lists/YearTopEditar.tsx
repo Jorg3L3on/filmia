@@ -9,6 +9,7 @@ import { buscarDelAno, deshacerLaVi, laViEnTop, masDelAno, saveYearTop, type Mas
 import { PosterImage } from "@/components/PosterImage";
 import { ABRIR_AGREGAR } from "@/components/lists/YearTopAbrirAgregar";
 import { Sheet, SheetHandle } from "@/components/Sheet";
+import { answerOr } from "@/lib/action-answer";
 import { yearTopCountLabel } from "@/lib/cine-top";
 import { cn } from "@/lib/cn";
 import { mejorTitle } from "@/lib/inicio/mejor";
@@ -642,7 +643,7 @@ const Ordenar = ({ year, titleId, order, byId, onSaved, onCancel }: { year: numb
     }
     setError(null);
     startSave(async () => {
-      const result = await saveYearTop(year, draft);
+      const result = await answerOr(() => saveYearTop(year, draft), (error) => ({ ok: false as const, error }));
       if (!result.ok) {
         setError(result.error);
         return;

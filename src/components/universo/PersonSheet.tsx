@@ -5,6 +5,8 @@ import { useEffect, useId, useState, useTransition } from "react";
 import { universoPerson } from "@/app/actions/universo";
 import { ShimmerBlock } from "@/components/PageSkeletons";
 import { Sheet, SheetHandle } from "@/components/Sheet";
+import { Button } from "@/components/Button";
+import { answerOr } from "@/lib/action-answer";
 import { ROLE_LABEL, type UniversoNode } from "@/lib/universo/core";
 import type { UniversoPerson } from "@/lib/universo/store";
 import { cn } from "@/lib/cn";
@@ -17,6 +19,8 @@ import { focusRing } from "@/lib/ui";
 export const PersonSheet = ({ node, onClose }: { node: UniversoNode | null; onClose: () => void }) => {
   const headingId = useId();
   const [person, setPerson] = useState<UniversoPerson | null>(null);
+  const [failed, setFailed] = useState<{ key: string; message: string } | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [, startLoad] = useTransition();
 
   useEffect(() => {
@@ -25,10 +29,21 @@ export const PersonSheet = ({ node, onClose }: { node: UniversoNode | null; onCl
     }
     // A sheet for someone else is ignored until this one answers (`loaded` checks the key).
     startLoad(async () => {
-      setPerson(await universoPerson(node.key));
+      setFailed(null);
+      const answer = await answerOr(
+        () => universoPerson(node.key),
+        (message) => {
+          setFailed({ key: node.key, message });
+          return null;
+        },
+      );
+      if (answer) {
+        setPerson(answer);
+      }
     });
-  }, [node]);
+  }, [node, attempt]);
 
+  const error = failed && failed.key === node?.key ? failed.message : null;
   const loaded = person && node && person.key === node.key ? person : null;
 
   return (
@@ -58,7 +73,14 @@ export const PersonSheet = ({ node, onClose }: { node: UniversoNode | null; onCl
               <dd className="font-serif text-2xl text-paper">{node.bridge ? node.count - 1 : 0}</dd>
             </div>
           </dl>
-          {!loaded ? (
+          {error ? (
+            <div role="alert" className="flex flex-col items-center gap-3 py-2 text-center">
+              <p className="text-[14px] text-fog">{error}</p>
+              <Button variant="secondary" onClick={() => setAttempt((count) => count + 1)}>
+                Reintentar
+              </Button>
+            </div>
+          ) : !loaded ? (
             <div className="space-y-2" aria-busy="true" aria-label="Cargando">
               <ShimmerBlock className="h-4 w-56 rounded-full" />
               <ShimmerBlock className="h-16 w-full rounded-2xl" />

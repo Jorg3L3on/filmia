@@ -1,6 +1,6 @@
 "use server";
 
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, gte, sql } from "drizzle-orm";
 import { QUEUE_NOTE_MAX, QUEUE_NOTE_TOO_LONG } from "@/lib/text-limits";
 import { todayDateInput } from "@/lib/dates";
 import {
@@ -11,6 +11,7 @@ import {
 } from "@/lib/form-data";
 import { ensureDefaultLists } from "@/lib/lists";
 import { reorderListItems } from "@/lib/list-order";
+import { parseQueuePlace, type QueuePlace } from "@/lib/queue-place";
 import { refreshAfterSave } from "@/lib/refresh-after-save";
 import { db, listItems, titles } from "@/db";
 import { gone, GONE_COPY, type GoneResult } from "@/lib/action-gone";
@@ -79,7 +80,7 @@ export const markWatchlistItemWatched = async (
 export const markTitleWatched = async (
   titleId: string,
   formData?: FormData,
-) => {
+): Promise<QueuePlace | null> => {
   const userId = await requireUserId();
   // Missing field leaves the column. Present and empty ("") still clears.
   const rating = formData?.has("rating") ? parseRating(formData.get("rating")) : undefined;
@@ -96,11 +97,11 @@ export const markTitleWatched = async (
     throw new Error("La fecha vista no es válida.");
   }
 
-  await markWatchedFor(userId, titleId, { watchedAt, rating, review, platform });
+  return markWatchedFor(userId, titleId, { watchedAt, rating, review, platform });
 };
 
-/** Undo for «Vi esto» from the sala: clear the entry and put it back in Quiero ver. */
-export const undoMarkWatched = async (titleId: string) => {
+/** Undo for «Vi esto»: clear the entry and put it back in Quiero ver, in the `place` it had (with its note) when known. */
+export const undoMarkWatched = async (titleId: string, place?: QueuePlace | null) => {
   const userId = await requireUserId();
   const watchlist = await ensureWatchlist(userId);
   const updated = await db
@@ -113,23 +114,41 @@ export const undoMarkWatched = async (titleId: string) => {
     throw new Error("Título no encontrado.");
   }
 
-  const last = await db.query.listItems.findFirst({
-    where: eq(listItems.listId, watchlist.id),
-    orderBy: [desc(listItems.position)],
-  });
   const catalogId = await catalogIdOfOwnTitle(userId, titleId);
   if (!catalogId) {
     throw new Error("Título no encontrado.");
   }
-  await db
-    .insert(listItems)
-    .values({
-      listId: watchlist.id,
-      catalogId,
-      addedByUserId: userId,
-      position: (last?.position ?? -1) + 1,
-    })
-    .onConflictDoNothing();
+  const back = parseQueuePlace(place);
+  const items = await db
+    .select({ catalogId: listItems.catalogId, position: listItems.position })
+    .from(listItems)
+    .where(eq(listItems.listId, watchlist.id))
+    .orderBy(desc(listItems.position));
+  // Already there: a second try, or it was added again meanwhile.
+  if (!items.some((item) => item.catalogId === catalogId)) {
+    const insert = db
+      .insert(listItems)
+      .values({
+        listId: watchlist.id,
+        catalogId,
+        addedByUserId: userId,
+        position: back?.position ?? (items[0]?.position ?? -1) + 1,
+        queueNote: back?.queueNote ?? null,
+      })
+      .onConflictDoNothing();
+    // Reordered meanwhile, another film may hold that place: make room for this one.
+    if (back && items.some((item) => item.position === back.position)) {
+      await db.batch([
+        db
+          .update(listItems)
+          .set({ position: sql`${listItems.position} + 1` })
+          .where(and(eq(listItems.listId, watchlist.id), gte(listItems.position, back.position))),
+        insert,
+      ]);
+    } else {
+      await insert;
+    }
+  }
 
   refreshAfterSave();
   scheduleTonightRecompute(userId);

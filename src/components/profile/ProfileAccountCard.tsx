@@ -15,6 +15,7 @@ import {
   ProfileSection,
 } from "@/components/profile/ProfileRows";
 import { Sheet, SheetHandle, useOpenGeneration } from "@/components/Sheet";
+import { answerOr } from "@/lib/action-answer";
 import { cn } from "@/lib/cn";
 import { showToast } from "@/lib/toast";
 import { fieldClass } from "@/lib/ui";
@@ -161,7 +162,7 @@ const AccountFieldForm = ({
   // Controlled: React resets uncontrolled fields after every action, which would wipe a rejected edit.
   const [draft, setDraft] = useState(kind === "name" ? (name ?? "") : email);
   const [state, action, isPending] = useActionState<AttemptState, FormData>(async (previous, formData) => {
-    const result = await updateAccount(previous.result, formData);
+    const result = await answerOr(() => updateAccount(previous.result, formData), (error) => ({ error }));
     if (result && "ok" in result) {
       showToast({ title: copy.saved });
       onDone();
@@ -250,7 +251,7 @@ const PasswordForm = ({ titleId, onDone }: { titleId: string; onDone: () => void
     if (empty.current || empty.next) {
       return { result: null, empty, attempt: previous.attempt + 1 };
     }
-    const result = await updatePassword(previous.result, formData);
+    const result = await answerOr(() => updatePassword(previous.result, formData), (error) => ({ error }));
     if (result && "ok" in result) {
       showToast({ title: "Contraseña actualizada" });
       onDone();

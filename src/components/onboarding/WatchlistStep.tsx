@@ -10,6 +10,7 @@ import { StepHeader } from "@/components/onboarding/StepHeader";
 import { flowTitleKey, type FlowTitle } from "@/components/onboarding/types";
 import { useOnboardingSearch } from "@/components/onboarding/useOnboardingSearch";
 import type { Platform } from "@/db/enums";
+import { answerOr } from "@/lib/action-answer";
 import type { SuggestionItem } from "@/lib/onboarding/load";
 import { MIN_ONBOARDING_TITLES, quickPickRemaining } from "@/lib/onboarding/steps";
 import { PLATFORM_SERVICE_LABEL } from "@/lib/labels";
@@ -118,14 +119,14 @@ export const WatchlistStep = ({
     const optimistic: FlowTitle = { ...candidate, titleId: null, createdByFlow: true, platform: candidate.platform ?? null };
     onQueue((current) => [...current, optimistic]);
     startSave(async () => {
-      const outcome = await addWatchlistPick({
+      const outcome = await answerOr(() => addWatchlistPick({
         tmdbId: candidate.tmdbId,
         kind: candidate.kind,
         name: candidate.name,
         originalName: candidate.originalName,
         year: candidate.year,
         posterPath: candidate.posterPath,
-      });
+      }), (error) => ({ ok: false as const, error }));
       setPending((current) => {
         const copy = new Set(current);
         copy.delete(key);

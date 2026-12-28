@@ -8,6 +8,7 @@ import { PosterPickTile } from "@/components/onboarding/PosterPickTile";
 import { StepHeader } from "@/components/onboarding/StepHeader";
 import { useOnboardingSearch } from "@/components/onboarding/useOnboardingSearch";
 import type { FlowTitle } from "@/components/onboarding/types";
+import { answerOr } from "@/lib/action-answer";
 import { cn } from "@/lib/cn";
 import { TITLE_KIND_LABEL } from "@/lib/labels";
 import type { TmdbCatalogResult } from "@/lib/tmdb";
@@ -45,7 +46,7 @@ export const FavoriteStep = ({ favorite, onFavorite, tmdbConfigured, headingRef 
     setChanging(false);
     search.clear();
     startSave(async () => {
-      const outcome = await pickAllTimeFavorite(
+      const outcome = await answerOr(() => pickAllTimeFavorite(
         {
           tmdbId: result.tmdbId,
           kind: result.kind,
@@ -55,7 +56,7 @@ export const FavoriteStep = ({ favorite, onFavorite, tmdbConfigured, headingRef 
           posterPath: result.posterPath,
         },
         previous,
-      );
+      ), (error) => ({ ok: false as const, error }));
       setPendingKey(null);
       if (!outcome.ok) {
         onFavorite(favorite, null);

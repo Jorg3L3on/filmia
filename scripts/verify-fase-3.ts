@@ -212,8 +212,8 @@ const run = () => {
   );
   const ficha = read("src/components/watchlist/WatchlistFicha.tsx");
   assert(
-    cartelera.includes("danger-well") && ficha.includes("staggerStyle"),
-    "Quiero ver list errors use danger-well; fichas stagger",
+    read("src/components/watchlist/useWatchlistActions.ts").includes("showActionError") && ficha.includes("staggerStyle"),
+    "Quiero ver list errors show as a toast, in sight (FIL-138); fichas stagger",
   );
   const watchlistHero = read("src/components/watchlist/WatchlistHeroCompact.tsx");
   assert(

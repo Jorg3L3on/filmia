@@ -11,7 +11,8 @@ import {
   unfinishedSaves,
   type Save,
 } from "@/lib/optimistic-saves";
-import { isSessionExpiredError, NEXT_UNEXPECTED_RESPONSE } from "@/lib/session-expired-copy";
+import { actionErrorMessage } from "@/lib/action-answer";
+import { isSessionExpiredError } from "@/lib/session-expired-copy";
 
 export {
   sameIdList,
@@ -19,13 +20,7 @@ export {
   swapAdjacentIds,
 } from "@/lib/optimistic-ids";
 
-export const actionErrorMessage = (
-  error: unknown,
-  fallback = "No se pudo guardar.",
-) =>
-  error instanceof Error && error.message && error.message !== NEXT_UNEXPECTED_RESPONSE
-    ? error.message
-    : fallback;
+export { actionErrorMessage };
 
 /**
  * Optimistic value that stays put after the save is answered (until the

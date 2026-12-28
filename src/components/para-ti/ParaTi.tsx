@@ -11,12 +11,14 @@ import { ParaTiDeck, type DeckSlide } from "@/components/para-ti/ParaTiDeck";
 import { ParaTiPedidos } from "@/components/para-ti/ParaTiPedidos";
 import { streamPide } from "@/components/para-ti/stream";
 import { useDecision, type DecisionHost } from "@/components/para-ti/useDecision";
+import { actionErrorMessage } from "@/lib/action-answer";
 import { cn } from "@/lib/cn";
+import { latestOnly } from "@/lib/optimistic-saves";
 import { isFound, isMine, type PideTitle } from "@/lib/pide/engine";
 import { foundFirst, isPedidoId, pedidoChipLabel, type PedidoSummary } from "@/lib/pide/pedidos";
 import { kindFitsPrefs, kindOfPrefs, scopeOfPrefs, togglePref, type ParaTiPrefs } from "@/lib/pide/prefs";
 import { PIDE_SHOWN_MAX } from "@/lib/pide/request";
-import { showActionError } from "@/lib/toast-alerts";
+import { showActionError, TOAST_COPY } from "@/lib/toast-alerts";
 import { focusRing } from "@/lib/ui";
 
 /**
@@ -28,6 +30,9 @@ import { focusRing } from "@/lib/ui";
  * Asking can also be a search: when the person describes a title they cannot name, the one Claude
  * recognises leads its deck, marked, whatever the switches say.
  */
+
+/** Each tap sends both filters: only the last one has to land, and never before an older one. */
+const savePrefs = latestOnly(saveParaTiPrefs);
 
 const HOY = "hoy";
 const GHOST = "fantasma";
@@ -303,7 +308,10 @@ export const ParaTi = ({ platforms, aiOn, hoy, prefs: storedPrefs, pedidos: stor
   const flip = (which: keyof ParaTiPrefs) => {
     const next = togglePref(prefs, which);
     setPrefs(next);
-    void saveParaTiPrefs(next).catch(() => undefined);
+    void savePrefs(next).catch((caught: unknown) => {
+      setPrefs((current) => (current === next ? prefs : current));
+      showActionError({ title: TOAST_COPY.couldNotSave, description: actionErrorMessage(caught) });
+    });
   };
 
   const host: DecisionHost = useMemo(

@@ -21,7 +21,7 @@ export const NightEndsForm = ({ value }: NightEndsFormProps) => {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [target, setTarget] = useState<BedtimeTarget>("weekday");
   const generation = useOpenGeneration(sheetOpen);
-  const { status, persist } = useNightEndsSave();
+  const { status, persist } = useNightEndsSave(value, setNightEnds);
 
   const titleId = useId();
 

@@ -6,6 +6,7 @@ import { useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { clearOpenedFichas, forgetOpenedFicha, restoreOpenedFichas } from "@/app/actions/history-fichas";
 import { PosterImage } from "@/components/PosterImage";
 import { ARRIVAL_POSTER } from "@/components/tmdb-search/BuscarStartExtras";
+import { actionErrorMessage } from "@/lib/action-answer";
 import type { RecentFicha } from "@/lib/history/types";
 import { cn } from "@/lib/cn";
 import { staggerStyle } from "@/lib/motion";
@@ -14,6 +15,7 @@ import { parseSearchKind } from "@/lib/search-session";
 import { previewFichaHref } from "@/lib/title-preview";
 import { showToast } from "@/lib/toast";
 import { tmdbPosterUrl } from "@/lib/tmdb-images";
+import { showActionError, TOAST_COPY } from "@/lib/toast-alerts";
 import { focusRing } from "@/lib/ui";
 
 const fichaKey = (ficha: Pick<RecentFicha, "kind" | "tmdbId">) => `${ficha.kind}:${ficha.tmdbId}`;
@@ -48,32 +50,53 @@ export const OpenedFichasRow = ({ fichas }: { fichas: RecentFicha[] }) => {
     return null;
   }
 
-  const putBack = (back: RecentFicha[]) => {
+  const showAgain = (back: RecentFicha[]) =>
     setShown((current) => {
       const present = new Set(current.map(fichaKey));
       return [...current, ...back.filter((ficha) => !present.has(fichaKey(ficha)))].sort(byNewest);
     });
-    void restoreOpenedFichas(back);
+
+  const putBack = (back: RecentFicha[]) => {
+    showAgain(back);
+    void restoreOpenedFichas(back).catch((caught) => {
+      const gone = new Set(back.map(fichaKey));
+      setShown((current) => current.filter((ficha) => !gone.has(fichaKey(ficha))));
+      showActionError({ title: TOAST_COPY.couldNotUndo, description: actionErrorMessage(caught) });
+    });
+  };
+
+  const stillThere = (back: RecentFicha[], caught: unknown) => {
+    showAgain(back);
+    showActionError({ title: TOAST_COPY.couldNotRemove, description: actionErrorMessage(caught) });
   };
 
   const forget = (ficha: RecentFicha) => {
     setArmed(null);
     setShown((current) => current.filter((other) => fichaKey(other) !== fichaKey(ficha)));
-    void forgetOpenedFicha({ kind: ficha.kind, tmdbId: ficha.tmdbId });
-    showToast({
-      key: "historial-fichas",
-      title: "Quitada de «Abriste hace poco»",
-      description: ficha.name,
-      poster: tmdbPosterUrl(ficha.posterPath, "w185") ?? undefined,
-      action: { label: "Deshacer", onClick: () => putBack([ficha]) },
-    });
+    void forgetOpenedFicha({ kind: ficha.kind, tmdbId: ficha.tmdbId }).then(
+      () =>
+        showToast({
+          key: "historial-fichas",
+          title: "Quitada de «Abriste hace poco»",
+          description: ficha.name,
+          poster: tmdbPosterUrl(ficha.posterPath, "w185") ?? undefined,
+          action: { label: "Deshacer", onClick: () => putBack([ficha]) },
+        }),
+      (caught) => stillThere([ficha], caught),
+    );
   };
 
   const clearAll = async () => {
     const before = shown;
     setArmed(null);
     setShown([]);
-    const result = await clearOpenedFichas();
+    const result = await clearOpenedFichas().catch((caught: unknown) => {
+      stillThere(before, caught);
+      return null;
+    });
+    if (!result) {
+      return;
+    }
     const removed = result.ok && result.removed.length > 0 ? result.removed : before;
     showToast({
       key: "historial-fichas",

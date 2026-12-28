@@ -4,13 +4,14 @@ import { MarkWatchedSheet } from "@/components/MarkWatchedSheet";
 import { WatchlistFichaMenu } from "@/components/watchlist/WatchlistFichaMenu";
 import { WatchlistNoteSheet } from "@/components/watchlist/WatchlistNoteSheet";
 import type { FichaView } from "@/components/watchlist/types";
+import type { QueuePlace } from "@/lib/queue-place";
 
 type WatchlistSheetsProps = {
   markTarget: FichaView | null;
   menuTarget: FichaView | null;
   noteTarget: FichaView | null;
   onCloseMark: () => void;
-  onWatchedSaved: (ficha: FichaView, rating: number | null) => void;
+  onWatchedSaved: (ficha: FichaView, rating: number | null, place: QueuePlace | null) => void;
   onWatchedError: (ficha: FichaView) => void;
   onCloseMenu: () => void;
   onTonight: (ficha: FichaView) => void;
@@ -19,7 +20,7 @@ type WatchlistSheetsProps = {
   onNotTonight: (ficha: FichaView) => void;
   onRemove: (ficha: FichaView) => void;
   onCloseNote: () => void;
-  onSaveNote: (ficha: FichaView, note: string) => void;
+  onSaveNote: (ficha: FichaView, note: string) => Promise<string | null>;
 };
 
 /** The three sheets of the cartelera (one instance each): Vi esto · menú · nota. */
@@ -51,8 +52,8 @@ export const WatchlistSheets = ({
       platform={markTarget?.platform?.platform ?? undefined}
       silent
       onClose={onCloseMark}
-      onSaved={(_watchedAt, rating) => {
-        if (markTarget) onWatchedSaved(markTarget, rating);
+      onSaved={(_watchedAt, rating, { place }) => {
+        if (markTarget) onWatchedSaved(markTarget, rating, place);
       }}
       onError={() => {
         if (markTarget) onWatchedError(markTarget);

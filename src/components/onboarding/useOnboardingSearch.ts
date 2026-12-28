@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { searchTmdbDiscover } from "@/app/actions/metadata";
+import { answerOr } from "@/lib/action-answer";
 import type { TmdbCatalogResult } from "@/lib/tmdb";
 import {
   SEARCH_DEBOUNCE_MS,
@@ -9,6 +10,9 @@ import {
   readSearchCache,
   writeSearchCache,
 } from "@/lib/search-session";
+
+/** What a search that never arrived brings: nothing, and its error. */
+const NO_RESULTS = { results: [], director: null, page: 1, totalPages: 0, total: 0 };
 
 type Options = {
   enabled: boolean;
@@ -51,11 +55,13 @@ export const useOnboardingSearch = ({ enabled, year = null, kind = null }: Optio
       const id = requestId.current + 1;
       requestId.current = id;
       startSearch(async () => {
-        const { results: hits, error: searchError } = await searchTmdbDiscover(trimmed);
+        const { results: hits, error: searchError } = await answerOr(() => searchTmdbDiscover(trimmed), (error) => ({ ...NO_RESULTS, error }));
         if (id !== requestId.current) {
           return;
         }
-        writeSearchCache(trimmed, { results: hits, error: searchError ?? null });
+        if (!searchError) {
+          writeSearchCache(trimmed, { results: hits, error: null });
+        }
         setResults(filter(hits));
         setError(searchError ?? null);
         setHasSearched(true);

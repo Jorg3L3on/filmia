@@ -48,12 +48,15 @@ export const TitleListsPanel = ({
       : [...optimisticIds, listId];
     const adding = !memberIds.has(listId);
     const list = lists.find((item) => item.id === listId);
-    showToast({
-      title: adding ? TOAST_COPY.addedList : TOAST_COPY.removedList,
-      description: list?.name,
-      poster,
-    });
-    run(next, () => toggleTitleInList(listId, titleId), listId);
+    const save = async () => {
+      await toggleTitleInList(listId, titleId);
+      showToast({
+        title: adding ? TOAST_COPY.addedList : TOAST_COPY.removedList,
+        description: list?.name,
+        poster,
+      });
+    };
+    run(next, save, listId);
   };
 
   return (
