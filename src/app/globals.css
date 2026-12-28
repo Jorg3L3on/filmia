@@ -5637,6 +5637,15 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
     justify-content: flex-start;
   }
 
+  /* The buttons start where the title does. */
+  .ficha-actions-a {
+    justify-content: flex-start;
+  }
+
+  .ficha-actions-skeleton {
+    align-items: flex-start;
+  }
+
   .ficha-backdrop-a.is-photo {
     left: auto;
     right: 0;
