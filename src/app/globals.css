@@ -91,11 +91,9 @@
   --glass-fill: rgb(16 20 28 / 0.52);
   --glass-fill-solid: rgb(16 20 28 / 0.88);
   --glass-border: rgb(255 255 255 / 0.12);
-  --glass-shadow-card: 0 18px 40px -24px rgb(0 0 0 / 0.7),
-    0 28px 80px -36px rgb(var(--accent-rgb) / 0.16);
+  --glass-shadow-card: 0 18px 40px -24px rgb(0 0 0 / 0.7);
   --glass-shadow-panel: 0 0 0 1px rgb(255 255 255 / 0.04),
-    0 18px 40px -22px rgb(0 0 0 / 0.72),
-    0 32px 80px -36px rgb(var(--accent-rgb) / 0.16);
+    0 18px 40px -22px rgb(0 0 0 / 0.72);
   --glass-shadow-glow: 0 0 12px -1px rgb(var(--accent-rgb) / 0.8);
   /* Cristal sala (FIL-I27). --t / --tl are set per toast variant. */
   --toast-blur: 24px;
@@ -238,7 +236,6 @@ body {
  * .glass-panel        frosted container (cards, segmented frames, sheets)
  * .liquid-glass       specular top rim; host must be positioned
  * .liquid-glass-pill  active indicator (tab bar, segmented tabs)
- *   + .liquid-glass-pill-aura  accent-tinted glow variant
  * Class-string recipes live in src/lib/ui.ts (glass*Class).
  * ---------------------------------------------------------------------- */
 
@@ -280,15 +277,106 @@ body {
     0 0 14px -8px rgb(255 255 255 / 0.2);
 }
 
-.liquid-glass-pill.liquid-glass-pill-aura {
-  background-image: radial-gradient(
-    120% 140% at 50% 0%,
-    rgb(var(--accent-rgb) / 0.28),
-    transparent 70%
-  );
-  box-shadow:
-    0 0 0 1px rgb(var(--accent-rgb) / 0.45),
-    0 0 18px -6px rgb(var(--accent-rgb) / 0.75);
+/*
+ * One glass for the whole app (FIL-140): the same material as Cine and Extras (.cine-cristal), for
+ * the shared pieces in lib/ui.ts. In @layer components so a caller's own size, width or position
+ * wins. No colour of its own; what is chosen turns white with dark text. No blur here: chips and
+ * rows repeat, and inside a sheet the sheet already blurs.
+ */
+@layer components {
+  .vidrio,
+  .vidrio-campo {
+    position: relative;
+    color: #fff;
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.11), rgb(255 255 255 / 0.045));
+    box-shadow:
+      inset 0 1px 1px rgb(255 255 255 / 0.22),
+      inset 0 -6px 12px -6px rgb(255 255 255 / 0.14);
+  }
+
+  .vidrio {
+    border-radius: 999px;
+    transition:
+      background-color var(--duration-hover) var(--ease-out),
+      color var(--duration-hover) var(--ease-out);
+  }
+
+  .vidrio::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 1.25px;
+    border-radius: inherit;
+    background: linear-gradient(
+      150deg,
+      rgb(255 255 255 / 0.9),
+      rgb(255 255 255 / 0.22) 28%,
+      rgb(255 255 255 / 0.08) 55%,
+      rgb(255 255 255 / 0.2) 78%,
+      rgb(255 255 255 / 0.65)
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    opacity: 0.8;
+    pointer-events: none;
+  }
+
+  /* The one main action of a screen or sheet. */
+  .vidrio-fuerte {
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.15));
+    text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+  }
+
+  /* Chosen: white glass, dark text. */
+  .vidrio-elegido {
+    color: #14181d;
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.96), rgb(255 255 255 / 0.84));
+    text-shadow: none;
+  }
+
+  .vidrio-peligro {
+    color: #ffa3ad;
+  }
+
+  /* The finger gets 44 px even when the button looks smaller. */
+  .vidrio-toque::after {
+    content: "";
+    position: absolute;
+    inset: 50% 0 auto;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+
+  .vidrio-campo {
+    border: 1px solid rgb(255 255 255 / 0.2);
+    transition: border-color var(--duration-hover) var(--ease-out);
+  }
+
+  .vidrio-campo:focus {
+    border-color: rgb(255 255 255 / 0.85);
+    outline: none;
+  }
+
+  @media (hover: hover) {
+    .vidrio:not(.vidrio-fuerte, .vidrio-elegido):hover {
+      background: linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.1));
+    }
+
+    .vidrio-fuerte:hover {
+      background: linear-gradient(180deg, rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.26));
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .vidrio:not(.vidrio-elegido) {
+      background: #39424c;
+    }
+
+    .vidrio-campo {
+      background: #20262c;
+    }
+  }
 }
 
 /* Dock + segmented tabs: sliding glass pill. */
@@ -301,7 +389,7 @@ body {
 
 /*
  * Center Buscar disc of the dock. On /buscar it lights up (accent aura, same
- * recipe as .liquid-glass-pill-aura) while the tab pill fades out. The press
+ * recipe as the old accent pill) while the tab pill fades out. The press
  * keeps its spring on `transform`; the light eases like the tabs.
  */
 .dock-search,
@@ -316,18 +404,8 @@ body {
 }
 
 .dock-search[aria-current="page"] {
-  border-color: rgb(var(--accent-rgb) / 0.55);
-  background-color: rgb(var(--accent-rgb) / 0.16);
-  background-image: radial-gradient(
-    120% 140% at 50% 0%,
-    rgb(var(--accent-rgb) / 0.32),
-    transparent 70%
-  );
-  color: var(--paper);
-  box-shadow:
-    0 0 0 1px rgb(var(--accent-rgb) / 0.35),
-    0 0 22px -6px rgb(var(--accent-rgb) / 0.8),
-    var(--glass-shadow-panel);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.34), rgb(255 255 255 / 0.16));
+  color: #fff;
 }
 
 /*
@@ -750,12 +828,12 @@ body {
   gap: 6px;
   border-radius: 999px;
   padding: 0 8px;
-  color: var(--accent-tint);
-  background: rgb(8 10 12 / 0.92);
+  color: #fff;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.26), rgb(255 255 255 / 0.13)), rgb(8 10 12 / 0.55);
   box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.78),
-    inset 0 1px 0 rgb(255 255 255 / 0.14);
-  font-size: 12.5px;
+    inset 0 0 0 1px rgb(255 255 255 / 0.42),
+    inset 0 1px 1px rgb(255 255 255 / 0.34);
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -2078,14 +2156,47 @@ nav[data-persona-dock] {
   animation: none;
 }
 
-/* Sheets: glass but dense enough to read over posters. */
+/*
+ * Sheets: clear glass with the rim of light, no colour of its own (FIL-140). The page behind is
+ * dimmed inside the blur, so grey text reads even over a white poster.
+ */
 .glass-panel.glass-sheet {
-  background-color: rgb(16 20 28 / 0.9);
+  border-color: transparent;
+  background-color: rgb(27 30 34 / 0.96);
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.015) 40%);
 }
 
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   .glass-panel.glass-sheet {
-    background-color: rgb(16 20 28 / 0.8);
+    background-color: rgb(27 30 34 / 0.72);
+    -webkit-backdrop-filter: blur(28px) saturate(130%) brightness(0.55);
+    backdrop-filter: blur(28px) saturate(130%) brightness(0.55);
+  }
+}
+
+.glass-panel.glass-sheet::before {
+  inset: -1px;
+  z-index: 1;
+  padding: 1.25px;
+  box-shadow: none;
+  background: linear-gradient(
+    160deg,
+    rgb(255 255 255 / 0.62),
+    rgb(255 255 255 / 0.16) 22%,
+    rgb(255 255 255 / 0.07) 55%,
+    rgb(255 255 255 / 0.14) 80%,
+    rgb(255 255 255 / 0.4)
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass-panel.glass-sheet {
+    background-color: rgb(27 30 34 / 0.98);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 
@@ -6023,9 +6134,9 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 }
 
 .qv-round.is-on {
-  border-color: rgb(var(--accent-rgb) / 0.6);
-  background: rgb(var(--accent-rgb) / 0.17);
-  color: var(--accent);
+  border-color: #fff;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.96), rgb(255 255 255 / 0.84));
+  color: #14181d;
 }
 
 .qv-round:disabled {
@@ -6042,11 +6153,11 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   align-items: center;
   justify-content: center;
   border-radius: 9999px;
-  background: var(--accent);
+  background: #fff;
   padding: 0 4px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
-  color: var(--ink);
+  color: #14181d;
   font-variant-numeric: tabular-nums;
 }
 
@@ -6087,12 +6198,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   content: "";
   position: absolute;
   inset: -2px 0;
-}
-
-.qv-scope-cell.is-selected {
-  border-color: rgb(var(--accent-rgb) / 0.6);
-  background: rgb(var(--accent-rgb) / 0.17);
-  color: var(--paper);
 }
 
 .qv-scope-label {
@@ -6171,12 +6276,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   inset: -4px 0;
 }
 
-.qv-chip.is-on,
-.qv-order.is-on {
-  border-color: rgb(var(--accent-rgb) / 0.55);
-  background: rgb(var(--accent-rgb) / 0.14);
-}
-
 .qv-chip.is-on > svg:last-child {
   opacity: 0.8;
 }
@@ -6226,9 +6325,9 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  border-left: 1px solid rgb(255 255 255 / 0.12);
+  border-left: 1px solid color-mix(in srgb, currentColor 18%, transparent);
   border-radius: 0 9999px 9999px 0;
-  color: #ffb08a;
+  color: inherit;
 }
 
 .qv-order.is-compact .qv-order-main {
@@ -6249,7 +6348,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 }
 
 .qv-link.is-accent {
-  color: var(--accent);
+  color: #fff;
 }
 
 .qv-condensed {
@@ -6354,8 +6453,8 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 }
 
 .qv-exit.is-best {
-  border-color: rgb(var(--accent-rgb) / 0.6);
-  background: rgb(var(--accent-rgb) / 0.1);
+  border-color: rgb(255 255 255 / 0.6);
+  background: rgb(255 255 255 / 0.12);
 }
 
 .qv-exit.is-quiet {
@@ -6386,11 +6485,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   content: "";
   position: absolute;
   inset: -2px 0;
-}
-
-.qv-sheet-chip.is-on {
-  border-color: rgb(var(--accent-rgb) / 0.6);
-  background: rgb(var(--accent-rgb) / 0.15);
 }
 
 .qv-sheet-chip.is-empty {
@@ -6431,13 +6525,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   color: var(--fog);
 }
 
-.qv-segmented-cell.is-selected,
-.qv-direction-cell.is-selected {
-  border-color: rgb(var(--accent-rgb) / 0.6);
-  background: rgb(var(--accent-rgb) / 0.17);
-  color: var(--paper);
-}
-
 .qv-tile {
   position: relative;
   display: flex;
@@ -6453,19 +6540,14 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   padding: 8px 4px 6px;
 }
 
-.qv-tile.is-on {
-  border-color: rgb(var(--accent-rgb) / 0.6);
-  background: rgb(var(--accent-rgb) / 0.12);
-}
-
 .qv-tile.is-empty {
   opacity: 0.4;
 }
 
 .qv-tile.is-link {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
-  color: var(--accent);
+  color: #fff;
 }
 
 .qv-tile-mine {
@@ -6518,11 +6600,28 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 }
 
 .qv-switch.is-on {
-  background: var(--accent);
+  background: rgb(255 255 255 / 0.92);
 }
 
 .qv-switch.is-on::after {
+  background: #1b2027;
   transform: translateX(20px);
+}
+
+/* Chosen in Quiero ver and its sheets: white glass. The text tokens flip, so what is inside reads. */
+.qv-scope-cell.is-selected,
+.qv-chip.is-on,
+.qv-order.is-on,
+.qv-sheet-chip.is-on,
+.qv-segmented-cell.is-selected,
+.qv-direction-cell.is-selected,
+.qv-tile.is-on {
+  --paper: #14181d;
+  --fog: #4b535b;
+  --mist: #4b535b;
+  border-color: #fff;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.96), rgb(255 255 255 / 0.84));
+  color: #14181d;
 }
 
 /* Range: native inputs stacked on one track; the filled part sits between --lo and --hi. */
@@ -6549,7 +6648,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 .qv-range::after {
   left: var(--lo);
   right: calc(100% - var(--hi));
-  background: var(--accent);
+  background: rgb(255 255 255 / 0.85);
 }
 
 .qv-range input {
@@ -6606,13 +6705,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   .qv-condensed,
   .qv-edit-bar {
     background-color: #161a1f;
-  }
-
-  .qv-scope-cell.is-selected,
-  .qv-chip.is-on,
-  .qv-order.is-on {
-    background: #3a2419;
-    border-color: rgb(var(--accent-rgb) / 0.8);
   }
 
   .qv-sheet {
@@ -12159,7 +12251,7 @@ html[data-que-ver-lite] .hoy-peek svg {
 }
 
 .para-ti-option[aria-checked="true"] {
-  border-color: var(--accent);
+  border-color: rgb(255 255 255 / 0.85);
   background: rgb(255 255 255 / 0.12);
 }
 

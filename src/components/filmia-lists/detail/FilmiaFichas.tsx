@@ -439,7 +439,7 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
             "press-scale shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-[13px] font-semibold transition-colors disabled:cursor-not-allowed",
             list ? "hidden h-10 sm:inline-flex" : "inline-flex h-10",
             focusRing,
-            addable ? "border-accent/50 bg-accent/12 text-accent hover:bg-accent/20" : "border-white/10 bg-white/[0.04] text-[#3dd68c]",
+            addable ? "border-accent/50 bg-white/[0.12] text-white hover:bg-accent/20" : "border-white/10 bg-white/[0.04] text-[#3dd68c]",
             busy === "all" && "cursor-wait opacity-60",
           )}
         >
@@ -586,7 +586,7 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
                         "absolute left-0 top-1/2 flex aspect-[2/3] w-full flex-col items-center justify-center gap-3 rounded-xl border-[1.5px] border-dashed px-2 text-center sm:rounded-2xl",
                         motion,
                         focusRing,
-                        d === 0 ? "border-accent bg-accent/10" : "border-white/25 bg-well/60",
+                        d === 0 ? "border-white/70 bg-white/[0.14]" : "border-white/25 bg-well/60",
                       )}
                       style={
                         {

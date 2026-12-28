@@ -23,24 +23,24 @@ import {
 
 describe("buttonClass", () => {
   it("exposes primary, secondary, ghost, danger, and success variants", () => {
-    assert.match(btnPrimary, /bg-accent/);
-    assert.match(btnPrimary, /text-ink/);
-    assert.match(btnSecondary, /border-accent/);
+    // One glass for the app (FIL-140): no orange in any button.
+    assert.match(btnPrimary, /vidrio vidrio-fuerte/);
+    assert.match(btnSecondary, /vidrio/);
+    assert.doesNotMatch(btnSecondary, /vidrio-fuerte/);
+    for (const button of [btnPrimary, btnSecondary, btnGhost, btnSuccess]) assert.doesNotMatch(button, /(bg|border|text)-accent/);
     assert.match(btnGhost, /text-paper/);
-    assert.match(btnGhost, /hover:bg-chrome/);
-    assert.doesNotMatch(btnGhost, /border-chrome/);
-    assert.match(btnDanger, /bg-danger/);
-    assert.match(btnSuccess, /bg-success/);
+    assert.doesNotMatch(btnGhost, /vidrio/);
+    assert.match(btnDanger, /vidrio-peligro/);
   });
 
-  it("uses 32/40/48 sizes and button radius token", () => {
+  it("uses 36/44/50 pills, and the small one still gives the finger 44 px", () => {
     const sm = buttonClass({ size: "sm" });
     const md = buttonClass({ size: "md" });
     const lg = buttonClass({ size: "lg" });
-    assert.match(sm, /h-8/);
-    assert.match(md, /h-10/);
-    assert.match(lg, /h-12/);
-    assert.match(md, /rounded-\[var\(--radius-button\)\]/);
+    assert.match(sm, /vidrio-toque h-9/);
+    assert.match(md, /h-11/);
+    assert.match(lg, /h-\[50px\]/);
+    assert.match(md, /rounded-full/);
   });
 
   it("marks pending", () => {

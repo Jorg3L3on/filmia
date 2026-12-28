@@ -54,7 +54,7 @@ export const TeTocaBlock = ({ items, now }: { items: TeTocaItem[]; now: Date }) 
   return (
     <section aria-labelledby="te-toca" className="rounded-[1.4rem] border border-accent/40 bg-surface px-3.5 py-3" data-retos="te-toca">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="te-toca" className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">
+        <h2 id="te-toca" className="text-[11px] font-semibold uppercase tracking-[0.16em] text-fog">
           Te toca · {items.length === 1 ? "1 reto" : `${items.length} retos`}
         </h2>
         <span className="text-xs text-fog">{expiresLine(soonest, now).replace("Vence", "El primero vence")}</span>
@@ -115,7 +115,7 @@ export const MyRetosList = ({ items }: { items: MyRetoItem[] }) => (
             className={cn(
               "shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold",
               item.state === "ganaste" && "border-success/50 bg-success/15 text-success",
-              item.state === "te-toca" && "border-accent/50 bg-accent/15 text-accent",
+              item.state === "te-toca" && "border-white/70 bg-white/[0.16] text-white",
               !["ganaste", "te-toca"].includes(item.state) && "border-line bg-chrome text-fog",
             )}
           >

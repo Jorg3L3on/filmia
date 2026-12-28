@@ -114,7 +114,7 @@ export const MonthInFilmCard = ({ month }: { month: MonthInFilm }) => {
       </div>
       <ol className="rail -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1" aria-label={`Tu ${monthLabel}, en tres pantallas`}>
         <li className="month-story snap-center">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-accent">{monthLabel}</span>
+          <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-fog">{monthLabel}</span>
           <CountUp value={month.entries.length} className="font-serif text-6xl leading-none text-paper" />
           <span className="text-sm text-fog">
             {month.entries.length === 1 ? "título" : "títulos"}
@@ -122,7 +122,7 @@ export const MonthInFilmCard = ({ month }: { month: MonthInFilm }) => {
           </span>
         </li>
         <li className="month-story snap-center">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-accent">Lo tuyo</span>
+          <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-fog">Lo tuyo</span>
           <span className="font-serif text-3xl leading-tight text-paper">{month.topGenre ?? "De todo un poco"}</span>
           {month.best ? (
             <span className="text-sm text-fog">
@@ -132,7 +132,7 @@ export const MonthInFilmCard = ({ month }: { month: MonthInFilm }) => {
           ) : null}
         </li>
         <li className="month-story snap-center">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-accent">La tira</span>
+          <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-fog">La tira</span>
           <span className="grid grid-cols-4 gap-1.5">
             {month.entries.slice(0, 8).map((entry) => (
               <PosterImage key={entry.id} name={entry.name} posterPath={entry.posterPath} sizes="56px" tmdbSize="w185" className="rounded-md" />

@@ -15,7 +15,7 @@ export default function NotFound() {
         <span className="absolute bottom-5 left-24 h-1.5 w-1.5 rounded-full bg-paper/70" />
         <span className="absolute right-16 bottom-7 h-2 w-2 rounded-full bg-star/80" />
       </div>
-      <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-accent">
+      <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-fog">
         Fuera de cartelera
       </p>
       <h1 className="mt-3 font-serif text-3xl text-paper">Página no encontrada</h1>

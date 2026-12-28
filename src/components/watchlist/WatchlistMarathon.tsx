@@ -12,7 +12,7 @@ import { focusRing, glassRowClass } from "@/lib/ui";
 export const WatchlistMarathon = ({ pick }: { pick: MarathonPick<FichaView> }) => (
   <aside data-marathon aria-label="Maratón que cabe en tu noche" className={cn(glassRowClass, "watchlist-marathon space-y-2.5 px-4 py-4")}>
     <div className="flex items-baseline justify-between gap-3">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-accent">Maratón que cabe en tu noche</p>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-fog">Maratón que cabe en tu noche</p>
       <p className="shrink-0 text-xs tabular-nums text-fog">
         {formatRuntimeShort(pick.totalMinutes)} · acaba {pick.endsAt}
       </p>

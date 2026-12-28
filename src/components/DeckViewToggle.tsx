@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 import { DIARY_VIEW_MODES, type DeckViewMode } from "@/lib/diary-view";
-import { auraPillClass, focusRing } from "@/lib/ui";
+import { focusRing } from "@/lib/ui";
 
 export type { DeckViewMode };
 export { DIARY_VIEW_MODES };
@@ -35,7 +35,7 @@ export const DeckViewToggle = ({
       role="group"
       aria-label="Modo de visualización"
       className={cn(
-        "inline-flex items-center gap-0.5 rounded-full border border-white/20 bg-white/10 p-1 shadow-panel backdrop-blur-xl backdrop-saturate-150",
+        "inline-flex items-center gap-0.5 rounded-full border border-white/15 bg-white/[0.06] p-1",
         className,
       )}
     >
@@ -51,9 +51,9 @@ export const DeckViewToggle = ({
             className={cn(
               "relative inline-flex items-center justify-center rounded-full tab-transition press-scale",
               focusRing,
-              isIcons ? "size-9" : "min-h-9 px-3.5 py-1.5 text-sm font-medium",
+              isIcons ? "size-11" : "min-h-11 px-4 text-sm font-medium",
               isCurrent
-                ? cn(auraPillClass, "text-paper")
+                ? "vidrio vidrio-elegido"
                 : "text-fog hover:bg-white/8 hover:text-paper",
             )}
           >

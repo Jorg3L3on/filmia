@@ -51,7 +51,7 @@ export default function WatchlistError({ error, reset }: ErrorPageProps) {
           </span>
           <span className="text-fog">Tus títulos están a salvo.</span>
         </p>
-        <Button type="button" variant="secondary" size="sm" onClick={reset} className="relative shrink-0 before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-['']">
+        <Button type="button" variant="secondary" size="sm" onClick={reset} className="relative shrink-0">
           Reintentar
         </Button>
       </div>

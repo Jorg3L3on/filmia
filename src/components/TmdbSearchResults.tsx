@@ -57,7 +57,7 @@ const dealStyle = (index: number) => ({ "--stagger": Math.min(index % SEARCH_PAG
 export const trailingYear = (query: string) => /\s\d{4}$/.test(query.trim()) ? query.trim().slice(0, -4).trim() : null;
 
 const emptyChipClass = cn(
-  "press-scale tab-transition inline-flex h-10 items-center rounded-full border border-white/12 bg-white/[0.06] px-4 text-sm font-medium text-paper hover:border-accent/40 hover:bg-white/10",
+  "press-scale tab-transition inline-flex h-10 items-center rounded-full border border-white/12 bg-white/[0.06] px-4 text-sm font-medium text-paper hover:border-white/40 hover:bg-white/10",
   focusRing,
 );
 

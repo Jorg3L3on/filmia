@@ -42,7 +42,7 @@ export default async function ShareListPage({ params }: ShareListProps) {
   return (
     <SharePage>
       <header className="space-y-2 text-center">
-        <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-accent">
+        <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-fog">
           Lista · {countLabel(list.total)}
         </p>
         <h1 className="font-serif text-[2.25rem] leading-[1.05] tracking-[-0.02em] text-paper sm:text-5xl">

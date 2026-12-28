@@ -106,7 +106,7 @@ export const BuscarStart = ({ recents, directors = [], arrivals = [], decades = 
                   onClick={() => onPickRecent(query)}
                   className={cn(
                     "press-scale flex h-10 max-w-full items-center gap-2 rounded-full border border-line bg-surface/70 px-4 text-sm text-paper",
-                    "transition-[border-color,background-color] duration-[var(--duration-hover)] ease-[var(--ease-out)] hover:border-accent/40",
+                    "transition-[border-color,background-color] duration-[var(--duration-hover)] ease-[var(--ease-out)] hover:border-white/40",
                     focusRing,
                   )}
                 >

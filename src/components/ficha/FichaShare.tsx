@@ -29,7 +29,7 @@ export const FichaShare = ({ title }: { title: FichaShareTitle }) => (
     text={title.year ? `${title.name} (${title.year}) en Filmia` : `${title.name} en Filmia`}
     fileName="filmia.jpg"
     ariaLabel={`Compartir ${title.name}`}
-    className={cn(glassIconClass, "size-10")}
+    className={cn(glassIconClass, "size-11")}
   >
     <ShareIcon className="size-[18px]" />
   </ShareButton>

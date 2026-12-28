@@ -151,7 +151,7 @@ export const SeriesStatusPanel = ({
                 "rounded-full border px-3 py-1.5 text-xs font-medium uppercase tracking-wide transition",
                 focusRing,
                 isCurrent
-                  ? "border-accent bg-accent text-ink"
+                  ? "border-white bg-white text-[#14181d]"
                   : "border-chrome text-fog hover:border-line-hover hover:text-paper",
               )}
             >

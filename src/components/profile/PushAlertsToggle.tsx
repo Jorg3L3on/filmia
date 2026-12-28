@@ -148,7 +148,7 @@ export const PushAlertsToggle = ({ vapidPublicKey }: PushAlertsToggleProps) => {
       {needsInstall ? (
         <ProfileRow
           icon={<BellIcon />}
-          iconClassName="bg-accent/15 text-accent"
+          iconClassName="bg-white/[0.12] text-white"
           label="Avisos de Quiero ver"
           hint="Solo con Filmia instalada"
           value={<span className="font-medium text-accent">Cómo instalar</span>}
@@ -158,7 +158,7 @@ export const PushAlertsToggle = ({ vapidPublicKey }: PushAlertsToggleProps) => {
       ) : (
         <ProfileRow
           icon={<BellIcon />}
-          iconClassName="bg-accent/15 text-accent"
+          iconClassName="bg-white/[0.12] text-white"
           label="Avisos de Quiero ver"
           hint={hint}
           value={

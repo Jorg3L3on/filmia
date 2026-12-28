@@ -69,7 +69,7 @@ export const WatchlistFichaDetail = ({
           aria-label={`Ver ficha de ${ficha.name}`}
           title="Ver ficha"
           className={cn(
-            "press-scale inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-chrome bg-black/30 text-paper backdrop-blur-md transition-colors duration-[var(--duration-hover)] hover:border-accent/50 hover:text-accent",
+            "press-scale inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-chrome bg-black/30 text-paper backdrop-blur-md transition-colors duration-[var(--duration-hover)] hover:border-accent/50 hover:text-white",
             focusRing,
           )}
         >

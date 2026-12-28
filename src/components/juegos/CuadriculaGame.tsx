@@ -197,7 +197,7 @@ export const CuadriculaGame = ({ initialView, initialCell = null }: { initialVie
       ) : (
         <>
           {targetRow && targetCol ? (
-            <div className="flex flex-col gap-2.5 rounded-[1.375rem] border border-accent/40 bg-accent/[0.06] p-3" data-cuadricula="elegida">
+            <div className="flex flex-col gap-2.5 rounded-[1.375rem] border border-white/40 bg-white/[0.07] p-3" data-cuadricula="elegida">
               <div className="flex flex-wrap gap-2">
                 <span className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full border border-line bg-chrome pl-1 pr-2.5 text-xs font-semibold text-paper">
                   <TmdbPersonAvatar personId={targetRow.id} name={targetRow.name} profilePath={targetRow.profilePath ?? null} size={24} />

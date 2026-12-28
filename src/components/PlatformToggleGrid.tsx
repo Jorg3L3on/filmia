@@ -68,7 +68,7 @@ export const PlatformToggleGrid = ({
                   aria-hidden="true"
                   className={cn(
                     "flex size-5 shrink-0 items-center justify-center rounded-full border text-[11px] transition-[background-color,border-color,color] duration-[var(--duration-tab)]",
-                    isSelected ? "border-accent bg-accent text-ink" : "border-chrome text-transparent",
+                    isSelected ? "border-white bg-white text-[#14181d]" : "border-chrome text-transparent",
                   )}
                 >
                   ✓

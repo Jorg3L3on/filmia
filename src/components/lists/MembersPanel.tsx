@@ -269,7 +269,7 @@ export const MembersPanel = ({
                     }}
                     className={cn(
                       "flex w-full flex-col items-start rounded-2xl border px-4 py-3 text-left",
-                      selected.role === role ? "border-accent bg-accent/10" : "border-white/10 bg-white/[0.04]",
+                      selected.role === role ? "border-white/70 bg-white/[0.14]" : "border-white/10 bg-white/[0.04]",
                       focusRing,
                     )}
                   >

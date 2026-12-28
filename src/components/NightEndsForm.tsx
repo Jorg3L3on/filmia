@@ -42,7 +42,7 @@ export const NightEndsForm = ({ value }: NightEndsFormProps) => {
         />
         <ProfileRow
           icon={<WeekendMoonIcon />}
-          iconClassName="bg-accent/15 text-accent"
+          iconClassName="bg-white/[0.12] text-white"
           label="Viernes y sábado"
           value={<span className="font-serif text-xl text-paper tabular-nums">{nightEnds.weekend}</span>}
           onClick={() => open("weekend")}

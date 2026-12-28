@@ -52,7 +52,7 @@ export const ConsentForm = ({ request, clientName }: ConsentFormProps) => {
       <label
         className={cn(
           "flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition-colors duration-[var(--duration-hover)]",
-          allowWrite ? "border-accent/60 bg-accent/[0.07]" : "border-line bg-well/60",
+          allowWrite ? "border-white/60 bg-white/[0.1]" : "border-line bg-well/60",
           "has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent",
         )}
       >

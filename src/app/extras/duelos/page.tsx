@@ -51,7 +51,7 @@ export default async function DuelosPage() {
       <div className="flex items-center gap-3">
         <BackDisc href={JUEGOS_PATH} label="Volver a Extras" />
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">Extras</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-fog">Extras</p>
           <h1 className="font-serif text-[1.9rem] font-semibold leading-none text-paper">Duelos</h1>
         </div>
       </div>

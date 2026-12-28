@@ -54,7 +54,7 @@ export const JuegosBlock = ({ tiles }: { tiles: readonly JuegoTile[] }) => {
                   </span>
                 )}
               </span>
-              <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">{tile.eyebrow}</span>
+              <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-fog">{tile.eyebrow}</span>
               <span className="text-base font-semibold text-paper">{tile.name}</span>
               <span className="text-sm leading-snug text-fog">{tile.line}</span>
               <span className="mt-1 h-1 overflow-hidden rounded-full bg-line" aria-hidden="true">

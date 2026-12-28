@@ -46,7 +46,7 @@ export const ListDeckFooter = ({ title, className, onOpenMenu }: ListDeckFooterP
     >
       <div key={title.id} className="tonight-title-in space-y-1 px-2">
         <h2 className="tonight-title font-serif text-[1.55rem] font-semibold leading-tight text-paper sm:text-3xl md:text-4xl">
-          <Link href={`/titulos/${title.id}`} className={cn("hover:text-accent", focusRing)}>
+          <Link href={`/titulos/${title.id}`} className={cn("hover:text-white", focusRing)}>
             {title.name}
           </Link>
         </h2>

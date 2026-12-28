@@ -8,7 +8,7 @@ export const ParaEmpezar = ({ empezar }: { empezar: Empezar | null }) => {
   if (!empezar) return null;
   return (
     <section aria-labelledby="inicio-empezar" data-inicio="empezar" className="inicio-empezar inicio-enter mt-5">
-      <h2 id="inicio-empezar" className="px-3 pb-0.5 pt-2 text-[11px] font-semibold uppercase leading-4 tracking-[0.16em] text-accent">
+      <h2 id="inicio-empezar" className="px-3 pb-0.5 pt-2 text-[11px] font-semibold uppercase leading-4 tracking-[0.16em] text-fog">
         {empezar.eyebrow}
       </h2>
       <ol>
