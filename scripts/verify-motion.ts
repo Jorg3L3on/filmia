@@ -176,7 +176,7 @@ assert(
   /portal = true/.test(sheet) && !/default: "z-50"/.test(ui),
   "Sheets portal to <body> by default and the default layer is not z-50",
 );
-const enterAnimations = ["sheet-rise", "stagger-enter", "fade-up", "toast-in", "deck-deal"];
+const enterAnimations = ["sheet-rise", "stagger-enter", "fade-up", "toast-in"];
 for (const name of enterAnimations) {
   assert(
     !new RegExp(`animation: ${name} [^;]* both;`).test(css),

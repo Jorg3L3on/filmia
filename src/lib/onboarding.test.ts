@@ -2,36 +2,38 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   BEDTIME_SLOTS,
-  EMPTY_YEAR_SELECTION,
+  bedtimeCopy,
+  hhmmToSlot,
+  moonElevation,
+  slotToHHMM,
+  suggestWeekendFrom,
+} from "./onboarding/bedtime";
+import { payoffEmptyKind, pickPayoffCard } from "./onboarding/payoff";
+import {
   FIRST_STEP,
   MIN_ONBOARDING_TITLES,
   ONBOARDING_STEPS,
   QUICK_PICK_STEP,
-  bedtimeCopy,
   countAccountTitles,
-  cycleYearPick,
-  hhmmToSlot,
   isOnboardingStepId,
-  moonElevation,
   needsQuickPicks,
   nextStep,
-  pickYearGrid,
   prevStep,
   quickPickRemaining,
   resolveBienvenidaEntry,
   resolveInitialStep,
   resolveLeave,
   stepIndex,
-  resolveOnboardingYear,
-  selectionFromLibrary,
-  slotToHHMM,
   stepAnnouncement,
   stepDirection,
-  suggestWeekendFrom,
-  yearGridNeedsFallback,
+} from "./onboarding/steps";
+import { pickYearGrid, resolveOnboardingYear, yearGridNeedsFallback } from "./onboarding/year";
+import {
+  EMPTY_YEAR_SELECTION,
+  cycleYearPick,
+  selectionFromLibrary,
   yearPickStateOf,
-} from "./onboarding";
-import { payoffEmptyKind, pickPayoffCard } from "./onboarding/payoff";
+} from "./onboarding/year-grid";
 import type { TonightDecks } from "./tonight-store";
 
 describe("bienvenida steps", () => {

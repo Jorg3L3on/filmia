@@ -29,7 +29,7 @@ const CSS = {
     .que-ver-atmosphere,.coverflow-soft-glow,.film-grain{display:none!important}`,
   noblend: `*,*::before,*::after{mix-blend-mode:normal!important;-webkit-mask-image:none!important;mask-image:none!important}`,
   nobackdrop: `*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}`,
-  noblur: `.coverflow-card-face,.que-ver-atmosphere-ghost,.genre-coverflow-glow{filter:none!important}`,
+  noblur: `.coverflow-card-face,.que-ver-atmosphere-ghost{filter:none!important}`,
   noanim: `*,*::before,*::after{animation-play-state:paused!important}`,
   nograin: `.film-grain{display:none!important}`,
 };

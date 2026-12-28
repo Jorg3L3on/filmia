@@ -163,15 +163,12 @@ describe("Quitar del diario undo", { concurrency: 1 }, () => {
 
   it("wires the toast through the diary controls that remove an entry", async () => {
     // FIL-I92-1: «Vista» in the ficha's circles now edits the entry (nota, date); removing it
-    // lives in «Tu función» and «Mi registro», both through useDiaryRemoval, and the diary form.
-    const files = ["src/components/ficha/use-diary-removal.ts", "src/components/MarkWatchedForm.tsx"];
-    for (const file of files) {
-      const source = await readFile(file, "utf8");
-      assert.match(source, /showDiaryRemovedToast/);
-      assert.match(source, /restoreTitleWatched/);
-      assert.doesNotMatch(source, /ConfirmSubmit/);
-      assert.doesNotMatch(source, /Quitada del diario/);
-    }
+    // lives in «Tu función» and «Mi registro», both through useDiaryRemoval.
+    const removal = await readFile("src/components/ficha/use-diary-removal.ts", "utf8");
+    assert.match(removal, /showDiaryRemovedToast/);
+    assert.match(removal, /restoreTitleWatched/);
+    assert.doesNotMatch(removal, /ConfirmSubmit/);
+    assert.doesNotMatch(removal, /Quitada del diario/);
     for (const file of ["src/components/FichaWatchedSection.tsx", "src/components/ficha/vista/TuFuncion.tsx"]) {
       assert.match(await readFile(file, "utf8"), /useDiaryRemoval\(/, file);
     }

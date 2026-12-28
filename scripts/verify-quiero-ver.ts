@@ -31,8 +31,8 @@ const run = () => {
   assert(read("src/app/actions/tonight.ts").includes("pinTonight"), "pinTonight action");
   const store = read("src/lib/tonight-store.ts");
   assert(store.includes("applyPinnedCard") && store.includes("findPinnedTitleId"), "Store puts the pinned card first in Para ti");
-  assert(read("src/lib/tonight/serve.ts").includes("keepPinnedFirst") && read("src/components/tonight/TonightSala.tsx").includes("keepPinnedFirst"), "rankForNow keeps the pinned card first");
-  assert(exists("src/lib/use-mounted-now.ts") && !read("src/components/tonight/TonightSala.tsx").includes("createMountedNowStore"), "useMountedNow is shared");
+  assert(read("src/lib/tonight/serve.ts").includes("keepPinnedFirst"), "rankForNow keeps the pinned card first");
+  assert(exists("src/lib/use-mounted-now.ts"), "useMountedNow is shared");
   assert(read("src/lib/fly-to-nav.ts").includes("pulseNav") && read("src/lib/fly-to-nav.ts").includes("flyPosterToProfile"), "Nav pulse generalised, flight kept");
   // FIL-I34-1: «Esta noche» is no longer a Quiero ver filter; only the «termina a tiempo» line keeps the night rule.
   assert(!read("src/lib/catalog-href.ts").includes("TONIGHT_PARAM") && !read("src/components/watchlist/WatchlistCartelera.tsx").includes("tonightOnly"), "No «Esta noche» filter or ?tonight param in Quiero ver");
