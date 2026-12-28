@@ -77,7 +77,7 @@ export const CatalogSortSheet = <Id extends string | null>({
         onClick={handleOpen}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={`${title}: ${label}`}
+        aria-label={label === title ? title : `${title}: ${label}`}
         className={cn(catalogBarButtonClass, buttonClassName)}
       >
         {icon ? <SortIcon /> : null}

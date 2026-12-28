@@ -17,6 +17,7 @@ import {
   groupArrivals,
   pageNotice,
   parseRecienLlegoFilters,
+  recienLlegoHref,
   type RecentArrival,
 } from "./recien-llego";
 
@@ -84,6 +85,14 @@ describe("countByPlatform", () => {
       { platform: "MAX", count: 2 },
     ]);
   });
+
+  it("keeps the chosen platform with 0, so its filter can be taken off (01-9)", () => {
+    const rows = [arrival("a", { platform: "MAX", kind: "MOVIE" }), arrival("b", { platform: "NETFLIX", kind: "SERIES" })];
+    assert.deepEqual(hoyCartelera(rows, { platform: "NETFLIX", kind: "MOVIE" }, ["NETFLIX", "PRIME", "MAX"]).platforms, [
+      { platform: "NETFLIX", count: 0 },
+      { platform: "MAX", count: 1 },
+    ]);
+  });
 });
 
 describe("filterArrivals", () => {
@@ -129,11 +138,22 @@ describe("parseRecienLlegoFilters", () => {
       platform: "NETFLIX",
       kind: "SERIES",
       page: 2,
+      days: [],
     });
   });
 
+  it("keeps the opened days in the address, there and back (01-7)", () => {
+    const view = { platform: "MAX" as const, page: 3, days: ["dia-2026-12-09", "dia-2026-12-05"] };
+    const href = recienLlegoHref(view);
+    assert.equal(href, "/recien-llego?plataforma=MAX&pagina=3&dias=2026-12-09_2026-12-05");
+    const params = Object.fromEntries(new URLSearchParams(href.split("?")[1]));
+    assert.deepEqual(parseRecienLlegoFilters(params), view);
+    assert.equal(recienLlegoHref({ page: 1, days: [] }), "/recien-llego");
+    assert.deepEqual(parseRecienLlegoFilters({ dias: "ayer_2026-12-09_<b>" }).days, ["dia-2026-12-09"]);
+  });
+
   it("drops unknown values", () => {
-    assert.deepEqual(parseRecienLlegoFilters({ plataforma: "NOPE", tipo: "x", pagina: "-3" }), { page: 1 });
+    assert.deepEqual(parseRecienLlegoFilters({ plataforma: "NOPE", tipo: "x", pagina: "-3" }), { page: 1, days: [] });
   });
 });
 
@@ -268,6 +288,25 @@ describe("pageDays (FIL-I84-4)", () => {
     );
     assert.equal(visible, 32);
     assert.equal(remaining, 1);
+  });
+
+  it("«Ver más» always adds titles, also after opening big days (01-6)", () => {
+    const days = orderArrivals(
+      Array.from({ length: 5 }, (_, day) =>
+        Array.from({ length: 30 }, (_, index) =>
+          arrival(`d${day}-${index}`, { availableSince: `2026-12-${String(12 - day).padStart(2, "0")}T15:00:00.000Z` }),
+        ),
+      ).flat(),
+    );
+    const open = new Set(["dia-2026-12-12", "dia-2026-12-11"]);
+    let before = pageDays(days, 2, NOW, open);
+    assert.equal(before.visible, 60);
+    for (let page = 3; page <= 5; page += 1) {
+      const after = pageDays(days, page, NOW, open);
+      assert.ok(after.visible > before.visible, `page ${page} adds titles`);
+      before = after;
+    }
+    assert.equal(before.remaining, 0);
   });
 
   it("pages small days as before", () => {

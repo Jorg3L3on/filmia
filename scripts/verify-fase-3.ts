@@ -166,10 +166,10 @@ const run = () => {
   );
   const diarioError = read("src/app/(diario)/error.tsx");
   assert(
-    diarioError.includes("danger-well") &&
+    diarioError.includes("vidrio-panel") &&
       diarioError.includes('variant="secondary"') &&
       diarioError.includes("Reintentar"),
-    "Diario error uses danger-well + secondary Reintentar",
+    "Inicio error uses the shared glass panel + a secondary way out (FIL-148)",
   );
   assert(
     read("src/components/DiaryCalendar.tsx").includes("abrir hoja del día"),

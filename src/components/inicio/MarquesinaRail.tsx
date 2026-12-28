@@ -43,7 +43,25 @@ export const MarquesinaVivo = ({ cards, count, children }: { cards: MarquesinaSl
   return <MarquesinaContext.Provider value={value}>{children}</MarquesinaContext.Provider>;
 };
 
-/** Long names step down a size, so almost every title fits on one line and Hoy stays put. */
+/** The card left in the middle, for the way back from its ficha (01-8). Per tab, like the back button's own memory. */
+const LAST_CARD_KEY = "filmia.inicio-carta";
+const readLastCard = () => {
+  try {
+    return window.sessionStorage.getItem(LAST_CARD_KEY);
+  } catch {
+    return null;
+  }
+};
+const writeLastCard = (id: string | undefined) => {
+  if (!id) return;
+  try {
+    window.sessionStorage.setItem(LAST_CARD_KEY, id);
+  } catch {
+    // Private mode: the deck just opens on its first card.
+  }
+};
+
+/** Long names step down a size, so almost every title fits on one line. */
 const nameSize = (name: string) => (name.length <= 16 ? "text-[32px]" : name.length <= 28 ? "text-[26px]" : "text-[22px]");
 
 /**
@@ -57,18 +75,20 @@ export const MarquesinaLinea = ({ fallback }: { fallback: string }) => {
   const genre = card?.genre ?? null;
   return (
     <div key={name} className="flex flex-col items-center gap-1.5 text-center motion-safe:animate-[fade-up_320ms_var(--ease-out)]" data-inicio="linea">
-      {/* One line kept even without genres, so a swipe never moves Hoy. */}
-      <p className="h-4 max-w-full truncate text-[11px] font-semibold uppercase leading-4 tracking-[0.18em] text-paper/60" data-inicio="genero">
+      {/* One line for the genres and two for the name, always: a swipe never moves what is below (01-12). */}
+      <p className="h-5 max-w-full truncate text-sm font-medium leading-5 text-paper/75" data-inicio="genero">
         {genre}
       </p>
-      <p
-        className={cn(
-          "line-clamp-2 min-h-[1.1em] max-w-[18ch] text-balance font-serif font-semibold leading-[1.05] tracking-[-0.025em] text-paper [overflow-wrap:anywhere] [text-shadow:0_2px_18px_rgb(0_0_0/0.55)]",
-          nameSize(name),
-        )}
-      >
-        {name}
-      </p>
+      <div className="flex min-h-[3.75rem] items-start">
+        <p
+          className={cn(
+            "line-clamp-2 max-w-[18ch] pb-[0.18em] text-balance font-serif font-semibold leading-[1.05] tracking-[-0.025em] text-paper [overflow-wrap:anywhere] [text-shadow:0_2px_18px_rgb(0_0_0/0.55)]",
+            nameSize(name),
+          )}
+        >
+          {name}
+        </p>
+      </div>
     </div>
   );
 };
@@ -128,6 +148,8 @@ export const MarquesinaRail = () => {
   const touching = useRef(false);
   const settleTimer = useRef<number | null>(null);
   const focusAfterSettle = useRef(false);
+  /** The cards as of the last render, for the opening scroll: it must not run again when the deck refreshes. */
+  const cardsRef = useRef(cards);
   // False on the server and while hydrating, true after: the scroll takes over from the picture.
   const mounted = useSyncExternalStore(subscribeNothing, () => true, () => false);
   const [center, setCenter] = useState(home);
@@ -199,11 +221,12 @@ export const MarquesinaRail = () => {
       }
     }
     paint();
+    writeLastCard(cards[((slotNow() % count) + count) % count]?.id);
     if (focusAfterSettle.current) {
       focusAfterSettle.current = false;
       slotRefs.current[slotNow()]?.focus({ preventScroll: true });
     }
-  }, [copies, count, paint]);
+  }, [cards, copies, count, paint]);
 
   const scheduleSettle = useCallback(() => {
     if (settleTimer.current !== null) {
@@ -222,7 +245,10 @@ export const MarquesinaRail = () => {
     if (!mounted || !rail) {
       return;
     }
-    rail.scrollLeft = scrollFor(home);
+    // Back from a ficha the deck opens on the card it was opened from; a new visit, on its first one.
+    const last = readLastCard();
+    const at = cardsRef.current.findIndex((card) => card.id === last);
+    rail.scrollLeft = scrollFor(home + Math.max(at, 0));
     paint();
   }, [mounted, home, paint]);
 
@@ -262,17 +288,18 @@ export const MarquesinaRail = () => {
   const realIndex = count > 0 ? center % count : 0;
   const lit = cards[realIndex];
 
-  useEffect(() => {
+  // Before the paint: coming back to another card, the name under the deck is already its own.
+  useLayoutEffect(() => {
     setActive?.(realIndex);
   }, [realIndex, setActive]);
 
-  // The middle card lights the page; one without its own light takes the accent.
+  // The middle card lights the page; one without its own light takes a neutral one.
   useEffect(() => {
     const section = railRef.current?.closest<HTMLElement>(".inicio-marquesina");
     if (!mounted || !section || !lit) {
       return;
     }
-    section.style.setProperty("--inicio-glow", lit.posterAmbient ?? "var(--accent-rgb)");
+    section.style.setProperty("--inicio-glow", lit.posterAmbient ?? "150 160 172");
   }, [lit, mounted]);
 
   const goTo = (slot: number) => {
@@ -281,6 +308,7 @@ export const MarquesinaRail = () => {
 
   const onSlotClick = (event: MouseEvent<HTMLAnchorElement>, slot: number) => {
     if (slot === center) {
+      writeLastCard(cards[slot % count]?.id);
       return;
     }
     event.preventDefault();
@@ -307,7 +335,7 @@ export const MarquesinaRail = () => {
         className="inicio-rail"
         role="group"
         aria-roledescription="carrusel"
-        aria-label="Tu mazo de esta noche. Usa las flechas para pasar de carta."
+        aria-label="Tu mazo de hoy. Usa las flechas para pasar de carta."
         onScroll={() => {
           paint();
           scheduleSettle();

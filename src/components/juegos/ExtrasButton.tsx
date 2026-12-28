@@ -18,7 +18,7 @@ export const ExtrasButton = ({ fresh, className }: { fresh: boolean; className?:
     Extras
     {fresh ? (
       <>
-        <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 size-3 rounded-full border-[2.5px] border-canvas bg-star" />
+        <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 size-3 rounded-full border-[2.5px] border-canvas bg-white" />
         <span className="sr-only">, hay algo nuevo</span>
       </>
     ) : null}

@@ -31,7 +31,6 @@ import {
   chartSourceLine,
   defaultChartKind,
   rankMovement,
-  SERVICE_TINT,
   type ActTwoSection,
   showsMovement,
   weeksOnListLabel,
@@ -82,8 +81,10 @@ const StatusDot = ({ title }: { title: ActTwoTitle }) => {
   const status = useActTwoActions().statusOf(title);
   if (!status) return null;
   return (
-    <span className={cn("act-two-status", status === "watched" ? "is-watched" : "is-queued")} aria-hidden="true">
-      {status === "watched" ? "✓" : "+"}
+    <span className="act-two-status" data-estado={status} aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill={status === "watched" ? "none" : "currentColor"} stroke="currentColor" strokeWidth={status === "watched" ? 2.6 : 1.75} strokeLinecap="round" strokeLinejoin="round">
+        <path d={status === "watched" ? "M5.5 12.5l4.2 4.2L18.5 8" : "M7 4.5h10v15l-5-3.8-5 3.8z"} />
+      </svg>
     </span>
   );
 };
@@ -135,7 +136,6 @@ const ServiceRanking = ({ charts, userPlatforms }: { charts: ServiceChart[]; use
       className="act-two-block act-two-ranking"
       aria-labelledby="act-two-ranking-title"
       data-act-two="ranking"
-      style={{ "--svc": SERVICE_TINT[platform] } as CSSProperties}
     >
       <div className="act-two-head">
         <h2 id="act-two-ranking-title" className="font-serif">
@@ -151,8 +151,7 @@ const ServiceRanking = ({ charts, userPlatforms }: { charts: ServiceChart[]; use
               type="button"
               aria-pressed={value === platform}
               onClick={() => choosePlatform(value)}
-              className={cn("act-two-service press-scale", focusRing)}
-              style={{ "--svc": SERVICE_TINT[value] } as CSSProperties}
+              className={cn("act-two-service vidrio press-scale", value === platform && "vidrio-elegido", focusRing)}
             >
               <PlatformLogo platform={value} size={22} className="rounded-[7px]" />
               {PLATFORM_SERVICE_LABEL[value]}
@@ -168,7 +167,7 @@ const ServiceRanking = ({ charts, userPlatforms }: { charts: ServiceChart[]; use
               type="button"
               aria-pressed={value === kind}
               onClick={() => setKind(value)}
-              className={cn("act-two-kind", focusRing)}
+              className={cn("act-two-kind", value === kind && "vidrio vidrio-elegido", focusRing)}
             >
               {CHART_KIND_LABEL[value]}
             </button>
@@ -399,7 +398,7 @@ export const HoyActTwo = ({
       <div className="inicio-act-two" data-inicio="plataformas">
         {INICIO_SECTIONS.map((section) => sections[section])}
         {/* The availability is JustWatch's (via TMDB): credited wherever it is shown (FIL-88). */}
-        <small className="block px-4 text-center text-xs text-fog sm:px-0">
+        <small className="block px-4 text-center text-sm text-fog sm:px-0">
           Disponibilidad: datos de{" "}
           <a href="https://www.justwatch.com/mx" target="_blank" rel="noopener noreferrer" className="relative underline-offset-2 hover:underline">
             JustWatch

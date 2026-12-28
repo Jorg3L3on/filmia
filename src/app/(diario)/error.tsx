@@ -8,28 +8,26 @@ type ErrorPageProps = {
   reset: () => void;
 };
 
-export default function HoyError({ error, reset }: ErrorPageProps) {
+export default function InicioError({ error, reset }: ErrorPageProps) {
   useEffect(() => {
     console.error(error);
   }, [error]);
 
   return (
-    <div className="mx-auto max-w-lg space-y-4 rounded-2xl border border-danger-line bg-danger-well px-6 py-16 text-center">
-      <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-danger">
-        Corte
-      </p>
-      <h1 className="font-serif text-3xl text-paper">Esta noche no cargó</h1>
-      <p className="text-sm leading-relaxed text-fog">
-        Esta escena falló. Reintenta; si sigue igual, el problema es nuestro, no
-        tuyo.
-      </p>
-      <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-        <Button type="button" variant="secondary" onClick={reset}>
-          Reintentar
-        </Button>
-        <Button href="/watchlist" variant="ghost">
-          Ir a Quiero ver
-        </Button>
+    <div className="mx-auto flex min-h-[70dvh] w-full max-w-md items-center px-4 py-10">
+      <div className="vidrio-panel w-full space-y-4 px-6 py-9 text-center">
+        <h1 className="font-serif text-3xl text-paper">Inicio no cargó</h1>
+        <p className="text-[15px] leading-relaxed text-fog">
+          Reintenta en un momento; si sigue fallando, el problema es nuestro, no tuyo.
+        </p>
+        <div className="flex flex-col gap-3 pt-2">
+          <Button type="button" size="lg" className="w-full" onClick={reset}>
+            Reintentar
+          </Button>
+          <Button href="/watchlist" size="lg" variant="secondary" className="w-full">
+            Ir a Quiero ver
+          </Button>
+        </div>
       </div>
     </div>
   );

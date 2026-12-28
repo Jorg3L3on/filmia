@@ -37,7 +37,7 @@ export const CatalogSheetSection = ({
 }) => (
   <div className="space-y-3">
     <div className="space-y-1">
-      <p className="text-xs font-medium uppercase tracking-[0.18em] text-fog">
+      <p className="text-sm font-medium text-fog">
         {title}
       </p>
       {hint ? <p className="text-sm text-fog">{hint}</p> : null}
