@@ -9,6 +9,7 @@ import { Button } from "@/components/Button";
 import { PosterImage } from "@/components/PosterImage";
 import { markRoomChanged } from "@/components/ver-juntos/room-changed";
 import { cn } from "@/lib/cn";
+import { showToast } from "@/lib/toast";
 import { SWIPE_THRESHOLD, swipeVerdict, type RoomCard } from "@/lib/ver-juntos/core";
 import { focusRing, glassIconClass } from "@/lib/ui";
 
@@ -53,6 +54,8 @@ export function DeslizarDeck({ roomId, cards, initialVoted, doneHref, doneLabel,
   /** One tap per card: closed from the tap until the next card is in place. */
   const locked = useRef(false);
   const timer = useRef<number | null>(null);
+  /** Cards whose vote failed while they were still leaving: they must not count as answered. */
+  const failed = useRef(new Set<string>());
 
   useEffect(
     () => () => {
@@ -67,7 +70,10 @@ export function DeslizarDeck({ roomId, cards, initialVoted, doneHref, doneLabel,
   const next = left[1] ?? null;
   const answered = cards.length - left.length;
 
-  const bringBack = (cardId: string) => setVoted((ids) => ids.filter((id) => id !== cardId));
+  const bringBack = (cardId: string) => {
+    failed.current.add(cardId);
+    setVoted((ids) => ids.filter((id) => id !== cardId));
+  };
 
   const save = async (cardId: string, yes: boolean) => {
     setSaving((n) => n + 1);
@@ -77,6 +83,7 @@ export function DeslizarDeck({ roomId, cards, initialVoted, doneHref, doneLabel,
       if (!answer.ok) {
         // The cards changed or the room closed: ask for what there is now instead of insisting.
         bringBack(cardId);
+        if (answer.reason === "tarjeta") showToast({ title: "Las tarjetas cambiaron", description: "Alguien entró o empezó otra ronda. Responde esta otra vez.", variant: "info" });
         router.refresh();
       }
     } catch {
@@ -97,9 +104,10 @@ export function DeslizarDeck({ roomId, cards, initialVoted, doneHref, doneLabel,
     const { id } = current;
     locked.current = true;
     setError(null);
+    failed.current.delete(id);
     void save(id, yes);
     const advance = () => {
-      setVoted((ids) => (ids.includes(id) ? ids : [...ids, id]));
+      if (!failed.current.has(id)) setVoted((ids) => (ids.includes(id) ? ids : [...ids, id]));
       setLeaving(null);
       setDx(0);
     };
@@ -187,9 +195,9 @@ export function DeslizarDeck({ roomId, cards, initialVoted, doneHref, doneLabel,
 
   return (
     <section aria-label="Tarjetas para votar" className="vj-mesa" onKeyDown={onKeyDown}>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {back}
-        <h1 className="min-w-0 flex-1 truncate font-serif text-2xl leading-tight text-paper">Deslizar</h1>
+        <h1 className="flex-1 font-serif text-2xl leading-tight text-paper">Deslizar</h1>
         <p className="shrink-0 text-sm font-semibold tabular-nums text-paper" aria-live="polite" data-testid="vj-cuenta">
           <span className="sr-only">Tarjeta </span>
           {Math.min(answered + (current ? 1 : 0), cards.length)} de {cards.length}

@@ -21,7 +21,6 @@ import { getListPeople } from "@/lib/list-invites";
 import { PLATFORM_SERVICE_LABEL } from "@/lib/labels";
 import { personFirstName } from "@/lib/person-avatar";
 import { joinEs } from "@/lib/tonight/score";
-import { eyebrowClass } from "@/lib/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -111,7 +110,7 @@ export default async function WatchTogetherPage({
       />
 
       <section aria-labelledby="ven-hoy" className="space-y-2">
-        <h2 id="ven-hoy" className={cn(eyebrowClass, "text-sm")}>
+        <h2 id="ven-hoy" className="text-sm font-medium uppercase tracking-[0.18em] text-[#c3cad0]">
           Ven hoy
         </h2>
         <div className="flex flex-wrap gap-2">
@@ -238,7 +237,7 @@ const PickRow = ({ pick, rank, listId, hero }: { pick: GroupView; rank: number; 
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex items-baseline gap-2">
             <span className="font-serif text-lg text-[#c3cad0] tabular-nums">{rank}</span>
-            <Link href={`/titulos/${film.catalogId}`} className={cn("min-w-0 font-serif leading-tight text-paper", hero ? "text-2xl" : "text-xl")}>
+            <Link href={`/titulos/${film.catalogId}`} className={cn("vidrio-toque relative min-w-0 font-serif leading-tight text-paper", hero ? "text-2xl" : "text-xl")}>
               {film.name}
             </Link>
           </div>

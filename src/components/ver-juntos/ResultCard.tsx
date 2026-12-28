@@ -7,17 +7,17 @@ import type { RoomMatch } from "@/lib/ver-juntos/core";
 export function ResultCard({ match, href, detail, nobodyHasIt }: { match: RoomMatch; href: string | null; detail?: string | null; nobodyHasIt: string }) {
   const meta = [match.year, detail].filter(Boolean).join(" · ");
   return (
-    <li className="vj-panel flex gap-4 p-3" data-testid="vj-match">
+    <li className="vj-panel flex flex-wrap gap-4 p-3" data-testid="vj-match">
       <div className="w-20 shrink-0 self-start overflow-hidden rounded-xl">
         <PosterImage name={match.title} posterPath={match.posterPath} tmdbSize="w185" sizes="80px" />
       </div>
-      <div className="flex min-w-0 flex-1 flex-col justify-center gap-2">
+      <div className="flex min-w-0 flex-[1_1_11rem] flex-col justify-center gap-2">
         <div>
           <p className="font-serif text-xl leading-tight text-paper">{match.title}</p>
           {meta ? <p className="mt-0.5 text-sm text-[#c3cad0]">{meta}</p> : null}
         </div>
         {href && match.platform && match.platformKey ? (
-          <a href={href} target="_blank" rel="noopener noreferrer" className={buttonClass({ variant: "secondary", className: "gap-2 self-start" })}>
+          <a href={href} target="_blank" rel="noopener noreferrer" className={buttonClass({ variant: "secondary", className: "h-auto max-w-full gap-2 self-start whitespace-normal px-4 text-left" })}>
             <PlatformLogo platform={match.platformKey} size={20} />
             Abrir en {match.platform}
           </a>

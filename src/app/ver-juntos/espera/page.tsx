@@ -40,7 +40,7 @@ export default async function EsperaPage({ searchParams }: { searchParams: Promi
   }
 
   const status = seat && !seat.group ? await loadRoomStatus(seat.roomId, seat.voter) : null;
-  if (!seat || seat.group || !status) return <RoomGone title="Espera" signedIn={(await getLiveSessionUser()) != null} />;
+  if (!seat || seat.group || !status) return <RoomGone title="La sala" signedIn={(await getLiveSessionUser()) != null} />;
   if (status.state === "resultado") redirect(`${VER_JUNTOS_PATH}/resultado?sala=${seat.roomId}`);
   if (status.state === "votando") redirect(`${VER_JUNTOS_PATH}/deslizar?sala=${seat.roomId}`);
   const partner = await loadPartnerName(seat.roomId, seat.voter);

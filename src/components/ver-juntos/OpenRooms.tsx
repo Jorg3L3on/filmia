@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 import { groupLabel, roomScreenPath, roomStateLabel, type OpenRoom, type RoomState } from "@/lib/ver-juntos/core";
-import { eyebrowClass, focusRing } from "@/lib/ui";
+import { focusRing } from "@/lib/ui";
 
 /** Full light when the room needs you, dim while it waits for someone else. */
 const YOUR_TURN: Record<RoomState, boolean> = {
@@ -19,7 +19,7 @@ export function OpenRooms({ rooms }: { rooms: OpenRoom[] }) {
   if (rooms.length === 0) return null;
   return (
     <section aria-labelledby="tus-salas" className="flex flex-col gap-3" data-salas-abiertas>
-      <h2 id="tus-salas" className={cn(eyebrowClass, "text-sm")}>
+      <h2 id="tus-salas" className="text-sm font-medium uppercase tracking-[0.18em] text-[#c3cad0]">
         Tus salas
       </h2>
       <ul className="vj-panel divide-y divide-white/10 overflow-hidden">
