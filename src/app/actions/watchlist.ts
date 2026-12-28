@@ -1,6 +1,6 @@
 "use server";
 
-import { and, asc, desc, eq, gte, sql } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { QUEUE_NOTE_MAX, QUEUE_NOTE_TOO_LONG } from "@/lib/text-limits";
 import { mxToday } from "@/lib/cine-core";
 import { FUTURE_DATE_ERROR, isFutureDiaryDate } from "@/lib/diary-date";
@@ -21,13 +21,21 @@ import {
   addToWatchlistFor,
   ensureWatchlistFor,
   markWatchedFor,
-  removeFromWatchlistFor,
   restoreImpliedRatingFor,
   restoreWatchedFor,
   setImpliedRatingFor,
 } from "@/lib/title-writes";
+import { isDomainError } from "@/lib/domain-error";
+import { readListUndo } from "@/lib/list-undo";
+import { removeFromListFor } from "@/lib/list-writes";
 import { requireUserId } from "@/lib/session";
 import { scheduleTonightRecompute } from "@/lib/tonight-store";
+import {
+  makeRoomAt,
+  moveOffWatchlistFor,
+  putBackOnWatchlistFor,
+  takeOffWatchlistFor,
+} from "@/lib/watchlist-writes";
 
 // Not exported: every export of a "use server" file is callable with any arguments.
 const ensureWatchlist = ensureWatchlistFor;
@@ -62,9 +70,53 @@ export const addToWatchlistFromForm = async (formData: FormData) => {
   await addToWatchlist(titleId, queueNote || undefined);
 };
 
-export const removeFromWatchlist = async (titleId: string) => {
+/** `undo` puts the title back as it was: hand it to `restoreToWatchlist`. */
+export const removeFromWatchlist = async (titleId: string): Promise<{ undo: string | null }> =>
+  takeOffWatchlistFor(await requireUserId(), titleId);
+
+type UndoAnswer = { ok: true } | { ok: false; error: string };
+
+/** «Deshacer» of «Quitar de Quiero ver»: back in its place, with its note and date. */
+export const restoreToWatchlist = async (undo: string): Promise<UndoAnswer> => {
   const userId = await requireUserId();
-  await removeFromWatchlistFor(userId, titleId);
+  const row = readListUndo(undo, userId);
+  if (!row) {
+    return { ok: false, error: "Ya no se puede deshacer. Agrégala de nuevo." };
+  }
+  try {
+    await putBackOnWatchlistFor(userId, row);
+    return { ok: true };
+  } catch (caught) {
+    if (isDomainError(caught)) return { ok: false, error: caught.message };
+    throw caught;
+  }
+};
+
+/** «Mover a una lista»: out of Quiero ver and into that list. `added` false: it was already there. */
+export const moveToListFromWatchlist = async (
+  titleId: string,
+  listId: string,
+): Promise<{ ok: true; undo: string | null; added: boolean; listName: string } | { ok: false; error: string }> => {
+  const userId = await requireUserId();
+  try {
+    return { ok: true, ...(await moveOffWatchlistFor(userId, titleId, listId)) };
+  } catch (caught) {
+    if (isDomainError(caught)) return { ok: false, error: caught.message };
+    throw caught;
+  }
+};
+
+/** «Deshacer» of a move. `addedToListId`: the list that did not have it before, so it leaves it again. */
+export const undoMoveFromWatchlist = async (
+  undo: string,
+  titleId: string,
+  addedToListId: string | null,
+): Promise<UndoAnswer> => {
+  const back = await restoreToWatchlist(undo);
+  if (back.ok && addedToListId) {
+    await removeFromListFor(await requireUserId(), addedToListId, titleId);
+  }
+  return back;
 };
 
 export const removeFromWatchlistById = async (titleId: string) => {
@@ -142,13 +194,7 @@ export const undoMarkWatched = async (titleId: string, place?: QueuePlace | null
       .onConflictDoNothing();
     // Reordered meanwhile, another film may hold that place: make room for this one.
     if (back && items.some((item) => item.position === back.position)) {
-      await db.batch([
-        db
-          .update(listItems)
-          .set({ position: sql`${listItems.position} + 1` })
-          .where(and(eq(listItems.listId, watchlist.id), gte(listItems.position, back.position))),
-        insert,
-      ]);
+      await db.batch([makeRoomAt(watchlist.id, back.position), insert]);
     } else {
       await insert;
     }

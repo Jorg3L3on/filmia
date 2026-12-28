@@ -3,10 +3,12 @@ import { EmptyState } from "@/components/EmptyState";
 import { WatchlistBodySkeleton } from "@/components/PageSkeletons";
 import { WatchlistView } from "@/components/watchlist/WatchlistView";
 import {
+  getAssignableLists,
   getCurrentUserProfile,
   getUserStreamingPlatforms,
   getWatchlist,
 } from "@/lib/queries";
+import { isSeriesStatusListSlug } from "@/lib/list-slugs";
 import { scheduleMissingTitleOverviews } from "@/lib/title-overview-schedule";
 import { loadSavedViews } from "@/lib/saved-views-store";
 import { parseNightEnds } from "@/lib/tonight/time";
@@ -66,9 +68,13 @@ const WatchlistBody = async () => {
   // Runtime too (FIL-I24-7): Cortas, Duración and «Más cortas» need it.
   scheduleMissingTitleOverviews(items.map((item) => item.title), { runtime: true });
 
-  const [signals, savedViews] = profile
-    ? await Promise.all([loadWatchlistSignals(profile.id, now), loadSavedViews(profile.id)])
-    : [EMPTY_SIGNALS, []];
+  const [signals, savedViews, assignable] = profile
+    ? await Promise.all([loadWatchlistSignals(profile.id, now), loadSavedViews(profile.id), getAssignableLists()])
+    : [EMPTY_SIGNALS, [], []];
+  // «Mover a una lista»: the ones a person fills by hand (the series ones fill on their own).
+  const moveLists = assignable
+    .filter((list) => list.kind !== "WATCHLIST" && !isSeriesStatusListSlug(list.slug))
+    .map(({ id, name }) => ({ id, name }));
   const snoozedIds = new Set(signals.snoozedUntilByTitle.keys());
   const fichas = buildWatchlistFichas(items, { signals, userPlatforms, now });
   const rows = items.map((item) => toWatchlistRow(item, { userPlatforms, snoozedIds }));
@@ -89,6 +95,7 @@ const WatchlistBody = async () => {
       }}
       userPlatforms={userPlatforms}
       listId={watchlist?.id ?? ""}
+      moveLists={moveLists}
       nightEnds={profile?.nightEnds ?? parseNightEnds(null)}
       pinnedTitleId={signals.pinnedTitleId}
       savedViews={savedViews}
