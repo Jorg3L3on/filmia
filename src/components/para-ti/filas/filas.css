@@ -1,0 +1,1119 @@
+/* ── Para ti, in rows ───────────────────────────────────────────────────────────────────
+ * Covers, faces and logos; words only name a row. The page runs to both edges of the screen and
+ * its content starts at `--lado`. Buttons are Cine's clear glass (`.cine-vidrio`, `.cine-disco`).
+ * Motion uses the app's tokens and only transform and opacity (docs/motion.md).
+ */
+.fl {
+  --lado: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
+  --portada: 7rem;
+  --hueco: 10px;
+  position: relative;
+  isolation: isolate;
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+  padding-bottom: 2rem;
+}
+
+.fl-lado {
+  padding-inline: var(--lado);
+}
+
+/* The light stays while the rows go by. */
+.fl-luz {
+  position: fixed;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 40rem;
+  -webkit-mask-image: linear-gradient(180deg, #000 20%, transparent);
+  mask-image: linear-gradient(180deg, #000 20%, transparent);
+  pointer-events: none;
+}
+
+.fl-luz span {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(90% 70% at 22% 0%, rgb(var(--luz) / 0.42), transparent 72%),
+    radial-gradient(80% 60% at 92% 12%, rgb(var(--luz) / 0.26), transparent 70%);
+  opacity: 0;
+  transition: opacity 700ms var(--ease-out);
+}
+
+.fl-luz .is-on {
+  opacity: 1;
+}
+
+/* ── Top ── */
+.fl-tope {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 calc(var(--lado) + 3.25rem) 0 var(--lado);
+}
+
+.fl-h1 {
+  font-family: var(--font-serif);
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.fl-h1.is-chico {
+  font-size: clamp(24px, 7.4vw, 29px);
+}
+
+.fl-barra {
+  position: sticky;
+  z-index: 20;
+  top: env(safe-area-inset-top);
+  display: flex;
+  gap: 8px;
+  padding: 14px var(--lado) 10px;
+  pointer-events: none;
+}
+
+.fl-barra > * {
+  pointer-events: auto;
+}
+
+/* Rows pass under these two: the glass is thicker here so the words stay readable over any cover. */
+.fl-barra .fl-antojo,
+.fl-barra .fl-reloj {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.05)), rgb(18 22 27 / 0.76);
+  -webkit-backdrop-filter: blur(22px) saturate(130%);
+  backdrop-filter: blur(22px) saturate(130%);
+}
+
+.fl-antojo.cine-vidrio {
+  flex: 1;
+  justify-content: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding: 0 18px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.fl-antojo svg {
+  color: #ffb99c;
+}
+
+.fl-reloj.cine-disco,
+.fl-disco-m.cine-disco {
+  flex: none;
+  width: 50px;
+  height: 50px;
+}
+
+.fl-filtros {
+  display: flex;
+  gap: 8px;
+  padding-inline: var(--lado);
+}
+
+.fl-chip.cine-vidrio {
+  flex: none;
+  transition:
+    background-color var(--duration-tab) var(--ease-out),
+    color var(--duration-tab) var(--ease-out),
+    transform var(--duration-press) var(--spring);
+}
+
+.fl-chip:active {
+  transform: scale(0.96);
+}
+
+.fl-chip.is-logos {
+  gap: 0;
+  padding-inline: 14px;
+}
+
+.fl-chip-logo {
+  box-shadow: 0 0 0 1.5px rgb(14 17 20 / 0.9);
+  transition: opacity var(--duration-tab) var(--ease-out);
+}
+
+.fl-chip-logo + .fl-chip-logo {
+  margin-left: -5px;
+}
+
+.fl-chip.is-logos[aria-pressed="false"] .fl-chip-logo {
+  opacity: 0.55;
+}
+
+.fl-chip[aria-pressed="true"],
+.fl-chip[aria-pressed="true"]:hover {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.96), rgb(255 255 255 / 0.82));
+  color: #14181d;
+  text-shadow: none;
+}
+
+/* ── A row ── */
+.fl-fila {
+  position: relative;
+  padding-top: 28px;
+  /* Rows far from the screen are not painted; each keeps its place. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 262px;
+}
+
+.fl-fila.is-grande {
+  --portada: 9.875rem;
+  --hueco: 14px;
+  contain-intrinsic-size: auto 335px;
+}
+
+.fl-filas > .fl-fila {
+  animation: fl-entra var(--duration-enter) var(--ease-out) backwards;
+}
+
+.fl-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline: var(--lado);
+}
+
+.fl-cabeza-ir {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 44px;
+  border-radius: 10px;
+}
+
+.fl-porque {
+  display: block;
+  overflow: hidden;
+  color: #b3bac2;
+  font-size: 14px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fl-titulo {
+  font-family: var(--font-serif);
+  font-size: 23px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.is-grande .fl-titulo {
+  font-size: 28px;
+}
+
+.fl-flecha {
+  display: inline-block;
+  margin-left: 4px;
+  vertical-align: -2px;
+}
+
+.fl-puntos {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  border-radius: 50%;
+  color: #b3bac2;
+}
+
+.fl-semilla {
+  flex: none;
+  display: block;
+  width: 30px;
+  height: 45px;
+  overflow: hidden;
+  border-radius: 5px;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.2);
+}
+
+.fl-anillo {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.fl-anillo.is-grande {
+  width: 56px;
+  height: 56px;
+  font-size: 16px;
+}
+
+.fl-anillo.is-largo {
+  font-size: 12px;
+}
+
+.fl-anillo svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke: rgb(255 255 255 / 0.2);
+  stroke-width: 3;
+}
+
+.fl-anillo-va {
+  stroke: #fff;
+  stroke-linecap: round;
+}
+
+/* ── Rail ── */
+.fl-riel-caja {
+  position: relative;
+}
+
+.fl-riel {
+  display: flex;
+  gap: var(--hueco);
+  /* The bottom room is for the covers' shadow; the margin gives it back. */
+  margin-bottom: -24px;
+  padding: 14px var(--lado) 30px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--lado);
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.fl-riel::-webkit-scrollbar {
+  display: none;
+}
+
+.fl-riel > li {
+  flex: none;
+  scroll-snap-align: start;
+}
+
+.fl-riel.is-gente {
+  gap: 16px;
+  margin-bottom: -22px;
+}
+
+.fl-mover {
+  display: none;
+}
+
+.fl-portada {
+  position: relative;
+  flex: none;
+  display: block;
+  width: var(--portada);
+  aspect-ratio: 2 / 3;
+  border-radius: 8px;
+  background: #171c21;
+  box-shadow:
+    0 14px 26px -14px #000,
+    0 2px 6px rgb(0 0 0 / 0.3);
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.fl-portada-img {
+  border-radius: 8px;
+  transition: opacity var(--duration-tab) var(--ease-out);
+}
+
+.fl-portada::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  pointer-events: none;
+}
+
+.fl-portada.is-vista .fl-portada-img,
+.fl-portada.is-vista .fl-logo {
+  opacity: 0.5;
+}
+
+.fl-logo {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  border-radius: 6px;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.16),
+    0 2px 8px rgb(0 0 0 / 0.45);
+}
+
+.fl-vista {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  color: #14181d;
+}
+
+.fl-riel.is-numerada {
+  gap: 6px;
+  padding-left: calc(var(--lado) - 6px);
+}
+
+.is-numerada > li {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  width: calc(var(--portada) + 60px);
+}
+
+.is-numerada > li:nth-child(n + 10) {
+  width: calc(var(--portada) + 104px);
+}
+
+.fl-numero {
+  position: absolute;
+  bottom: -6px;
+  left: 0;
+  color: transparent;
+  font-family: var(--font-serif);
+  font-size: calc(var(--portada) * 1.054);
+  font-weight: 700;
+  line-height: 0.86;
+  letter-spacing: -0.06em;
+  -webkit-text-stroke: 2px rgb(255 255 255 / 0.72);
+}
+
+.fl-cara {
+  --cara: 92px;
+  display: block;
+  width: var(--cara);
+  border-radius: 12px;
+  text-align: center;
+}
+
+.fl-cara-foto {
+  width: var(--cara);
+  height: var(--cara);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.22);
+}
+
+.fl-cara > span:last-child {
+  display: block;
+  margin-top: 8px;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── «¿Ya la viste?» ── */
+.fl-fila.fl-pregunta {
+  padding: 40px var(--lado) 0;
+  contain-intrinsic-size: auto 238px;
+}
+
+.fl-pregunta-caja {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.fl-pregunta-poster {
+  flex: none;
+  display: block;
+  width: 132px;
+  height: 198px;
+  overflow: hidden;
+  border-radius: 8px;
+  box-shadow: 0 14px 26px -14px #000;
+}
+
+.fl-pregunta-titulo {
+  font-family: var(--font-serif);
+  font-size: 25px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.fl-no-vista,
+.fl-deshacer {
+  min-height: 44px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.fl-no-vista {
+  margin-top: 8px;
+  color: #d3d9de;
+}
+
+.fl-deshacer {
+  font-weight: 600;
+}
+
+.fl-deshacer:disabled {
+  opacity: 0.5;
+}
+
+.fl-respondida.cine-vidrio {
+  display: flex;
+  gap: 14px;
+  max-width: 32rem;
+  padding: 12px 18px 12px 12px;
+  border-radius: 24px;
+  font-size: 16px;
+  animation: fl-entra var(--duration-enter) var(--ease-out);
+}
+
+/* ── A row's menu ── */
+.fl-menu {
+  padding: 10px 20px 0;
+}
+
+.fl-menu-cabeza {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 12px 0 18px;
+}
+
+.fl-menu-poster {
+  flex: none;
+  display: block;
+  width: 84px;
+  height: 126px;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.fl-menu-titulo {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.fl-opcion {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 56px;
+  border-top: 1px solid rgb(255 255 255 / 0.1);
+  font-size: 17px;
+  font-weight: 500;
+  text-align: left;
+}
+
+/* ── The peek ── */
+.fl-vistazo {
+  position: fixed;
+  z-index: 90;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: env(safe-area-inset-top) 1rem env(safe-area-inset-bottom);
+}
+
+.fl-vistazo-fondo {
+  position: absolute;
+  inset: 0;
+  background: rgb(8 10 12 / 0.62);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  animation: fl-aparece var(--duration-enter) var(--ease-out);
+}
+
+.fl-vistazo-caja {
+  --alto: min(28.125rem, calc(100dvh - 15rem));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  outline: none;
+  animation: fl-crece var(--duration-morph) var(--spring);
+}
+
+.fl-vistazo-poster {
+  position: relative;
+  width: calc(var(--alto) / 1.5);
+  height: var(--alto);
+  border-radius: 8px;
+  box-shadow: 0 24px 42px -16px #000;
+}
+
+.fl-vistazo-poster > :first-child {
+  border-radius: 8px;
+}
+
+.fl-vistazo-poster .fl-logo {
+  top: 10px;
+  right: 10px;
+}
+
+.fl-vistazo-hacer {
+  display: flex;
+  gap: 14px;
+  margin-top: 26px;
+}
+
+.fl-vistazo-hacer .cine-disco {
+  width: 56px;
+  height: 56px;
+}
+
+.fl-ver.cine-cristal {
+  gap: 10px;
+  width: min(300px, 100%);
+  min-height: 52px;
+  margin-top: 18px;
+  font-size: 16px;
+}
+
+/* ── Pages of one row, a route, a person ── */
+.fl-cuadricula {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 11px;
+}
+
+.fl-cuadricula .fl-portada {
+  width: 100%;
+}
+
+.fl-elegir .fl-portada-img {
+  opacity: 0.7;
+}
+
+.fl-elegir[aria-pressed="true"] .fl-portada-img {
+  opacity: 1;
+}
+
+.fl-elegida {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #fff;
+  color: #14181d;
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity var(--duration-press) var(--ease-out),
+    transform var(--duration-press) var(--spring);
+}
+
+[aria-pressed="true"] > .fl-elegida {
+  opacity: 1;
+  transform: none;
+}
+
+.fl-listo {
+  position: sticky;
+  z-index: 20;
+  bottom: calc(6rem + env(safe-area-inset-bottom));
+  margin-top: 1.25rem;
+}
+
+.fl-listo .cine-cristal {
+  display: flex;
+  width: 100%;
+  max-width: 26rem;
+  min-height: 52px;
+  margin-inline: auto;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.25), rgb(255 255 255 / 0.1)), rgb(18 22 27 / 0.7);
+  font-size: 16px;
+}
+
+.fl-vacio {
+  padding: 3rem var(--lado);
+  color: #c4cad1;
+  font-size: 16px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.fl-hueco {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.07);
+  box-shadow: none;
+}
+
+.fl-hueco::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.08), transparent);
+  transform: translateX(-100%);
+  animation: fl-brilla 1.6s ease-in-out infinite;
+}
+
+/* ── Desktop ── */
+@media (min-width: 64rem) {
+  .fl {
+    /* The same edge as the bar with the logo. */
+    --lado: max(3rem, calc(50vw - 35rem));
+    --portada: 10.5rem;
+    --hueco: 16px;
+  }
+
+  .fl-fila {
+    padding-top: 40px;
+    contain-intrinsic-size: auto 372px;
+  }
+
+  .fl-fila.is-grande {
+    --portada: 14.5rem;
+    --hueco: 16px;
+    contain-intrinsic-size: auto 470px;
+  }
+
+  .fl-fila[data-familia="ruta"] {
+    --portada: 11.5rem;
+  }
+
+  .fl-tope {
+    min-height: 74px;
+    padding-inline: var(--lado);
+  }
+
+  .fl-h1 {
+    font-size: 52px;
+    line-height: 1;
+  }
+
+  /* One line: the title on the left, this in the middle, the filters on the right. */
+  .fl-barra {
+    top: 3.5rem;
+    width: min(520px, 100vw - 44rem);
+    margin: -74px auto 0;
+    padding: 12px 0;
+  }
+
+  .fl-filtros {
+    justify-content: flex-end;
+    margin-top: -59px;
+    pointer-events: none;
+  }
+
+  .fl-filtros > * {
+    pointer-events: auto;
+  }
+
+  .fl-titulo {
+    font-size: 28px;
+  }
+
+  .is-grande .fl-titulo {
+    font-size: 34px;
+  }
+
+  .fl-riel {
+    padding-top: 18px;
+  }
+
+  .fl-cara {
+    --cara: 132px;
+  }
+
+  .fl-cuadricula {
+    grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+    gap: 20px 16px;
+  }
+
+  .fl-listo {
+    bottom: 2rem;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fl-riel {
+    scroll-snap-type: none;
+  }
+
+  .fl-mover.cine-disco {
+    position: absolute;
+    top: calc(50% - 22px);
+    display: grid;
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.06)), rgb(18 22 27 / 0.72);
+    opacity: 0;
+    transition: opacity var(--duration-hover) var(--ease-out);
+  }
+
+  .fl-mover .fl-flecha {
+    display: block;
+    margin: 0;
+  }
+
+  .fl-mover.is-antes {
+    left: 10px;
+  }
+
+  .fl-mover.is-despues {
+    right: 10px;
+  }
+
+  .fl-riel-caja:hover .fl-mover {
+    opacity: 1;
+  }
+
+  .fl-puntos:hover {
+    background: rgb(255 255 255 / 0.08);
+    color: #fff;
+  }
+}
+
+@keyframes fl-entra {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes fl-aparece {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fl-crece {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+}
+
+@keyframes fl-brilla {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fl-filas > .fl-fila,
+  .fl-respondida.cine-vidrio,
+  .fl-vistazo-fondo,
+  .fl-vistazo-caja {
+    animation: fl-aparece var(--duration-reduced) linear;
+  }
+
+  .fl-luz span,
+  .fl-elegida {
+    transition-duration: var(--duration-reduced);
+  }
+
+  .fl-hueco::before {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .fl-barra .fl-antojo,
+  .fl-barra .fl-reloj,
+  .fl-listo .cine-cristal {
+    background: #2b333b;
+  }
+}
+
+/* ── Opened pages ── */
+.fl-arriba {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding-inline: var(--lado);
+}
+
+.fl-plataformas {
+  display: flex;
+  gap: 8px;
+  margin-block: 8px -8px;
+  padding: 8px var(--lado);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.fl-plataformas::-webkit-scrollbar {
+  display: none;
+}
+
+.fl-plataformas > * {
+  flex: none;
+}
+
+.fl-gente {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 22px 12px;
+  justify-items: center;
+  margin-top: 1.25rem;
+}
+
+/* The art runs under the status bar and melts into the page. */
+.fl-portadon {
+  position: absolute;
+  z-index: -1;
+  inset: calc(-2rem - env(safe-area-inset-top)) 0 auto;
+  height: calc(27.5rem + env(safe-area-inset-top));
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, #000 46%, transparent 97%);
+  mask-image: linear-gradient(180deg, #000 46%, transparent 97%);
+  animation: fl-aparece var(--duration-morph) var(--ease-out);
+}
+
+.fl-portadon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 18%;
+}
+
+.fl-portadon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(14 17 20 / 0.4), transparent 28%, transparent 46%, rgb(14 17 20 / 0.72) 88%);
+}
+
+.fl-heroe {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 13.75rem;
+}
+
+.fl-heroe.is-persona {
+  margin-top: 15.5rem;
+}
+
+.fl-h1.is-ruta {
+  font-size: 30px;
+}
+
+.fl-h1.is-persona {
+  font-size: 32px;
+  text-wrap: balance;
+}
+
+.fl-titulo.is-seccion {
+  font-size: 23px;
+}
+
+.fl-toca {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 8px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 2.5px #fff;
+  color: #14181d;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.fl-toca::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  bottom: 6px;
+  width: 4.75rem;
+  height: 24px;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.fl-nota {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  padding: 1px 7px;
+  border-radius: 10px;
+  background: rgb(14 17 20 / 0.78);
+  color: #f5c542;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+@media (min-width: 64rem) {
+  .fl-portadon {
+    inset-block-start: -3rem;
+    height: 34rem;
+  }
+
+  .fl-portadon.is-persona {
+    left: auto;
+    width: 34rem;
+    -webkit-mask-image: linear-gradient(180deg, #000 46%, transparent 97%), linear-gradient(90deg, transparent, #000 45%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(180deg, #000 46%, transparent 97%), linear-gradient(90deg, transparent, #000 45%);
+    mask-composite: intersect;
+  }
+
+  .fl-h1.is-ruta,
+  .fl-h1.is-persona {
+    font-size: 48px;
+  }
+
+  .fl-titulo.is-seccion {
+    font-size: 28px;
+  }
+
+  .fl-gente {
+    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  }
+}
+
+/* ── «Se me antoja» ── */
+.fl-h1.is-antojo {
+  font-size: clamp(30px, 9.7vw, 38px);
+  line-height: 1.06;
+}
+
+.fl-campo.cine-vidrio {
+  display: flex;
+  gap: 10px;
+  padding: 6px 6px 6px 18px;
+}
+
+.fl-campo:focus-within {
+  outline: 2px solid rgb(255 255 255 / 0.7);
+  outline-offset: 2px;
+}
+
+.fl-campo input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  outline: none;
+  background: transparent;
+  color: var(--paper);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.fl-campo input::placeholder {
+  color: #c4cad1;
+  opacity: 1;
+}
+
+.fl-campo .cine-disco {
+  flex: none;
+  width: 46px;
+  height: 46px;
+}
+
+.fl-campo .cine-disco:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.fl-pedido {
+  --portada: 6.5rem;
+  --hueco: 8px;
+  padding-top: 24px;
+}
+
+.fl-pedido.is-chica {
+  --portada: 5rem;
+}
+
+.fl-pedido .fl-riel {
+  padding-top: 8px;
+}
+
+.fl-pedido-cabeza {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline: var(--lado);
+}
+
+.fl-pedido-ir {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  min-height: 44px;
+  padding-block: 10px;
+  border-radius: 8px;
+}
+
+.fl-pedido-texto {
+  overflow: hidden;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fl-pedido-fecha {
+  flex: none;
+  color: #b3bac2;
+  font-size: 14px;
+}
+
+.fl-pie {
+  padding-top: 2.5rem;
+  color: #b3bac2;
+  font-size: 14px;
+}
+
+@media (min-width: 64rem) {
+  .fl-pedido {
+    --portada: 8.75rem;
+    --hueco: 14px;
+  }
+
+  .fl-pedido.is-chica {
+    --portada: 7rem;
+  }
+
+  .fl-h1.is-antojo {
+    font-size: 52px;
+  }
+
+  .fl-campo.cine-vidrio {
+    max-width: 40rem;
+  }
+
+  /* On its own page the field has the line to itself: the filters go under it, on the left. */
+  [data-para-ti="antojo"] .fl-filtros {
+    justify-content: flex-start;
+    margin-top: 0;
+  }
+}

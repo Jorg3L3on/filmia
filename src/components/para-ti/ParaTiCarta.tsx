@@ -43,7 +43,7 @@ export const metaLine = (title: Pick<PideTitle, "year" | "kind" | "runtimeMinute
   [title.year, title.kind === "SERIES" ? "Serie" : runtimeLabel(title.runtimeMinutes)].filter(Boolean).join(" · ");
 
 /** Each service's own id for the title (Wikidata via /api/titulos/enlaces), null while loading or when unknown. */
-const useWatchIds = (title: PideTitle, wanted: boolean) => {
+export const useWatchIds = (title: Pick<PideTitle, "key" | "kind" | "tmdbId">, wanted: boolean) => {
   const [found, setFound] = useState<{ key: string; ids: WatchIds } | null>(null);
   useEffect(() => {
     if (!wanted) return;

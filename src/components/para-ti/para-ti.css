@@ -1,5 +1,5 @@
-/* ── Para ti, as a deck (FIL-128) ───────────────────────────────────────────────────────
- * The page is Inicio's deck with Para ti's controls around it: conversations and switches on
+/* ── Se me antoja, as a deck (FIL-128) ───────────────────────────────────────────────────────
+ * The answer is Inicio's deck with its own controls around it: the way back and past asks on
  * top, the card in the middle said in words under it, one glass field to ask. The deck itself is
  * Inicio's (`.inicio-deck.is-rail` and friends, in globals.css); only its size and what Para ti
  * adds live here. Buttons are Cine's clear glass (`.cine-cristal`, `.cine-vidrio`, `.cine-disco`):
@@ -39,112 +39,6 @@
   pointer-events: none;
 }
 
-/* ── Top: conversations and switches ── */
-.pt-barra {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  min-width: 0;
-}
-
-.pt-top {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-}
-
-.pt-reloj {
-  flex: none;
-}
-
-.pt-hilos {
-  display: flex;
-  flex: 1;
-  gap: 0.375rem;
-  min-width: 0;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-  /* Room for the focus ring and the glass shadow, which the scroll box would cut. */
-  margin-block: -0.375rem;
-  padding-block: 0.375rem;
-  padding-inline: 2px 1.625rem;
-  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 1.5rem), transparent);
-  mask-image: linear-gradient(90deg, #000 calc(100% - 1.5rem), transparent);
-}
-
-.pt-hilos::-webkit-scrollbar {
-  display: none;
-}
-
-.pt-chip.cine-vidrio {
-  flex: none;
-  gap: 0.375rem;
-  min-height: 2.75rem;
-  padding: 0 0.875rem;
-  font-size: 14px;
-  line-height: 1;
-  letter-spacing: -0.01em;
-  transition:
-    background-color var(--duration-tab) var(--ease-out),
-    color var(--duration-tab) var(--ease-out),
-    transform var(--duration-press) var(--spring);
-}
-
-.pt-chip.cine-vidrio:active {
-  transform: scale(0.96);
-}
-
-.pt-chip[aria-pressed="true"] {
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.96), rgb(255 255 255 / 0.82));
-  color: #14181d;
-  text-shadow: none;
-}
-
-@media (hover: hover) {
-  .pt-chip.cine-vidrio[aria-pressed="true"]:hover {
-    background: linear-gradient(180deg, #fff, rgb(255 255 255 / 0.9));
-  }
-}
-
-.pt-chip-n {
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-  opacity: 0.72;
-}
-
-.pt-hilo-text {
-  display: inline-block;
-  max-width: 11rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  /* Descenders and the closing quote stay inside the clip. */
-  line-height: 1.3;
-}
-
-.pt-hilo-vivo {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-  animation: pt-pulso 1.2s ease-in-out infinite;
-}
-
-.pt-filtros {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  min-width: 0;
-}
-
-.pt-filtros-tipo {
-  display: flex;
-  gap: 0.375rem;
-}
-
 .pt-aviso {
   align-self: center;
   max-width: 32.5rem;
@@ -159,6 +53,24 @@
   color: #c9d0d6;
   text-align: center;
   text-wrap: balance;
+}
+
+/* ── Top: what was asked ── */
+.pt-cabeza {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.pt-cabeza-texto {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* ── The deck ── */
@@ -759,150 +671,11 @@
   transform: scale(0.97);
 }
 
-.pt-filtros.is-sheet {
-  flex-wrap: wrap;
-  justify-content: flex-start;
-}
-
 .pt-sheet-note {
   font-size: 14px;
   line-height: 1.4;
   color: #b6bec5;
   text-align: center;
-}
-
-.pt-pedidos-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.pt-pedidos-vacio {
-  padding-block: 1.5rem;
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--fog);
-  text-align: center;
-  text-wrap: balance;
-}
-
-.pt-pedidos-lista {
-  display: flex;
-  flex-direction: column;
-  gap: 0.875rem;
-}
-
-.pt-pedidos-items {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  margin-top: 0.375rem;
-}
-
-.pt-pedido {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  border-radius: 1rem;
-}
-
-.pt-pedido.is-on {
-  background: rgb(255 255 255 / 0.08);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
-}
-
-.pt-pedido-abrir {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 0.75rem;
-  min-width: 0;
-  min-height: 4rem;
-  padding: 0.375rem 0.25rem 0.375rem 0.5rem;
-  border-radius: 1rem;
-  text-align: left;
-}
-
-/* Three small posters, fanned like the deck they open. */
-.pt-pedido-fan {
-  position: relative;
-  flex: none;
-  width: 4.5rem;
-  height: 3.25rem;
-}
-
-.pt-pedido-poster {
-  position: absolute;
-  top: 0.25rem;
-  left: 50%;
-  width: 1.875rem;
-  aspect-ratio: 2 / 3;
-  overflow: hidden;
-  border-radius: 4px;
-  background: var(--well);
-  box-shadow:
-    0 6px 12px -6px #000,
-    inset 0 0 0 1px rgb(255 255 255 / 0.14);
-  transform: translateX(-50%);
-}
-
-.pt-pedido-poster:nth-child(1) {
-  z-index: 2;
-}
-
-.pt-pedido-poster:nth-child(2) {
-  transform: translateX(calc(-50% - 1.25rem)) translateY(0.2rem) rotate(-7deg);
-  filter: brightness(0.8);
-}
-
-.pt-pedido-poster:nth-child(3) {
-  transform: translateX(calc(-50% + 1.25rem)) translateY(0.2rem) rotate(7deg);
-  filter: brightness(0.8);
-}
-
-.pt-pedido-text {
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-  min-width: 0;
-}
-
-.pt-pedido-nombre {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  font-size: 14.5px;
-  font-weight: 600;
-  line-height: 1.25;
-  color: var(--paper);
-}
-
-.pt-pedido-meta {
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-  color: #b6bec5;
-}
-
-.pt-pedido-borrar {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 50%;
-  color: var(--fog);
-}
-
-@media (hover: hover) {
-  .pt-pedido-abrir:hover {
-    background: rgb(255 255 255 / 0.06);
-  }
-
-  .pt-pedido-borrar:hover {
-    color: var(--paper);
-  }
 }
 
 /*
@@ -911,10 +684,6 @@
  */
 @media (max-width: 39.99rem) and (max-height: 45rem) {
   .pt {
-    gap: 0.25rem;
-  }
-
-  .pt-barra {
     gap: 0.25rem;
   }
 
@@ -952,34 +721,8 @@
     mask-image: radial-gradient(ellipse 58% 62% at 50% 42%, #000 35%, transparent 78%);
   }
 
-  .pt-barra {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-  }
-
-  .pt-top {
-    flex: 1;
-  }
-
-  .pt-filtros {
-    flex: none;
-  }
-
   .pt .inicio-deck.is-rail {
     --slot: clamp(6.5rem, calc((100cqh - 2.25rem) / 1.83), 12.5rem);
-  }
-}
-
-@media (max-width: 22.5rem) {
-  .pt-filtros,
-  .pt-filtros-tipo {
-    gap: 0.25rem;
-  }
-
-  .pt-filtros .pt-chip.cine-vidrio {
-    padding-inline: 0.625rem;
   }
 }
 
@@ -1014,14 +757,13 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pt-light,
-  .pt-carta,
-  .pt-estado,
-  .pt-hilo-vivo,
-  .pt-estado-dot,
-  .pt-deck .inicio-slot-face,
-  .pt-deck .pt-panel,
-  .pt-deck .pt-fantasma,
-  .pt-fantasma-luz {
+.pt-carta,
+.pt-estado,
+.pt-estado-dot,
+.pt-deck .inicio-slot-face,
+.pt-deck .pt-panel,
+.pt-deck .pt-fantasma,
+.pt-fantasma-luz {
     animation: none;
   }
 
@@ -1036,9 +778,16 @@
     background: #232a31;
   }
 
-  .pt-chip[aria-pressed="true"],
   .pt-segmento-item[aria-pressed="true"],
-  .pt-componer-send {
+.pt-componer-send {
     background: #f0f2f4;
   }
+}
+
+/* The switches inside the sheet to ask. */
+.pt-sheet .fl-filtros {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  margin: 0;
+  padding: 0;
 }

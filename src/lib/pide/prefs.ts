@@ -33,3 +33,10 @@ export const kindOfPrefs = (prefs: Pick<ParaTiPrefs, "movies" | "series">): Pide
 export const scopeOfPrefs = (prefs: Pick<ParaTiPrefs, "mine">, hasPlatforms: boolean): PideScope => (prefs.mine && hasPlatforms ? "mine" : "all");
 
 export const kindFitsPrefs = (kind: TitleKind, prefs: Pick<ParaTiPrefs, "movies" | "series">) => (kind === "SERIES" ? prefs.series : prefs.movies);
+
+/** The one kind on screen, or null with both. */
+export const onlyKindOf = (prefs: Pick<ParaTiPrefs, "movies" | "series">): "movies" | "series" | null => (prefs.movies && prefs.series ? null : prefs.movies ? "movies" : "series");
+
+/** «Películas» and «Series» as drawn on the rows: neither pressed is both; a tap leaves only that one, and a second tap brings both back. */
+export const toggleOnly = (prefs: ParaTiPrefs, which: "movies" | "series"): ParaTiPrefs =>
+  onlyKindOf(prefs) === which ? { ...prefs, movies: true, series: true } : { ...prefs, movies: which === "movies", series: which === "series" };

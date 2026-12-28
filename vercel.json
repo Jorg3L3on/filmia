@@ -51,6 +51,11 @@
       "path": "/api/cron/catalog-titles",
       "requestMethod": "GET"
     },
+    "para-ti-filas": {
+      "schedule": "0 11 * * *",
+      "path": "/api/cron/para-ti-filas",
+      "requestMethod": "GET"
+    },
     "juegos": {
       "schedule": "0 15 * * *",
       "path": "/api/cron/juegos",

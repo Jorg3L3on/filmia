@@ -728,6 +728,54 @@ export const paraTiPedido = pgTable(
 );
 
 /**
+ * Para ti's rows for one person, in order (`Fila[]` in `src/lib/filas/types.ts`): made at night and
+ * again after the library changes, so opening Para ti only reads them. One row per person and
+ * filter (`mine:all`, `all:MOVIE`…).
+ */
+export const paraTiFilas = pgTable(
+  "ParaTiFilas",
+  {
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    filtro: text("filtro").notNull(),
+    /** YYYY-MM-DD in America/Mexico_City. */
+    day: text("day").notNull(),
+    /** What the library and the signals looked like; when it differs the rows are made again. */
+    firma: text("firma").notNull(),
+    filas: jsonb("filas").notNull().default([]),
+    createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.filtro] })],
+);
+
+/**
+ * What a person said about a theme of Para ti («Más de esto», «Menos de esto», «Descansar esta
+ * fila»), the films they were asked about, and how many days they passed a row by. They see it and
+ * erase it in «Tu gusto».
+ */
+export const paraTiSenal = pgTable(
+  "ParaTiSenal",
+  {
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** A theme (`g:27`, `p:525`), a row (`genero:27`) or a question (`preg:M603`). */
+    key: text("key").notNull(),
+    /** The row's name when it was written, to show it in «Tu gusto». */
+    label: text("label").notNull().default(""),
+    /** 1 more, -1 less, 0 nothing said. */
+    gusto: integer("gusto").notNull().default(0),
+    restUntil: timestamp("restUntil", { precision: 3, mode: "date" }),
+    /** Days in a row it was on screen and left untouched. */
+    pasos: integer("pasos").notNull().default(0),
+    pasoDay: text("pasoDay"),
+    updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.key] })],
+);
+
+/**
  * FIL-95 · Claude's last answer to a Para ti request, kept a few hours per person. `hash` is a
  * sha256 of the request (never the words); `picks` are Claude's proposals (titles and reasons).
  */
