@@ -183,6 +183,9 @@
 }
 
 .pt-deck .inicio-slot {
+  /* Safari measures the row by the cards' width, not their flex basis: without one the row was 0 wide
+     and ended before the last card could reach the middle (FIL-160). */
+  width: var(--slot);
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
