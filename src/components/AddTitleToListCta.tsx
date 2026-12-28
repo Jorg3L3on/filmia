@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
-import { addTitleFromTmdbToList, removeTitleFromList } from "@/app/actions/lists";
+import { addTitleFromTmdbToList } from "@/app/actions/lists";
 import { Button } from "@/components/Button";
 import { PosterImage } from "@/components/PosterImage";
 import { Sheet, SheetHandle } from "@/components/Sheet";
@@ -16,10 +16,11 @@ import {
   type LocalListTitle,
   type TmdbListCandidate,
 } from "@/lib/list-add-candidates";
+import { removeFromListWithUndo } from "@/lib/list-remove-toast";
 import { showToast } from "@/lib/toast";
 import { retryAfterRevert, showActionError, TOAST_COPY, toastPoster } from "@/lib/toast-alerts";
 import { actionErrorMessage } from "@/lib/use-optimistic-action";
-import { fieldClass, focusRing, pillActionClass } from "@/lib/ui";
+import { fieldClass, focusRing, glassIconClass, pillActionClass } from "@/lib/ui";
 import {
   SegmentActionTooltip,
   SegmentPlusIcon,
@@ -61,6 +62,8 @@ export const AddTitleToListCta = ({
   // The rows as they were when the sheet opened (UX-12): an added title stays in its place as
   // «Añadida ✓» instead of vanishing when the list refreshes behind the sheet.
   const [shownTitles, setShownTitles] = useState(titles);
+  // The title each TMDB row became once added: without it the row could not be taken back (05-21).
+  const newIds = useRef(new Map<string, string>());
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const search = useTmdbDiscoverSearch({ enabled: tmdbEnabled });
@@ -191,22 +194,20 @@ export const AddTitleToListCta = ({
     });
   };
 
-  /** Tapping «Añadida ✓» on one of your titles takes it back off the list. */
+  /** Tapping a row already added takes it back off the list, with «Deshacer». */
   const runRemove = (keys: string[], name: string, removeId: string, posterPath?: string | null) => {
     if (!listId) {
       return;
     }
-    const poster = toastPoster(posterPath);
     setError(null);
-    markAdded(keys, false);
-    showToast({ title: TOAST_COPY.removedList, description: name, poster });
-    startTransition(async () => {
-      try {
-        await removeTitleFromList(listId, removeId);
-      } catch (caught) {
-        markAdded(keys, true);
-        setError(actionErrorMessage(caught, "No se pudo quitar el título."));
-      }
+    void removeFromListWithUndo({
+      listId,
+      titleId: removeId,
+      name,
+      poster: toastPoster(posterPath),
+      hide: () => markAdded(keys, false),
+      show: () => markAdded(keys, true),
+      onError: (caught) => setError(actionErrorMessage(caught, "No se pudo quitar el título.")),
     });
   };
 
@@ -220,8 +221,10 @@ export const AddTitleToListCta = ({
 
   const handleAddTmdb = ({ key, result, state, titleId: localId }: TmdbListCandidate) => {
     if (state === "in-list" || addedKeys.has(key)) {
-      if (state === "local" && localId && addedKeys.has(key)) {
-        runRemove([key, localId], result.name, localId, result.posterPath);
+      const removeId = state === "local" ? localId : newIds.current.get(key);
+      // While the first save is on its way there is no title to take off yet.
+      if (addedKeys.has(key) && removeId) {
+        runRemove(state === "local" ? [key, removeId] : [key], result.name, removeId, result.posterPath);
       }
       return;
     }
@@ -249,6 +252,7 @@ export const AddTitleToListCta = ({
         rejected.name = "ActionRejected";
         throw rejected;
       }
+      newIds.current.set(key, outcome.titleId);
     }, result.posterPath);
   };
 
@@ -260,7 +264,7 @@ export const AddTitleToListCta = ({
     <>
       <Link
         href={buscarHref}
-        className={`text-accent underline-offset-2 hover:underline ${focusRing}`}
+        className={`font-semibold text-paper underline decoration-white/50 underline-offset-4 ${focusRing}`}
         onClick={handleClose}
       >
         {label}
@@ -316,30 +320,21 @@ export const AddTitleToListCta = ({
         overlayLabel="Cerrar agregar título"
         dragDismiss
         portal
-        panelClassName="max-h-[min(40rem,88dvh)]"
+        // With the keyboard up the sheet stops under the clock: its title and ✕ stay in sight (05-7).
+        panelClassName="max-h-[min(40rem,88dvh,calc(100dvh_-_env(safe-area-inset-top)_-_0.75rem_-_var(--keyboard-height,0px)))]"
       >
         <div className="flex flex-col items-center px-5 pt-3">
           <SheetHandle className="sm:hidden" />
         </div>
-        <div className="flex items-start justify-between gap-3 border-b border-line px-5 pb-4">
+        <div className="flex items-center justify-between gap-3 border-b border-line px-5 pb-4">
           <div className="min-w-0">
-            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-fog">
-              Lista
-            </p>
             <h2 id={titleId} className="font-serif text-2xl text-paper">
               Agregar título
             </h2>
           </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={handleClose}
-            className="press-scale h-9 w-9 shrink-0 px-0"
-            aria-label="Cerrar"
-          >
+          <button type="button" onClick={handleClose} className={cn(glassIconClass, "size-11 shrink-0")} aria-label="Cerrar">
             <CloseIcon />
-          </Button>
+          </button>
         </div>
 
         <div className="space-y-3 border-b border-line px-5 py-4" data-no-sheet-drag>
@@ -354,6 +349,8 @@ export const AddTitleToListCta = ({
                 if (event.key === "Enter" && tmdbEnabled) {
                   event.preventDefault();
                   search.handleSearch();
+                  // «Buscar» on the phone's keyboard puts it away, so the results show.
+                  event.currentTarget.blur();
                 }
               }}
               placeholder="Interestelar, Dune, Severance…"
@@ -366,12 +363,12 @@ export const AddTitleToListCta = ({
           {error ? (
             <p
               role="alert"
-              className="rounded-xl border border-danger-line bg-danger-well px-3 py-2 text-sm text-danger"
+              className="vidrio-aviso px-3 py-2 text-sm"
             >
               {error}
             </p>
           ) : null}
-          <p className="text-xs text-mist">
+          <p className="text-sm text-fog">
             {tmdbEnabled ? (
               "Primero lo que ya está en Filmia; debajo, resultados de TMDB."
             ) : (
@@ -390,14 +387,13 @@ export const AddTitleToListCta = ({
           {filtered.length > 0 ? (
             <section className="space-y-2" aria-label="En Filmia">
               {showTmdb ? <SectionLabel>En Filmia</SectionLabel> : null}
-              <ul className="space-y-2">
+              <ul>
                 {visibleLocal.map((title) => (
                   <li key={title.id}>
                     <CandidateRow
                       name={title.name}
                       posterPath={title.posterPath}
                       meta={title.year ? String(title.year) : null}
-                      actionLabel={addedKeys.has(title.id) ? "Añadida ✓" : "Agregar"}
                       added={addedKeys.has(title.id)}
                       busy={isPending && pendingId === title.id}
                       onClick={() => handleAdd(title)}
@@ -417,20 +413,20 @@ export const AddTitleToListCta = ({
               {tmdbError ? (
                 <p
                   role="alert"
-                  className="rounded-xl border border-danger-line bg-danger-well px-3 py-2 text-sm text-danger"
+                  className="vidrio-aviso px-3 py-2 text-sm"
                 >
                   {tmdbError}{" "}
                   <button
                     type="button"
                     onClick={search.handleSearch}
-                    className={`text-accent underline-offset-2 hover:underline ${focusRing}`}
+                    className={`font-semibold text-paper underline decoration-white/50 underline-offset-4 ${focusRing}`}
                   >
                     Reintentar
                   </button>
                 </p>
               ) : null}
               {candidates.tmdb.length > 0 ? (
-                <ul className="space-y-2">
+                <ul>
                   {candidates.tmdb.map((candidate) => {
                     const { result } = candidate;
                     const justAdded = addedKeys.has(candidate.key);
@@ -445,7 +441,6 @@ export const AddTitleToListCta = ({
                           name={result.name}
                           posterPath={result.posterPath}
                           meta={meta}
-                          actionLabel={inList ? "En la lista" : justAdded ? "Añadida ✓" : "Agregar"}
                           added={justAdded}
                           busy={isPending && pendingId === candidate.key}
                           disabled={inList}
@@ -492,14 +487,13 @@ export const AddTitleToListCta = ({
 };
 
 const SectionLabel = ({ children }: { children: React.ReactNode }) => (
-  <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-mist">{children}</p>
+  <p className="text-sm font-semibold text-fog">{children}</p>
 );
 
 const CandidateRow = ({
   name,
   posterPath,
   meta,
-  actionLabel,
   disabled = false,
   added = false,
   busy = false,
@@ -509,7 +503,6 @@ const CandidateRow = ({
   name: string;
   posterPath: string | null;
   meta: string | null;
-  actionLabel: string;
   disabled?: boolean;
   added?: boolean;
   busy?: boolean;
@@ -526,9 +519,8 @@ const CandidateRow = ({
       muted ? `${name} ya está en la lista` : added ? `${name} añadida a la lista. Toca para quitarla` : `Agregar ${name} a la lista`
     }
     className={cn(
-      "card-physics press-scale flex w-full items-center gap-3 rounded-2xl border border-line bg-well px-3 py-2.5 text-left disabled:opacity-60",
-      "transition-[border-color,background-color,opacity] duration-[var(--duration-hover)] ease-[var(--ease-out)]",
-      "hover:border-white/40",
+      "press-scale -mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-2xl px-2 py-2 text-left disabled:opacity-60",
+      "transition-colors duration-[var(--duration-hover)] ease-[var(--ease-out)] hover:bg-white/[0.06]",
       focusRing,
     )}
   >
@@ -545,14 +537,15 @@ const CandidateRow = ({
       <span className="block truncate font-medium text-paper">{name}</span>
       {meta ? <span className="block truncate text-sm text-fog">{meta}</span> : null}
     </span>
-    <span
-      className={cn(
-        "shrink-0 text-xs font-medium uppercase tracking-[0.12em]",
-        muted ? "text-mist" : added ? "text-success" : "text-accent",
-      )}
-    >
-      {actionLabel}
-    </span>
+    {muted ? (
+      <span className="shrink-0 text-sm font-semibold text-fog">En la lista</span>
+    ) : (
+      <span className={cn("vidrio inline-flex size-11 shrink-0 items-center justify-center", added && "vidrio-elegido")}>
+        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d={added ? "M20 6 9 17l-5-5" : "M12 5v14M5 12h14"} />
+        </svg>
+      </span>
+    )}
   </button>
 );
 

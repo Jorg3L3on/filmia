@@ -40,7 +40,7 @@ const Boleto = ({ rank, item, editable }: { rank: number; item: YearTopItem | nu
   if (!item) {
     const texto = (
       <span className="lm-libre-texto">
-        <span className="font-serif text-[2.75rem] font-semibold leading-none text-[#ff8fc0] tabular-nums">{rank}</span>
+        <span className="font-serif text-[2.75rem] font-semibold leading-none text-paper tabular-nums">{rank}</span>
         <span className="text-sm font-semibold leading-[18px] text-paper">{editable ? `Agrega tu número ${rank}` : "Libre"}</span>
       </span>
     );
@@ -149,7 +149,7 @@ export const YearTopLista = ({
         </Link>
         {actions ? <div className="flex items-center justify-self-end [grid-area:compartir]">{actions}</div> : null}
         <header className="inicio-enter mt-[18px] min-w-0 [grid-area:titulo] lg:mt-0">
-          <p className={cn(eyebrow, "flex items-center gap-1.5 text-[#ff8fc0]")}>
+          <p className={cn(eyebrow, "flex items-center gap-1.5 text-[#c4cad1]")}>
             <Icon d={TROFEO} className="size-[15px]" width={2} />
             Tu top del año
           </p>
@@ -219,8 +219,8 @@ export const YearTopLista = ({
                 {editor ? (
                   <li data-lista="agrega">
                     <AbrirAgregar className="lm-fila is-ancha w-full rounded-lg text-left">
-                      <span className="w-8 shrink-0 text-center font-serif text-[1.875rem] font-semibold leading-none text-[#ff8fc0] tabular-nums lg:w-[38px] lg:text-[2.125rem]">{top.length + 1}</span>
-                      <span className="mejor-hueco grid h-[66px] w-11 shrink-0 place-items-center rounded-lg text-[#ffb3d4]">
+                      <span className="w-8 shrink-0 text-center font-serif text-[1.875rem] font-semibold leading-none text-paper tabular-nums lg:w-[38px] lg:text-[2.125rem]">{top.length + 1}</span>
+                      <span className="mejor-hueco grid h-[66px] w-11 shrink-0 place-items-center rounded-lg text-paper">
                         <Icon d={MAS} className="size-[18px]" width={2.2} />
                       </span>
                       <span className="min-w-0 flex-1">
@@ -234,8 +234,8 @@ export const YearTopLista = ({
                 {libre ? (
                   <li data-lista="libre">
                     <span className="lm-fila is-ancha">
-                      <span className="w-8 shrink-0 text-center font-serif text-[1.875rem] font-semibold leading-none text-[#ff8fc0] tabular-nums lg:w-[38px] lg:text-[2.125rem]">{libre.rank}</span>
-                      <span className="mejor-hueco grid h-[66px] w-11 shrink-0 place-items-center rounded-lg text-[#ffb3d4]">
+                      <span className="w-8 shrink-0 text-center font-serif text-[1.875rem] font-semibold leading-none text-paper tabular-nums lg:w-[38px] lg:text-[2.125rem]">{libre.rank}</span>
+                      <span className="mejor-hueco grid h-[66px] w-11 shrink-0 place-items-center rounded-lg text-paper">
                         <Icon d={MAS} className="size-[18px]" width={2.2} />
                       </span>
                       <span className="min-w-0 flex-1">

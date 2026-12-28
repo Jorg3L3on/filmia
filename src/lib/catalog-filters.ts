@@ -32,6 +32,12 @@ export const CATALOG_ORDER_OPTIONS = [
   { id: "name" as const, label: "Título", icon: "az" },
 ] as const satisfies ReadonlyArray<CatalogOrderOption>;
 
+/** A list also has its own order: no `sort` in the address (05-5: it could not be chosen back). */
+export const LIST_ORDER_OPTIONS = [
+  { id: null, label: "Como la armaste", icon: "queue" },
+  ...CATALOG_ORDER_OPTIONS,
+] as const satisfies ReadonlyArray<{ id: CatalogSort | null; label: string; icon: CatalogOrderIconName }>;
+
 const FEATURED_MX: Platform[] = [
   Platform.NETFLIX,
   Platform.DISNEY,

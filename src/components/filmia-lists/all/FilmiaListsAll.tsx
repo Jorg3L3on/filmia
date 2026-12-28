@@ -33,8 +33,8 @@ export const FilmiaListsAll = ({
             aria-current={active ? "page" : undefined}
             scroll={false}
             className={cn(
-              "rounded-full border px-4 py-1.5 text-sm transition-colors",
-              active ? "border-white bg-white text-[#14181d]" : "border-white/15 text-fog hover:border-white/30 hover:text-paper",
+              "vidrio press-scale inline-flex min-h-11 items-center px-4 text-sm font-semibold",
+              active && "vidrio-elegido",
               focusRing,
             )}
           >
@@ -44,7 +44,7 @@ export const FilmiaListsAll = ({
       })}
     </nav>
     {lists.length === 0 ? (
-      <p className="rounded-2xl border border-white/10 px-4 py-6 text-center text-fog">
+      <p className="vidrio-panel px-4 py-8 text-center text-fog">
         {filter === "todas" ? "Aún no hay listas de Filmia." : "No hay listas de este tipo todavía."}
       </p>
     ) : (

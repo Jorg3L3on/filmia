@@ -1,7 +1,6 @@
 "use client";
 
 import { fichaPillClass } from "@/components/filmia-lists/detail/pill";
-import { cn } from "@/lib/cn";
 import { useFilmiaListFollow } from "./useFilmiaListFollow";
 
 /**
@@ -9,7 +8,7 @@ import { useFilmiaListFollow } from "./useFilmiaListFollow";
  * gets new titles. Tapping again («Siguiendo») stops following it. Shares its value with the «⋯» menu.
  */
 export const FollowButton = ({ slug, following: initial }: { slug: string; following: boolean }) => {
-  const { following, pending, error, toggle } = useFilmiaListFollow(slug, initial);
+  const { following, pending, toggle } = useFilmiaListFollow(slug, initial);
 
   return (
     <span className="inline-flex items-center gap-2" data-part="filmia-list-follow">
@@ -20,7 +19,7 @@ export const FollowButton = ({ slug, following: initial }: { slug: string; follo
         aria-pressed={following}
         aria-label={following ? "Dejar de seguir esta lista" : "Seguir esta lista"}
         title={following ? "Te avisamos en Listas cuando sume títulos. Toca para dejar de seguirla." : "Te avisamos en Listas cuando sume títulos."}
-        className={fichaPillClass({ on: following, pending, className: cn("h-10 px-4", !following && "border-white/15 bg-black/30 backdrop-blur-md hover:bg-black/45") })}
+        className={fichaPillClass({ on: following, pending })}
       >
         {following ? (
           <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
@@ -34,11 +33,6 @@ export const FollowButton = ({ slug, following: initial }: { slug: string; follo
         )}
         {following ? "Siguiendo" : "Seguir"}
       </button>
-      {error ? (
-        <span role="alert" className="text-sm text-red-300">
-          {error}
-        </span>
-      ) : null}
     </span>
   );
 };

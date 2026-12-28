@@ -35,8 +35,10 @@ export default async function FilmiaListPage({ params }: { params: Promise<{ slu
         nav={
           <>
             {/* Back to where they came from (Inicio, Listas, a ficha…); Listas on a direct link. */}
-            <BackButton fallback={{ href: "/listas", label: "Listas" }} />
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-1">
+              <BackButton fallback={{ href: "/listas", label: "Listas" }} className="min-w-0 !shrink" />
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
               <FollowButton slug={list.slug} following={following} />
               {/* The phone keeps the list's other actions in «⋯» (Todas a Quiero ver, compartir…). */}
               <FilmiaListMenuButton />

@@ -441,8 +441,8 @@ export const DeckCard = memo(function DeckCard({
           </span>
         ) : null}
         {title.addedBy ? (
-          // Canvas «Avatar de quien agregó»: 20 px, 6 px from the corner (the platform takes the right one).
-          <span className="pointer-events-none absolute left-1.5 top-1.5 z-10">
+          // Canvas «Avatar de quien agregó»: 20 px, 6 px from the corner. On the right: «Visto» has the left one (05-14).
+          <span className="pointer-events-none absolute right-1.5 top-1.5 z-10">
             <PersonAvatar person={title.addedBy} size={20} />
           </span>
         ) : null}

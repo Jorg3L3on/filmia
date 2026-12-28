@@ -9,7 +9,7 @@ export const DeFilmiaShelfRetry = () => {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   return (
-    <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 px-4 py-3 text-sm text-fog">
+    <div role="status" className="flex flex-wrap items-center justify-between gap-3 vidrio-panel px-4 py-3 text-sm text-fog">
       <span>No pudimos cargar las listas de Filmia.</span>
       <button
         type="button"
