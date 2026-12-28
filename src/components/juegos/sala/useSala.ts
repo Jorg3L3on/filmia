@@ -14,6 +14,8 @@ import type { Foto, Orden } from "@/lib/juegos/sala/core";
 const RITMO_JUEGO = 1000;
 const RITMO_SALA = 1600;
 const RITMO_LENTO = 5000;
+/** A question nobody answers is dropped after this long and asked again: one lost on the way must not stop the screen. */
+const LIMITE = 8000;
 
 const llave = (clave: string) => `filmia:sala:${clave}`;
 
@@ -91,12 +93,15 @@ export const useSala = (clave: string, modo: "pantalla" | "telefono"): Sala => {
       enCurso = true;
       clearTimeout(espera);
       let ritmo = RITMO_SALA;
+      const corte = new AbortController();
+      const limite = setTimeout(() => corte.abort(), LIMITE);
       try {
         const salida = Date.now();
         const con = token.current;
         const respuesta = await fetch(`/sala/${clave}/estado${modo === "pantalla" ? "?como=pantalla" : ""}`, {
           cache: "no-store",
           headers: con ? { "x-butaca": con } : undefined,
+          signal: corte.signal,
         });
         const llegada = Date.now();
         const cuerpo = (await respuesta.json()) as { ok: true; foto: Foto } | { ok: false; error: string };
@@ -123,6 +128,7 @@ export const useSala = (clave: string, modo: "pantalla" | "telefono"): Sala => {
         if (fallos >= 3) setSinRed(true);
         ritmo = Math.min(RITMO_LENTO, RITMO_SALA * fallos);
       } finally {
+        clearTimeout(limite);
         enCurso = false;
         if (vivo) espera = setTimeout(pregunta, document.hidden ? RITMO_LENTO : ritmo);
       }
