@@ -25,9 +25,9 @@ type ShareButtonProps = {
 /** A page still loading after this (a slow TMDB block) no longer holds the image back. */
 const MAX_WAIT_MS = 4000;
 
-const isAbort = (error: unknown) => error instanceof DOMException && error.name === "AbortError";
+export const isAbort = (error: unknown) => error instanceof DOMException && error.name === "AbortError";
 
-const copyLink = async (url: string) => {
+export const copyLink = async (url: string) => {
   try {
     await navigator.clipboard.writeText(url);
     showToast({ title: TOAST_COPY.linkCopied, description: "Pégalo donde quieras compartirlo." });

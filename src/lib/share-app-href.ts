@@ -23,6 +23,12 @@ export const sharedListAppHref = (token: string) =>
     return listId ? listHref(listId, userId) : null;
   });
 
+export const sharedTopAppHref = (token: string) =>
+  forViewer(async (userId) => {
+    const listId = verifyShareToken("top", token);
+    return listId ? listHref(listId, userId) : null;
+  });
+
 export const sharedCompatAppHref = (token: string) =>
   forViewer(async (userId) => {
     const id = verifyShareToken("compat", token);

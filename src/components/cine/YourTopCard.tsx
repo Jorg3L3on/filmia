@@ -26,11 +26,13 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { CineIcon } from "@/components/cine/CineUi";
 import { ListItemOrderControls } from "@/components/ListItemOrderControls";
 import { PosterImage } from "@/components/PosterImage";
+import { CompartirTop } from "@/components/share/top/CompartirTop";
 import { Sheet, SheetHandle } from "@/components/Sheet";
 import { answerOr } from "@/lib/action-answer";
 import { startTopLabel, watchedOfYearCopy, YEAR_TOP_ADD_NUDGE, YEAR_TOP_MAX, yourTopLabel } from "@/lib/cine-top";
 import type { UserYearTop, WatchedOfYear } from "@/lib/cine-top-store";
 import { cn } from "@/lib/cn";
+import type { TopParaCompartir } from "@/lib/share-top-store";
 import { showToast } from "@/lib/toast";
 import { toastPoster } from "@/lib/toast-alerts";
 import { buttonClass, focusRing, posterFrame } from "@/lib/ui";
@@ -41,6 +43,8 @@ type Draft = "clean" | "changed" | "saving";
 type YourTopCardProps = {
   year: number;
   top: UserYearTop | null;
+  /** The person's tops that can be shared, this one among them. */
+  tops: readonly TopParaCompartir[];
   /** Movies of `year` the user saw, best-rated first: what the top can hold. */
   watched: WatchedOfYear[];
   /** A year that is over: nothing new to see in theaters, point at the IMDb top instead. */
@@ -52,7 +56,7 @@ type YourTopCardProps = {
 };
 
 /** «Tu lista de {año}» next to the IMDb top: armar, or the first three and «Editar». */
-export const YourTopCard = ({ year, top, watched, past = false, topHref = null, variant = "card" }: YourTopCardProps) => {
+export const YourTopCard = ({ year, top, tops, watched, past = false, topHref = null, variant = "card" }: YourTopCardProps) => {
   const [open, setOpen] = useState(false);
   const titleId = useId();
   const films = top?.films ?? [];
@@ -144,9 +148,9 @@ export const YourTopCard = ({ year, top, watched, past = false, topHref = null, 
           {films.length > 0 ? "Editar tu lista" : "Tu propia lista"}
         </button>
         {top && films.length > 0 ? (
-          <Link href={`/listas/${top.listId}`} className={cn("inline-flex min-h-12 items-center text-sm font-medium text-[#c4cad1] hover:text-white", focusRing)}>
+          <CompartirTop tops={tops} year={year} ariaLabel={`Compartir tu lista de ${year}`} className={cn("inline-flex min-h-12 items-center text-sm font-medium text-[#c4cad1] hover:text-white", focusRing)}>
             Compartir
-          </Link>
+          </CompartirTop>
         ) : null}
         {sheet}
       </div>
@@ -158,9 +162,9 @@ export const YourTopCard = ({ year, top, watched, past = false, topHref = null, 
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-serif text-xl font-semibold tracking-[-0.02em] text-paper">{label}</h2>
         {top && films.length > 0 ? (
-          <Link href={`/listas/${top.listId}`} className={buttonClass({ variant: "secondary", size: "sm", className: "shrink-0" })}>
+          <CompartirTop tops={tops} year={year} ariaLabel={`Compartir tu lista de ${year}`} className={buttonClass({ variant: "secondary", size: "sm", className: "shrink-0" })}>
             Compartir
-          </Link>
+          </CompartirTop>
         ) : null}
       </div>
 
