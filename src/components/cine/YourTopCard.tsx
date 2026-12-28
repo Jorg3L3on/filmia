@@ -348,7 +348,7 @@ const YearTopBuilder = ({
                       </span>
                     ) : null}
                   </div>
-                  <span className="mt-1 line-clamp-2 block text-sm leading-[1.214] text-[#dfe3e7]">{film.name}</span>
+                  <span className="mt-1 line-clamp-2 text-sm leading-[1.214] break-words hyphens-auto text-[#dfe3e7]">{film.name}</span>
                 </button>
               </li>
             );
@@ -421,7 +421,7 @@ const SortableTopRow = ({
       <div className={cn(posterFrame, "w-8 shrink-0")}>
         <PosterImage name={film.name} posterPath={film.posterPath} sizes="32px" tmdbSize="w185" />
       </div>
-      <span className="min-w-0 flex-1 truncate text-sm text-paper">{film.name}</span>
+      <span className="line-clamp-2 min-w-0 flex-1 text-sm leading-tight break-words text-paper">{film.name}</span>
       <ListItemOrderControls canMoveUp={canMoveUp} canMoveDown={canMoveDown} onMove={onMove} />
       <button
         type="button"

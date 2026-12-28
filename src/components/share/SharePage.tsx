@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/Logo";
+import { cn } from "@/lib/cn";
 import { isRemoteImage } from "@/lib/tmdb";
 import { buttonClass } from "@/lib/ui";
 
@@ -27,7 +28,8 @@ export const SharePage = ({
 }) => {
   const Root = embedded ? "div" : "main";
   return (
-    <Root className="relative isolate min-h-dvh overflow-hidden bg-canvas text-paper">
+    // The app shell pads the page and paints its own light: a solid box here showed its edges.
+    <Root className={cn("relative isolate min-h-dvh overflow-hidden text-paper", !embedded && "bg-canvas")}>
       {backdropSrc ? (
         <div className="absolute inset-x-0 top-0 -z-10 h-[70dvh] overflow-hidden [mask-image:linear-gradient(180deg,transparent,#000_14%,#000_45%,transparent)]" aria-hidden="true">
           <Image

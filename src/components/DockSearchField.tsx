@@ -77,7 +77,7 @@ export const DockSearchField = () => {
           onBlur={() => setFocused(false)}
           onChange={(event) => dockSearch.type(event.target.value)}
           disabled={disabled}
-          placeholder="Películas, series o directores"
+          placeholder="Película, serie o director"
           inputMode="search"
           enterKeyHint="search"
           autoComplete="off"

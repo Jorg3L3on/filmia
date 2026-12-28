@@ -41,7 +41,7 @@ export const TmdbSearchForm = ({
       <input
         value={query}
         onChange={(event) => onQueryChange(event.target.value)}
-        placeholder="Películas, series o directores"
+        placeholder="Película, serie o director"
         className={`${fieldClass} py-3 pr-12 sm:text-base`}
         autoComplete="off"
         autoFocus
