@@ -27,7 +27,7 @@ export default async function SiTeGusto({ gustoPromise }: { gustoPromise: Return
             <Link href={previewFichaHref("MOVIE", film.tmdbId)} className={cn("block rounded-lg", focusRing)} aria-label={film.name}>
               <PosterImage name={film.name} posterPath={film.posterPath} className="rounded-lg" sizes="(max-width: 768px) 30vw, 160px" tmdbSize="w342" />
             </Link>
-            <p className="line-clamp-2 text-sm leading-tight text-paper">
+            <p className="line-clamp-3 text-sm leading-tight text-paper">
               {film.name}
               {film.year ? <span className="text-fog"> · {film.year}</span> : null}
             </p>

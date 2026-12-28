@@ -12,8 +12,8 @@ export const WatchedBadge = ({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full bg-success font-semibold uppercase tracking-wider text-ink",
-        compact ? "px-1.5 py-0.5 text-[9px]" : "px-2 py-0.5 text-[10px]",
+        "inline-flex items-center rounded-full bg-[#f4f6f8] font-semibold text-[#14181d]",
+        compact ? "h-6 px-2 text-sm" : "h-7 px-2.5 text-sm",
         className,
       )}
     >

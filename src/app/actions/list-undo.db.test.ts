@@ -3,7 +3,7 @@ import "@/lib/test-support/local-db";
 import assert from "node:assert/strict";
 import { after, before, it } from "node:test";
 import { and, asc, eq } from "drizzle-orm";
-import { removeTitleFromList, restoreTitleToList } from "@/app/actions/lists";
+import { moveTitleToList, removeTitleFromList, restoreTitleToList, undoMoveToList } from "@/app/actions/lists";
 import { db, listItems, listMembers } from "@/db";
 import { closeLocalPg } from "@/db/local-pg";
 import { readListUndo, signListUndo } from "@/lib/list-undo";
@@ -65,6 +65,31 @@ describeWithDb("FIL-146 · «Quitar de la lista» can be undone", () => {
     assert.equal(readListUndo(`${forged}.${mac}`, owner), null);
     assert.equal(readListUndo(body, owner), null);
     assert.equal(readListUndo(token, owner, Date.now() + 2 * 60 * 60 * 1000), null);
+  });
+
+  it("«Mover a otra lista» puts it there and takes it from here; «Deshacer» brings back both", async () => {
+    const start = await rows();
+    const film = films[0]!;
+    const otherId = await seed.collection(owner, "Destino", []);
+    const inOther = () => db.query.listItems.findMany({ where: eq(listItems.listId, otherId) });
+
+    const moved = await runAsUser(owner, () => moveTitleToList(listId, film.titleId, otherId));
+    assert.ok(moved.ok && moved.undo && moved.added);
+    assert.equal(moved.listName, "Destino");
+    assert.deepEqual((await inOther()).map((row) => row.catalogId), [film.catalogId]);
+    assert.equal((await rows()).some((row) => row.catalogId === film.catalogId), false);
+
+    assert.deepEqual(await runAsUser(owner, () => undoMoveToList(moved.undo!, film.titleId, otherId)), { ok: true });
+    assert.deepEqual(await rows(), start);
+    assert.equal((await inOther()).length, 0);
+  });
+
+  it("a move to a list that is not yours changes nothing", async () => {
+    const start = await rows();
+    const notMine = await seed.collection(editor, "Ajena", []);
+    const moved = await runAsUser(owner, () => moveTitleToList(listId, films[0]!.titleId, notMine)).catch(() => ({ ok: false }));
+    assert.equal(moved.ok, false);
+    assert.deepEqual(await rows(), start);
   });
 
   it("someone taken out of the list meanwhile cannot put it back", async () => {

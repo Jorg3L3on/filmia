@@ -1,6 +1,6 @@
-import { goWhenOnline, watchNavigationFailures } from "@/lib/connection-watch";
+import { CONNECTION_TOAST_KEY, goWhenOnline, watchNavigationFailures } from "@/lib/connection-watch";
 import { keepSavesAlive } from "@/lib/saves-in-flight";
-import { dismissToastsShownSince, setToastGate, showToast } from "@/lib/toast";
+import { dismissToastByKey, dismissToastsShownSince, setToastGate, showToast } from "@/lib/toast";
 import {
   SESSION_EXPIRED_BODY,
   SESSION_EXPIRED_HEADER,
@@ -84,6 +84,8 @@ export const installSessionWatch = () => {
     leave,
     () => window.location.href,
   );
+  // «Conexión perdida» stays until closed: with the signal back it is no longer true (FIL-152).
+  window.addEventListener("online", () => dismissToastByKey(CONNECTION_TOAST_KEY));
   window.fetch = async (...args: Parameters<typeof fetch>) => {
     const response = await original(...args);
     if (isSessionExpiredResponse(response)) {

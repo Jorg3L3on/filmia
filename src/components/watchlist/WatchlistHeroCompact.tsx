@@ -105,14 +105,14 @@ export const WatchlistHeroCompact = ({ ficha, stamped, eyebrow, ranked, onMarkSe
           ) : null}
         </Link>
 
-        <div className="min-w-0 flex-1">
+        <div className="@container min-w-0 flex-1">
           <p className="text-sm font-medium text-fog">{eyebrow}</p>
-          <h2 className="mt-1 text-balance font-serif text-[1.65rem] leading-[1.05] text-paper sm:text-4xl">
+          <h2 className="mt-1 text-balance font-serif text-[min(1.65rem,8.5vw)] leading-[1.05] text-paper [overflow-wrap:break-word] sm:text-4xl">
             <Link href={`/titulos/${ficha.id}`} className={cn("hover:text-white", focusRing)}>
               {ficha.name}
             </Link>
           </h2>
-          <OriginalTitle name={ficha.name} originalName={ficha.originalName} className="mt-1 text-sm text-fog" />
+          <OriginalTitle name={ficha.name} originalName={ficha.originalName} className="mt-1 text-sm text-fog @max-[11rem]:whitespace-normal" />
           <p className="mt-1.5 text-sm text-fog">
             {ficha.meta}
             {ficha.genres.length > 0 ? ` · ${ficha.genres.slice(0, 2).join(" · ")}` : ""}

@@ -199,7 +199,7 @@ const TabDock = ({ day, matchTab, activeColumn, persona = false, novedad = false
                 data-nav={item.icon}
                 className={(isCurrent) =>
                   cn(
-                    "tab-transition press-scale relative z-10 flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-caption font-medium outline-none",
+                    "tab-transition press-scale relative z-10 flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-full px-0.5 text-caption font-medium outline-none",
                     focusRing,
                     isCurrent ? "text-paper" : "text-[#d3d9de] hover:text-paper",
                   )
@@ -209,7 +209,7 @@ const TabDock = ({ day, matchTab, activeColumn, persona = false, novedad = false
                   <>
                     <NavIcon name={item.icon} day={item.icon === "today" ? day : null} />
                     {item.icon === "today" && novedad ? <span className="dock-novedad" aria-hidden="true" /> : null}
-                    <span className="max-w-full truncate text-center leading-tight">{item.label}</span>
+                    <span className="max-w-full truncate text-center whitespace-nowrap text-[min(var(--text-caption),3.7vw)] leading-tight sm:text-caption">{item.label}</span>
                   </>
                 )}
               </ActiveNavLink>
@@ -232,7 +232,7 @@ const TabDock = ({ day, matchTab, activeColumn, persona = false, novedad = false
                     aria-label={mobileNavSearch.label}
                     data-nav={mobileNavSearch.icon}
                     transitionTypes={[DOCK_SEARCH_TRANSITION]}
-                    className={cn(glassIconClass, "dock-search size-12")}
+                    className={cn(glassIconClass, "dock-search size-[min(3rem,15vw)]")}
                   >
                     <NavIcon name={mobileNavSearch.icon} />
                   </ActiveNavLink>

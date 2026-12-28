@@ -20,8 +20,8 @@ export const SeriesStatusBadge = ({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full font-semibold uppercase tracking-wider",
-        compact ? "px-1.5 py-0.5 text-[9px]" : "px-2 py-0.5 text-[10px]",
+        "inline-flex items-center rounded-full font-semibold",
+        compact ? "h-6 px-2 text-sm" : "h-7 px-2.5 text-sm",
         SERIES_STATUS_CLASS[status],
         className,
       )}

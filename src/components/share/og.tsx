@@ -46,14 +46,13 @@ export const ogPosterData = async (src: string | null) => {
 
 /**
  * Pieces of the share OG cards (FIL-I15-4), for next/og (Satori: flexbox and
- * inline styles only). Colours mirror globals.css: canvas, paper, fog, star, accent.
+ * inline styles only). Colours mirror globals.css: canvas, paper, fog, star.
  */
 export const OG_COLORS = {
   canvas: "#0e1114",
   paper: "#f0f2f4",
-  fog: "#8b939c",
+  fog: "#b6bec5",
   star: "#f0c14a",
-  accent: "#ff7a45",
 } as const;
 
 export const OgFrame = ({ children, mark }: { children: ReactNode; mark: string }) => (
@@ -64,7 +63,7 @@ export const OgFrame = ({ children, mark }: { children: ReactNode; mark: string 
       display: "flex",
       flexDirection: "column",
       backgroundColor: OG_COLORS.canvas,
-      backgroundImage: "radial-gradient(circle at 18% 20%, rgba(255,122,69,0.2), rgba(14,17,20,0) 55%)",
+      backgroundImage: "radial-gradient(circle at 18% 20%, rgba(255,255,255,0.12), rgba(14,17,20,0) 55%)",
       padding: "56px 64px 40px",
       fontFamily: "sans-serif",
     }}

@@ -1,19 +1,10 @@
 import { BackDisc } from "@/components/PageHeader";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { CineHeading } from "@/components/cine/CineUi";
 import { FadeRail } from "@/components/cine/FadeRail";
 import { ticketStub } from "@/lib/cine-core";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
-
-/** Slow-blinking marquee lights (off with prefers-reduced-motion). */
-export const MarqueeBulbs = ({ count = 9, className }: { count?: number; className?: string }) => (
-  <div className={cn("cine-bulbs", className)} aria-hidden="true">
-    {Array.from({ length: count }, (_, index) => (
-      <span key={index} className="cine-bulb" style={{ "--bulb": index % 3 } as CSSProperties} />
-    ))}
-  </div>
-);
 
 /** Cine's links are white; the accent stays for dates, rings and progress (FIL-100). */
 export const cineLinkClass = cn(
@@ -46,7 +37,7 @@ export const TicketStub = ({ day, className }: { day: string; className?: string
   const stub = ticketStub(day);
   return (
     <span className={cn("cine-stub", className)}>
-      <span className="text-sm font-semibold leading-[18px] text-[#dfe3e7]">{stub.weekday}</span>
+      <span className="text-sm font-semibold leading-[1.286] text-[#dfe3e7]">{stub.weekday}</span>
       <span className="font-serif text-[1.75rem] font-semibold leading-none tabular-nums">{stub.day}</span>
     </span>
   );

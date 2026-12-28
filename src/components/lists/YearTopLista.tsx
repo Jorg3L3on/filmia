@@ -32,7 +32,7 @@ const shortDay = (watchedAt: Date) => day.format(watchedAt).replace(".", "");
 export const seenOn = (watchedAt: Date | null) => (watchedAt ? `Vista el ${shortDay(watchedAt)}` : "Vista");
 
 const heading = "font-serif text-[1.5625rem] font-semibold leading-[1.1] tracking-[-0.022em] text-paper lg:text-[1.875rem]";
-const eyebrow = "text-xs font-semibold uppercase leading-4 tracking-[0.16em]";
+const eyebrow = "text-sm font-semibold uppercase leading-[1.286] tracking-[0.12em]";
 
 /** One place of the podium as a ticket: the poster's art, its number, and the title and your rating on the stub. */
 const Boleto = ({ rank, item, editable }: { rank: number; item: YearTopItem | null; editable: boolean }) => {
@@ -41,7 +41,7 @@ const Boleto = ({ rank, item, editable }: { rank: number; item: YearTopItem | nu
     const texto = (
       <span className="lm-libre-texto">
         <span className="font-serif text-[2.75rem] font-semibold leading-none text-paper tabular-nums">{rank}</span>
-        <span className="text-sm font-semibold leading-[18px] text-paper">{editable ? `Agrega tu número ${rank}` : "Libre"}</span>
+        <span className="text-sm font-semibold leading-[1.286] text-paper">{editable ? `Agrega tu número ${rank}` : "Libre"}</span>
       </span>
     );
     return editable ? (
@@ -174,7 +174,7 @@ export const YearTopLista = ({
           {datos.length > 1 ? (
             <section aria-label="Tu año" className="lm-tj order-1 grid px-1.5 py-4 lg:col-start-2 lg:row-start-1 lg:px-2 lg:py-[18px]" style={{ gridTemplateColumns: `repeat(${datos.length}, minmax(0, 1fr))` }} data-lista="tu-ano">
               {datos.map((dato, index) => (
-                <p key={dato.key} className={cn("px-2.5 text-[13px] leading-[17px] text-[#c4cad1] lg:px-3", index > 0 && "border-l border-white/[0.12]")}>
+                <p key={dato.key} className={cn("px-2.5 text-sm leading-[1.286] text-[#c4cad1] lg:px-3", index > 0 && "border-l border-white/[0.12]")}>
                   <strong className={cn("block font-serif text-[1.8125rem] font-semibold leading-8 tracking-[-0.022em] tabular-nums lg:text-[2rem] lg:leading-9", dato.gold ? "text-[#f5cd62]" : "text-paper")}>{dato.value}</strong>
                   {dato.line}
                 </p>
@@ -205,7 +205,7 @@ export const YearTopLista = ({
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="line-clamp-2 font-serif text-lg font-semibold leading-[1.16] tracking-[-0.022em] text-paper [overflow-wrap:anywhere] lg:text-xl">{item.name}</span>
-                        <span className="mt-0.5 block truncate text-sm leading-[18px] text-[#b4bbc3] tabular-nums">{seenOn(item.watchedAt)}</span>
+                        <span className="mt-0.5 block truncate text-sm leading-[1.286] text-[#b4bbc3] tabular-nums">{seenOn(item.watchedAt)}</span>
                       </span>
                       {item.rating != null ? (
                         <span className="lm-nota" aria-label={`Tu nota: ${item.rating}`}>
@@ -224,8 +224,8 @@ export const YearTopLista = ({
                         <Icon d={MAS} className="size-[18px]" width={2.2} />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block text-base font-semibold leading-[21px] text-paper lg:text-[1.0625rem]">{agregaTuNumero(top.length)}</span>
-                        <span className="block text-sm leading-[18px] text-[#b4bbc3]">{YEAR_TOP_ADD_NUDGE}</span>
+                        <span className="block text-base font-semibold leading-[1.312] text-paper lg:text-[1.0625rem]">{agregaTuNumero(top.length)}</span>
+                        <span className="block text-sm leading-[1.286] text-[#b4bbc3]">{YEAR_TOP_ADD_NUDGE}</span>
                       </span>
                       <Icon d={SIGUE} className="size-[17px] text-[#a5adb6]" />
                     </AbrirAgregar>
@@ -239,8 +239,8 @@ export const YearTopLista = ({
                         <Icon d={MAS} className="size-[18px]" width={2.2} />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block text-base font-semibold leading-[21px] text-paper">{libre.title}</span>
-                        <span className="block text-sm leading-[18px] text-[#b4bbc3]">{libre.line}</span>
+                        <span className="block text-base font-semibold leading-[1.312] text-paper">{libre.title}</span>
+                        <span className="block text-sm leading-[1.286] text-[#b4bbc3]">{libre.line}</span>
                       </span>
                     </span>
                   </li>
@@ -265,7 +265,7 @@ export const YearTopLista = ({
                           <PosterImage name="" posterPath={film.posterPath} sizes="32px" tmdbSize="w185" ratio="fill" />
                         </span>
                         <span className="line-clamp-2 min-w-0 flex-1 font-serif text-base font-semibold leading-[1.16] tracking-[-0.022em] text-paper">{film.name}</span>
-                        <span className="shrink-0 text-right text-sm leading-[18px] text-[#dfe3e7] tabular-nums">
+                        <span className="shrink-0 text-right text-sm leading-[1.286] text-[#dfe3e7] tabular-nums">
                           Tú, {tu}
                           <br />
                           <span className="text-[#f5cd62]">IMDb, {lugar}</span>

@@ -14,11 +14,12 @@ import { relativeTimeEs } from "@/lib/relative-time";
 type ListCardMenuProps = {
   title: CoverflowTitle | null;
   onClose: () => void;
+  onMove: (title: CoverflowTitle) => void;
   onRemove: (title: CoverflowTitle) => void;
 };
 
 /** Mantén pulsado el póster de una lista: Ver ficha · Mover a otra lista · Quitar de la lista. */
-export const ListCardMenu = ({ title, onClose, onRemove }: ListCardMenuProps) => {
+export const ListCardMenu = ({ title, onClose, onMove, onRemove }: ListCardMenuProps) => {
   const headingId = useId();
   return (
     <Sheet
@@ -59,9 +60,9 @@ export const ListCardMenu = ({ title, onClose, onRemove }: ListCardMenuProps) =>
               <MenuDisc><Icon kind="ficha" /></MenuDisc> Ver ficha
             </Link>
             {title.noEntry ? null : (
-              <Link role="menuitem" href={`/titulos/${title.id}#listas`} onClick={onClose} className={menuRowClass}>
+              <button type="button" role="menuitem" onClick={() => onMove(title)} className={menuRowClass}>
                 <MenuDisc><Icon kind="list" /></MenuDisc> Mover a otra lista
-              </Link>
+              </button>
             )}
             <span aria-hidden="true" className="mx-3 my-1 block h-px bg-white/8" />
             <button

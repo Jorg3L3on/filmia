@@ -90,6 +90,8 @@ export type CoverflowDeckProps = {
   titles: CoverflowTitle[];
   className?: string;
   listId?: string;
+  /** List decks: where «Mover a otra lista» can take a title. */
+  moveLists?: readonly { id: string; name: string }[];
   variant?: "page" | "sheet";
   onActiveChange?: (index: number, title: CoverflowTitle) => void;
   /**

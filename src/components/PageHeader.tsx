@@ -37,7 +37,7 @@ export const PageHeader = ({
         ) : null}
         <div className="min-w-0 space-y-2">
           {eyebrow ? <p className={eyebrowClass}>{eyebrow}</p> : null}
-          <h1 className="text-balance font-serif text-4xl leading-tight tracking-tight text-paper md:text-[2.75rem]">
+          <h1 className="text-balance font-serif text-[min(2.25rem,11.5vw)] leading-tight tracking-tight text-paper md:text-[2.75rem]">
             {title}
           </h1>
           {description ? (

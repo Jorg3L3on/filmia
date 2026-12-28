@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 import type { Platform, TitleKind } from "@/db/enums";
-import { MarqueeBulbs } from "@/components/cine/CineParts";
 import { FadeRail } from "@/components/cine/FadeRail";
 import { PlatformLogo } from "@/components/PlatformLogo";
 import { PosterImage } from "@/components/PosterImage";
@@ -90,13 +89,10 @@ export const RecienLlego = ({
   arrivals,
   platforms,
   now,
-  bulbs = true,
 }: {
   arrivals: RecentArrival[];
   platforms: PlatformCount[];
   now: Date;
-  /** The row of bulbs over the title; Inicio leaves it out (FIL-I85-3). */
-  bulbs?: boolean;
 }) => {
   const [platform, setPlatform] = useState<Platform | null>(null);
   const [kind, setKind] = useState<TitleKind | null>(null);
@@ -116,7 +112,6 @@ export const RecienLlego = ({
 
   return (
     <section className="act-two-block rl" aria-labelledby="act-two-arrivals-title" data-act-two="arrivals">
-      {bulbs ? <MarqueeBulbs count={8} className="px-1" /> : null}
       <div className="act-two-head">
         <h2 id="act-two-arrivals-title" className="font-serif">
           Recién <em>llegó</em>

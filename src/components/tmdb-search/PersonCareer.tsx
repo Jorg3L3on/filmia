@@ -115,7 +115,7 @@ const CarouselPoster = ({
       </span>
       {facts?.imdbRating != null ? (
         <span className="persona-badge is-imdb" aria-hidden="true">
-          <span className="text-[0.78125rem] text-[var(--imdb)]">IMDb</span>
+          <span className="text-sm text-[var(--imdb)]">IMDb</span>
           {facts.imdbRating.toFixed(1)}
         </span>
       ) : null}

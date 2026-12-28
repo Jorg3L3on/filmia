@@ -275,11 +275,11 @@ export const SearchPosterTile = ({
           </span>
         ) : null}
       </span>
-      <span className="mt-1.5 line-clamp-2 font-serif text-sm leading-[18px] text-pretty break-words text-paper">
+      <span className="mt-1.5 line-clamp-2 font-serif text-sm leading-[1.286] text-pretty break-words text-paper">
         <MatchText parts={markMatch(result.name, query)} />
       </span>
-      <SearchOriginalTitle result={result} query={query} clip className="font-serif text-sm leading-[18px] text-paper/75" />
-      <span className="mt-0.5 flex items-center justify-between gap-1.5 text-sm leading-[18px] text-paper/68">
+      <SearchOriginalTitle result={result} query={query} clip className="font-serif text-sm leading-[1.286] text-paper/75" />
+      <span className="mt-0.5 flex items-center justify-between gap-1.5 text-sm leading-[1.286] text-paper/68">
         {/* Three posters a row: only a series says so, and the year always fits. */}
         <span className="truncate">
           {result.year}

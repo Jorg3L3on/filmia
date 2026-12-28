@@ -157,7 +157,7 @@ export const TitleHero = ({
             // Yours on a line of its own on the phone (FIL-I36, option B); one row again from sm.
             <div className="flex basis-full flex-wrap items-center justify-center gap-2 sm:contents">
               {rating != null ? (
-                <span className="vidrio inline-flex h-7 items-center gap-1.5 px-2.5 text-sm backdrop-blur-md">
+                <span className="vidrio inline-flex min-h-7 items-center gap-1.5 px-2.5 text-sm backdrop-blur-md">
                   <StarScore rating={rating} />
                   <span>· Tu calificación</span>
                 </span>

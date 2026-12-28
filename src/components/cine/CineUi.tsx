@@ -87,7 +87,7 @@ export const CineAvatar = ({ face, size }: { face: CineFace; size: TmdbPersonAva
 
 /** «De Christopher Nolan 4.6★»: the ring and the stars only with someone you follow. */
 export const FaceLine = ({ face, size = 28, className }: { face: CineFace; size?: TmdbPersonAvatarSize; className?: string }) => (
-  <span className={cn("flex items-center gap-2 text-sm leading-[17px]", face.history ? "text-[#e6e9ec]" : "text-[#c4cad1]", className)}>
+  <span className={cn("flex items-center gap-2 text-sm leading-[1.214]", face.history ? "text-[#e6e9ec]" : "text-[#c4cad1]", className)}>
     <CineAvatar face={face} size={size} />
     <span className="min-w-0">
       {faceLabel(face)}

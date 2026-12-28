@@ -103,11 +103,11 @@ export const PosterTile = ({
         ) : null}
       </div>
       <Link href={href} tabIndex={-1} className="group block" aria-hidden="true">
-        <h2 className="mt-2 truncate font-serif text-sm leading-tight text-paper group-hover:text-accent">
+        <h2 className="mt-2 truncate font-serif text-sm leading-tight text-paper group-hover:text-white">
           {name}
         </h2>
         {caption || meta ? (
-          <p className="truncate text-[11px] text-mist">{caption ?? meta}</p>
+          <p className="truncate text-sm text-fog">{caption ?? meta}</p>
         ) : null}
       </Link>
     </article>

@@ -62,7 +62,7 @@ export const WatchProviderChips = ({
         </span>
       ))}
       {overflow > 0 ? (
-        <span className="rounded-sm border border-chrome/80 bg-surface px-1.5 py-0.5 text-[10px] text-fog">
+        <span className="rounded-sm border border-chrome/80 bg-surface px-1.5 py-0.5 text-sm text-fog">
           +{overflow}
         </span>
       ) : null}
@@ -170,7 +170,7 @@ const OtherOffer = ({ offer, context }: { offer: WatchOffer; context: OfferConte
       <ProviderLogo provider={offer.provider} size={32} />
       <span className="flex min-w-0 flex-col">
         <span className="flex min-w-0 items-center gap-1.5">
-          <span className="truncate text-sm font-medium text-white">{name}</span>
+          <span className="text-sm font-medium leading-tight text-white [overflow-wrap:anywhere]">{name}</span>
           {offer.mine ? <YoursBadge /> : null}
         </span>
         <span className="truncate text-sm text-white/75">{type}</span>

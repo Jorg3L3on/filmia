@@ -168,7 +168,7 @@ const Nota = ({ rating }: { rating: number }) => (
 );
 
 const Vista = ({ className }: { className?: string }) => (
-  <span className={cn("inline-flex items-center gap-1 text-sm font-medium leading-[17px] text-[#dfe3e7]", className)}>
+  <span className={cn("inline-flex items-center gap-1 text-sm font-medium leading-[1.214] text-[#dfe3e7]", className)}>
     <CineIcon name="check" className="size-[13px]" />
     Vista
   </span>

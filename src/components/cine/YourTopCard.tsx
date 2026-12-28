@@ -344,7 +344,7 @@ const YearTopBuilder = ({
                       </span>
                     ) : null}
                   </div>
-                  <span className="mt-1 line-clamp-2 block text-sm leading-[17px] text-[#dfe3e7]">{film.name}</span>
+                  <span className="mt-1 line-clamp-2 block text-sm leading-[1.214] text-[#dfe3e7]">{film.name}</span>
                 </button>
               </li>
             );

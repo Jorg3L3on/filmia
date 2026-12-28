@@ -75,7 +75,7 @@ export const MemberCompatSection = ({
                             tmdbSize="w185"
                             sizes="96px"
                           />
-                          <p className="line-clamp-2 text-xs text-paper">{film.name}</p>
+                          <p className="line-clamp-2 text-sm text-paper">{film.name}</p>
                         </li>
                       ))}
                     </ul>

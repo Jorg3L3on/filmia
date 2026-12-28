@@ -835,8 +835,8 @@ body {
   overflow: hidden;
   overflow-wrap: anywhere;
   color: var(--toast-sub);
-  font-size: 12.5px;
-  line-height: 16px;
+  font-size: 14px;
+  line-height: 18px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -892,7 +892,7 @@ body {
   color: var(--paper);
   background: rgb(255 255 255 / 0.08);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22);
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -937,14 +937,14 @@ body {
   position: absolute;
   top: -6px;
   right: -4px;
-  min-width: 18px;
+  min-width: 22px;
   border-radius: 999px;
   padding: 0 5px;
   background: rgb(8 10 12 / 0.92);
   color: var(--paper);
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 18px;
+  line-height: 22px;
   text-align: center;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.72);
 }
@@ -1076,7 +1076,7 @@ body {
   .toast-choice {
     height: 28px;
     padding: 0 6px;
-    font-size: 12px;
+    font-size: 14px;
   }
 
   /* Room for the three on one row at 375 px whatever the font metrics: the word says Deshacer. */
@@ -2245,6 +2245,27 @@ body:has(.diario-que-ver-shell) header.site-header {
 }
 
 /*
+ * Same sala, scrolled: the posters pass under the bar, so it turns into glass (FIL-152).
+ * Needs `animation-timeline`; without it the bar stays clear, as before.
+ */
+@supports (animation-timeline: scroll()) {
+  @keyframes barra-cristal {
+    to {
+      background: rgb(10 13 20 / 0.62);
+      -webkit-backdrop-filter: blur(24px) saturate(120%);
+      backdrop-filter: blur(24px) saturate(120%);
+      box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.14);
+    }
+  }
+
+  body:has(.diario-que-ver-shell) header.site-header {
+    animation: barra-cristal linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 48px;
+  }
+}
+
+/*
  * The glass blur above lives in an @supports block, and the build drops a plain
  * `backdrop-filter: none` from the rule before: without this the header strip over Hoy's
  * sala stays blurred and saturated, a band with a hard edge under the logo.
@@ -2988,10 +3009,10 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   border-top: 1.5px dashed rgb(255 255 255 / 0.42);
   border-radius: 0 0 14px 14px;
   background: rgb(10 12 15 / 0.82);
-  color: var(--accent-tint);
-  font-size: 11px;
+  color: var(--paper);
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   display: flex;
   align-items: center;
@@ -3214,7 +3235,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   padding: 5px 11px;
   border-radius: 9999px;
   background: rgb(10 12 15 / 0.78);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--paper);
   text-shadow: 0 1px 10px rgb(0 0 0 / 0.7);
@@ -3405,13 +3426,13 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 28px;
+  height: 32px;
   padding: 0 10px;
   border-radius: 9999px;
   border: 1px solid rgb(255 255 255 / 0.12);
   background: rgb(0 0 0 / 0.36);
   color: var(--paper);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
   -webkit-backdrop-filter: blur(8px);
@@ -3866,14 +3887,14 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 .tonight-chip-imdb {
   display: inline-flex;
   align-items: center;
-  height: 14px;
+  height: 16px;
   padding: 0 4px;
-  border-radius: 2px;
+  border-radius: 3px;
   background: var(--imdb);
   color: #000;
   font-family: var(--font-fraunces), ui-serif, Georgia, serif;
   font-weight: 800;
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: -0.01em;
 }
 
@@ -4815,6 +4836,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   gap: 0.35rem;
   height: 3.65rem;
   cursor: pointer;
+  -webkit-user-select: none;
   user-select: none;
 }
 
@@ -5113,7 +5135,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   background: rgb(14 17 20 / 0.72);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 16px;
 }
 
@@ -5774,21 +5796,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 /* ---------------------------------------------------------------------------
  * Cine (FIL-I17): marquee bulbs, ticket stubs. Magenta is --cine; gold stays IMDb.
  * ------------------------------------------------------------------------- */
-.cine-bulbs {
-  display: flex;
-  gap: 0.6rem;
-  align-items: center;
-}
 
-.cine-bulb {
-  width: 0.4rem;
-  height: 0.4rem;
-  border-radius: 9999px;
-  background: rgb(var(--cine-rgb) / 0.95);
-  box-shadow: 0 0 6px 1px rgb(var(--cine-rgb) / 0.75), 0 0 14px 2px rgb(var(--cine-rgb) / 0.3);
-  animation: cine-bulb 2.8s ease-in-out infinite;
-  animation-delay: calc(var(--bulb, 0) * 0.35s);
-}
 
 @keyframes cine-bulb {
   0%,
@@ -5798,10 +5806,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   50% {
     opacity: 0.35;
   }
-}
-
-.cine-glow {
-  text-shadow: 0 0 18px rgb(var(--cine-rgb) / 0.45);
 }
 
 /* Ticket stub: notches on both sides, dashed tear line on the right. */
@@ -5869,7 +5873,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cine-bulb,
   .cine-dot-live {
     animation: none;
   }
@@ -5890,6 +5893,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   display: none;
   overflow: hidden;
   pointer-events: none;
+  -webkit-user-select: none;
   user-select: none;
   /* Safety: if the app never hydrates, the loader still goes away. */
   animation: launch-safety 240ms ease 4s forwards;
@@ -6052,7 +6056,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 .qv-count {
   flex-shrink: 0;
   font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  font-size: 0.875rem;
+  font-size: min(0.875rem, 5vw);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
@@ -6898,7 +6902,7 @@ body:has([data-persona-view]) {
 }
 
 .persona-badge.is-name {
-  font-size: 0.78125rem;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
@@ -7951,13 +7955,13 @@ html[data-que-ver-lite] .poster-sheen {
   inset: auto -2px 10px;
   z-index: 2;
   padding: 3px 4px;
-  background: var(--success);
-  color: var(--ink);
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  background: rgb(244 246 248 / 0.94);
+  color: #14181d;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
   text-align: center;
-  text-transform: uppercase;
+  line-height: 17px;
   transform: rotate(-4deg);
   box-shadow: 0 6px 14px rgb(0 0 0 / 0.45);
   animation: ribbon-drop var(--duration-ribbon) var(--spring) var(--cascade-last) backwards;
@@ -7971,50 +7975,6 @@ html[data-que-ver-lite] .poster-sheen {
 }
 
 /* Cine: the sign powers on once, like a neon tube catching. */
-.cine-neon-on {
-  animation: neon-on var(--duration-neon) steps(1, end) backwards;
-}
-
-@keyframes neon-on {
-  0% {
-    opacity: 0.15;
-  }
-  12% {
-    opacity: 0.9;
-  }
-  18% {
-    opacity: 0.25;
-  }
-  30% {
-    opacity: 1;
-  }
-  38% {
-    opacity: 0.5;
-  }
-  48% {
-    opacity: 1;
-  }
-}
-
-/* «En cines» as tickets: notches on both sides and a perforation above the stub. */
-.cine-ticket {
-  -webkit-mask:
-    radial-gradient(circle 7px at 0 78%, transparent 98%, #000) left / 51% 100% no-repeat,
-    radial-gradient(circle 7px at 100% 78%, transparent 98%, #000) right / 51% 100% no-repeat;
-  mask:
-    radial-gradient(circle 7px at 0 78%, transparent 98%, #000) left / 51% 100% no-repeat,
-    radial-gradient(circle 7px at 100% 78%, transparent 98%, #000) right / 51% 100% no-repeat;
-}
-
-.cine-ticket::after {
-  content: "";
-  position: absolute;
-  left: 9px;
-  right: 9px;
-  top: 78%;
-  border-top: 1.5px dashed rgb(255 255 255 / 0.55);
-  pointer-events: none;
-}
 
 /* Próximamente's countdown. */
 .cine-countdown {
@@ -8032,7 +7992,6 @@ html[data-que-ver-lite] .poster-sheen {
     display: none;
   }
 
-  .cine-neon-on,
   .arrival-ribbon {
     animation: none;
   }
@@ -8485,7 +8444,7 @@ li:nth-child(3n) > .universo-node::after {
   place-items: center;
   background: rgb(40 46 54 / 0.95);
   color: var(--paper);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -8498,12 +8457,12 @@ li:nth-child(3n) > .universo-node::after {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  height: 22px;
+  height: 24px;
   padding-inline: 7px;
   border-radius: 999px;
   background: rgb(10 12 14 / 0.88);
   color: var(--paper);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -8520,7 +8479,7 @@ li:nth-child(3n) > .universo-node::after {
 
 .inicio-slot-imdb-star {
   color: var(--star);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .inicio-slot.is-center .inicio-slot-imdb {
@@ -9380,10 +9339,10 @@ li:nth-child(3n) > .universo-node::after {
   border-radius: 14px;
   background: rgb(10 12 15 / 0.46);
   color: #f5cd62;
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 14px;
-  letter-spacing: 0.12em;
+  line-height: 16px;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
@@ -9516,9 +9475,9 @@ li:first-child > .lm-fila,
   gap: 10px;
   height: 44px;
   color: #c4cad1;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -9700,7 +9659,7 @@ li:first-child > .lm-fila,
     0 4px 10px -3px #000;
   color: #f0f2f4;
   font-family: var(--font-serif);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -10028,11 +9987,11 @@ li:first-child > .lm-fila,
 
 .cine-rotulo {
   display: block;
-  color: #ffc9b1;
-  font-size: 11px;
+  color: #c4cad1;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 16px;
-  letter-spacing: 0.16em;
+  line-height: 18px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
@@ -10157,8 +10116,10 @@ li:first-child > .lm-fila,
 }
 
 .cine-carrusel {
+  /* The ticket's stub grows with the letter size; at 100 % it is 112px. */
+  --cine-pie: max(112px, 3.5rem + 56px);
   position: relative;
-  height: 472px;
+  height: calc(360px + var(--cine-pie));
   margin: 18px calc(-1 * max(1rem, env(safe-area-inset-left))) 0;
   overflow: hidden;
   touch-action: pan-y;
@@ -10179,7 +10140,7 @@ li:first-child > .lm-fila,
   position: relative;
   display: block;
   width: 300px;
-  height: 456px;
+  height: calc(344px + var(--cine-pie, 112px));
   overflow: hidden;
   border-radius: 24px;
   background: #171c22;
@@ -10209,7 +10170,7 @@ li:first-child > .lm-fila,
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 112px;
+  height: var(--cine-pie, 112px);
   padding: 0 14px 0 18px;
   overflow: hidden;
   color: var(--paper);

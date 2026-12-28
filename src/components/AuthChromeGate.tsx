@@ -38,7 +38,7 @@ export const AuthChromeGate = ({
           {/* First Tab stop on every app page (UX-19, WCAG 2.4.1): straight to the content. */}
           <a
             href="#contenido"
-            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-ink"
+            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-ink"
           >
             Saltar al contenido
           </a>

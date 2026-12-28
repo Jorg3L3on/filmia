@@ -49,7 +49,7 @@ export const ProximosJueves = ({ weeks: initial, today, horizonYear }: { weeks: 
                     {month}
                     {weekday === "JUE" ? null : <span className="normal-case tracking-normal"> · {weekday.toLowerCase()}</span>}
                   </span>
-                  <span className="block text-sm font-normal leading-[17px] tabular-nums text-[#c4cad1]">{falta}</span>
+                  <span className="block text-sm font-normal leading-[1.214] tabular-nums text-[#c4cad1]">{falta}</span>
                 </span>
               </h3>
               <span aria-hidden="true" className="cine-hilo" />
@@ -62,10 +62,10 @@ export const ProximosJueves = ({ weeks: initial, today, horizonYear }: { weeks: 
                       </CineFilmLink>
                       <BellButton film={film} />
                     </div>
-                    <h4 className="mt-3 line-clamp-2 font-serif text-lg font-semibold leading-[21px] tracking-[-0.02em]">{film.name}</h4>
+                    <h4 className="mt-3 line-clamp-3 break-words font-serif text-lg font-semibold leading-[1.167] tracking-[-0.02em]">{film.name}</h4>
                     {film.face ? <FaceLine face={film.face} className="mt-1.5" /> : null}
                     {film.mxReleaseDate === week.lead ? null : (
-                      <p className="mt-1.5 text-sm leading-[17px] text-[#c4cad1]">
+                      <p className="mt-1.5 text-sm leading-[1.214] text-[#c4cad1]">
                         {ticketStub(film.mxReleaseDate).weekday.toLowerCase()} {formatShortDay(film.mxReleaseDate)}
                       </p>
                     )}

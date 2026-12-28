@@ -389,7 +389,7 @@ export const HoyActTwo = ({
   const sections: Record<ActTwoSection, ReactNode> = {
     ranking: <ServiceRanking key="ranking" charts={charts} userPlatforms={userPlatforms} />,
     afina: afina ? <AfinaTuGusto key="afina" initialCards={afina.cards} initialSignals={afina.signals} /> : null,
-    arrivals: <RecienLlego key="arrivals" arrivals={recienLlego.arrivals} platforms={recienLlego.platforms} now={date} bulbs={!onInicio} />,
+    arrivals: <RecienLlego key="arrivals" arrivals={recienLlego.arrivals} platforms={recienLlego.platforms} now={date} />,
     gems: <Gems key="gems" gems={gems} />,
     seed: <SeedRailSection key="seed" rail={seedRail} />,
   };

@@ -94,8 +94,8 @@ export const WatchlistTopBar = ({
   onFilters,
 }: WatchlistTopBarProps) => (
   <div className="page-header flex items-center gap-2">
-    <h1 className="flex min-w-0 flex-1 items-baseline gap-2 font-serif text-[1.75rem] leading-7 tracking-tight text-paper">
-      <span className="truncate">Quiero ver</span>
+    <h1 className="flex min-w-0 flex-1 items-baseline gap-2 font-serif text-[min(1.75rem,7.5vw)] leading-none tracking-tight text-paper">
+      <span className="min-w-0">Quiero ver</span>
       <WatchlistCount shown={shown} total={total} narrowed={narrowed} unknown={disabled} />
       <span className="sr-only" role="status" aria-live="polite">
         {disabled ? "" : countSpoken(shown, total, narrowed)}

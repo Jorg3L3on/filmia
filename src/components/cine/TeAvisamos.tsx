@@ -17,7 +17,7 @@ export const TeAvisamos = ({ film, link = false, className }: { film: CineFilm; 
   const { statusOf, push } = useCineActions();
   const status = statusOf(film);
   const line = alertLine({ saved: status === "watchlist", watched: status === "watched", push });
-  const look = cn("inline-flex items-center gap-1.5 text-sm font-medium leading-[18px] text-[#e6e9ec]", push === null && "invisible", className);
+  const look = cn("inline-flex items-center gap-1.5 text-sm font-medium leading-[1.286] text-[#e6e9ec]", push === null && "invisible", className);
   const body = (
     <>
       {line.bell ? <CineIcon name="bell" className="size-3.5" /> : null} {line.text}

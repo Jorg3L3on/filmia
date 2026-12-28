@@ -131,7 +131,7 @@ export const SearchResultRowBody = ({
       {chevron ? (
         <svg
           viewBox="0 0 24 24"
-          className="size-4 shrink-0 text-faint transition-[transform,color] duration-[var(--duration-hover)] ease-[var(--ease-out)] group-hover:translate-x-0.5 group-hover:text-accent"
+          className="size-4 shrink-0 text-faint transition-[transform,color] duration-[var(--duration-hover)] ease-[var(--ease-out)] group-hover:translate-x-0.5 group-hover:text-white"
           fill="none"
           stroke="currentColor"
           strokeWidth={2}

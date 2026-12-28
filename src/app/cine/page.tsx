@@ -63,7 +63,7 @@ const CineBody = async ({ searchParams }: { searchParams: Promise<SearchParams> 
   const header = (
     <header className="min-w-0">
       <h1 className="font-serif text-[34px] font-semibold leading-none tracking-[-0.02em] text-paper lg:text-[44px]">Cine</h1>
-      <p className="mt-[5px] text-sm text-[#dfe3e7] lg:mt-2 lg:text-[15px]">{formatLongDay(today)}</p>
+      <p className="mt-[5px] pr-14 text-sm text-[#dfe3e7] sm:pr-0 lg:mt-2 lg:text-[15px]">{formatLongDay(today)}</p>
       {stale ? (
         <div className="mt-1.5">
           <StaleNotice label={stale} />
