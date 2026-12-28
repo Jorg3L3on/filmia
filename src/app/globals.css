@@ -1368,19 +1368,6 @@ html.toast-force-reduce .toast-icon-spin .toast-spin {
     font-size: 0.625rem;
   }
 
-  .genre-coverflow-active .font-serif {
-    font-size: 1.5rem;
-  }
-
-  .genre-coverflow-neighbor {
-    font-size: 0.58rem;
-    max-width: 5.75rem;
-  }
-
-  .genre-coverflow-dots {
-    margin-top: 0.2rem;
-  }
-
   .diario-que-ver-deck {
     gap: 0.35rem;
   }
@@ -1792,63 +1779,7 @@ html[data-que-ver-grade="live"] body {
   );
 }
 
-/* Genre coverflow — replaces category chips (JOR-230 Solo B). */
-.genre-coverflow {
-  min-height: 2.75rem;
-  isolation: isolate;
-  padding-block: 0.15rem 0.35rem;
-}
-
-/* Single poster-tinted halo behind the active title — no plate, no box. */
-.genre-coverflow-glow {
-  pointer-events: none;
-  position: absolute;
-  top: 42%;
-  left: 50%;
-  z-index: 0;
-  width: min(62%, 15rem);
-  height: 2.6rem;
-  transform: translate(-50%, -50%);
-  background: radial-gradient(
-    ellipse at center,
-    rgb(var(--que-ver-glow, var(--accent-rgb)) / 0.42),
-    rgb(var(--que-ver-glow, var(--accent-rgb)) / 0.12) 55%,
-    transparent 75%
-  );
-  filter: blur(16px);
-  transition: background var(--duration-morph) var(--ease-out);
-}
-
-.genre-coverflow-active {
-  position: relative;
-  z-index: 2;
-  min-width: 0;
-  max-width: 66%;
-  border: 0;
-  border-radius: 12px;
-  background: transparent;
-  padding: 0.1rem 0.85rem;
-  color: var(--paper);
-}
-
-.genre-coverflow-active .font-serif {
-  display: block;
-  overflow: hidden;
-  /* Italic glyphs lean past their box: room at the end so «?» or «f» is not clipped by the ellipsis box. */
-  padding-inline: 0.04em 0.16em;
-  font-size: 1.65rem;
-  font-style: italic;
-  font-weight: 500;
-  line-height: 1.15;
-  letter-spacing: -0.015em;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  text-shadow:
-    0 0 18px rgb(var(--que-ver-glow, var(--accent-rgb)) / 0.55),
-    0 1px 2px rgb(0 0 0 / 0.45);
-  animation: genre-coverflow-title-in var(--duration-enter) var(--ease-out) backwards;
-}
-
+/* Blur-in shared by titles, names and cards (docs/motion.md); it keeps the name of the old lens rail. */
 @keyframes genre-coverflow-title-in {
   from {
     opacity: 0;
@@ -1860,102 +1791,6 @@ html[data-que-ver-grade="live"] body {
     transform: translateY(0);
     filter: blur(0);
   }
-}
-
-/* Neighbors speak the same language as the Qué ver / Historial toggle. */
-.genre-coverflow-neighbor {
-  z-index: 1;
-  display: inline-flex;
-  max-width: 6.75rem;
-  min-width: 0;
-  flex: 1 1 0;
-  align-items: center;
-  gap: 0.3rem;
-  border: 0;
-  border-radius: 9999px;
-  background: transparent;
-  padding: 0.4rem 0.5rem;
-  color: var(--fog);
-  font-size: 0.625rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  opacity: 0.8;
-  transition:
-    opacity var(--duration-hover) var(--ease-out),
-    color var(--duration-hover) var(--ease-out);
-}
-
-.genre-coverflow-neighbor-prev {
-  justify-content: flex-end;
-  text-align: right;
-  -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.6), #000 32%);
-  mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.6), #000 32%);
-}
-
-.genre-coverflow-neighbor-next {
-  justify-content: flex-start;
-  text-align: left;
-  -webkit-mask-image: linear-gradient(270deg, rgb(0 0 0 / 0.6), #000 32%);
-  mask-image: linear-gradient(270deg, rgb(0 0 0 / 0.6), #000 32%);
-}
-
-.genre-coverflow-neighbor:hover,
-.genre-coverflow-neighbor:focus-visible {
-  color: var(--paper);
-  opacity: 1;
-}
-
-.genre-coverflow-neighbor-spacer {
-  flex: 1 1 0;
-  max-width: 6.75rem;
-  min-height: 1px;
-}
-
-.genre-coverflow-chevron {
-  flex-shrink: 0;
-  color: var(--accent);
-  font-size: 0.9rem;
-  font-weight: 400;
-  letter-spacing: 0;
-  line-height: 1;
-  transition: transform var(--duration-hover) var(--ease-out);
-}
-
-.genre-coverflow-neighbor-prev:hover .genre-coverflow-chevron {
-  transform: translateX(-2px);
-}
-
-.genre-coverflow-neighbor-next:hover .genre-coverflow-chevron {
-  transform: translateX(2px);
-}
-
-/* Position rail — active dot stretches into an accent pill. */
-.genre-coverflow-dots {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.3rem;
-  margin-top: 0.3rem;
-}
-
-.genre-coverflow-dot {
-  width: 4px;
-  height: 4px;
-  border-radius: 9999px;
-  background: rgb(255 255 255 / 0.2);
-  transition:
-    width var(--duration-morph) var(--ease-out),
-    background-color var(--duration-morph) var(--ease-out),
-    box-shadow var(--duration-morph) var(--ease-out);
-}
-
-.genre-coverflow-dot.is-active {
-  width: 18px;
-  background: var(--accent);
-  box-shadow: 0 0 10px rgb(var(--que-ver-glow, var(--accent-rgb)) / 0.7);
 }
 
 /* --- Hoy: chapters and progress (FIL-I21-3) ----------------------------
@@ -2070,23 +1905,8 @@ html[data-que-ver-grade="live"] body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Phone header (FIL-I21-3): bedtime chip up in the brand row; the eyebrow over the rail. */
-/* Phone bedtime chip: last in the mood row, in the flow (it used to float fixed over the moods). */
-.tonight-bedtime-inline {
-  font-variant-numeric: tabular-nums;
-}
-
 /* Phone: two rows before the stage (header 48 + eyebrow/rail/bar ≈ 68 → stage at ~116 px). */
 @media (max-width: 639px) {
-  .tonight-sala .genre-coverflow {
-    min-height: 0;
-    padding-block: 0 0.1rem;
-  }
-
-  .tonight-sala .genre-coverflow-active {
-    padding-block: 0;
-  }
-
   .tonight-sala .diario-que-ver-body {
     gap: 0.1rem;
   }
@@ -2941,20 +2761,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   bottom: -1.5rem;
 }
 
-/* From 1024 px the rail leaves room beside it: the chip floats there (narrower, it would sit on «Drama ›»). */
-@media (min-width: 1024px) {
-  .tonight-sala .tonight-eyebrow-row {
-    position: absolute;
-    top: 0;
-    right: 0;
-    z-index: 3;
-  }
-
-  .tonight-sala .tonight-eyebrow {
-    max-width: none;
-  }
-}
-
 .coverflow-card.is-tonight.is-focused,
 .coverflow-card.has-stub.is-focused {
   /* The stub hangs below the card; the focused face has no blur to clip. */
@@ -3464,42 +3270,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   padding-right: 48px;
 }
 
-.rail-chip {
-  position: relative;
-  height: 36px;
-  gap: 0.25rem;
-  padding-block: 0;
-  padding-inline: 0.5rem;
-  font-size: 0.75rem;
-  line-height: 1;
-}
-
-.rail-chip::before {
-  content: "";
-  position: absolute;
-  inset: -4px 0;
-}
-
-/*
- * A selected chip (aura pill) paints its glass highlight on ::before: keep that on the pill's own
- * edge (it drew two white lines 4 px above and below) and move the taller tap area to ::after.
- */
-.rail-chip.liquid-glass::before {
-  inset: 0;
-}
-
-.rail-chip.liquid-glass::after {
-  content: "";
-  position: absolute;
-  inset: -4px 0;
-}
-
-/* Hoy's mood rail scrolls sideways, which also clips vertically: room for the selected ring and glow, row height unchanged. */
-.tonight-mood-rail {
-  padding-block: 6px;
-  margin-block: -6px;
-}
-
 .rail-chip-count {
   font-variant-numeric: tabular-nums;
   font-size: 0.6875rem;
@@ -3905,63 +3675,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   letter-spacing: -0.01em;
 }
 
-/* Reparto del mazo: cards fan in from below with a 50 ms stagger. */
-.deck-deal .coverflow-card-face {
-  animation: deck-deal var(--duration-stagger) var(--spring) backwards;
-  animation-delay: calc(var(--deal-i, 0) * 50ms);
-}
-
-@keyframes deck-deal {
-  from {
-    opacity: 0;
-    transform: translateY(28px) scale(0.92);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* A neighbor lens reads whole: two short lines instead of «Ciencia fic…» (FIL-I44-13). */
-.genre-coverflow-neighbor-name {
-  display: -webkit-box;
-  min-width: 0;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-height: 1.1;
-  overflow-wrap: anywhere;
-}
-
-/* Hoy's «Ánimo» rail runs to the screen edge, where the fade says there is more (FIL-I44-13). */
-@media (max-width: 639px) {
-  .tonight-mood-rail {
-    margin-right: -1.25rem;
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
-    padding-right: 2.5rem;
-  }
-
-  /* With the bedtime chip closing the row, the rail stops before it and fades there. */
-  .tonight-mood-rail.has-trailing {
-    margin-right: 0;
-    padding-right: 1.75rem;
-  }
-}
-
-/* Lens rail: neighbors in the same serif voice as the active lens, readable. */
-.genre-coverflow-neighbor {
-  font-family: var(--font-fraunces), ui-serif, Georgia, serif;
-  font-size: 0.95rem;
-  font-style: italic;
-  font-weight: 500;
-  letter-spacing: -0.005em;
-  text-transform: none;
-  color: #aab2bb;
-  opacity: 1;
-  max-width: 7.5rem;
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -4058,7 +3771,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   .ticket-stub-glow,
   .ticket-stub-hint,
   .visto-stamp,
-  .deck-deal .coverflow-card-face,
   .tonight-title-in,
   .deck-footer-swap-in,
   .person-card-in,
@@ -4106,16 +3818,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 @keyframes dock-crossfade-in {
   from {
     opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .genre-coverflow-active .font-serif {
-    animation: none;
-  }
-
-  .genre-coverflow-dot {
-    transition: none;
   }
 }
 
@@ -7282,7 +6984,6 @@ body:has(.que-ver-atmosphere) .film-grain {
 /* The deck holds still (data-still): so does the grain, as the old deck grain did. */
 body:has(.diario-que-ver-deck[data-still]) .film-grain,
 html[data-ambient-paused] .film-grain,
-html[data-ambient-paused] .projector-beam *,
 [data-ambient-paused],
 [data-ambient-paused] * {
   animation-play-state: paused;
@@ -7301,88 +7002,6 @@ html[data-ambient-paused] .projector-beam *,
   }
   75% {
     transform: translate3d(-2%, -1%, 0);
-  }
-}
-
-/* Projector beam: a cone from the top of its box, flickering on the ambient clock. */
-.projector-beam {
-  --beam-rgb: 255 236 210;
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.projector-beam-cone {
-  position: absolute;
-  inset: -4% -30% 0;
-  /* A soft cone from the lens: angular falloff on the sides, light fading down the room. */
-  background: conic-gradient(
-    from 180deg at 50% 0%,
-    transparent 0deg,
-    rgb(var(--beam-rgb) / 0.05) 10deg,
-    rgb(var(--beam-rgb) / 0.16) 18deg,
-    rgb(var(--beam-rgb) / 0.05) 26deg,
-    transparent 36deg,
-    transparent 324deg,
-    rgb(var(--beam-rgb) / 0.05) 334deg,
-    rgb(var(--beam-rgb) / 0.16) 342deg,
-    rgb(var(--beam-rgb) / 0.05) 350deg,
-    transparent 360deg
-  );
-  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgb(0 0 0 / 0.6) 45%, transparent 92%);
-  mask-image: linear-gradient(180deg, #000 0%, rgb(0 0 0 / 0.6) 45%, transparent 92%);
-  transform-origin: 50% 0;
-  animation: projector-beam-flicker var(--duration-ambient-fast) steps(6, end) infinite;
-}
-
-.projector-beam-dust {
-  position: absolute;
-  inset: 0 18% 10%;
-  background-image:
-    radial-gradient(1.5px 1.5px at 22% 30%, rgb(var(--beam-rgb) / 0.55), transparent 70%),
-    radial-gradient(1px 1px at 64% 18%, rgb(var(--beam-rgb) / 0.5), transparent 70%),
-    radial-gradient(1.5px 1.5px at 48% 62%, rgb(var(--beam-rgb) / 0.45), transparent 70%),
-    radial-gradient(1px 1px at 78% 48%, rgb(var(--beam-rgb) / 0.5), transparent 70%),
-    radial-gradient(1px 1px at 34% 80%, rgb(var(--beam-rgb) / 0.4), transparent 70%);
-  animation: projector-beam-dust var(--duration-ambient-slow) linear infinite;
-}
-
-@keyframes projector-beam-flicker {
-  0%,
-  100% {
-    opacity: 0.9;
-  }
-  17% {
-    opacity: 1;
-  }
-  34% {
-    opacity: 0.82;
-  }
-  51% {
-    opacity: 0.96;
-  }
-  68% {
-    opacity: 0.86;
-  }
-  85% {
-    opacity: 1;
-  }
-}
-
-@keyframes projector-beam-dust {
-  0% {
-    transform: translate3d(0, 4%, 0);
-    opacity: 0.6;
-  }
-  50% {
-    transform: translate3d(2%, -3%, 0);
-    opacity: 1;
-  }
-  100% {
-    transform: translate3d(0, 4%, 0);
-    opacity: 0.6;
   }
 }
 
@@ -7453,8 +7072,7 @@ html[data-ambient-paused] .projector-beam *,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .film-grain,
-  .projector-beam {
+  .film-grain {
     display: none;
   }
 
@@ -7468,8 +7086,7 @@ html[data-ambient-paused] .projector-beam *,
   }
 }
 
-html[data-que-ver-lite] .film-grain,
-html[data-que-ver-lite] .projector-beam {
+html[data-que-ver-lite] .film-grain {
   display: none;
 }
 
@@ -7759,37 +7376,6 @@ html[data-que-ver-lite] .coverflow-card-sheen {
  * Rediseño cinemático · C · Quiero ver «Tira de película» y Listas «Abanico» (FIL-I46-3)
  * ---------------------------------------------------------------------- */
 
-/* Marquee bulbs: a row along the top edge, lighting in sequence. */
-.marquee-bulbs {
-  position: absolute;
-  inset: 7px 14px auto;
-  z-index: 2;
-  display: flex;
-  justify-content: space-between;
-  pointer-events: none;
-}
-
-.marquee-bulbs > i {
-  display: block;
-  width: 5px;
-  height: 5px;
-  border-radius: 9999px;
-  background: rgb(255 214 150);
-  box-shadow: 0 0 6px 1px rgb(255 186 110 / 0.75);
-  opacity: 0.25;
-  animation: marquee-chase var(--duration-chase) steps(1, end) infinite;
-  animation-delay: calc(var(--bulb, 0) * var(--duration-chase) / 14);
-}
-
-@keyframes marquee-chase {
-  0% {
-    opacity: 1;
-  }
-  22% {
-    opacity: 0.25;
-  }
-}
-
 /* A light sweep across the hero poster, now and then. */
 .poster-sheen {
   position: absolute;
@@ -7854,7 +7440,6 @@ html[data-ambient-paused] .poster-sheen::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .marquee-bulbs,
   .poster-sheen {
     display: none;
   }
@@ -11975,11 +11560,6 @@ html[data-que-ver-lite] .hoy-peek svg {
   /* A page header's actions (Nueva lista, Filtros…) step left when the avatar is on the page. */
   body:has([data-profile-avatar="float"]) .page-header {
     padding-right: 3.25rem;
-  }
-
-  /* Hoy's ánimo rail bleeds to the screen edge; next to the avatar it stops at its row. */
-  .avatar-room .tonight-mood-rail {
-    margin-right: 0;
   }
 }
 

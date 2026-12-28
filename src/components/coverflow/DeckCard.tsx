@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { memo, useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { memo, useCallback, useLayoutEffect, useRef, useState } from "react";
 import { MarkSeenEye } from "@/components/MarkSeenEye";
 import { TicketStub } from "@/components/tonight/TicketStub";
 import { ClosingCardContent } from "@/components/tonight/TonightClosingCard";
@@ -160,7 +160,7 @@ export const DeckCard = memo(function DeckCard({
   );
   // «···» beside the stub (FIL-I21-2): the hold menu, in plain sight. Hold still works.
   const menuTab = showStub && holdable;
-  // Says what TonightCardMenu actually offers for this card: a recommendation or a queue film.
+  // Says what the menu offers for this card: a recommendation or a queue film.
   const menuTabLabel = !isTonight
     ? "Más acciones: mover a otra lista, quitar de la lista"
     : isReco
@@ -236,7 +236,6 @@ export const DeckCard = memo(function DeckCard({
       >
         <div
           data-coverflow-face
-          style={{ "--deal-i": index } as CSSProperties}
           className="coverflow-card-face closing-card-face relative block h-full overflow-hidden rounded-[22px]"
           onClick={() => {
             if (!isFocused(index)) {
@@ -273,7 +272,6 @@ export const DeckCard = memo(function DeckCard({
       >
         <div
           data-coverflow-face
-          style={{ "--deal-i": index } as CSSProperties}
           className="coverflow-card-face closing-card-face relative block h-full overflow-hidden rounded-[22px]"
           onClick={() => {
             if (!isFocused(index)) {
@@ -376,7 +374,6 @@ export const DeckCard = memo(function DeckCard({
         }}
         onDragStart={handleDragStart}
         data-coverflow-face
-        style={{ "--deal-i": index } as CSSProperties}
         className={cn(
           "coverflow-card-face relative block h-full cursor-inherit overflow-hidden bg-surface [&_img]:pointer-events-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
           cinematic

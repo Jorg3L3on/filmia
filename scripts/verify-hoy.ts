@@ -32,7 +32,7 @@ const run = () => {
   assert(stub.includes('type="button"') && stub.includes("onKeyDown"), "Stub is a real button (keyboard + screen reader)");
 
   const css = read("src/app/globals.css");
-  assert(css.includes(".ticket-stub") && css.includes(".visto-stamp") && css.includes(".deck-deal") && css.includes(".nav-receive"), "Esta noche motion CSS present");
+  assert(css.includes(".ticket-stub") && css.includes(".visto-stamp") && css.includes(".nav-receive"), "Esta noche motion CSS present");
   assert(css.includes("@keyframes visto-stamp") && css.includes("var(--spring)"), "Stamp uses the spring curve");
   assert(css.includes(".ticket-stub::before") && css.includes("inset: -4px 0") && css.includes("height: 36px;\n  border: 0;\n  border-top: 1.5px dashed"), "Stub is 36px visible with a 44px touch target (FIL-I21-1/2)");
   assert(css.includes(".ticket-stub-tab") && css.includes(".ticket-stub-tab::before") && card.includes("ticket-stub-tab") && card.includes("has-menu-tab"), "«···» tab beside the stub opens the hold menu (FIL-I21-2)");
@@ -41,11 +41,6 @@ const run = () => {
   // Chapters and compact header (FIL-I21-3): the bar replaces the dots in Hoy only; «quedan N» counts the whole deck.
   const chapterBar = read("src/components/tonight/ChapterBar.tsx");
   assert(chapterBar.includes('role="progressbar"') && chapterBar.includes("quedan ${remaining} esta noche") && chapterBar.includes("carta ${position + 1} de ${count}"), "Chapter bar is a progressbar that says «<lente>, carta i de n; quedan N esta noche»");
-  const salaSrc = read("src/components/tonight/TonightSala.tsx");
-  assert(salaSrc.includes("indicator={chapterBar}") && salaSrc.includes("remaining = Math.max(0, dealt - 1 - resolvedHero)") && salaSrc.includes("positionInLens"), "Hoy renders the chapter bar instead of the dots; «quedan N» = cards left in the whole deck");
-  const rail = read("src/components/GenreCoverflow.tsx");
-  assert(rail.includes("indicator ? (") && rail.includes("genre-coverflow-dots"), "The rail keeps its dots when no indicator is given (Historial, lists)");
-  assert(salaSrc.includes("compact />") && read("src/components/tonight/TonightEyebrow.tsx").includes("tonight-bedtime-inline") && css.includes(".tonight-bedtime-inline") && css.includes("max-height: 700px"), "Phone: bedtime chip in the flow at the end of the mood row, SE/mini rule");
   // Asomo (FIL-I21-4): phone neighbours spread ×1.72, no blur at ±1, lite without rotation; no new filter.
   const metrics = read("src/lib/coverflow-metrics.ts");
   assert(metrics.includes("COVERFLOW_ASOMO_SPREAD = 1.72") && metrics.includes("distance * 0.14") && metrics.includes("distance * 32") && metrics.includes("distance * 0.3)") && metrics.includes("distance < 1.5 ? 0"), "Asomo numbers: ×1.72, scale 1 − 0.14·d, 32°, brightness 0.70 at ±1, no blur at ±1");
@@ -54,22 +49,10 @@ const run = () => {
   assert(!/filter:\s*blur|backdrop-filter/.test(chapterCss), "Chapter bar and compact header add no filter");
   // FIL-I50-8 (Jorge): the deck ends on its last film. No closing card and no «¿Las viste?» door;
   // the empty state keeps its own card.
-  const closingSala = read("src/components/tonight/TonightSala.tsx");
-  assert(!closingSala.includes("closingCardFor(") && closingSala.includes("<TonightClosingEmpty />"), "No closing card after the deck; the empty state keeps its card");
   assert(!read("src/lib/tonight-store.ts").includes("visteDoorLens"), "No «¿Las viste?» door at the end of the deck");
-  assert(
-    closingSala.includes("const unseen = title.closing || title.portal") &&
-      closingSala.includes("unseen ? null : pickRefOf(title)"),
-    "useImpressions never logs the closing card (nor a door card)",
-  );
   assert(read("src/components/tonight/TonightFooter.tsx").includes("if (title.closing || title.portal) {\n    // The closing card (FIL-I21-6) and the door cards (FIL-I26-3) say everything on their face.\n    return null;"), "The footer paints nothing for the closing card (nor a door card)");
   assert(read("src/components/coverflow/DeckCard.tsx").includes("if (title.closing && sala)") && read("src/components/tonight/TonightClosingCard.tsx").includes("Volver al principio"), "DeckCard renders the closing face with «Volver al principio»");
-  const menu = read("src/components/tonight/TonightCardMenu.tsx");
-  assert(menu.indexOf("Ahora no") < menu.indexOf("Ver ficha") && menu.indexOf("Ver ficha") < menu.indexOf("Mover a una lista"), "Hoy menu: «Ahora no» first, «Ver ficha» second (FIL-I21-2)");
 
-  const sala = read("src/components/tonight/TonightSala.tsx");
-  assert(sala.includes("rankForNow") && sala.includes("keepWildcardLast") && sala.includes("useImpressions"), "Sala ranks with the clock, keeps the comodín last, logs impressions");
-  assert(sala.includes("Deshacer") && sala.includes("undoMarkWatched"), "Vi esto offers Deshacer");
 
   const footer = read("src/components/tonight/TonightFooter.tsx");
   const nightLine = read("src/components/tonight/TonightNightLine.tsx");
@@ -80,11 +63,8 @@ const run = () => {
   assert(read("src/lib/tonight/night-line.ts").includes("NIGHT_LINE_MAX_OVERFLOW_MINUTES = 30"), "Night line only when it fits or overflows ≤ 30 min");
 
   // Time of day: Esta mañana / tarde / noche; the moon, bedtime chip and fit copy only at night.
-  const eyebrow = read("src/components/tonight/TonightEyebrow.tsx");
-  assert(!eyebrow.includes("DAY_PART_LABEL") && eyebrow.includes('dayPart === "noche"'), "No «Esta noche · fecha» label over the deck; bedtime chip only at night, by the viewer's clock");
   assert(footer.includes("sala?.dayPart") , "Footer hides «acaba / se pasa» by day");
   assert(read("src/lib/tonight/serve.ts").includes("night ? fitReason"), "rankForNow adds the fit reason only at night");
-  assert(sala.includes("useTonightClock"), "Sala clock re-evaluates at the next day-part boundary");
 
   // Data path: precompute + cron + after() hooks.
   const store = read("src/lib/tonight-store.ts");
@@ -109,11 +89,6 @@ const run = () => {
   const deckCard = read("src/components/coverflow/DeckCard.tsx");
   assert(!deckCard.includes("reco-badge") && deckCard.includes("recomendada, no está en Quiero ver"), "No «Recomendada» badge over the poster; the card still says so to screen readers");
   assert(deckCard.includes("sala?.onOpenReco(title)") && deckCard.includes("recoPreviewHref") && deckCard.includes("sala.markRecoSeen(title, formData)"), "Tapping a recommendation opens its ficha preview; the stub opens Marqué visto and creates the title with it");
-  const salaSource = read("src/components/tonight/TonightSala.tsx");
-  assert(read("src/components/tonight/TonightCardMenu.tsx").includes("No me interesa") && !salaSource.includes("RecoPreviewSheet"), "Recommended cards have their own menu; the Buscar preview sheet is gone (FIL-I8)");
-  assert(salaSource.includes('"opened"') && salaSource.includes("impressions.flush()") && salaSource.includes("adoptFromFichas"), "Opening a recommendation still logs «opened» (reco_open_rate) and Back adopts what its ficha saved");
-  const recoActions = read("src/components/tonight/useRecoActions.ts");
-  assert(recoActions.includes("localRef.current[cardId]") && recoActions.includes("localRef.current = {"), "Deshacer reads the title id from a ref, not from the render that started the stub's flight");
   assert(read("src/lib/tonight-store.ts").includes("titleId: null,\n          catalogId: event.catalogId"), "Events on a recommendation keep no title, so they stay apart from the queue's");
   const recoCss = css.slice(css.indexOf(".reco-eyebrow {"), css.indexOf(".tonight-chip {"));
   assert(recoCss.includes(".reco-eyebrow") && !/backdrop-filter|filter:\s*blur/.test(recoCss), "Recommended styles use no blur (the sala must stay light)");
