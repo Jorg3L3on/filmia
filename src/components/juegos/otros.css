@@ -944,7 +944,7 @@
   overflow: hidden;
   margin-top: calc(var(--p) * 8);
   overflow-wrap: anywhere;
-  hyphens: auto;
+  hyphens: manual;
   font-size: calc(var(--p) * 15);
   letter-spacing: -0.03em;
   line-height: 1.22;

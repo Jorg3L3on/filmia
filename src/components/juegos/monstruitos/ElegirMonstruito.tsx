@@ -92,7 +92,7 @@ export const ElegirMonstruito = ({
                     }}
                   >
                     <Monstruito critter={critter} seat={seat} gesto={on ? "ok" : "n"} />
-                    <span>{on ? name : (owner ?? "")}</span>
+                    <span>{on ? "" : (owner ?? "")}</span>
                   </button>
                 </li>
               );

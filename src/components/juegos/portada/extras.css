@@ -691,8 +691,8 @@ button.ex-hueco:not(:disabled):hover, a.ex-hueco:hover { background: rgb(255 255
 
 /* La cuadrícula. */
 .ex-cuadri { display: grid; grid-template-columns: 5.125rem repeat(3, minmax(0, 1fr)); gap: 8px }
-.ex-cuadri-col { display: flex; align-items: center; justify-content: center; min-height: 40px; font-size: 0.875rem; font-weight: 600; line-height: 1.15; text-align: center; overflow-wrap: anywhere; hyphens: auto; color: var(--ex-claro) }
-.ex-cuadri-fila { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; font-size: 0.875rem; font-weight: 600; line-height: 1.15; text-align: center; overflow-wrap: anywhere; hyphens: auto; letter-spacing: -0.02em; color: var(--ex-claro) }
+.ex-cuadri-col { display: flex; align-items: center; justify-content: center; min-height: 40px; font-size: 0.875rem; font-weight: 600; line-height: 1.15; text-align: center; overflow-wrap: break-word; hyphens: manual; color: var(--ex-claro) }
+.ex-cuadri-fila { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; font-size: 0.875rem; font-weight: 600; line-height: 1.15; text-align: center; overflow-wrap: break-word; hyphens: manual; letter-spacing: -0.02em; color: var(--ex-claro) }
 .ex-cuadri-casilla { position: relative; display: grid; place-items: center; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 14px; color: #fff }
 .ex-cuadri-casilla.is-vacia { background: rgb(255 255 255 / 0.05); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14); color: var(--ex-claro) }
 .ex-cuadri-rareza { position: absolute; left: 6px; bottom: 6px; padding: 2px 8px; border-radius: 999px; background: rgb(14 17 20 / 0.82); font-size: 0.875rem; font-weight: 600 }

@@ -3589,13 +3589,13 @@ i.jg-reto-cara {
   min-width: 0;
 }
 
-.jg-elegir h2 {
+.jg .jg-hoja.jg-elegir h2 {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: calc(var(--p) * 30);
-  /* Over the tails of the j and the p, also inside a room, where titles sit tighter. */
-  line-height: calc(var(--p) * 38) !important;
+  /* Room for the tails of the j and the p, also inside a room, where titles are bigger and tighter. */
+  line-height: calc(var(--p) * 38);
   padding-bottom: calc(var(--p) * 4);
 }
 
@@ -3640,13 +3640,13 @@ i.jg-reto-cara {
 
 .jg-elegir li span {
   max-width: 100%;
-  height: calc(var(--p) * 15);
-  padding: 0 calc(var(--p) * 4);
+  height: calc(var(--p) * 18);
+  padding: 0 calc(var(--p) * 2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: calc(var(--p) * 12);
-  line-height: calc(var(--p) * 15);
+  font-size: calc(var(--p) * 14);
+  line-height: calc(var(--p) * 18);
   font-weight: 600;
   color: var(--jg-claro);
 }

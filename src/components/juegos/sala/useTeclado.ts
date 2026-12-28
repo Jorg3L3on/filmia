@@ -16,7 +16,9 @@ export const useTeclado = () => {
     const vista = window.visualViewport;
     if (!vista) return;
     const mide = () => {
-      const nueva = { alto: vista.height, corrido: Math.max(0, vista.offsetTop), teclado: vista.height < window.innerHeight * 0.75 };
+      // Safari shrinks `innerHeight` too once it slides the page, so the whole height comes from the document.
+      const entero = Math.max(window.innerHeight, document.documentElement.clientHeight);
+      const nueva = { alto: vista.height, corrido: Math.max(0, vista.offsetTop), teclado: vista.height < entero * 0.75 };
       setMedida((antes) => (antes && antes.alto === nueva.alto && antes.corrido === nueva.corrido && antes.teclado === nueva.teclado ? antes : nueva));
     };
     mide();
@@ -40,11 +42,17 @@ export const useCampoALaVista = (medida: Medida | null) => {
       const campo = document.activeElement;
       if (campo instanceof HTMLInputElement || campo instanceof HTMLTextAreaElement) campo.scrollIntoView({ block: "center" });
     };
-    const cuadro = requestAnimationFrame(lleva);
-    document.addEventListener("focusin", lleva);
+    // Safari slides the page on its own while the keyboard comes up, so the field is brought back once it settles.
+    let citas: number[] = [];
+    const sigue = () => {
+      citas.forEach((cita) => window.clearTimeout(cita));
+      citas = [0, 150, 400, 800].map((ms) => window.setTimeout(lleva, ms));
+    };
+    sigue();
+    document.addEventListener("focusin", sigue);
     return () => {
-      cancelAnimationFrame(cuadro);
-      document.removeEventListener("focusin", lleva);
+      citas.forEach((cita) => window.clearTimeout(cita));
+      document.removeEventListener("focusin", sigue);
     };
   }, [abierto, alto]);
 };
