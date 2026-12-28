@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { usePrefersReducedMotion } from "@/lib/motion";
 
 /** Same thresholds as the Hoy ticket stub: arm at 60 px, stop at 96. */
 export const SWIPE_ARM_PX = 60;
@@ -55,7 +54,6 @@ export const useSwipeActions = ({ enabled = true, onCommit }: UseSwipeActionsOpt
   const axis = useRef<"x" | "y" | null>(null);
   const armed = useRef<SwipeSide | null>(null);
   const moved = useRef(false);
-  const reducedMotion = usePrefersReducedMotion();
 
   const reset = () => {
     start.current = null;
@@ -104,7 +102,8 @@ export const useSwipeActions = ({ enabled = true, onCommit }: UseSwipeActionsOpt
       haptic(12);
     }
     armed.current = side;
-    setOffset(reducedMotion ? 0 : clamped);
+    // With reduced motion too: the row is under the finger, it does not move on its own.
+    setOffset(clamped);
   };
 
   const onPointerUp = (event: ReactPointerEvent<HTMLElement>) => {

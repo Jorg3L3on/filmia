@@ -8,7 +8,7 @@ import { excerpt, shareOgUrl } from "@/lib/share-card";
 import { getSharedTitle, shareMetadataBase } from "@/lib/share";
 import { previewFichaHref } from "@/lib/title-preview";
 import { tmdbBackdropUrl } from "@/lib/tmdb";
-import { posterFrame } from "@/lib/ui";
+import { buttonClass, posterFrame } from "@/lib/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -62,12 +62,12 @@ export default async function ShareTitlePage({ params }: ShareTitleProps) {
           />
         </div>
         <header className="space-y-1.5">
-          {meta ? <p className="text-[13px] text-fog">{meta}</p> : null}
+          {meta ? <p className="text-sm text-fog">{meta}</p> : null}
           <h1 className="font-serif text-[2.25rem] leading-[1.05] tracking-[-0.02em] text-paper sm:text-5xl">
             {title.name}
           </h1>
           {title.originalName && title.originalName !== title.name ? (
-            <p className="text-[13px] text-fog">{title.originalName}</p>
+            <p className="text-sm text-fog">{title.originalName}</p>
           ) : null}
         </header>
         {overview ? (
@@ -75,7 +75,7 @@ export default async function ShareTitlePage({ params }: ShareTitleProps) {
         ) : null}
         <Link
           href={previewFichaHref(title.kind, title.tmdbId)}
-          className="inline-flex h-11 items-center rounded-full bg-accent px-6 text-sm font-semibold text-ink transition hover:bg-accent-hover"
+          className={buttonClass({ size: "lg", className: "press-scale" })}
         >
           Abrir en Filmia
         </Link>

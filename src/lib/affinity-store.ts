@@ -11,7 +11,6 @@ import {
 import { toTonightEvents } from "@/lib/tonight/events";
 import type { TonightTitle } from "@/lib/tonight/types";
 import {
-  AFFINITY_MIN_RATED,
   affinityFor,
   buildAffinityScorer,
   filmAsTitle,
@@ -40,25 +39,6 @@ export type AffinityView = AffinityChip & {
   meaning: string;
   reasons: AffinityReasonView[];
 };
-
-/**
- * The ficha's state: a prediction, or the cold-start nudge with how many rated watches
- * are missing. A watched film never gets one (the hero shows your rating).
- */
-export type FichaAffinity =
-  | { kind: "prediction"; affinity: AffinityView; catalogId: string }
-  | { kind: "cold"; missing: number };
-
-/**
- * Telemetry (FIL-I9-5): the ficha logs the level it showed as a `PickEvent` of this kind,
- * with `lens` = `afinidad:<level>` (`~` appended at low confidence). Film only (no
- * `titleId`): Hoy never reads this kind and the limbo cleanup keeps ignoring it.
- * `metrics:affinity` compares it later with the rating the user gave.
- */
-export const AFFINITY_SHOWN_KIND = "affinity_shown";
-
-export const affinityEventLens = (level: AffinityLevel, lowConfidence: boolean) =>
-  `afinidad:${level}${lowConfidence ? "~" : ""}`;
 
 /** `on`: the day it was watched, `YYYY-MM-DD` (FIL-I45-1: «Vista · 12 mar 2025»); null when unwatched. */
 type OwnedEntry = { watched: boolean; rating: number | null; on: string | null };
@@ -288,29 +268,10 @@ export const affinityForCatalogRow = (
 export const chipOf = (view: AffinityView | null): AffinityChip | null =>
   view ? { level: view.level, label: view.label, lowConfidence: view.lowConfidence } : null;
 
-/** The ficha's affinity for a film the user has not watched (owned or not). */
-export const fichaAffinity = async (
-  userId: string,
-  row: AffinityCatalogRow,
-): Promise<FichaAffinity | null> => {
-  const user = await loadUserAffinity(userId);
-  if (user.owned.get(ownedKey(row.kind, row.tmdbId))?.watched) {
-    return null;
-  }
-  if (!user.scorer) {
-    return { kind: "cold", missing: Math.max(1, AFFINITY_MIN_RATED - user.ratedCount) };
-  }
-  const affinity = affinityForCatalogRow(user, row);
-  return affinity ? { kind: "prediction", affinity, catalogId: row.id } : null;
-};
-
 /**
  * The user's rating of a film they watched, for Buscar rows («vistas muestran tu nota»), and the day
  * they watched it (FIL-I45-1).
  */
-/** Whether the user has the film in their library at all (watched, Quiero ver, dropped, any list). */
-export const ownsFilm = (user: UserAffinity, kind: TitleKind, tmdbId: number) => user.owned.has(ownedKey(kind, tmdbId));
-
 export const watchedRatingOf = (user: UserAffinity, kind: TitleKind, tmdbId: number) => {
   const entry = user.owned.get(ownedKey(kind, tmdbId));
   return entry?.watched ? { rating: entry.rating, on: entry.on } : null;

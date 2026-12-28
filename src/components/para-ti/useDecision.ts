@@ -1,16 +1,20 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { dismissFromParaTi, seenFromParaTi, undoDismissFromParaTi, undoSaveFromParaTi, undoSeenFromParaTi } from "@/app/actions/para-ti";
+import {
+  dismissFromParaTi,
+  seenFromParaTi,
+  tonightFromParaTi,
+  undoDismissFromParaTi,
+  undoSaveFromParaTi,
+  undoSeenFromParaTi,
+  undoTonightFromParaTi,
+} from "@/app/actions/para-ti";
 import { addTitleFromTmdb } from "@/app/actions/titles";
-import { pinTonightFromSearch } from "@/app/actions/tonight";
 import { pulseNav } from "@/lib/fly-to-nav";
 import type { TitleKind } from "@/db/enums";
 import { showToast } from "@/lib/toast";
 import { showActionError, TOAST_COPY, toastPoster } from "@/lib/toast-alerts";
-
-const TONIGHT_PIN_HREF = "/";
 
 const tmdbInput = (title: DecisionTitle) => ({
   tmdbId: title.tmdbId,
@@ -29,12 +33,12 @@ export type DecisionHost = { remove: (key: string) => void; restore: (key: strin
 
 /**
  * Para ti's actions on a card (FIL-I65-5, kept for FIL-I66 and FIL-128). Each takes it off the
- * deck at once, says so in a toast with «Deshacer», and puts it back on a failure.
+ * deck at once, says so in a toast with «Deshacer», and puts it back on a failure. A title waits only
+ * for its own save: deciding on the next card never waits for the one before.
  */
 
 export const useDecision = (host: DecisionHost) => {
-  const router = useRouter();
-  const [busy, setBusy] = useState<string | null>(null);
+  const [saving, setSaving] = useState<ReadonlySet<string>>(new Set());
   const [, startTransition] = useTransition();
 
   const fail = (title: DecisionTitle, heading: string, error: unknown) => {
@@ -47,15 +51,20 @@ export const useDecision = (host: DecisionHost) => {
   };
 
   const run = (title: DecisionTitle, work: () => Promise<void>, after?: () => void) => {
-    if (busy) return;
-    setBusy(title.catalogId);
+    const key = title.catalogId;
+    if (saving.has(key)) return;
+    setSaving((before) => new Set(before).add(key));
     host.remove(title.catalogId);
     after?.();
     startTransition(async () => {
       try {
         await work();
       } finally {
-        setBusy(null);
+        setSaving((before) => {
+          const next = new Set(before);
+          next.delete(key);
+          return next;
+        });
       }
     });
   };
@@ -97,14 +106,25 @@ export const useDecision = (host: DecisionHost) => {
       title,
       async () => {
         try {
-          const outcome = await pinTonightFromSearch(tmdbInput(title));
+          const outcome = await tonightFromParaTi(title.catalogId);
           if (!outcome.ok) return fail(title, TOAST_COPY.couldNotReserve, outcome.error);
           pulseNav("today");
           showToast({
             title: TOAST_COPY.reservedTonight,
             description: title.name,
             poster: toastPoster(title.posterPath),
-            action: { label: "Ver en Inicio", onClick: () => router.push(TONIGHT_PIN_HREF) },
+            action: {
+              label: "Deshacer",
+              onClick: async () => {
+                host.restore(title.catalogId);
+                try {
+                  const undone = await undoTonightFromParaTi(outcome.titleId, outcome.created, outcome.queued);
+                  if (!undone.ok) undoFailed(title);
+                } catch {
+                  undoFailed(title);
+                }
+              },
+            },
           });
         } catch (error) {
           fail(title, TOAST_COPY.couldNotReserve, error);
@@ -175,5 +195,5 @@ export const useDecision = (host: DecisionHost) => {
       after,
     );
 
-  return { busy, save, tonight, seen, dismiss };
+  return { isBusy: (key: string) => saving.has(key), save, tonight, seen, dismiss };
 };

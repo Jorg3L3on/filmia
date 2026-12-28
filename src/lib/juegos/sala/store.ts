@@ -4,6 +4,7 @@ import { and, eq, gt, inArray, isNotNull, lt, or } from "drizzle-orm";
 import { db, juegoSalaButacas, juegoSalas, type JuegoSalaButacaRow, type JuegoSalaRow } from "@/db";
 import {
   SALA_CRITTERS,
+  SALA_MAXIMO,
   SALA_VIDA_MS,
   alMenu,
   avanzar,
@@ -42,7 +43,15 @@ const CERRO = "Esta sala ya cerró. Pide que abran otra.";
 const SIN_LUGAR = "Ya no estás en esta sala. Vuelve a entrar con la clave.";
 const OTRA_VEZ = "No se pudo. Intenta de nuevo.";
 
-const INTENTOS = 5;
+/**
+ * How many times a write is tried when others write the same room at the same moment. Each round
+ * lets at least one through, so a full room needs one per seat; the rest is for the clock and for
+ * people who come and go meanwhile.
+ */
+const INTENTOS = SALA_MAXIMO * 3;
+
+/** A short wait, never the same for two phones, so the ones that collided do not collide again. */
+const respira = (intento: number) => new Promise<void>((sigue) => setTimeout(sigue, Math.random() * 20 * Math.min(intento + 1, 4)));
 
 export const hashButaca = (token: string) => createHash("sha256").update(token).digest("hex");
 const TOKEN = /^[A-Za-z0-9_-]{32}$/;
@@ -102,21 +111,6 @@ const guarda = async (antes: Sala, despues: Sala) => {
   return filas.length === 1;
 };
 
-/**
- * Read, decide, write; again when someone else wrote in between. `paso` returns the room as it
- * should be, or null when there is nothing to write. Null: the room does not exist.
- */
-const mueve = async (clave: string, paso: (lectura: Lectura) => Sala | null): Promise<Lectura | null> => {
-  for (let intento = 0; intento < INTENTOS; intento += 1) {
-    const lectura = await lee(clave);
-    if (!lectura) return null;
-    const despues = paso(lectura);
-    if (!despues) return lectura;
-    if (await guarda(lectura.sala, despues)) return { ...lectura, sala: despues };
-  }
-  return lee(clave);
-};
-
 const butacaDe = (lectura: Lectura, token: unknown) => {
   if (typeof token !== "string" || !TOKEN.test(token)) return null;
   const id = lectura.llaves.get(hashButaca(token));
@@ -130,12 +124,31 @@ export type Mirador = { pantalla?: boolean; userId?: string | null; token?: unkn
 
 export type Entrada = { ok: true; token: string; foto: Foto } | { ok: false; error: string };
 
+type Movida = { ok: true; lectura: Lectura } | { ok: false; error: string };
+
 /**
  * The rooms of a set of games. The app's own are in `salas.ts`; tests make theirs with a game
- * that needs no content file.
+ * that needs no content file, and with fewer tries to see a room that is too busy.
  */
-export const creaSalas = (juegos: readonly Juego[]) => {
+export const creaSalas = (juegos: readonly Juego[], { intentos = INTENTOS }: { intentos?: number } = {}) => {
   const juegoDeSala = (id: string | null | undefined) => juegos.find((juego) => juego.id === id);
+
+  /**
+   * Read, decide, write; again when someone else wrote in between. `paso` returns the room as it
+   * should be, or null when there is nothing to write. When every try lost, nothing was written and
+   * the answer is an error: whoever made the move must hear it, never an ok (FIL-133).
+   */
+  const mueve = async (clave: string, paso: (lectura: Lectura) => Sala | null): Promise<Movida> => {
+    for (let intento = 0; intento < intentos; intento += 1) {
+      const lectura = await lee(clave);
+      if (!lectura) return { ok: false, error: NO_EXISTE };
+      const despues = paso(lectura);
+      if (!despues) return { ok: true, lectura };
+      if (await guarda(lectura.sala, despues)) return { ok: true, lectura: { ...lectura, sala: despues } };
+      await respira(intento);
+    }
+    return { ok: false, error: OTRA_VEZ };
+  };
 
   /**
    * A new room for `hostUserId`. One room for each organizer: opening another closes the one before,
@@ -178,7 +191,9 @@ export const creaSalas = (juegos: readonly Juego[]) => {
   const fotoDeSala = async (claveCruda: unknown, mirador: Mirador, now = Date.now()): Promise<Respuesta> => {
     const clave = limpiaClave(claveCruda);
     if (!clave) return { ok: false, error: NO_EXISTE };
-    const lectura = await mueve(clave, ({ sala }) => avanzar(sala, juegoDeSala(sala.juego), now));
+    const movida = await mueve(clave, ({ sala }) => avanzar(sala, juegoDeSala(sala.juego), now));
+    // Someone else moved it: this screen only looks, so it gets the room as it is now.
+    const lectura = movida.ok ? movida.lectura : await lee(clave);
     if (!lectura) return { ok: false, error: NO_EXISTE };
     if (caduco(lectura.sala, now)) return { ok: false, error: CERRO };
     return { ok: true, foto: fotoPara(lectura, mirador, now) };
@@ -188,7 +203,7 @@ export const creaSalas = (juegos: readonly Juego[]) => {
   const entraASala = async (claveCruda: unknown, input: { nombre: unknown; critter?: unknown }, userId: string | null, now = Date.now()): Promise<Entrada> => {
     const clave = limpiaClave(claveCruda);
     if (!clave) return { ok: false, error: NO_EXISTE };
-    for (let intento = 0; intento < INTENTOS; intento += 1) {
+    for (let intento = 0; intento < intentos; intento += 1) {
       const lectura = await lee(clave);
       if (!lectura) return { ok: false, error: NO_EXISTE };
       const lugar = puedeEntrar(lectura.sala, lectura.asientos, input, SALA_CRITTERS, now);
@@ -200,7 +215,10 @@ export const creaSalas = (juegos: readonly Juego[]) => {
         .values({ id: createId(), salaId: lectura.sala.id, tokenHash: hashButaca(token), nombre: lugar.nombre, critter: lugar.critter, seat: lugar.seat, userId, joinedAt: new Date(now) })
         .onConflictDoNothing()
         .returning({ id: juegoSalaButacas.id });
-      if (filas.length !== 1) continue;
+      if (filas.length !== 1) {
+        await respira(intento);
+        continue;
+      }
       const despues = await lee(clave);
       if (!despues) return { ok: false, error: NO_EXISTE };
       return { ok: true, token, foto: fotoPara(despues, { token, userId }, now) };
@@ -208,16 +226,21 @@ export const creaSalas = (juegos: readonly Juego[]) => {
     return { ok: false, error: OTRA_VEZ };
   };
 
-  /** A seat goes: in the middle of a partida its points stay on the board, otherwise the place is free again. */
-  const quita = async (lectura: Lectura, asiento: Asiento, now: number) => {
+  /**
+   * A seat goes: in the middle of a partida its points stay on the board, otherwise the place is free
+   * again. The game hears it first: if that could not be written, the seat stays and can be tried again.
+   */
+  const quita = async (lectura: Lectura, asiento: Asiento, now: number): Promise<{ ok: true } | { ok: false; error: string }> => {
     const juego = juegoDeSala(lectura.sala.juego);
     const enPartida = lectura.sala.fase === "juego" && lectura.sala.jugadores.includes(asiento.id);
     if (!enPartida) {
       await db.delete(juegoSalaButacas).where(eq(juegoSalaButacas.id, asiento.id));
-      return;
+      return { ok: true };
     }
+    const movida = await mueve(lectura.sala.clave, ({ sala }) => salir(sala, juego, asiento.id, now));
+    if (!movida.ok) return movida;
     await db.update(juegoSalaButacas).set({ leftAt: new Date(now) }).where(eq(juegoSalaButacas.id, asiento.id));
-    await mueve(lectura.sala.clave, ({ sala }) => salir(sala, juego, asiento.id, now));
+    return { ok: true };
   };
 
   const saleDeSala = async (claveCruda: unknown, token: unknown, now = Date.now()): Promise<{ ok: true } | { ok: false; error: string }> => {
@@ -225,8 +248,7 @@ export const creaSalas = (juegos: readonly Juego[]) => {
     const lectura = clave ? await lee(clave) : null;
     if (!lectura) return { ok: false, error: NO_EXISTE };
     const asiento = butacaDe(lectura, token);
-    if (asiento) await quita(lectura, asiento, now);
-    return { ok: true };
+    return asiento ? quita(lectura, asiento, now) : { ok: true };
   };
 
   /** One person's move in the game. A move that does not count writes nothing; the phone sees why in its next view. */
@@ -234,19 +256,19 @@ export const creaSalas = (juegos: readonly Juego[]) => {
     const clave = limpiaClave(claveCruda);
     if (!clave) return { ok: false, error: NO_EXISTE };
     let sinLugar = false;
-    const lectura = await mueve(clave, (cada) => {
+    const movida = await mueve(clave, (cada) => {
       const asiento = butacaDe(cada, token);
       sinLugar = !asiento;
       return asiento ? jugar(cada.sala, juegoDeSala(cada.sala.juego), asiento.id, accion, now) : null;
     });
-    if (!lectura) return { ok: false, error: NO_EXISTE };
+    if (!movida.ok) return movida;
     if (sinLugar) return { ok: false, error: SIN_LUGAR };
-    return { ok: true, foto: fotoPara(lectura, { token }, now) };
+    return { ok: true, foto: fotoPara(movida.lectura, { token }, now) };
   };
 
   /** A partida starts: content is loaded (the only I/O of a game) and the first state is written. */
   const arranca = async (clave: string, juego: Juego, mirador: Mirador, now: number): Promise<Respuesta> => {
-    for (let intento = 0; intento < INTENTOS; intento += 1) {
+    for (let intento = 0; intento < intentos; intento += 1) {
       const lectura = await lee(clave);
       if (!lectura) return { ok: false, error: NO_EXISTE };
       const puede = puedeEmpezar(lectura.sala, lectura.asientos, juego, now);
@@ -260,7 +282,10 @@ export const creaSalas = (juegos: readonly Juego[]) => {
         return { ok: false, error: `No pudimos armar la partida de ${juego.nombre}. Intenta de nuevo.` };
       }
       const despues = empezar(lectura.sala, lectura.asientos, juego, { ...contenido, seed }, now);
-      if (!(await guarda(lectura.sala, despues))) continue;
+      if (!(await guarda(lectura.sala, despues))) {
+        await respira(intento);
+        continue;
+      }
       await limpiaFuera(lectura.sala.id);
       const asientos = lectura.asientos.filter((asiento) => !asiento.fuera);
       return { ok: true, foto: fotoPara({ ...lectura, sala: despues, asientos }, mirador, now) };
@@ -283,13 +308,14 @@ export const creaSalas = (juegos: readonly Juego[]) => {
     if (!puedeMandar(sala, asientos, quien)) return { ok: false, error: "Solo quien abrió la sala puede hacer eso." };
     const juego = juegoDeSala(sala.juego);
     const listo = (despues: Lectura | null): Respuesta => (despues ? { ok: true, foto: fotoPara(despues, mirador, now) } : { ok: false, error: NO_EXISTE });
+    const movio = (movida: Movida): Respuesta => (movida.ok ? listo(movida.lectura) : movida);
 
     switch (orden.t) {
       case "listos": {
         const paso = listos(sala, asientos, juegos);
         if (!paso.ok) return paso;
         if (paso.paso === "empieza") return arranca(clave, paso.juego, mirador, now);
-        return listo(await mueve(clave, (cada) => (cada.sala.fase === "sala" ? alMenu(cada.sala) : null)));
+        return movio(await mueve(clave, (cada) => (cada.sala.fase === "sala" ? alMenu(cada.sala) : null)));
       }
       case "juego": {
         const elegido = juegoDeSala(orden.id);
@@ -301,17 +327,18 @@ export const creaSalas = (juegos: readonly Juego[]) => {
         return arranca(clave, juego, mirador, now);
       case "menu": {
         if (sala.fase === "juego" && !terminado(sala, juego)) return { ok: false, error: "La partida no ha terminado." };
-        const despues = await mueve(clave, (cada) => (cada.sala.fase === "menu" ? null : alMenu(cada.sala)));
+        const movida = await mueve(clave, (cada) => (cada.sala.fase === "menu" ? null : alMenu(cada.sala)));
+        if (!movida.ok) return movida;
         await limpiaFuera(sala.id);
-        return listo(despues ? await lee(clave) : null);
+        return listo(await lee(clave));
       }
       case "sigue":
         // The button was drawn for one step: a second tap, or a tap after the clock moved on, does nothing.
-        return listo(await mueve(clave, (cada) => (cada.sala.version === orden.version ? seguir(cada.sala, juegoDeSala(cada.sala.juego), now) : null)));
+        return movio(await mueve(clave, (cada) => (cada.sala.version === orden.version ? seguir(cada.sala, juegoDeSala(cada.sala.juego), now) : null)));
       case "saca": {
         const asiento = asientos.find((cada) => cada.id === orden.butaca && !cada.fuera);
-        if (asiento) await quita(lectura, asiento, now);
-        return listo(await lee(clave));
+        const quitada = asiento ? await quita(lectura, asiento, now) : null;
+        return quitada && !quitada.ok ? quitada : listo(await lee(clave));
       }
     }
   };

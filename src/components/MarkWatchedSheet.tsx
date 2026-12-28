@@ -12,28 +12,43 @@ import type { Platform } from "@/db/enums";
 import { cn } from "@/lib/cn";
 import {
   dateInputForPreset,
+  formatWatchedDate,
+  isoDateToUtcNoon,
   todayDateInput,
+  yesterdayDateInput,
   type WatchedDatePreset,
 } from "@/lib/dates";
+import { FUTURE_DATE_ERROR } from "@/lib/diary-date";
 import { PLATFORM_LABEL } from "@/lib/labels";
 import { WATCHLIST_SAVE_LABEL } from "@/lib/mark-seen";
+import type { QueuePlace } from "@/lib/queue-place";
+import { reviewMax } from "@/lib/text-limits";
 import { showToast } from "@/lib/toast";
 import { TOAST_COPY, toastPoster } from "@/lib/toast-alerts";
-import { fieldClass, focusRing } from "@/lib/ui";
+import { eyebrowClass, fieldClass, focusRing } from "@/lib/ui";
 
-const NOTE_MAX = 200;
+/** «Hoy», «Ayer» or «3 de marzo de 2026», never the machine's date. */
+const dayLabel = (isoDate: string) => {
+  if (!isoDate) {
+    return "Sin fecha";
+  }
+  return isoDate === todayDateInput()
+    ? "Hoy"
+    : isoDate === yesterdayDateInput()
+      ? "Ayer"
+      : formatWatchedDate(isoDateToUtcNoon(isoDate));
+};
 
-/** What the folded «Más detalles» row holds: «Hoy · Netflix · nota». */
+/** What the folded «Más detalles» row holds: «Hoy · Netflix · reseña». */
 const detailsSummary = (
-  preset: WatchedDatePreset,
   watchedAt: string,
   platform: Platform | "",
   note: string,
 ) => {
   const parts = [
-    preset === "today" ? "Hoy" : preset === "yesterday" ? "Ayer" : watchedAt,
+    dayLabel(watchedAt),
     platform ? PLATFORM_LABEL[platform] : null,
-    note.trim() ? "nota" : null,
+    note.trim() ? "reseña" : null,
   ].filter(Boolean);
   return parts.join(" · ");
 };
@@ -79,20 +94,15 @@ type MarkWatchedSheetProps = {
   /** Skip the generic «Marcada como vista» toast (the caller shows its own). */
   silent?: boolean;
   posterPath?: string | null;
-  /**
-   * No longer used: the sheet now stays open until the save lands and shows its error inside
-   * (UX-10). Kept so the mazo's callers compile unchanged.
-   */
-  toastOnError?: boolean;
   onClose: () => void;
   /** Called with the YYYY-MM-DD the user just confirmed, once the write has landed (UX-10). */
-  onSaved?: (watchedAt: string, rating: number | null) => void;
+  onSaved?: (watchedAt: string, rating: number | null, saved: { review: string | null; place: QueuePlace | null }) => void;
   onError?: (message: string) => void;
   /**
    * Replaces `markTitleWatched(titleId, …)`: the ficha preview (FIL-I8) has no
    * Title yet and creates it watched with the same form. Throw to report.
    */
-  submit?: (formData: FormData) => Promise<void>;
+  submit?: (formData: FormData) => Promise<QueuePlace | null | void>;
 };
 
 export const MarkWatchedSheet = ({
@@ -160,7 +170,8 @@ const MarkWatchedSheetFields = ({
     initialWatchedAt || todayDateInput(),
   );
   const [value, setValue] = useState<number | null>(rating);
-  const [note, setNote] = useState((review ?? "").slice(0, NOTE_MAX));
+  const [note, setNote] = useState(review ?? "");
+  const noteMax = reviewMax(review);
   const [selectedPlatform, setSelectedPlatform] = useState<Platform | "">(platform ?? "");
   const [platformDirty, setPlatformDirty] = useState(false);
   // Stars and Guardar first (FIL-I21-8); Fecha, Dónde la vi and Reseña fold under «Más detalles»,
@@ -195,25 +206,31 @@ const MarkWatchedSheetFields = ({
       setError("Elige una fecha.");
       return;
     }
+    // The iPhone's wheel lets you stop past `max`; the server checks it too.
+    if (watchedAt > todayDateInput()) {
+      setDetailsOpen(true);
+      setError(FUTURE_DATE_ERROR);
+      return;
+    }
 
     setError(null);
     startTransition(async () => {
+      let place: QueuePlace | null = null;
       try {
         const formData = new FormData();
         formData.set("watchedAt", watchedAt);
         if (value != null) {
           formData.set("rating", String(value));
         }
-        formData.set("review", note.trim());
+        // Untouched, it is not sent: a caller that did not know there was a review never wipes it.
+        if (note !== (review ?? "")) {
+          formData.set("review", note.trim());
+        }
         if (platform !== undefined || platformDirty) {
           // "" = Ninguna → null server-side (parsePlatform).
           formData.set("platform", selectedPlatform);
         }
-        if (submit) {
-          await submit(formData);
-        } else {
-          await markTitleWatched(titleId, formData);
-        }
+        place = (await (submit ? submit(formData) : markTitleWatched(titleId, formData))) ?? null;
       } catch (caught) {
         const message = actionErrorMessage(caught, "No se pudo guardar.");
         onError?.(message);
@@ -221,7 +238,7 @@ const MarkWatchedSheetFields = ({
         setError(isSessionExpiredError(caught) ? null : message);
         return;
       }
-      onSaved?.(watchedAt, value);
+      onSaved?.(watchedAt, value, { review: note.trim() || null, place });
       onClose();
       if (!silent) {
         showToast({
@@ -267,14 +284,21 @@ const MarkWatchedSheetFields = ({
         data-no-sheet-drag
       >
         <div className="space-y-2">
-          <p className="text-center text-[11px] font-medium uppercase tracking-[0.18em] text-fog">
+          <p className={cn(eyebrowClass, "text-center")}>
             Tu calificación
           </p>
           <RatingStars value={value} onChange={setValue} />
         </div>
 
+        {initialWatchedAt ? (
+          <p className="text-pretty text-center text-sm text-fog">
+            Ya está en tu diario: {dayLabel(initialWatchedAt).toLowerCase()}. Si eliges otro día, al guardar cambia esa
+            fecha; no se añade otra.
+          </p>
+        ) : null}
+
         {error ? (
-          <p role="alert" className="text-sm text-danger">
+          <p role="alert" className="vidrio-aviso">
             {error}
           </p>
         ) : null}
@@ -285,13 +309,13 @@ const MarkWatchedSheetFields = ({
           aria-controls={`${titleDomId}-details`}
           onClick={() => setDetailsOpen((current) => !current)}
           className={cn(
-            "flex w-full items-center justify-between rounded-xl px-1 py-2 text-left text-sm font-medium text-fog hover:text-paper",
+            "flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-1 py-2 text-left text-sm font-medium text-fog hover:text-paper",
             focusRing,
           )}
         >
           <span>Más detalles</span>
-          <span className="flex items-center gap-2 text-xs font-normal text-mist">
-            {!detailsOpen ? detailsSummary(datePreset, watchedAt, selectedPlatform, note) : null}
+          <span className="flex items-center gap-2 text-right text-sm font-normal text-mist">
+            {!detailsOpen ? detailsSummary(watchedAt, selectedPlatform, note) : null}
             <ChevronIcon open={detailsOpen} />
           </span>
         </button>
@@ -299,13 +323,13 @@ const MarkWatchedSheetFields = ({
         {detailsOpen ? (
           <div id={`${titleDomId}-details`} className="space-y-5">
             <fieldset className="min-w-0 space-y-2">
-              <legend className="text-[11px] font-medium uppercase tracking-[0.18em] text-fog">
+              <legend className={eyebrowClass}>
                 Fecha
               </legend>
               <div
                 role="radiogroup"
                 aria-label="Fecha en que la viste"
-                className="grid grid-cols-3 gap-1 rounded-full bg-canvas p-1"
+                className="grid grid-cols-3 gap-1.5"
               >
                 {DATE_PRESETS.map((preset) => {
                   const selected = datePreset === preset.id;
@@ -317,9 +341,9 @@ const MarkWatchedSheetFields = ({
                       aria-checked={selected}
                       onClick={() => handlePreset(preset.id)}
                       className={cn(
-                        "rounded-full px-2 py-2 text-center text-xs font-medium transition sm:text-sm",
+                        "vidrio press-scale min-h-11 px-2 text-center text-sm font-medium",
                         focusRing,
-                        selected ? "bg-accent text-ink" : "text-fog hover:text-paper",
+                        selected && "vidrio-elegido",
                       )}
                     >
                       {preset.label}
@@ -333,10 +357,11 @@ const MarkWatchedSheetFields = ({
                   <input
                     type="date"
                     value={watchedAt}
+                    max={todayDateInput()}
                     onChange={(event) => handleCustomDate(event.target.value)}
                     required
                     aria-label="Fecha en que la viste"
-                    className={cn(fieldClass, "date-field bg-canvas")}
+                    className={cn(fieldClass, "date-field")}
                   />
                 </label>
               ) : null}
@@ -352,19 +377,19 @@ const MarkWatchedSheetFields = ({
             />
 
             <label className="block space-y-2">
-              <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-fog">
+              <span className={eyebrowClass}>
                 Reseña
               </span>
               <textarea
                 value={note}
-                onChange={(event) => setNote(event.target.value.slice(0, NOTE_MAX))}
-                maxLength={NOTE_MAX}
+                onChange={(event) => setNote(event.target.value.slice(0, noteMax))}
+                maxLength={noteMax}
                 rows={3}
                 placeholder="Una línea, un spoiler, un veredicto…"
-                className={cn(fieldClass, "resize-none bg-canvas")}
+                className={cn(fieldClass, "resize-none")}
               />
-              <span className="block text-right text-[11px] text-mist" aria-live="polite">
-                {note.length}/{NOTE_MAX}
+              <span className="block text-right text-sm text-mist" aria-live="polite">
+                {note.length}/{noteMax}
               </span>
             </label>
           </div>
@@ -375,7 +400,7 @@ const MarkWatchedSheetFields = ({
       <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-white/10 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row">
         <Button
           type="button"
-          variant="ghost"
+          variant="secondary"
           onClick={closeUnlessSaving}
           disabled={isPending}
           className="w-full py-3 sm:w-auto sm:px-5"

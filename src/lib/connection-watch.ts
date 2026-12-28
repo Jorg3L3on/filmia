@@ -8,7 +8,7 @@ import { TOAST_COPY } from "@/lib/toast-alerts";
  */
 export const CONNECTION_TOAST_KEY = "connection-lost";
 
-const headerOf = (input: RequestInfo | URL, init: RequestInit | undefined, name: string) => {
+export const headerOf = (input: RequestInfo | URL, init: RequestInit | undefined, name: string) => {
   const fromInit = init?.headers ? new Headers(init.headers).get(name) : null;
   if (fromInit != null) {
     return fromInit;
@@ -28,6 +28,33 @@ export const navigationTarget = (input: RequestInfo | URL, base: string) => {
   const url = new URL(raw, base);
   url.searchParams.delete("_rsc");
   return `${url.pathname}${url.search}${url.hash}`;
+};
+
+const PROBE_MS = 5000;
+
+/** Whether our server answers at all right now; any status counts, only silence does not. */
+export const serverAnswers = async (ask: typeof fetch) => {
+  try {
+    await ask("/icon-192.png", { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout(PROBE_MS) });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Leaves for `target` only if the server answers. A full navigation offline lands on the browser's
+ * own error page and loses the screen the person was on (12-7): then the notice comes back instead.
+ */
+export const goWhenOnline = (ask: typeof fetch, go: (path: string) => void) => {
+  const leave = async (target: string) => {
+    if (await serverAnswers(ask)) {
+      go(target);
+      return;
+    }
+    announceConnectionLost(target, (path) => void leave(path));
+  };
+  return leave;
 };
 
 export const announceConnectionLost = (target: string, go: (path: string) => void) => {

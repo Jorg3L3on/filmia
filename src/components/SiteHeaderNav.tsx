@@ -19,11 +19,11 @@ export const SiteHeaderNav = () => {
           match={matchTab}
           className={(isCurrent) =>
             cn(
-              "rounded-full px-3 py-1.5 tab-transition",
+              "inline-flex min-h-9 items-center rounded-full px-3.5 tab-transition vidrio-toque relative",
               focusRing,
               isCurrent
-                ? "bg-accent font-medium text-ink"
-                : "text-fog hover:bg-chrome hover:text-paper",
+                ? "vidrio font-medium"
+                : "text-fog hover:bg-white/10 hover:text-paper",
             )
           }
         >

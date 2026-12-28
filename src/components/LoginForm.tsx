@@ -1,16 +1,17 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
-import { AuthScreen } from "@/components/AuthScreen";
+import { useRef, useState } from "react";
+import { AuthLink, AuthScreen } from "@/components/AuthScreen";
 import { Button } from "@/components/Button";
 import { AuthDivider, GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { PasswordField } from "@/components/PasswordField";
 import { messageForSignInError } from "@/lib/auth-errors";
+import { cn } from "@/lib/cn";
 import { safeNextPath } from "@/lib/google-oauth";
 import { onboardingHref } from "@/lib/onboarding/steps";
-import { fieldClass, focusRing } from "@/lib/ui";
+import { validateEmail } from "@/lib/signup-validation";
+import { fieldClass } from "@/lib/ui";
 
 type LoginFormProps = {
   googleEnabled: boolean;
@@ -23,64 +24,68 @@ export const LoginForm = ({ googleEnabled }: LoginFormProps) => {
   const [error, setError] = useState<string | null>(() =>
     messageForSignInError(searchParams.get("error")),
   );
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
   const [isLoading, setIsLoading] = useState(false);
   const signupHref =
     callbackUrl === "/" ? "/registro" : `/registro?callbackUrl=${encodeURIComponent(callbackUrl)}`;
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isLoading) {
+      return;
+    }
     setError(null);
-    setIsLoading(true);
 
     const formData = new FormData(event.currentTarget);
-
-    const response = await fetch("/api/auth/login", {
-      method: "POST",
-      body: formData,
-    });
-
-    const payload = (await response.json()) as { error?: string; onboarding?: boolean };
-
-    setIsLoading(false);
-
-    if (!response.ok) {
-      setError(payload.error ?? "Correo o contraseña incorrectos.");
+    // Same words as /registro, but only «empty» for the password: its length is a sign-up rule.
+    const errors = {
+      email: validateEmail(String(formData.get("email") ?? "")),
+      password: formData.get("password") ? undefined : "Escribe tu contraseña.",
+    };
+    setFieldErrors(errors);
+    if (errors.email || errors.password) {
+      (errors.email ? emailRef : passwordRef).current?.focus();
       return;
     }
 
-    // An account that never finished the Bienvenida picks up where it left off.
-    if (payload.onboarding) {
-      router.push(onboardingHref(callbackUrl));
+    setIsLoading(true);
+    try {
+      const response = await fetch("/api/auth/login", { method: "POST", body: formData });
+      const payload = (await response.json().catch(() => ({}))) as { error?: string; onboarding?: boolean };
+
+      if (!response.ok) {
+        setError(payload.error ?? "No se pudo iniciar sesión. Reintenta en unos segundos.");
+        return;
+      }
+
+      // An account that never finished the Bienvenida picks up where it left off.
+      router.push(payload.onboarding ? onboardingHref(callbackUrl) : callbackUrl);
       router.refresh();
-      return;
+    } catch {
+      setError("No pudimos conectar. Revisa tu conexión y reintenta.");
+    } finally {
+      setIsLoading(false);
     }
-
-    router.push(callbackUrl);
-    router.refresh();
   };
+
+  const clearError = (field: "email" | "password") => () =>
+    setFieldErrors((current) => (current[field] ? { ...current, [field]: undefined } : current));
 
   return (
     <AuthScreen
       title="Entrar a Filmia"
       footer={
-        <>
-          <div className="flex items-center gap-3 text-xs text-mist">
-            <span className="h-px flex-1 bg-line" />
-            o
-            <span className="h-px flex-1 bg-line" />
-          </div>
-          <p className="text-center text-sm">
-            <Link href={signupHref} className={`text-accent hover:text-accent-hover ${focusRing}`}>
-              Crear cuenta
-            </Link>
-          </p>
-        </>
+        <AuthLink href={signupHref} lead="¿Aún no tienes cuenta?">
+          Crear cuenta
+        </AuthLink>
       }
     >
       {error ? (
         <p
           role="alert"
-          className="rounded-xl border border-danger-line bg-danger-well px-3 py-2 text-sm text-danger"
+          className="vidrio-aviso"
         >
           {error}
         </p>
@@ -93,33 +98,41 @@ export const LoginForm = ({ googleEnabled }: LoginFormProps) => {
         </div>
       ) : null}
 
-      <form method="post" action="/api/auth/login" onSubmit={handleSubmit} className="space-y-6">
+      <form method="post" action="/api/auth/login" onSubmit={handleSubmit} noValidate className="space-y-6">
         <label className="block space-y-1.5">
-          <span className="text-xs font-medium uppercase tracking-wide text-fog">
-            Correo electrónico
-          </span>
+          <span className="text-sm font-medium text-fog">Correo</span>
           <input
+            ref={emailRef}
             type="email"
             name="email"
             autoComplete="email"
+            inputMode="email"
+            autoCapitalize="none"
+            spellCheck={false}
             required
-            className={fieldClass}
-            placeholder="tu@email.com"
+            className={cn(fieldClass, "min-h-[50px]")}
+            placeholder="tu@correo.com"
+            aria-invalid={fieldErrors.email ? true : undefined}
+            aria-describedby={fieldErrors.email ? "login-email-error" : undefined}
+            onChange={clearError("email")}
           />
+          {fieldErrors.email ? (
+            <span id="login-email-error" role="alert" className="block text-sm text-[#f4d0c1]">
+              {fieldErrors.email}
+            </span>
+          ) : null}
         </label>
 
         <PasswordField
           name="password"
           label="Contraseña"
           autoComplete="current-password"
+          inputRef={passwordRef}
+          error={fieldErrors.password}
+          onChange={clearError("password")}
         />
 
-        <Button
-          type="submit"
-          pending={isLoading}
-          pendingLabel="Entrando…"
-          className="w-full"
-        >
+        <Button type="submit" size="lg" pending={isLoading} pendingLabel="Entrando…" className="w-full">
           Entrar
         </Button>
       </form>

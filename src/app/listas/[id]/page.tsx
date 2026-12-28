@@ -1,3 +1,5 @@
+import "@/components/lists/listas.css";
+import "@/components/share/top/compartir-top.css";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -14,6 +16,7 @@ import {
 import { ListsBodySkeleton } from "@/components/PageSkeletons";
 import { PageHeader } from "@/components/PageHeader";
 import { ShareButton } from "@/components/share/ShareButton";
+import { CompartirTop } from "@/components/share/top/CompartirTop";
 import {
   parseCatalogOrder,
   parseKindFilter,
@@ -25,6 +28,7 @@ import {
   emptyStateForList,
   isFixedListSlug,
   isSeriesStatusListSlug,
+  moveTargets,
   WATCHLIST_SLUG,
 } from "@/lib/lists";
 import { slugify } from "@/lib/labels";
@@ -41,10 +45,13 @@ import { getWatchedMoviesOfYear, getYearTop } from "@/lib/cine-top-store";
 import { parseEditar } from "@/lib/inicio/mejor-editar";
 import { OwnerRequestsNotice } from "@/components/lists/SharedWithMe";
 import { metadataServicesConfigured } from "@/lib/metadata";
+import { cn } from "@/lib/cn";
+import { buttonClass, focusRing } from "@/lib/ui";
 import { listShareText } from "@/lib/share-card";
 import { sharePath } from "@/lib/share-token";
+import { getShareableTops } from "@/lib/share-top-store";
 import { parseDeckCard } from "@/lib/nav-origin";
-import { getListById, getTitleOptionsOutsideList, getUserStreamingPlatforms } from "@/lib/queries";
+import { getAssignableLists, getListById, getTitleOptionsOutsideList, getUserStreamingPlatforms } from "@/lib/queries";
 import { resolveCatalogAvailability } from "@/lib/streaming-platforms";
 import { tmdbCatalogKey } from "@/lib/tmdb-search-catalog";
 import { catalogHref, parseMinePlatforms } from "@/lib/catalog-href";
@@ -96,10 +103,11 @@ const ListDetail = async ({
   const kindFilter = parseKindFilter(query.kind);
   const platforms = parsePlatformFilters(query.platform);
   const sort = parseCatalogOrder(query.sort);
-  const [list, availableTitles, userPlatforms] = await Promise.all([
+  const [list, availableTitles, userPlatforms, assignable] = await Promise.all([
     getListById(id),
     getTitleOptionsOutsideList(id),
     getUserStreamingPlatforms(),
+    getAssignableLists(),
   ]);
 
   if (!list) {
@@ -162,7 +170,11 @@ const ListDetail = async ({
   // The top of the year reads as a podium, not as a deck (FIL-I85-4), and is built right here (FIL-I85-5).
   if (yearTop && list.year != null && list.items.length > 0) {
     const year = list.year;
-    const [watched, imdb] = await Promise.all([isOwner ? getWatchedMoviesOfYear(list.userId, year) : [], getYearTop(year)]);
+    const [watched, imdb, tops] = await Promise.all([
+      isOwner ? getWatchedMoviesOfYear(list.userId, year) : [],
+      getYearTop(year),
+      isOwner ? getShareableTops(list.userId) : [],
+    ]);
     const top = list.items.map((item) => ({
       id: item.title.id,
       catalogId: item.catalogId,
@@ -193,11 +205,9 @@ const ListDetail = async ({
           }
           actions={
             isOwner ? (
-              <ShareButton
-                path={sharePath("lista", list.id)}
-                title={list.name}
-                text={listShareText(list.name, list.items.length)}
-                fileName={`${slugify(list.name) || "lista"}.png`}
+              <CompartirTop
+                tops={tops}
+                year={year}
                 ariaLabel="Compartir tu top"
                 className="cine-vidrio is-chico press-scale shrink-0"
               >
@@ -205,7 +215,7 @@ const ListDetail = async ({
                   <path d="M12 15V4M8 7.5 12 4l4 3.5M7 11H5.5A1.5 1.5 0 0 0 4 12.5v6A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-6a1.5 1.5 0 0 0-1.5-1.5H17" />
                 </svg>
                 Compartir
-              </ShareButton>
+              </CompartirTop>
             ) : null
           }
         />
@@ -224,108 +234,109 @@ const ListDetail = async ({
         backLabel="Todas las listas"
       />
 
-      <ListHeaderActions
-        add={
-          automatic || yearTop || !canEditItems ? null : (
-            <AddTitleToListCta
-              action={addAction}
-              titles={availableTitles}
-              listId={list.id}
-              configuredTmdb={configuredTmdb}
-              inListKeys={inListKeys}
-              pill
-            />
-          )
-        }
-        share={
-          !isOwner
-            ? null
-            : shareRoles.length > 0
+      {/* One row while it fits: on a short phone the poster needs that height. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <ListHeaderActions
+          add={
+            automatic || yearTop || !canEditItems ? null : (
+              <AddTitleToListCta
+                action={addAction}
+                titles={availableTitles}
+                listId={list.id}
+                configuredTmdb={configuredTmdb}
+                inListKeys={inListKeys}
+                pill
+              />
+            )
+          }
+          share={
+            !isOwner
+              ? null
+              : shareRoles.length > 0
+                ? {
+                    mode: "invite",
+                    listId: list.id,
+                    listName: list.name,
+                    roles: shareRoles,
+                    publicShare: (
+                      <ShareButton
+                        key="public-share"
+                        path={sharePath("lista", list.id)}
+                        title={list.name}
+                        text={listShareText(list.name, list.items.length)}
+                        fileName={`${slugify(list.name) || "lista"}.png`}
+                        ariaLabel="Mandar la vista pública"
+                        className={buttonClass({ variant: "secondary", className: "shrink-0" })}
+                      >
+                        Vista pública
+                      </ShareButton>
+                    ),
+                  }
+                : {
+                    mode: "public",
+                    path: sharePath("lista", list.id),
+                    title: list.name,
+                    text: listShareText(list.name, list.items.length),
+                    fileName: `${slugify(list.name) || "lista"}.png`,
+                  }
+          }
+          edit={
+            isOwner
               ? {
-                  mode: "invite",
-                  listId: list.id,
-                  listName: list.name,
-                  roles: shareRoles,
-                  publicShare: (
-                    <ShareButton
-                      key="public-share"
-                      path={sharePath("lista", list.id)}
-                      title={list.name}
-                      text={listShareText(list.name, list.items.length)}
-                      fileName={`${slugify(list.name) || "lista"}.png`}
-                      ariaLabel="Mandar la vista pública"
-                      className="shrink-0 rounded-full border border-white/15 px-3 py-1.5 text-xs font-semibold text-paper"
-                    >
-                      Vista pública
-                    </ShareButton>
-                  ),
+                  href: yearTop ? `/cine/mejor/${list.year}` : `/listas/${list.id}/editar`,
+                  label: yearTop ? "Editar en Cine" : fixed ? "Editar descripción" : "Editar lista",
                 }
-              : {
-                  mode: "public",
-                  path: sharePath("lista", list.id),
-                  title: list.name,
-                  text: listShareText(list.name, list.items.length),
-                  fileName: `${slugify(list.name) || "lista"}.png`,
-                }
-        }
-        edit={
-          isOwner
-            ? {
-                href: yearTop ? `/cine/mejor/${list.year}` : `/listas/${list.id}/editar`,
-                label: yearTop ? "Editar en Cine" : fixed ? "Editar descripción" : "Editar lista",
-              }
-            : null
-        }
-        membersHref={isOwner && shareRoles.length > 0 && !shared ? `/listas/${list.id}/miembros` : null}
-        filters={{
-          pathname: `/listas/${list.id}`,
-          kind: kindFilter,
-          platforms,
-          sort: sort ?? undefined,
-          minePlatforms,
-          hasStreamingPlatforms: userPlatforms.length > 0,
-          seriesStatus,
-        }}
-      />
-
-      {shared ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <Link
-            href={`/listas/${list.id}/miembros`}
-            className="inline-flex items-center gap-2 rounded-full text-sm text-fog hover:text-paper"
-            aria-label={`Miembros: ${people.length} personas`}
-          >
-            <AvatarStack people={people} />
-            {people.length} personas
-          </Link>
-          {isOwner ? null : (
-            <span className="text-sm text-fog">Lista de {personFirstName(ownerName)}</span>
-          )}
-          {list.role === "VIEWER" ? (
-            <span className="rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-paper">
-              Solo ver
-            </span>
-          ) : null}
-        </div>
-      ) : null}
+              : null
+          }
+          membersHref={isOwner && shareRoles.length > 0 && !shared ? `/listas/${list.id}/miembros` : null}
+          filters={{
+            pathname: `/listas/${list.id}`,
+            kind: kindFilter,
+            platforms,
+            sort: sort ?? undefined,
+            minePlatforms,
+            hasStreamingPlatforms: userPlatforms.length > 0,
+            seriesStatus,
+          }}
+        />
+        {shared ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href={`/listas/${list.id}/miembros`}
+              className={cn("inline-flex min-h-11 items-center gap-2 rounded-full text-sm text-fog hover:text-paper", focusRing)}
+              aria-label={`Miembros: ${people.length} personas`}
+            >
+              <AvatarStack people={people} />
+              {people.length} personas
+            </Link>
+            {isOwner ? null : (
+              <span className="text-sm text-fog">Lista de {personFirstName(ownerName)}</span>
+            )}
+            {list.role === "VIEWER" ? (
+              <span className="rounded-full border border-white/25 bg-white/[0.1] px-3 py-1 text-sm font-semibold text-paper">
+                Solo ver
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
 
       {together ? (
         <div className="space-y-3">
           <Link
             href={`/listas/${list.id}/juntos`}
-            className="flex items-center justify-between gap-3 rounded-3xl px-4 py-3 text-paper shadow-lg"
-            style={{ backgroundImage: "linear-gradient(120deg, rgb(201 178 255 / 0.32), rgb(255 122 69 / 0.32))" }}
+            className={cn("vidrio-panel press-scale flex items-center justify-between gap-3 px-4 py-2.5 text-paper", focusRing)}
           >
             <span>
-              <span className="block text-[15px] font-semibold">Qué vemos juntos</span>
-              <span className="block text-xs text-paper/75">Cruza los gustos de quienes ven hoy</span>
+              <span className="block text-base font-semibold leading-5">Qué vemos juntos</span>
+              <span className="block text-sm leading-5 text-[#c4cad1]">Cruza los gustos de quienes ven hoy</span>
             </span>
             <span aria-hidden="true" className="text-lg">›</span>
           </Link>
           {chosen ? (
             <p className="text-sm text-fog">
               Vamos con esta:{" "}
-              <Link href={`/titulos/${chosen.catalogId}`} className="font-semibold text-accent">
+              <Link href={`/titulos/${chosen.catalogId}`} className="font-semibold text-paper underline decoration-white/40 underline-offset-4">
                 {chosen.name}
               </Link>
             </p>
@@ -340,24 +351,14 @@ const ListDetail = async ({
       ) : null}
 
       {list.items.length === 0 ? (
-        <>
-          {automatic || yearTop || !canEditItems ? null : (
-            <AddTitleToListCta
-              action={addAction}
-              titles={availableTitles}
-              listId={list.id}
-              configuredTmdb={configuredTmdb}
-              inListKeys={inListKeys}
-            />
-          )}
-          <EmptyState
-            variant={empty.variant}
-            title={empty.title}
-            description={empty.description}
-            actionHref={empty.actionHref}
-            actionLabel={empty.actionLabel}
-          />
-        </>
+        // «Agregar» is already in the header: here only «Ir a Buscar».
+        <EmptyState
+          variant={empty.variant}
+          title={empty.title}
+          description={empty.description}
+          actionHref={empty.actionHref}
+          actionLabel={empty.actionLabel}
+        />
       ) : catalog.needsSetup ? (
         <MinePlatformsSetupCta />
       ) : filteredEmpty && minePlatforms ? (
@@ -381,6 +382,7 @@ const ListDetail = async ({
           <MissingStreamingDataNote count={catalog.missingCache} />
           <ListTitlesView
             listId={automatic || !canEditItems ? undefined : list.id}
+            moveLists={moveTargets(assignable, list.id)}
             items={visibleItems}
             platforms={platforms}
             initialCardId={parseDeckCard(query.carta)}

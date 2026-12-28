@@ -13,8 +13,8 @@ type ShareButtonProps = {
   text: string;
   /** Name of the shared card image, e.g. «athena.jpg»; its extension is the image's type. */
   fileName: string;
-  /** The image to attach; the page's OG card by default (a 9:16 story for compat). */
-  imagePath?: string;
+  /** The image to attach; the page's OG card by default (a 9:16 story for compat). Null: the link alone. */
+  imagePath?: string | null;
   /** Hash of what the review or title card draws: another version is another image. */
   cardVersion?: string;
   className?: string;
@@ -25,9 +25,9 @@ type ShareButtonProps = {
 /** A page still loading after this (a slow TMDB block) no longer holds the image back. */
 const MAX_WAIT_MS = 4000;
 
-const isAbort = (error: unknown) => error instanceof DOMException && error.name === "AbortError";
+export const isAbort = (error: unknown) => error instanceof DOMException && error.name === "AbortError";
 
-const copyLink = async (url: string) => {
+export const copyLink = async (url: string) => {
   try {
     await navigator.clipboard.writeText(url);
     showToast({ title: TOAST_COPY.linkCopied, description: "Pégalo donde quieras compartirlo." });
@@ -59,7 +59,7 @@ export const ShareButton = ({
 
   useEffect(() => {
     const button = buttonRef.current;
-    if (!button || typeof navigator.share !== "function" || typeof IntersectionObserver === "undefined") {
+    if (imagePath === null || !button || typeof navigator.share !== "function" || typeof IntersectionObserver === "undefined") {
       return;
     }
     const request = shareImageRequest(path, { imagePath, cardVersion });

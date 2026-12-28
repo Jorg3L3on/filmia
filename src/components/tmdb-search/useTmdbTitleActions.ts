@@ -7,6 +7,7 @@ import { addTitleFromTmdb } from "@/app/actions/titles";
 import { pinTonightFromSearch } from "@/app/actions/tonight";
 import { removeFromWatchlistById } from "@/app/actions/watchlist";
 import type { SearchAddDestination, SearchPendingAction } from "@/components/tmdb-search/search-actions";
+import { answerOr } from "@/lib/action-answer";
 import { pulseNav } from "@/lib/fly-to-nav";
 import {
   diffListSelection,
@@ -95,6 +96,19 @@ export const useTmdbTitleActions = ({
     });
   };
 
+  const watchlistId = lists.find((list) => list.slug === "watchlist")?.id ?? null;
+
+  /** «Agregar a lista» opens with Quiero ver ticked, or not, as it was just left. */
+  const tickWatchlist = (titleId: string, ticked: boolean) => {
+    if (!watchlistId) {
+      return;
+    }
+    setListIndex((current) => {
+      const others = (current[titleId] ?? []).filter((id) => id !== watchlistId);
+      return { ...current, [titleId]: ticked ? [watchlistId, ...others] : others };
+    });
+  };
+
   const removeLocal = (result: TmdbCatalogResult) => {
     setCatalog((current) => {
       const next = new Map(current);
@@ -116,7 +130,7 @@ export const useTmdbTitleActions = ({
       watched: destination === "watched" || Boolean(previous?.watched),
     });
     startAdd(async () => {
-      const outcome = await addTitleFromTmdb({
+      const outcome = await answerOr(() => addTitleFromTmdb({
         tmdbId: result.tmdbId,
         kind: result.kind,
         name: result.name,
@@ -126,7 +140,7 @@ export const useTmdbTitleActions = ({
         destination,
         addToWatchlist: destination === "watchlist",
         watchedAt: destination === "watched" ? watchedDate : null,
-      });
+      }), (error) => ({ ok: false as const, error }));
       setPendingKey(null);
       setPendingAction(null);
 
@@ -149,6 +163,9 @@ export const useTmdbTitleActions = ({
         inWatchlist: outcome.addedToWatchlist || destination === "watchlist",
         watched: outcome.markedWatched || destination === "watched",
       });
+      if (destination === "watchlist") {
+        tickWatchlist(outcome.titleId, true);
+      }
       const description = savedInFilmiaCopy(result.name, outcome.created);
       const poster = toastPoster(result.posterPath);
       const custom = destination === "watchlist" && watchlistToast ? await watchlistToast(result) : null;
@@ -184,6 +201,7 @@ export const useTmdbTitleActions = ({
         showActionError({ title: TOAST_COPY.couldNotSave, description: "Intenta de nuevo.", poster });
         return;
       }
+      tickWatchlist(previous.titleId, false);
       showToast({ title: TOAST_COPY.removedWatchlist, description: result.name, poster });
     });
   };
@@ -198,14 +216,14 @@ export const useTmdbTitleActions = ({
     setPendingKey(key);
     setPendingAction("tonight");
     startAdd(async () => {
-      const outcome = await pinTonightFromSearch({
+      const outcome = await answerOr(() => pinTonightFromSearch({
         tmdbId: result.tmdbId,
         kind: result.kind,
         name: result.name,
         originalName: result.originalName,
         year: result.year,
         posterPath: result.posterPath,
-      });
+      }), (error) => ({ ok: false as const, error }));
       setPendingKey(null);
       setPendingAction(null);
 
@@ -224,6 +242,7 @@ export const useTmdbTitleActions = ({
         inWatchlist: true,
         watched: Boolean(previous?.watched),
       });
+      tickWatchlist(outcome.titleId, true);
       setPinnedTitleId(outcome.titleId);
       setJustPinnedKey(key);
       pulseNav("today");
@@ -235,8 +254,6 @@ export const useTmdbTitleActions = ({
       });
     });
   };
-
-  const watchlistId = lists.find((list) => list.slug === "watchlist")?.id ?? null;
 
   /** «Agregar a lista»: upsert if needed, then apply the picked lists. Resolves `true` on success. */
   const handleSaveLists = (
@@ -256,7 +273,7 @@ export const useTmdbTitleActions = ({
       setPendingKey(key);
       setPendingAction("lists");
       startAdd(async () => {
-        const outcome = await saveTmdbTitleInLists({
+        const outcome = await answerOr(() => saveTmdbTitleInLists({
           tmdb: {
             tmdbId: result.tmdbId,
             kind: result.kind,
@@ -267,7 +284,7 @@ export const useTmdbTitleActions = ({
           },
           add: diff.add,
           remove: diff.remove,
-        });
+        }), (error) => ({ ok: false as const, error }));
         setPendingKey(null);
         setPendingAction(null);
 

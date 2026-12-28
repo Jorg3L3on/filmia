@@ -48,7 +48,7 @@ export default function SagaTeTocaButton({ part, initial, action }: SagaTeTocaBu
         </svg>
         {shown ? "En Quiero ver" : "Quiero ver"}
       </button>
-      <span role="status" className="text-xs text-fog">
+      <span role="status" className="text-sm text-fog">
         {failed ? "No se pudo guardar. Intenta de nuevo." : shown && !initial ? "Toca otra vez para quitarla." : ""}
       </span>
     </div>

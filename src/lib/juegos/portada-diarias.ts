@@ -1,5 +1,6 @@
 import type { Juego } from "@/lib/juegos/core";
 import { DIARIAS, diariaNumber, isDiariaId } from "@/lib/juegos/diarias/core";
+import { CUADRICULA_ID } from "@/lib/juegos/diarias/cuadricula";
 import { peekCuadricula, type CuadriculaView } from "@/lib/juegos/diarias/cuadricula-store";
 import { peekDetalle, type DetalleView } from "@/lib/juegos/diarias/detalle-store";
 import { peekLinea, type LineaView } from "@/lib/juegos/diarias/linea-store";
@@ -26,7 +27,8 @@ export type DiariaPortada = {
   href: string;
   line: string;
   number: number;
-  state: "new" | "half" | "played";
+  /** «none»: there are not enough films for a round today, so nothing invites to it (FIL-142). */
+  state: "new" | "half" | "played" | "none";
   /** Steps done of the daily, for «A medias, 4 de 8». */
   done: number;
   steps: number;
@@ -84,7 +86,8 @@ export const avanceDe = (vista: VistaDiaria): { done: number; steps: number } =>
 /** Whether any move was made: a partida opened and left untouched is still «Nueva». */
 const empezada = (vista: VistaDiaria) => (vista.id === "mayor" ? vista.view.answers.length : vista.view.step) > 0;
 
-export const estadoDe = (vista: VistaDiaria | null): DiariaPortada["state"] => (!vista ? "new" : vista.view.finished ? "played" : empezada(vista) ? "half" : "new");
+/** `sinRonda`: the round was asked for and there is none; without it, a missing view only means nobody could read it yet. */
+export const estadoDe = (vista: VistaDiaria | null, sinRonda = false): DiariaPortada["state"] => (!vista ? (sinRonda ? "none" : "new") : vista.view.finished ? "played" : empezada(vista) ? "half" : "new");
 
 const postersDe = async (vista: VistaDiaria | null, today: string): Promise<string[]> => {
   if (!vista) return [];
@@ -97,7 +100,8 @@ const postersDe = async (vista: VistaDiaria | null, today: string): Promise<stri
 };
 
 export const loadDiariaPortada = async (juego: Juego, userId: string, today: string, now: Date): Promise<DiariaPortada> => {
-  const vista = await readVista(juego.id, userId, now).catch(() => null);
+  const leida = await readVista(juego.id, userId, now).catch(() => undefined);
+  const vista = leida ?? null;
   const avance = vista ? avanceDe(vista) : { done: 0, steps: 0 };
   return {
     id: juego.id,
@@ -106,7 +110,8 @@ export const loadDiariaPortada = async (juego: Juego, userId: string, today: str
     href: juego.id === MAYOR_ID ? MAYOR_DAILY_PATH : juego.href!,
     line: juego.line,
     number: isDiariaId(juego.id) ? diariaNumber(juego.id, today) : dailyNumber(today),
-    state: estadoDe(vista),
+    // La cuadrícula is only made when someone opens it: before that, no view says nothing.
+    state: estadoDe(vista, leida === null && juego.id !== CUADRICULA_ID),
     ...avance,
     score: Math.round(vista?.view.score ?? 0),
     total: isDiariaId(juego.id) ? DIARIAS[juego.id].total : MAYOR_DAILY_STEPS,
@@ -115,9 +120,13 @@ export const loadDiariaPortada = async (juego: Juego, userId: string, today: str
   };
 };
 
+/** The ones with a round to play or already played today. */
+export const conRonda = (diarias: readonly DiariaPortada[]) =>
+  diarias.filter((diaria): diaria is DiariaPortada & { state: "new" | "half" | "played" } => diaria.state !== "none");
+
 /** The cards under the big one: what is left to play first, what is done at the end; cartel order within each. */
 export const ordenarDiarias = <T extends { state: DiariaPortada["state"] }>(diarias: readonly T[]): T[] => {
-  const place = { half: 0, new: 1, played: 2 } as const;
+  const place = { half: 0, new: 1, played: 2, none: 3 } as const;
   return [...diarias].sort((a, b) => place[a.state] - place[b.state]);
 };
 

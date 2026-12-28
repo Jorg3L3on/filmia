@@ -7,7 +7,7 @@ import { requireUserId } from "@/lib/session";
 export const dynamic = "force-dynamic";
 
 const STORY = { width: 1080, height: 1920 };
-const TONES: Record<ShareTone, string> = { ok: "#3dd68c", mid: "#f2c14e", no: "#ff6b7a", none: "#2a3138" };
+const TONES: Record<ShareTone, string> = { ok: "#d9ead0", mid: "#93ab87", no: "#f4d0c1", none: "#2a3138" };
 
 /**
  * «Compartir resultado» of a FIL-I54 daily (Detalle, Línea de tiempo, Reparto misterioso, La
@@ -33,7 +33,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ par
           display: "flex",
           flexDirection: "column",
           backgroundColor: OG_COLORS.canvas,
-          backgroundImage: `radial-gradient(circle at 50% 18%, ${OG_COLORS.accent}38, rgba(14,17,20,0) 55%)`,
+          backgroundImage: `radial-gradient(circle at 50% 18%, ${OG_COLORS.fog}38, rgba(14,17,20,0) 55%)`,
           padding: "150px 90px 110px",
           fontFamily: "sans-serif",
         }}
@@ -44,7 +44,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ par
           Filmia
         </div>
         <div style={{ display: "flex", flexDirection: "column", marginTop: 120 }}>
-          <div style={{ display: "flex", fontSize: 32, letterSpacing: 4, color: OG_COLORS.accent, textTransform: "uppercase" }}>La diaria</div>
+          <div style={{ display: "flex", fontSize: 32, letterSpacing: 4, color: OG_COLORS.fog, textTransform: "uppercase" }}>La diaria</div>
           <div style={{ display: "flex", fontSize: 92, fontWeight: 700, color: OG_COLORS.paper, marginTop: 10 }}>{DIARIAS[result.id].name}</div>
           <div style={{ display: "flex", fontSize: 40, color: OG_COLORS.fog, marginTop: 8 }}>n.º {diariaNumber(result.id, result.day)}</div>
         </div>

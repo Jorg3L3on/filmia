@@ -6,6 +6,8 @@ import { catalogIdOfOwnTitle, catalogIdOfTitle, deleteOwnListItemsOfTitle } from
 import { refreshSessionUser } from "@/lib/auth";
 import { upsertTitleFromTmdbForUser } from "@/lib/add-title-from-tmdb";
 import { catalogEnrichmentPatch } from "@/lib/catalog-enrich-core";
+import { isNeverShown } from "@/lib/gusto/never-list";
+import { readNeverList } from "@/lib/gusto/store";
 import { ensureDefaultLists, FAVORITAS_SLUG, WATCHLIST_SLUG } from "@/lib/lists";
 import { resolveTitleMetadata } from "@/lib/metadata";
 import { isOnboardingStepId, needsQuickPicks, type OnboardingStepId } from "@/lib/onboarding/steps";
@@ -104,6 +106,35 @@ const deleteFlowTitle = async (userId: string, titleId: string): Promise<boolean
   return true;
 };
 
+/**
+ * The favourite that was replaced and stays in the account: it leaves Favoritas and loses the 5★ the
+ * Bienvenida gave it (FIL-144). Same guard as above: only while the Bienvenida is open, never a
+ * title with a review. `keepRating` when it is also the favourite of the year.
+ */
+const demoteFavorite = async (userId: string, titleId: string, favoritasId: string | null, keepRating: boolean) => {
+  const [user, title] = await Promise.all([
+    db.query.users.findFirst({ where: eq(users.id, userId), columns: { onboardedAt: true } }),
+    db.query.titles.findFirst({
+      where: and(eq(titles.id, titleId), eq(titles.userId, userId)),
+      columns: { review: true },
+    }),
+  ]);
+  if (!user || user.onboardedAt || !title || title.review) {
+    return;
+  }
+  if (!keepRating) {
+    await db
+      .update(titles)
+      .set({ rating: null })
+      .where(and(eq(titles.id, titleId), eq(titles.userId, userId), eq(titles.rating, FAVORITE_RATING)));
+  }
+  if (favoritasId) {
+    await db
+      .delete(listItems)
+      .where(and(eq(listItems.listId, favoritasId), eq(listItems.catalogId, catalogIdOfTitle(titleId))));
+  }
+};
+
 const ambientFor = async (posterPath: string | null | undefined) => {
   if (!posterPath) {
     return null;
@@ -117,11 +148,12 @@ const ambientFor = async (posterPath: string | null | undefined) => {
 
 /**
  * «Tu película favorita de todos los tiempos»: watched, 5★ and in Favoritas, so the taste engine
- * gets its first anchor («Porque le diste 5★ a…»). Replacing a pick the flow created removes it.
+ * gets its first anchor («Porque le diste 5★ a…»). Replacing a pick the flow created removes it;
+ * one it did not (or that a reload no longer knows) stops being the favourite.
  */
 export const pickAllTimeFavorite = async (
   input: TmdbPickInput,
-  previous?: { titleId: string; createdByFlow: boolean } | null,
+  previous?: { titleId: string; createdByFlow: boolean; keepRating?: boolean } | null,
 ): Promise<PickResult> => {
   const userId = await requireUserId();
   const result = await upsertTitleFromTmdbForUser(userId, { ...input, destination: "watched" });
@@ -138,8 +170,11 @@ export const pickAllTimeFavorite = async (
     await appendToList(userId, favoritasId, result.titleId);
   }
 
-  if (previous && previous.titleId !== result.titleId && previous.createdByFlow) {
-    await deleteFlowTitle(userId, previous.titleId);
+  if (previous && previous.titleId !== result.titleId) {
+    const deleted = previous.createdByFlow ? await deleteFlowTitle(userId, previous.titleId) : false;
+    if (!deleted) {
+      await demoteFavorite(userId, previous.titleId, favoritasId, previous.keepRating === true);
+    }
   }
 
   refreshAfterSave();
@@ -243,17 +278,18 @@ export const getOnboardingSuggestions = async (
   if (platforms.length === 0 && !options.popularFallback) {
     return [];
   }
-  const [suggestions, library] = await Promise.all([
+  const [suggestions, library, neverList] = await Promise.all([
     getPlatformSuggestions(platforms),
     getOnboardingLibrary(userId),
+    readNeverList(userId),
   ]);
   const exclude = new Set([...excludeTmdbIds, ...library.map((entry) => entry.tmdbId)]);
-  return suggestions.filter((item) => !exclude.has(item.tmdbId));
-};
-
-export const getOnboardingLibraryForUser = async () => {
-  const userId = await requireUserId();
-  return getOnboardingLibrary(userId);
+  // What they just marked in «¿Qué no ves nunca?» is not offered one step later (FIL-152).
+  return suggestions.filter(
+    (item) =>
+      !exclude.has(item.tmdbId) &&
+      !isNeverShown(neverList, { ...item, genres: item.genreIds.map((id) => ({ id })), keywords: [] }),
+  );
 };
 
 /**

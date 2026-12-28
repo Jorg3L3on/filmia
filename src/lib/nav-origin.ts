@@ -24,7 +24,7 @@ export type NavEntry = {
 export const NAV_STACK_KEY = "filmia.nav-origin";
 export const NAV_STACK_LIMIT = 12;
 export const NAV_LABEL_MAX = 28;
-export const HOME_ENTRY: NavEntry = { href: "/", label: "Hoy" };
+export const HOME_ENTRY: NavEntry = { href: "/", label: "Inicio" };
 
 /** Hoy's exact card travels in the URL next to the lens: `/?lente=terror&carta=<titleId>`. */
 export const DECK_CARD_PARAM = "carta";
@@ -56,7 +56,8 @@ export const pageKeyOf = (href: string) => {
 };
 
 const STATIC_LABELS: Array<[RegExp, string]> = [
-  [/^\/$/, "Hoy"],
+  [/^\/$/, "Inicio"],
+  [/^\/recien-llego(\/|$)/, "Recién llegó"],
   [/^\/para-ti(\/|$)/, "Para ti"],
   [/^\/watchlist(\/|$)/, "Quiero ver"],
   [/^\/listas(\/|$)/, "Listas"],
@@ -67,7 +68,7 @@ const STATIC_LABELS: Array<[RegExp, string]> = [
   [/^\/titulos\//, "Ficha"],
 ];
 
-/** Label a page gets before it names itself (useNavLabel): «Hoy», «Quiero ver», «Listas»… */
+/** Label a page gets before it names itself (useNavLabel): «Inicio», «Quiero ver», «Listas»… */
 export const defaultNavLabel = (href: string) => {
   const path = pathOf(href);
   return STATIC_LABELS.find(([pattern]) => pattern.test(path))?.[1] ?? "Atrás";
@@ -195,10 +196,17 @@ export type BackAction = { kind: "back" } | { kind: "push"; href: string };
  * `router.back()` only when the browser's previous entry is the origin (an
  * in-app visit in this tab); otherwise (direct link, reload into a fresh tab,
  * PWA cold start) push the origin, or Hoy, so «atrás» never leaves Filmia.
+ *
+ * `stay`: going back would load the origin from scratch while something is still being saved.
+ * Pushing it keeps this page load alive, so the save lands and the origin shows it (FIL-134).
  */
-export const backAction = (stack: readonly NavEntry[], historyLength: number): BackAction => {
+export const backAction = (
+  stack: readonly NavEntry[],
+  historyLength: number,
+  { stay = false }: { stay?: boolean } = {},
+): BackAction => {
   const origin = navOrigin(stack);
-  if (origin && historyLength > 1) {
+  if (origin && historyLength > 1 && !stay) {
     return { kind: "back" };
   }
   return { kind: "push", href: origin?.href ?? HOME_ENTRY.href };

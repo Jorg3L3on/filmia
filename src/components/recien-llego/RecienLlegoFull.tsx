@@ -1,24 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type CSSProperties } from "react";
+import { useSearchParams } from "next/navigation";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { Platform, TitleKind } from "@/db/enums";
 import { PlatformLogo } from "@/components/PlatformLogo";
 import { PosterImage } from "@/components/PosterImage";
 import { cn } from "@/lib/cn";
 import { PLATFORM_SERVICE_LABEL } from "@/lib/labels";
 import {
-  RECIEN_LLEGO_PAGE_SIZE,
   RECIEN_LLEGO_WINDOW_DAYS,
   arrivalDayLabel,
   countByPlatform,
   filterArrivals,
   pageDays,
   pageNotice,
+  parseRecienLlegoFilters,
+  recienLlegoHref,
   type RecentArrival,
-  type RecienLlegoFilters,
 } from "@/lib/recien-llego";
-import { SERVICE_TINT } from "@/lib/service-charts";
 import { previewFichaHref } from "@/lib/title-preview";
 import { focusRing } from "@/lib/ui";
 import styles from "./RecienLlegoDia.module.css";
@@ -32,22 +33,25 @@ const KIND_CHOICES: { value: TitleKind | null; label: string }[] = [
 const kindWord = (kind: TitleKind) => (kind === "SERIES" ? "Serie" : "Película");
 const kindPlural = (kind: TitleKind) => (kind === "SERIES" ? "series" : "películas");
 
-/** Keeps the filters and the page in the address, so going back to the page lands where it was. */
-const writeUrl = (platform: Platform | null, kind: TitleKind | null, page: number) => {
-  const params = new URLSearchParams();
-  if (platform) params.set("plataforma", platform);
-  if (kind) params.set("tipo", kind);
-  if (page > 1) params.set("pagina", String(page));
-  const query = params.toString();
-  window.history.replaceState(null, "", query ? `/recien-llego?${query}` : "/recien-llego");
+/** Keeps the filters, the page and the opened days in the address, so going back to the page lands where it was. */
+const writeUrl = (platform: Platform | null, kind: TitleKind | null, page: number, days: readonly string[]) => {
+  window.history.replaceState(
+    null,
+    "",
+    recienLlegoHref({ platform: platform ?? undefined, kind: kind ?? undefined, page, days: [...days] }),
+  );
 };
+
+/** The titles on screen; what a closed day hides has no box. */
+const titlesShown = (root: HTMLElement | null) =>
+  [...(root?.querySelectorAll<HTMLElement>("a[data-recien-llego]") ?? [])].filter((link) => link.offsetParent !== null);
 
 /** A premiere: poster, synopsis, platform and IMDb. */
 const Estreno = ({ title, now }: { title: RecentArrival; now: Date }) => (
   <Link
     href={previewFichaHref(title.kind, title.tmdbId)}
     className={cn("rl-hero rlp-hero press-scale", focusRing)}
-    style={{ "--svc": SERVICE_TINT[title.platform] } as CSSProperties}
+    data-nav-anchor={title.catalogId}
     data-recien-llego="estreno"
   >
     <div className="rl-hero-poster">
@@ -78,6 +82,7 @@ const Cartel = ({ title }: { title: RecentArrival }) => (
       href={previewFichaHref(title.kind, title.tmdbId)}
       className={cn("rlp-card press-scale", focusRing)}
       aria-label={`${title.name}${title.year ? ` (${title.year})` : ""}, ${kindWord(title.kind).toLowerCase()} en ${PLATFORM_SERVICE_LABEL[title.platform]}`}
+      data-nav-anchor={title.catalogId}
       data-recien-llego="cartel"
     >
       <div className="rl-card-poster rlp-card-poster">
@@ -100,38 +105,47 @@ const Cartel = ({ title }: { title: RecentArrival }) => (
 
 /**
  * «Recién llegó», complete (FIL-I75-3): everything of the last 14 days on the user's platforms,
- * premieres first and then one section per day, 12 at a time with «Ver 12 más», with the same
+ * premieres first and then one section per day, 12 at a time with «Ver más días», with the same
  * platform and kind chips as Hoy, and a clear notice when nothing is left to show.
  */
 export const RecienLlegoFull = ({
   arrivals,
   userPlatforms,
   now: nowIso,
-  initial,
 }: {
   arrivals: RecentArrival[];
   userPlatforms: Platform[];
   now: string;
-  initial: RecienLlegoFilters & { page: number };
 }) => {
   const now = new Date(nowIso);
+  // From the address on screen, not from the server: Back reuses the page as it was first asked
+  // for, before the filters and the days opened on it were written (01-7).
+  const searchParams = useSearchParams();
+  const [initial] = useState(() => parseRecienLlegoFilters(Object.fromEntries(searchParams)));
   const [platform, setPlatform] = useState<Platform | null>(
     initial.platform && userPlatforms.includes(initial.platform) ? initial.platform : null,
   );
   const [kind, setKind] = useState<TitleKind | null>(initial.kind ?? null);
   const [page, setPage] = useState(initial.page);
-  const [openDays, setOpenDays] = useState<ReadonlySet<string>>(() => new Set());
+  const [openDays, setOpenDays] = useState<ReadonlySet<string>>(() => new Set(initial.days));
+  const rootRef = useRef<HTMLDivElement>(null);
 
   const choose = (nextPlatform: Platform | null, nextKind: TitleKind | null) => {
     setPlatform(nextPlatform);
     setKind(nextKind);
     setPage(1);
     setOpenDays(new Set());
-    writeUrl(nextPlatform, nextKind, 1);
+    writeUrl(nextPlatform, nextKind, 1, []);
+  };
+  /** Shows more and leaves the focus on the first title that was not there: its button may be gone. */
+  const reveal = (update: () => void) => {
+    const before = new Set(titlesShown(rootRef.current));
+    flushSync(update);
+    titlesShown(rootRef.current).find((link) => !before.has(link))?.focus({ preventScroll: true });
   };
   const more = () => {
-    setPage(page + 1);
-    writeUrl(platform, kind, page + 1);
+    reveal(() => setPage(page + 1));
+    writeUrl(platform, kind, page + 1, [...openDays]);
   };
 
   const filters = { ...(platform ? { platform } : {}), ...(kind ? { kind } : {}) };
@@ -142,7 +156,7 @@ export const RecienLlegoFull = ({
       <div className="rlp-notice" data-recien-llego="sin-plataformas">
         <p className="rlp-notice-title font-serif">Aún no eliges tus plataformas</p>
         <p>Dinos qué servicios tienes y aquí verás todo lo que les llegó en los últimos {RECIEN_LLEGO_WINDOW_DAYS} días.</p>
-        <Link href="/perfil#plataformas" className={cn("rl-more rlp-notice-action press-scale", focusRing)}>
+        <Link href="/perfil#plataformas" className={cn("rl-more vidrio vidrio-fuerte rlp-notice-action press-scale", focusRing)}>
           Elegir mis plataformas
         </Link>
       </div>
@@ -154,8 +168,8 @@ export const RecienLlegoFull = ({
       <div className="rlp-notice" data-recien-llego="vacio">
         <p className="rlp-notice-title font-serif">Nada nuevo por ahora</p>
         <p>En los últimos {RECIEN_LLEGO_WINDOW_DAYS} días no llegó nada a tus plataformas que no hayas visto.</p>
-        <Link href="/" className={cn("rl-more rlp-notice-action press-scale", focusRing)}>
-          Volver a Hoy
+        <Link href="/" className={cn("rl-more vidrio vidrio-fuerte rlp-notice-action press-scale", focusRing)}>
+          Volver a Inicio
         </Link>
       </div>
     );
@@ -164,19 +178,21 @@ export const RecienLlegoFull = ({
   const matching = filterArrivals(arrivals, filters);
   const counts = new Map(countByPlatform(filterArrivals(arrivals, kind ? { kind } : {}), userPlatforms).map((c) => [c.platform, c.count]));
   const kindTotal = filterArrivals(arrivals, kind ? { kind } : {}).length;
-  const { estrenos, days, visible, remaining } = pageDays(matching, page, now, openDays);
-  const openDay = (key: string) => setOpenDays(new Set([...openDays, key]));
-  const nextBatch = Math.min(remaining, RECIEN_LLEGO_PAGE_SIZE);
+  const { estrenos, days, remaining } = pageDays(matching, page, now, openDays);
+  const openDay = (key: string) => {
+    const next = new Set([...openDays, key]);
+    reveal(() => setOpenDays(next));
+    writeUrl(platform, kind, page, [...next]);
+  };
 
   return (
-    <div className="rlp" data-recien-llego="pagina" data-recien-llego-count={arrivals.length}>
+    <div ref={rootRef} className="rlp" data-recien-llego="pagina" data-recien-llego-count={arrivals.length}>
       <div className="act-two-services rlp-chips" role="group" aria-label="Plataforma">
         <button
           type="button"
           aria-pressed={platform === null}
           onClick={() => choose(null, kind)}
-          className={cn("act-two-service rl-all press-scale", focusRing)}
-          style={{ "--svc": "240 242 244" } as CSSProperties}
+          className={cn("act-two-service vidrio rl-all press-scale", platform === null && "vidrio-elegido", focusRing)}
         >
           Todas <span className="rl-count">{kindTotal}</span>
         </button>
@@ -186,8 +202,7 @@ export const RecienLlegoFull = ({
             type="button"
             aria-pressed={entry === platform}
             onClick={() => choose(entry === platform ? null : entry, kind)}
-            className={cn("act-two-service press-scale", !counts.get(entry) && "rlp-chip-empty", focusRing)}
-            style={{ "--svc": SERVICE_TINT[entry] } as CSSProperties}
+            className={cn("act-two-service vidrio press-scale", entry === platform && "vidrio-elegido", focusRing)}
           >
             <PlatformLogo platform={entry} size={22} className="rounded-[7px]" />
             {PLATFORM_SERVICE_LABEL[entry]} <span className="rl-count">{counts.get(entry) ?? 0}</span>
@@ -201,7 +216,7 @@ export const RecienLlegoFull = ({
             type="button"
             aria-pressed={choice.value === kind}
             onClick={() => choose(platform, choice.value)}
-            className={cn("act-two-kind", focusRing)}
+            className={cn("act-two-kind", choice.value === kind && "vidrio vidrio-elegido", focusRing)}
           >
             {choice.label}
           </button>
@@ -215,14 +230,14 @@ export const RecienLlegoFull = ({
             No llegaron {kind ? kindPlural(kind) : "títulos"}
             {platform ? ` a ${PLATFORM_SERVICE_LABEL[platform]}` : ""} en los últimos {RECIEN_LLEGO_WINDOW_DAYS} días.
           </p>
-          <button type="button" onClick={() => choose(null, null)} className={cn("rl-more rlp-notice-action press-scale", focusRing)}>
+          <button type="button" onClick={() => choose(null, null)} className={cn("rl-more vidrio vidrio-fuerte rlp-notice-action press-scale", focusRing)}>
             Quitar filtros
           </button>
         </div>
       ) : (
         <>
           <p className="rlp-summary" aria-live="polite">
-            {visible} de {matching.length} {matching.length === 1 ? "título" : "títulos"}
+            {matching.length} {matching.length === 1 ? "título" : "títulos"}
           </p>
           {estrenos ? (
             <section className="rlp-group" aria-labelledby="rlp-estrenos" data-recien-llego-group="estrenos">
@@ -260,7 +275,7 @@ export const RecienLlegoFull = ({
                       onClick={() => openDay(group.key)}
                       aria-expanded={false}
                       aria-controls={`rlp-${group.key}-titulos`}
-                      className={cn("rl-more press-scale", styles.more, focusRing)}
+                      className={cn("rl-more vidrio press-scale", styles.more, focusRing)}
                       data-recien-llego="dia-completo"
                     >
                       Ver los {group.total} de este día
@@ -271,10 +286,10 @@ export const RecienLlegoFull = ({
             </div>
           ) : null}
           {remaining > 0 ? (
-            <button type="button" onClick={more} className={cn("rl-more rlp-more press-scale", focusRing)} data-recien-llego="mas">
-              Ver {nextBatch} más
+            <button type="button" onClick={more} className={cn("rl-more vidrio rlp-more press-scale", focusRing)} data-recien-llego="mas">
+              Ver más días
             </button>
-          ) : matching.length > RECIEN_LLEGO_PAGE_SIZE ? (
+          ) : page > 1 ? (
             <p className="rlp-summary rlp-end">Eso es todo lo de estos {RECIEN_LLEGO_WINDOW_DAYS} días.</p>
           ) : null}
         </>

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  resolveStubCancel,
   resolveStubRelease,
   STUB_TAP_SLOP_PX,
   STUB_TEAR_PX,
@@ -28,10 +27,6 @@ describe("stub gesture (FIL-I21-1)", () => {
 
   it("ignores upward travel (still a tap)", () => {
     assert.equal(resolveStubRelease(-30), "tap");
-  });
-
-  it("never opens on pointercancel", () => {
-    assert.equal(resolveStubCancel(), "reset");
   });
 
   it("keeps the agreed thresholds", () => {

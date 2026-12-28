@@ -22,6 +22,7 @@ import {
   useRestante,
   type Gente,
 } from "@/components/juegos/a-poco-existe/piezas";
+import { useBorrador } from "@/components/juegos/sala/useBorrador";
 import {
   APE_PLOT_MAX,
   APE_TITLE_MAX,
@@ -36,7 +37,8 @@ import {
  * plays with `send`; it keeps nothing but what is being typed. One thing per screen.
  */
 
-type Send = (action: ApeAction) => void;
+/** Sends one play. When it can tell, it answers whether the play was saved. */
+type Send = (action: ApeAction) => void | Promise<boolean>;
 
 /** With this little time left, a finished film that was not sent goes out by itself. */
 const AUTO_SEND_MS = 1500;
@@ -59,18 +61,21 @@ const Ficha = ({ card }: { card: ApeCardFace }) => (
 );
 
 const Escribir = ({
+  paso,
   numero,
   total,
   left,
   send,
 }: {
+  /** This person, this round, this film: what is half written comes back to it after a reload. */
+  paso: string;
   numero: number;
   total: number;
   left: number | null;
   send: Send;
 }) => {
-  const [title, setTitle] = useState("");
-  const [plot, setPlot] = useState("");
+  const [title, setTitle] = useBorrador(`${paso}:titulo`, APE_TITLE_MAX);
+  const [plot, setPlot] = useBorrador(`${paso}:trama`, APE_PLOT_MAX);
   const [sent, setSent] = useState(false);
   const gone = useRef(false);
   const retry = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -79,12 +84,16 @@ const Escribir = ({
     if (!ready || gone.current) return;
     gone.current = true;
     setSent(true);
-    send({ type: "invent", title, plot });
-    // When it arrives this form is replaced by the next one; if it never does, let them try again.
-    retry.current = setTimeout(() => {
+    const otraVez = () => {
+      if (retry.current) clearTimeout(retry.current);
       gone.current = false;
       setSent(false);
-    }, RETRY_MS);
+    };
+    // When it arrives this form is replaced by the next one; if it never does, let them try again.
+    retry.current = setTimeout(otraVez, RETRY_MS);
+    void Promise.resolve(send({ type: "invent", title, plot })).then((saved) => {
+      if (saved === false) otraVez();
+    });
   };
   useEffect(
     () => () => {
@@ -276,6 +285,14 @@ export const APocoExisteTelefono = ({
   const tocar: Send = (action) => {
     if (Date.now() - shown.current >= GUARD_MS) send(action);
   };
+  /** The vote just tapped: marked at once, also on a slow signal. */
+  const [tocado, setTocado] = useState<{ screen: string; vote: "exists" | "invented" } | null>(null);
+  const votar = (card: number, vote: "exists" | "invented") => {
+    if (Date.now() - shown.current < GUARD_MS) return;
+    setTocado({ screen, vote });
+    void Promise.resolve(send({ type: "vote", card, vote })).then(() => setTocado((antes) => (antes?.vote === vote ? null : antes)));
+  };
+  const elegido = tocado?.screen === screen ? tocado.vote : view.phase === "vote" && !view.own ? view.vote : null;
   const mine = view.phase === "write" ? view.mine.length : 0;
   const myRow =
     view.phase === "scores" || view.phase === "end"
@@ -340,6 +357,7 @@ export const APocoExisteTelefono = ({
         {view.phase === "write" && mine < view.perSeat ? (
           <Escribir
             key={mine}
+            paso={`ape:${me.id}:${view.deadline ?? ""}:${mine}`}
             numero={mine + 1}
             total={view.perSeat}
             left={left}
@@ -379,9 +397,9 @@ export const APocoExisteTelefono = ({
               <button
                 type="button"
                 className="cr-toca"
-                aria-pressed={view.vote === "exists"}
+                aria-pressed={elegido === "exists"}
                 onClick={() =>
-                  tocar({ type: "vote", card: view.card.n - 1, vote: "exists" })
+                  votar(view.card.n - 1, "exists")
                 }
               >
                 Sí existe
@@ -389,13 +407,9 @@ export const APocoExisteTelefono = ({
               <button
                 type="button"
                 className="cr-toca"
-                aria-pressed={view.vote === "invented"}
+                aria-pressed={elegido === "invented"}
                 onClick={() =>
-                  tocar({
-                    type: "vote",
-                    card: view.card.n - 1,
-                    vote: "invented",
-                  })
+                  votar(view.card.n - 1, "invented")
                 }
               >
                 Puro invento

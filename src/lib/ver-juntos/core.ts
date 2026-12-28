@@ -1,8 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unused-vars -- skeleton: later steps use these parameters */
-/**
- * FIL-I68 «Ver juntos»: names and pure rules of the room for two. Skeleton: the functions
- * the later steps fill in are declared here with their final names and throw until then.
- */
+/** FIL-I68 «Ver juntos»: names and pure rules of the room for two. */
 
 import type { Platform } from "@/db/enums";
 
@@ -12,6 +8,8 @@ export const DECK_SIZE = 24;
 export const NEXT_ROUND_SIZE = 20;
 
 export type Voter = "host" | "guest";
+/** Key a person's votes are saved under: «host» or «guest» in a room for two, the member id in a group. */
+export type VoterKey = string;
 export type CardSource = "ambos" | "plataformas";
 export type RoomState = "esperando-invitado" | "votando" | "esperando-al-otro" | "resultado";
 
@@ -84,6 +82,8 @@ export type OpenRoom = {
   id: string;
   /** The other person's name; «Tu invitado» for a guest without an account, `null` while nobody joined. */
   partner: string | null;
+  /** People in a group room; `null` in a room for two. */
+  group: number | null;
   state: RoomState;
   round: number;
   expiresAt: string;
@@ -103,6 +103,19 @@ export const ROOM_STATE_LABEL: Record<RoomState, string> = {
   resultado: "Resultado listo",
 };
 
+/** The step of a room as its row says it; a group waits for more than one person. */
+export const roomStateLabel = (room: Pick<OpenRoom, "state" | "group">): string =>
+  room.group === null
+    ? ROOM_STATE_LABEL[room.state]
+    : room.state === "esperando-invitado"
+      ? "Esperando a que entren"
+      : room.state === "esperando-al-otro"
+        ? "Esperando al grupo"
+        : ROOM_STATE_LABEL[room.state];
+
+/** «Grupo · 6 personas». */
+export const groupLabel = (people: number) => `Grupo · ${people} ${people === 1 ? "persona" : "personas"}`;
+
 /** The empty screens of the skeleton, in the order a pair walks them. */
 export const SCREENS = [
   { key: "crear", label: "Crear sala", path: VER_JUNTOS_PATH },
@@ -115,15 +128,6 @@ export const expiresAtOf = (from: Date) => new Date(from.getTime() + ROOM_TTL_HO
 
 export const isExpired = (expiresAt: Date, now: Date) => expiresAt.getTime() <= now.getTime();
 
-const notBuilt = (name: string): never => {
-  throw new Error(`ver-juntos: ${name} is built in a later step`);
-};
-
-/** Step 2: create a room and return its one-use link token. */
-export const createRoom = (_hostUserId: string): Promise<{ roomId: string; token: string }> => notBuilt("createRoom");
-/** Step 2: the guest opens the link; a used or expired one answers with a reason. */
-export const joinRoom = (_token: string): Promise<{ ok: true; roomId: string } | { ok: false; reason: "usado" | "caducado" | "no-existe" }> =>
-  notBuilt("joinRoom");
 /** Step 3 lives in `deck-store.ts` (`buildDeck`): it reads the database, so it stays out of this client-safe module. */
 /** Step 4 (votes.ts): `castVote` saves one vote, `undoLastVote` removes the voter's latest one. */
 /** Step 5 lives in `match.ts` (rules) and `match-store.ts` (`loadRoomResult`): never exposes a single vote of the other person. */
@@ -137,16 +141,6 @@ export const SAMPLE_CARDS: RoomCard[] = [
 
 /** FIL-IDEA46 · sample rows for the empty room screens; ids carry the idea key so they never collide. */
 export const SAMPLE_OPEN_ROOMS: OpenRoom[] = [
-  { id: "fil-idea46-sala-1", partner: null, state: "esperando-invitado", round: 1, expiresAt: "2026-12-20T12:00:00.000Z" },
-  { id: "fil-idea46-sala-2", partner: GUEST_NAME, state: "votando", round: 1, expiresAt: "2026-12-20T12:00:00.000Z" },
+  { id: "fil-idea46-sala-1", partner: null, group: null, state: "esperando-invitado", round: 1, expiresAt: "2026-12-20T12:00:00.000Z" },
+  { id: "fil-idea46-sala-2", partner: GUEST_NAME, group: null, state: "votando", round: 1, expiresAt: "2026-12-20T12:00:00.000Z" },
 ];
-
-export const SAMPLE_PROGRESS: RoomProgress = { total: 24, mine: 9, theirs: 14, joined: true };
-
-export const SAMPLE_RESULT: RoomResult = {
-  compatibility: 72,
-  matches: [
-    { cardId: "fil-i68-1-card-1", title: "Película de ejemplo", year: 2021, posterPath: null, kind: "MOVIE", tmdbId: null, platformKey: "NETFLIX", platform: "Netflix" },
-  ],
-  closest: [],
-};

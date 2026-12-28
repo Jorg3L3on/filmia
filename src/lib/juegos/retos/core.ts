@@ -41,12 +41,6 @@ export const RETO_JUEGOS: Record<RetoJuegoId, { name: string; line: string; unit
   },
 };
 
-export type RetoStatus = "abierto" | "jugado" | "vencido" | "cancelado";
-
-/** Open past its 48 hours (or never sent within them): it stops counting and stops showing. */
-export const isRetoExpired = (reto: { status: string; expiresAt: Date }, now: Date) =>
-  reto.status === "vencido" || (reto.status === "abierto" && reto.expiresAt.getTime() <= now.getTime());
-
 /** Still waiting for someone: open and inside its 48 hours. */
 export const isRetoOpen = (reto: { status: string; expiresAt: Date }, now: Date) =>
   reto.status === "abierto" && reto.expiresAt.getTime() > now.getTime();

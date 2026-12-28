@@ -4,6 +4,7 @@ import { AvatarStack, PersonAvatar } from "@/components/lists/PersonAvatar";
 import { DecideButtons, MyRequestButton } from "@/components/lists/RequestControls";
 import type { getPendingRequestsForOwner, getSharedWithMe } from "@/lib/list-invites";
 import { personFirstName } from "@/lib/person-avatar";
+import { buttonClass } from "@/lib/ui";
 
 type SharedWithMe = Awaited<ReturnType<typeof getSharedWithMe>>;
 type OwnerRequests = Awaited<ReturnType<typeof getPendingRequestsForOwner>>;
@@ -18,7 +19,7 @@ export const SharedWithMeSection = ({ shared }: { shared: SharedWithMe }) => {
   return (
     <section className="space-y-4 pt-2">
       <h2 className="flex items-center gap-2 text-lg font-semibold text-paper">
-        <span className="text-affinity" aria-hidden="true">
+        <span className="text-paper" aria-hidden="true">
           ◎
         </span>
         Compartidas conmigo
@@ -28,18 +29,18 @@ export const SharedWithMeSection = ({ shared }: { shared: SharedWithMe }) => {
           {shared.requests.map((request) => (
             <li
               key={request.id}
-              className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3"
+              className="flex items-center gap-3 vidrio-panel px-4 py-2.5"
             >
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold text-paper">{request.listName}</span>
-                <span className="block text-xs text-fog">
+                <span className="block text-sm text-fog">
                   {request.status === "PENDING"
                     ? `De ${personFirstName(request.ownerName)} · esperando aprobación`
                     : "No se pudo unirte a esta lista"}
                 </span>
               </span>
               {request.status === "PENDING" ? (
-                <span className="rounded-full border border-accent/30 bg-accent/10 px-2.5 py-1 text-[11px] font-semibold text-accent">
+                <span className="rounded-full border border-white/25 bg-white/[0.12] px-2.5 py-1 text-sm font-semibold text-white">
                   En espera
                 </span>
               ) : null}
@@ -93,7 +94,7 @@ export const OwnerRequestsNotice = ({ requests }: { requests: OwnerRequests }) =
         return (
           <li
             key={first.listId}
-            className="flex flex-wrap items-center gap-3 rounded-2xl border border-accent/25 bg-accent/[0.07] px-4 py-3"
+            className="flex flex-wrap items-center gap-3 vidrio-panel px-4 py-3"
           >
             <AvatarStack people={group.map((request) => ({ id: request.userId, name: request.name }))} />
             <span className="min-w-0 flex-1 text-sm text-paper">
@@ -113,7 +114,7 @@ export const OwnerRequestsNotice = ({ requests }: { requests: OwnerRequests }) =
             ) : (
               <a
                 href={`/listas/${first.listId}/miembros#solicitudes`}
-                className="inline-flex h-9 items-center rounded-full bg-accent px-4 text-sm font-semibold text-ink"
+                className={buttonClass({ variant: "primary", className: "press-scale" })}
               >
                 Ver solicitudes
               </a>

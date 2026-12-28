@@ -1,5 +1,5 @@
 import { eq, inArray } from "drizzle-orm";
-import { db, juegoPartidas, users } from "@/db";
+import { catalog, db, juegoPartidas, users } from "@/db";
 import {
   headToHead,
   initialOf,
@@ -11,6 +11,7 @@ import {
   type RetoJuegoId,
 } from "@/lib/juegos/retos/core";
 import type { GustosAnswer } from "@/lib/juegos/retos/gustos";
+import type { GustosPair } from "@/lib/juegos/retos/gustos-core";
 import { retosBetween, type RetoRow } from "@/lib/juegos/retos/store";
 import type { TriviaAnswer } from "@/lib/juegos/retos/trivia";
 import type { TriviaQuestion } from "@/lib/juegos/retos/trivia-core";
@@ -32,6 +33,9 @@ export type RetoSideSummary = {
 
 export type RetoDetailRow = { label: string; mine: string; theirs: string; mineOk: boolean | null; theirsOk: boolean | null };
 
+/** One pair of a Duelo de gustos, answered: the film picked, the one left and whether it was right. */
+export type RetoPar = { elegida: string; otra: string; ok: boolean };
+
 export type RetoResult = {
   retoId: string;
   juego: RetoJuegoId;
@@ -43,6 +47,8 @@ export type RetoResult = {
   other: RetoSideSummary & { userId: string | null };
   outcome: "ganaste" | "perdiste" | "empate" | null;
   detail: RetoDetailRow[];
+  /** Duelo de gustos: what each one picked. The other side's stay hidden until the person finished theirs. */
+  pares: { mios: RetoPar[]; suyos: RetoPar[] } | null;
   h2h: HeadToHead | null;
   /** Revancha: another reto toward the same account (not for a link, not after a cancel). */
   canRematch: boolean;
@@ -62,6 +68,17 @@ const marksOf = (juego: RetoJuegoId, answers: unknown[]) =>
   answers.map((answer) =>
     juego === "mayor" ? answer === true : juego === "trivia" ? (answer as TriviaAnswer).points > 0 : (answer as GustosAnswer).correct === true,
   );
+
+/** The pairs a side answered, with the names of the films. */
+const paresDe = (partida: Partida | undefined, names: ReadonlyMap<string, string>): RetoPar[] => {
+  const pairs = (partida?.content as { pairs?: GustosPair[] } | undefined)?.pairs ?? [];
+  return ((partida?.answers ?? []) as GustosAnswer[]).flatMap((answer, index) => {
+    const pair = pairs[index];
+    if (!pair) return [];
+    const other = answer.pick === pair.a ? pair.b : pair.a;
+    return [{ elegida: names.get(answer.pick) ?? "Película", otra: names.get(other) ?? "Película", ok: answer.correct === true }];
+  });
+};
 
 const linkSide = (reto: RetoRow): { score: number | null; marks: boolean[] } => {
   const result = reto.linkResult as { answers?: boolean[]; score?: number; finishedAt?: string | null } | null;
@@ -121,6 +138,16 @@ export const loadRetoResult = async (userId: string, reto: RetoRow, now = new Da
     });
   }
 
+  let pares: RetoResult["pares"] = null;
+  if (juego === "gustos") {
+    const mine = mineIsFrom ? fromP : toP;
+    const theirs = showTheirs ? (mineIsFrom ? toP : fromP) : undefined;
+    const ids = [...new Set([mine, theirs].flatMap((partida) => ((partida?.content as { pairs?: GustosPair[] } | undefined)?.pairs ?? []).flatMap((pair) => [pair.a, pair.b])))];
+    const films = ids.length ? await db.select({ id: catalog.id, name: catalog.name }).from(catalog).where(inArray(catalog.id, ids)) : [];
+    const filmNames = new Map(films.map((film) => [film.id, film.name]));
+    pares = { mios: paresDe(mine, filmNames), suyos: theirs?.finishedAt ? paresDe(theirs, filmNames) : [] };
+  }
+
   let h2h: HeadToHead | null = null;
   if (otherId) h2h = headToHead(await retosBetween(userId, otherId), userId);
 
@@ -140,6 +167,7 @@ export const loadRetoResult = async (userId: string, reto: RetoRow, now = new Da
     },
     outcome,
     detail,
+    pares,
     h2h,
     canRematch: Boolean(otherId) && state !== "cancelado" && iFinished,
     expiresAt: reto.expiresAt,

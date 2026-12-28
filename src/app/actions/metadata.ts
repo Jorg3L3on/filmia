@@ -18,6 +18,7 @@ import {
   searchTmdbMultiDirectors,
   searchTmdbPeople,
   TMDB_UNAVAILABLE_COPY,
+  isMissingInTmdb,
   tmdbErrorMessage,
   type TmdbCatalogResult,
 } from "@/lib/tmdb";
@@ -91,7 +92,8 @@ export const searchPeople = async (query: string) => {
 
 export type PersonFilmographyResult =
   | { ok: true; data: PersonFilmography }
-  | { ok: false; error: string };
+  /** `missing`: TMDB has nobody with that id, so asking again changes nothing. */
+  | { ok: false; error: string; missing?: boolean };
 
 /** Filmography of one person and role (person view; the «Persona» filter with one clear match). */
 export const loadPersonFilmography = async (
@@ -103,7 +105,7 @@ export const loadPersonFilmography = async (
     return { ok: false, error: TMDB_UNAVAILABLE_COPY };
   }
   if (!Number.isInteger(personId) || personId <= 0 || !isPersonRole(role)) {
-    return { ok: false, error: "Esa persona no es válida." };
+    return { ok: false, error: "Esa persona no es válida.", missing: true };
   }
 
   try {
@@ -117,6 +119,6 @@ export const loadPersonFilmography = async (
     ]);
     return { ok: true, data: { ...data, person: { ...data.person, photoEdge }, oscars } };
   } catch (error) {
-    return { ok: false, error: tmdbErrorMessage(error) };
+    return { ok: false, error: tmdbErrorMessage(error), missing: isMissingInTmdb(error) };
   }
 };

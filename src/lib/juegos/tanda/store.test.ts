@@ -17,7 +17,6 @@ import {
   openTanda,
   readTanda,
   tandaDaysPlayed,
-  tandaTomorrowEpoch,
   undoLastTanda,
   type TandaSources,
 } from "@/lib/juegos/tanda/store";
@@ -265,7 +264,6 @@ describeWithDb("La tanda store (FIL-I50-3)", () => {
     await answerTanda(userTwo, today.cards[0]!.catalogId, "meh", dayTwo);
     assert.deepEqual(await tandaDaysPlayed(userTwo, dayTwo), ["2026-11-19", "2026-11-20"]);
     assert.deepEqual(await tandaDaysPlayed(userTwo, new Date("2026-11-24T20:00:00Z")), [], "a new week starts empty");
-    assert.equal(tandaTomorrowEpoch(dayTwo), epochLabel(epochsOfDay("2026-11-21").main));
   });
 
   it("a weekly tanda stored before the daily one stays readable and never mixes into a Monday", async () => {

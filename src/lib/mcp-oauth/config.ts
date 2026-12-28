@@ -15,8 +15,6 @@ export const MCP_RESOURCE_ALIAS_PATH = "/mcp";
 
 export const PROTECTED_RESOURCE_METADATA_PATH = "/.well-known/oauth-protected-resource";
 
-export const AUTHORIZATION_SERVER_METADATA_PATH = "/.well-known/oauth-authorization-server";
-
 /** Public guide for the connector; `service_documentation` in the metadata (FIL-I20-7). */
 export const MCP_SERVICE_DOCUMENTATION_PATH = "/conector";
 

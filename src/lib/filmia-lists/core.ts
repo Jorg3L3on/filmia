@@ -27,9 +27,6 @@ export type FilmiaListMeta = {
 export const attributionLabel = (list: Pick<FilmiaListMeta, "source" | "saidBy">) =>
   list.source === "DIJO" && list.saidBy?.trim() ? `Lo dijo ${list.saidBy.trim()}` : "Selección de Filmia";
 
-/** «Has visto 3 de 12». */
-export const seenLabel = (seen: number, total: number) => `Has visto ${Math.min(seen, total)} de ${total}`;
-
 /** Initials for a person: no photos of real people, only their initials. */
 export const initials = (name: string) =>
   name

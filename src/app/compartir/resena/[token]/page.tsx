@@ -6,6 +6,7 @@ import { ShareStars } from "@/components/share/ShareStars";
 import { formatStarScore, TITLE_KIND_LABEL } from "@/lib/labels";
 import { excerpt, shareOgUrl } from "@/lib/share-card";
 import { getSharedReview, shareMetadataBase } from "@/lib/share";
+import { sharedReviewAppHref } from "@/lib/share-app-href";
 import { tmdbBackdropUrl } from "@/lib/tmdb";
 import { posterFrame } from "@/lib/ui";
 
@@ -42,14 +43,15 @@ export const generateMetadata = async ({ params }: ShareReviewProps): Promise<Me
 
 /** Public, read-only review card (FIL-I15-4): poster, stars and review; nothing about the owner. */
 export default async function ShareReviewPage({ params }: ShareReviewProps) {
-  const review = await getSharedReview((await params).token);
+  const { token } = await params;
+  const [review, appHref] = await Promise.all([getSharedReview(token), sharedReviewAppHref(token)]);
   if (!review) {
     notFound();
   }
   const meta = [review.year, TITLE_KIND_LABEL[review.kind]].filter(Boolean).join(" · ");
 
   return (
-    <SharePage backdropSrc={review.backdropPath ? tmdbBackdropUrl(review.backdropPath, "w1280") : null}>
+    <SharePage appHref={appHref} backdropSrc={review.backdropPath ? tmdbBackdropUrl(review.backdropPath, "w1280") : null}>
       <article className="flex w-full flex-col items-center gap-5 text-center">
         <div className="w-[52vw] max-w-[220px]">
           <PosterImage
@@ -62,18 +64,18 @@ export default async function ShareReviewPage({ params }: ShareReviewProps) {
           />
         </div>
         <header className="space-y-1.5">
-          {meta ? <p className="text-[13px] text-fog">{meta}</p> : null}
+          {meta ? <p className="text-sm text-fog">{meta}</p> : null}
           <h1 className="font-serif text-[2.25rem] leading-[1.05] tracking-[-0.02em] text-paper sm:text-5xl">
             {review.name}
           </h1>
           {review.originalName && review.originalName !== review.name ? (
-            <p className="text-[13px] text-fog">{review.originalName}</p>
+            <p className="text-sm text-fog">{review.originalName}</p>
           ) : null}
         </header>
         {review.rating != null ? (
           <p className="flex flex-col items-center gap-1">
             <ShareStars rating={review.rating} />
-            <span className="text-sm font-semibold text-star">
+            <span aria-hidden="true" className="text-sm font-semibold text-star">
               {formatStarScore(review.rating)}
               <span className="font-normal text-fog"> de 5</span>
             </span>

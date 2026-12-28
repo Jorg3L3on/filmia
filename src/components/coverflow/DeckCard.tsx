@@ -1,12 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { memo, useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { memo, useCallback, useLayoutEffect, useRef, useState } from "react";
 import { MarkSeenEye } from "@/components/MarkSeenEye";
 import { TicketStub } from "@/components/tonight/TicketStub";
-import { ClosingCardContent } from "@/components/tonight/TonightClosingCard";
-import { deckShowsStub, stubToastsItsOwnError } from "@/components/coverflow/deck-stub";
-import { useTonight } from "@/components/tonight/TonightContext";
+import { deckShowsStub } from "@/components/coverflow/deck-stub";
 import { flyPosterToProfile } from "@/lib/fly-to-nav";
 import { useLongPress } from "@/lib/motion";
 import { tmdbPosterUrl } from "@/lib/tmdb-images";
@@ -34,7 +32,6 @@ import {
 import { PICKS_SAVE_LABEL } from "@/lib/mark-seen";
 import { deckAvailabilityPlatform, providerDisplayName } from "@/lib/streaming-platforms";
 import type { Platform } from "@/db/enums";
-import { recoPreviewHref } from "@/lib/tonight/reco-card";
 
 const DeckAvailabilityMark = ({
   title,
@@ -51,7 +48,7 @@ const DeckAvailabilityMark = ({
           size={20}
           className="ring-1 ring-white/25"
         />
-        <span className="truncate text-[10px] font-semibold uppercase tracking-wider text-white">
+        <span className="truncate text-sm font-semibold text-white">
           {PLATFORM_SERVICE_LABEL[platform]}
         </span>
       </div>
@@ -89,14 +86,12 @@ type DeckCardProps = {
   registerNode: (index: number, node: HTMLElement | null) => void;
   onMarkedSeen?: (titleId: string) => void;
   onMarkSeenError?: (titleId: string) => void;
-  /** Esta noche: the stub tore — fire the sala light leak. */
+  /** The stub tore: fire the deck's light leak. */
   onStubCommit?: () => void;
-  /** Hold (or right-click) the hero card to open the card menu (lists). Esta noche uses its sala. */
+  /** Hold (or right-click) the hero card to open the card menu (lists). */
   onOpenMenu?: (title: CoverflowTitle) => void;
-  /** IMDb, rating and platform live in the footer chips (Esta noche, lists): keep the poster face clean. */
+  /** IMDb, rating and platform live in the footer chips (lists): keep the poster face clean. */
   chipsInFooter?: boolean;
-  /** The card the deck opened on: its stub may «breathe» once a day (FIL-I21-2). */
-  isOpeningHero?: boolean;
 };
 
 const STAMP_MS = 520;
@@ -128,25 +123,13 @@ export const DeckCard = memo(function DeckCard({
   onStubCommit,
   onOpenMenu,
   chipsInFooter = false,
-  isOpeningHero = false,
 }: DeckCardProps) {
-  const sala = useTonight();
-  const tonight = title.tonight;
-  const isTonight = Boolean(tonight && sala && cinematic && !compact);
-  const holdable = isTonight || Boolean(onOpenMenu && cinematic && !compact);
+  const holdable = Boolean(onOpenMenu && cinematic && !compact);
   const showStub = deckShowsStub(compact, title.watched);
-  const isReco = isTonight && tonight?.source === "reco";
-  const recoSaved = Boolean(isReco && tonight?.reco?.saved);
   const [stamped, setStamped] = useState(false);
   const rootRef = useRef<HTMLElement | null>(null);
   const [pressing, setPressing] = useState(false);
-  const openMenu = () => {
-    if (isTonight && sala) {
-      sala.onOpenMenu(title);
-    } else {
-      onOpenMenu?.(title);
-    }
-  };
+  const openMenu = () => onOpenMenu?.(title);
   const longPress = useLongPress(
     () => {
       if (!holdable) {
@@ -159,12 +142,6 @@ export const DeckCard = memo(function DeckCard({
   );
   // «···» beside the stub (FIL-I21-2): the hold menu, in plain sight. Hold still works.
   const menuTab = showStub && holdable;
-  // Says what TonightCardMenu actually offers for this card: a recommendation or a queue film.
-  const menuTabLabel = !isTonight
-    ? "Más acciones: mover a otra lista, quitar de la lista"
-    : isReco
-      ? "Más acciones: ver detalles, Quiero ver, ver esta noche, no me interesa"
-      : "Más acciones: ahora no, mover a una lista, quitar de Quiero ver";
   const imdbLabel = formatImdbRating(title.imdbRating);
   const availabilityPlatform = deckAvailabilityPlatform(title);
   const availabilityLabel = availabilityPlatform
@@ -219,103 +196,17 @@ export const DeckCard = memo(function DeckCard({
     }
   });
 
-  if (title.closing && sala) {
-    // The closing card (FIL-I21-6): the deck's floor made visible. Same transforms as any
-    // card (face + dim markers), no ficha, no stub, no hold menu.
-    return (
-      <CardMover>
-      <article
-        ref={handleRef}
-        id={`coverflow-item-${title.id}`}
-        role="option"
-        aria-selected={nearFocus}
-        aria-label="Fin del mazo de hoy"
-        className="coverflow-card is-cinematic is-closing absolute inset-0"
-        onPointerDown={onPointerDown}
-      >
-        <div
-          data-coverflow-face
-          style={{ "--deal-i": index } as CSSProperties}
-          className="coverflow-card-face closing-card-face relative block h-full overflow-hidden rounded-[22px]"
-          onClick={() => {
-            if (!isFocused(index)) {
-              onSelect(index);
-            }
-          }}
-        >
-          <ClosingCardContent
-            stats={sala.closing}
-            lenses={sala.closing.lenses}
-            onRestart={sala.closing.onRestart}
-            tabbable={nearFocus}
-          />
-          <span data-coverflow-dim className="coverflow-card-dim" aria-hidden />
-        </div>
-      </article>
-      </CardMover>
-    );
-  }
-
-  if (title.portal && sala) {
-    // A door card (FIL-I26-3, «¿Las viste?»): like the closing card, the face is the message.
-    const portal = title.portal;
-    return (
-      <CardMover>
-      <article
-        ref={handleRef}
-        id={`coverflow-item-${title.id}`}
-        role="option"
-        aria-selected={nearFocus}
-        aria-label={portal.title}
-        className="coverflow-card is-cinematic is-closing absolute inset-0"
-        onPointerDown={onPointerDown}
-      >
-        <div
-          data-coverflow-face
-          style={{ "--deal-i": index } as CSSProperties}
-          className="coverflow-card-face closing-card-face relative block h-full overflow-hidden rounded-[22px]"
-          onClick={() => {
-            if (!isFocused(index)) {
-              onSelect(index);
-            }
-          }}
-        >
-          <div className="closing-card-content">
-            <p className="closing-card-eyebrow">{portal.eyebrow}</p>
-            <h2 className="closing-card-title font-serif">{portal.title}</h2>
-            <p className="closing-card-counters">{portal.body}</p>
-            <div className="closing-card-actions">
-              <Link
-                href={portal.href}
-                tabIndex={nearFocus ? 0 : -1}
-                onPointerDown={(event) => event.stopPropagation()}
-                className={cn("closing-card-primary press-scale", focusRing)}
-              >
-                {portal.cta}
-              </Link>
-            </div>
-          </div>
-          <span data-coverflow-dim className="coverflow-card-dim" aria-hidden />
-        </div>
-      </article>
-      </CardMover>
-    );
-  }
-
   const handleStubSaved = () => {
     setStamped(true);
     onMarkedSeen?.(title.id);
     window.setTimeout(() => {
-      void flyPosterToProfile(rootRef.current, tmdbPosterUrl(title.posterPath, "w185")).then(
-        () => sala?.onWatched(title),
-      );
+      void flyPosterToProfile(rootRef.current, tmdbPosterUrl(title.posterPath, "w185"));
     }, STAMP_MS);
   };
 
-  const handleStubError = (message: string) => {
+  const handleStubError = () => {
     setStamped(false);
     onMarkSeenError?.(title.id);
-    sala?.onWatchError(title, message);
   };
 
   return (
@@ -329,7 +220,6 @@ export const DeckCard = memo(function DeckCard({
         "coverflow-card absolute inset-0",
         compact && "is-compact",
         cinematic && "is-cinematic",
-        isTonight && "is-tonight",
         holdable && "is-holdable",
         showStub && "has-stub",
         menuTab && "has-menu-tab",
@@ -356,28 +246,16 @@ export const DeckCard = memo(function DeckCard({
       }
     >
       <Link
-        // A recommendation has no Title yet: its ficha is the preview by TMDB (FIL-I8).
-        href={isReco ? (recoPreviewHref(title) ?? "/") : `/titulos/${title.id}`}
+        href={`/titulos/${title.id}`}
         tabIndex={nearFocus ? 0 : -1}
         aria-label={`${title.name}${title.year ? ` (${title.year})` : ""}${
           availabilityLabel ? ` en ${availabilityLabel}` : ""
-        }${isReco ? (recoSaved ? ", ya en Quiero ver" : ", recomendada, no está en Quiero ver") : ""}`}
-        onClick={(event) => {
-          handleClick(event);
-          if (isReco && !event.defaultPrevented) {
-            event.preventDefault();
-            sala?.onOpenReco(title);
-            return;
-          }
-          if (isTonight && !event.defaultPrevented) {
-            sala?.onOpened(title);
-          }
-        }}
+        }`}
+        onClick={handleClick}
         onDragStart={handleDragStart}
         data-coverflow-face
-        style={{ "--deal-i": index } as CSSProperties}
         className={cn(
-          "coverflow-card-face relative block h-full cursor-inherit overflow-hidden bg-surface [&_img]:pointer-events-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+          "coverflow-card-face relative block h-full cursor-inherit overflow-hidden bg-surface [&_img]:pointer-events-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
           cinematic
             ? "rounded-[22px] border-0"
             : "rounded-poster border",
@@ -393,10 +271,8 @@ export const DeckCard = memo(function DeckCard({
         )}
         <span data-coverflow-dim className="coverflow-card-dim" aria-hidden />
         <span className="coverflow-card-specular" aria-hidden />
-        {/* A light sweep crosses Hoy's hero every few seconds (FIL-I46-2). */}
-        {isTonight ? <span className="coverflow-card-sheen" aria-hidden /> : null}
         {holdable ? <span className="coverflow-card-hold" aria-hidden /> : null}
-        {!compact && title.watched && !isTonight ? (
+        {!compact && title.watched ? (
           <WatchedBadge
             compact
             className={cn(
@@ -416,9 +292,9 @@ export const DeckCard = memo(function DeckCard({
           <span
             data-deck-imdb-badge
             aria-label={imdbLabel}
-            className="pointer-events-none absolute left-2.5 top-2.5 z-10 inline-flex items-center gap-1 rounded-full bg-black/85 px-2 py-0.5 text-[11px] font-semibold leading-none text-white shadow-[0_2px_8px_rgba(0,0,0,0.45)] ring-1 ring-white/15 backdrop-blur-[2px]"
+            className="pointer-events-none absolute left-2.5 top-2.5 z-10 inline-flex items-center gap-1 rounded-full bg-black/85 px-2 py-0.5 text-sm font-semibold leading-none text-white shadow-[0_2px_8px_rgba(0,0,0,0.45)] ring-1 ring-white/15 backdrop-blur-[2px]"
           >
-            <span className="text-[10px] text-star" aria-hidden>
+            <span className="text-sm text-star" aria-hidden>
               ★
             </span>
             <span>
@@ -440,8 +316,8 @@ export const DeckCard = memo(function DeckCard({
           </span>
         ) : null}
         {title.addedBy ? (
-          // Canvas «Avatar de quien agregó»: 20 px, 6 px from the corner (the platform takes the right one).
-          <span className="pointer-events-none absolute left-1.5 top-1.5 z-10">
+          // Canvas «Avatar de quien agregó»: 20 px, 6 px from the corner. On the right: «Visto» has the left one (05-14).
+          <span className="pointer-events-none absolute right-1.5 top-1.5 z-10">
             <PersonAvatar person={title.addedBy} size={20} />
           </span>
         ) : null}
@@ -462,17 +338,19 @@ export const DeckCard = memo(function DeckCard({
             className="coverflow-card-caption absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-3 pb-3 pt-10"
           >
             <DeckAvailabilityMark title={title} platform={availabilityPlatform} />
-            <p className="truncate text-[10px] uppercase tracking-wider text-white/70">
+            <p className="truncate text-sm text-white/80">
               {TITLE_KIND_LABEL[title.kind]}
               {title.year ? ` · ${title.year}` : ""}
             </p>
             <p className="truncate font-serif text-sm leading-tight text-white">
               {title.name}
             </p>
-            <p className="truncate text-xs text-star">
-              {formatRating(title.rating)}
-              {imdbLabel ? ` · ${imdbLabel}` : ""}
-            </p>
+            {/* Your rating in gold, or IMDb's in white: both do not fit under a poster. */}
+            {title.rating != null ? (
+              <p className="truncate text-sm text-star">{formatRating(title.rating)}</p>
+            ) : imdbLabel ? (
+              <p className="truncate text-sm text-white/80">{imdbLabel}</p>
+            ) : null}
           </div>
         ) : null}
       </Link>
@@ -483,18 +361,15 @@ export const DeckCard = memo(function DeckCard({
           rating={title.rating}
           review={title.review}
           platform={availabilityPlatform ?? undefined}
-          breathe={isOpeningHero && isTonight}
           onCommit={onStubCommit}
           onSaved={handleStubSaved}
           onError={handleStubError}
-          toastOnError={stubToastsItsOwnError(sala)}
-          saveSeen={isReco && sala ? (formData) => sala.markRecoSeen(title, formData) : undefined}
         />
       ) : null}
       {menuTab ? (
         <button
           type="button"
-          aria-label={menuTabLabel}
+          aria-label="Más acciones: mover a otra lista, quitar de la lista"
           aria-haspopup="dialog"
           data-no-sheet-drag=""
           onPointerDown={(event) => event.stopPropagation()}

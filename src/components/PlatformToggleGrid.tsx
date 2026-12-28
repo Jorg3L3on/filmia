@@ -32,7 +32,7 @@ export const PlatformToggleGrid = ({
 }: PlatformToggleGridProps) => (
   <fieldset>
     <legend className="sr-only">{legend}</legend>
-    <ul className={cn("grid grid-cols-2 gap-1.5", variant === "roomy" && "gap-2", columns === "auto" && "sm:grid-cols-3")}>
+    <ul className={cn("grid gap-1.5", variant === "roomy" && "gap-2", columns === "auto" ? "grid-cols-[repeat(auto-fill,minmax(min(100%,9rem),1fr))]" : "grid-cols-[repeat(auto-fit,minmax(min(100%,max(9rem,calc(50%-0.5rem))),1fr))]")}>
       {items.map((platform, index) => {
         const isSelected = value.includes(platform);
         return (
@@ -52,23 +52,21 @@ export const PlatformToggleGrid = ({
                   : `Añadir ${PLATFORM_SERVICE_LABEL[platform]}`
               }
               className={cn(
-                "press-scale flex w-full cursor-pointer items-center gap-2 rounded-xl border text-left text-sm",
-                variant === "roomy" ? "px-3 py-3" : "min-h-11 px-2.5 py-2",
+                "vidrio press-scale flex w-full cursor-pointer items-center gap-2 rounded-2xl text-left text-sm font-medium",
+                variant === "roomy" ? "min-h-12 px-3 py-3" : "min-h-11 px-2.5 py-2",
                 "transition-[color,background-color,border-color,transform,box-shadow] duration-[var(--duration-hover)] ease-[var(--ease-out)]",
                 focusRing,
-                isSelected
-                  ? "border-accent bg-accent/15 text-paper shadow-[0_0_0_1px_rgb(var(--accent-rgb)/0.35),0_10px_30px_-18px_rgb(var(--accent-rgb)/0.9)]"
-                  : "border-chrome bg-well text-fog hover:border-line hover:text-paper group-hover:text-paper",
+                isSelected && "vidrio-elegido",
               )}
             >
               <PlatformLogo platform={platform} size={variant === "roomy" ? 24 : 20} />
-              <span className="min-w-0 flex-1 truncate">{PLATFORM_SERVICE_LABEL[platform]}</span>
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{PLATFORM_SERVICE_LABEL[platform]}</span>
               {variant === "roomy" ? (
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "flex size-5 shrink-0 items-center justify-center rounded-full border text-[11px] transition-[background-color,border-color,color] duration-[var(--duration-tab)]",
-                    isSelected ? "border-accent bg-accent text-ink" : "border-chrome text-transparent",
+                    "flex size-5 shrink-0 items-center justify-center rounded-full border text-sm transition-[background-color,border-color,color] duration-[var(--duration-tab)]",
+                    isSelected ? "border-[#14181d] bg-[#14181d] text-white" : "border-white/40 text-transparent",
                   )}
                 >
                   ✓

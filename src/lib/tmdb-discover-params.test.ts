@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { TMDB_TV_TYPE, discoverTmdbParams } from "./tmdb-discover-params";
+import { discoverTmdbParams } from "./tmdb-discover-params";
 
 describe("discoverTmdbParams (FIL-I60-2)", () => {
   it("keeps the defaults it always had", () => {
@@ -52,7 +52,7 @@ describe("discoverTmdbParams (FIL-I60-2)", () => {
   });
 
   it("sends the series type only to /discover/tv", () => {
-    assert.equal(discoverTmdbParams({ kind: "SERIES", tvTypes: [TMDB_TV_TYPE.miniseries] }).with_type, "2");
-    assert.equal(discoverTmdbParams({ kind: "MOVIE", tvTypes: [TMDB_TV_TYPE.miniseries] }).with_type, undefined);
+    assert.equal(discoverTmdbParams({ kind: "SERIES", tvTypes: [2] }).with_type, "2");
+    assert.equal(discoverTmdbParams({ kind: "MOVIE", tvTypes: [2] }).with_type, undefined);
   });
 });

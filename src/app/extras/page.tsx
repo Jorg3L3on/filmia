@@ -23,10 +23,11 @@ import { dayStreak, MAYOR_ID, MAYOR_PATH } from "@/lib/juegos/mayor/core";
 import { bestScoresByLens, finishedDailyDays } from "@/lib/juegos/partidas";
 import { portadaListas, temporadaDe, type JuegoEnLista } from "@/lib/juegos/portada";
 import { ahoraJuegoId, juegaAhora, loadRetoPosters } from "@/lib/juegos/portada-ahora";
-import { loadDiariaPortada, ordenarDiarias, tituloDiarias } from "@/lib/juegos/portada-diarias";
+import { conRonda, loadDiariaPortada, ordenarDiarias, tituloDiarias } from "@/lib/juegos/portada-diarias";
 import { listTeToca } from "@/lib/juegos/retos/store";
 import { epochLabel, epochsOfDay, tandaDayOf } from "@/lib/juegos/tanda/core";
 import { readTanda } from "@/lib/juegos/tanda/store";
+import { getSeason } from "@/lib/quinielas/store";
 import { requireUserId } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -90,14 +91,15 @@ export default async function JuegosPage({ searchParams }: { searchParams: Promi
 
   const answered = tanda?.cards.filter((card) => card.answer).length ?? 0;
   const total = tanda?.cards.length ?? 0;
-  const ahora = juegaAhora({ teToca, diarias, everPlayed: days.some((played) => played.length > 0) || answered > 0 });
+  const jugables = conRonda(diarias);
+  const ahora = juegaAhora({ teToca, diarias: jugables, everPlayed: days.some((played) => played.length > 0) || answered > 0 });
   const retoPosters = ahora.kind === "reto" ? await loadRetoPosters(ahora.retos[0]!).catch(() => []) : [];
-  const racha = { played: diarias.filter((diaria) => diaria.state === "played").length, total: diarias.length, days: dayStreak(days.flat(), today) };
+  const racha = { played: diarias.filter((diaria) => diaria.state === "played").length, total: jugables.length || diarias.length, days: dayStreak(days.flat(), today) };
   const countdown = untilNextDaily(now);
 
   // Once the day is closed the card on top already lists every result.
   const arribaId = ahoraJuegoId(ahora);
-  const otras = ahora.kind === "cerrado" ? [] : ordenarDiarias(diarias.filter((diaria) => diaria.id !== arribaId));
+  const otras = ahora.kind === "cerrado" && jugables.length === diarias.length ? [] : ordenarDiarias(diarias.filter((diaria) => diaria.id !== arribaId && !(ahora.kind === "cerrado" && diaria.state === "played")));
   const arriba = diarias.find((diaria) => diaria.id === arribaId);
   // Behind the page, the poster on the card; none when it would give the day's film away.
   const fondo = retoPosters[0] ?? (arriba?.id === MAYOR_ID || arriba?.id === "linea" ? arriba.posters[0] : undefined);
@@ -123,6 +125,7 @@ export default async function JuegosPage({ searchParams }: { searchParams: Promi
   // The free streak goes right after La tanda.
   const trasTanda = ritmo.findIndex((fila) => fila.id === TANDA_ID) + 1;
   const temporada = listas.seasonal ? temporadaDe(today) : null;
+  const boletaAbierta = temporada ? await getSeason(temporada.id, now).then((season) => season.phase === "abierta", () => false) : false;
 
   return (
     <div className="ex" data-extras="portada">
@@ -143,9 +146,9 @@ export default async function JuegosPage({ searchParams }: { searchParams: Promi
             <p className="ex-num">{racha.days > 0 ? diasLabel(racha.days) : "Empieza tu racha"}</p>
           </div>
         </header>
-        {ahora.kind === "primera" ? <p className="ex-primera">Cada día hay juegos nuevos de cine, los mismos para todos. Empieza con este.</p> : null}
+        {ahora.kind === "primera" && ahora.diaria ? <p className="ex-primera">Cada día hay juegos nuevos de cine, los mismos para todos. Empieza con este.</p> : null}
         <Parte nombre="El juego de hoy">
-          <TarjetaArriba ahora={ahora} diarias={diarias} racha={racha} day={today} countdown={countdown} retoPosters={retoPosters} now={now} />
+          <TarjetaArriba ahora={ahora} diarias={jugables} racha={racha} day={today} countdown={countdown} retoPosters={retoPosters} now={now} />
         </Parte>
       </div>
       {otras.length > 0 ? (
@@ -156,7 +159,7 @@ export default async function JuegosPage({ searchParams }: { searchParams: Promi
       <Parte nombre="Ver juntos">
         <div className="ex-par">
           <VerJuntos posters={cartelera.flatMap((film) => film.posterPath ?? [])} />
-          {temporada ? <EnTemporada temporada={temporada} /> : null}
+          {temporada ? <EnTemporada temporada={temporada} abierta={boletaAbierta} /> : null}
         </div>
       </Parte>
       <Parte nombre="La lista de juegos">

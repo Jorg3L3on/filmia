@@ -24,6 +24,7 @@ export const CoverflowDeck = ({
   titles: incomingTitles,
   className,
   listId,
+  moveLists,
   variant = "page",
   onActiveChange,
   footer = "full",
@@ -41,8 +42,8 @@ export const CoverflowDeck = ({
   } = useCoverflowLocalTitles(incomingTitles);
   const isSheet = variant === "sheet";
   const cinematic =
-    (footer === "watched" || footer === "tonight" || footer === "list") && !isSheet;
-  const chipsInFooter = footer === "tonight" || footer === "list";
+    (footer === "watched" || footer === "list") && !isSheet;
+  const chipsInFooter = footer === "list";
   const focusSpring = useSpringFeedback();
   // By title, not index: removing the hero slides the next card into the same index.
   const notifiedId = useRef<string | null>(null);
@@ -50,6 +51,7 @@ export const CoverflowDeck = ({
   const [lightLeakKey, setLightLeakKey] = useState(0);
   const cardMenu = useListCardMenu({
     listId,
+    moveLists,
     enabled: footer === "list" && !isSheet,
     onHide: handleHide,
     onRestore: handleRestore,
@@ -68,7 +70,7 @@ export const CoverflowDeck = ({
     initialIndex: startIndex,
     lite: deckLite.lite,
     onMotionFrame: deckLite.reportFrame,
-    allowPageScroll: (footer === "list" || footer === "tonight") && !isSheet,
+    allowPageScroll: footer === "list" && !isSheet,
   });
   const {
     containerRef,
@@ -101,10 +103,7 @@ export const CoverflowDeck = ({
   // Light, ghost and footer follow where the deck will rest, never each card a drag
   // passes: a swipe does no work but moving the cards.
   const restingTitle = titles[restingIndex] ?? activeTitle;
-  const ambient = usePosterAmbientColor(
-    cinematic ? restingTitle?.posterPath : null,
-    restingTitle?.tonight?.posterAmbient ?? null,
-  );
+  const ambient = usePosterAmbientColor(cinematic ? restingTitle?.posterPath : null);
 
   // Soft always-on ghost of the next poster; stronger on the last pair (continuum hint).
   const ghostPosterPath = cinematic ? (titles[restingIndex + 1]?.posterPath ?? null) : null;
@@ -184,20 +183,17 @@ export const CoverflowDeck = ({
         onClickCapture={handleClickCapture}
         className={cn(
           "relative min-w-0 cursor-grab select-none outline-none",
-          (footer === "list" || footer === "tonight") && !isSheet ? "touch-pan-y" : "touch-none overscroll-none",
+          footer === "list" && !isSheet ? "touch-pan-y" : "touch-none overscroll-none",
           isSheet
-            ? "overflow-visible bg-transparent px-0 pb-2 pt-1 focus-visible:ring-2 focus-visible:ring-accent/60"
+            ? "overflow-visible bg-transparent px-0 pb-2 pt-1 focus-visible:ring-2 focus-visible:ring-white/60"
             : cinematic
               ? "coverflow-cinematic flex min-h-0 flex-1 flex-col overflow-visible border-0 bg-transparent px-0 py-0 outline-none ring-0"
-              : "overflow-hidden px-1 pb-[4.5rem] pt-4 focus-visible:ring-2 focus-visible:ring-accent/60 sm:px-8 sm:pb-24 sm:pt-14",
+              : "overflow-hidden px-1 pb-[4.5rem] pt-4 focus-visible:ring-2 focus-visible:ring-white/60 sm:px-8 sm:pb-24 sm:pt-14",
         )}
       >
         <div
           ref={stageRef}
-          className={cn(
-            "relative mx-auto w-full",
-            cinematic && "coverflow-cinematic-stage",
-          )}
+          className={cn("relative mx-auto w-full", cinematic && "coverflow-cinematic-stage")}
           style={{
             height: stageHeightPx,
             perspective: cinematic ? "1400px" : "1200px",
@@ -247,7 +243,6 @@ export const CoverflowDeck = ({
                   onStubCommit={chipsInFooter ? handleSlideCommit : undefined}
                   onOpenMenu={cardMenu.openMenu}
                   chipsInFooter={chipsInFooter}
-                  isOpeningHero={index === startIndex}
                 />
               );
             })}

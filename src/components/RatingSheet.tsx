@@ -5,9 +5,8 @@ import { Button } from "@/components/Button";
 import { RatingStars } from "@/components/RatingStars";
 import { Sheet, SheetHandle, useOpenGeneration } from "@/components/Sheet";
 import { cn } from "@/lib/cn";
+import { reviewMax } from "@/lib/text-limits";
 import { fieldClass } from "@/lib/ui";
-
-const NOTE_MAX = 200;
 
 type RatingSheetProps = {
   open: boolean;
@@ -15,6 +14,8 @@ type RatingSheetProps = {
   rating: number | null;
   review?: string | null;
   pending?: boolean;
+  /** The last save failed: said here, over what the person wrote. */
+  error?: string | null;
   onClose: () => void;
   onSave?: (next: { rating: number | null; review: string }) => void;
 };
@@ -25,6 +26,7 @@ export const RatingSheet = ({
   rating,
   review = "",
   pending = false,
+  error = null,
   onClose,
   onSave,
 }: RatingSheetProps) => {
@@ -32,11 +34,13 @@ export const RatingSheet = ({
 
   return (
     <RatingSheetFields
-      key={`${generation}:${titleId}:${rating}:${review}`}
+      // Not by value: the ficha shows the new stars while they save, and the draft must outlive that.
+      key={`${generation}:${titleId}`}
       open={open}
       rating={rating}
       review={review}
       pending={pending}
+      error={error}
       onClose={onClose}
       onSave={onSave}
     />
@@ -48,12 +52,14 @@ const RatingSheetFields = ({
   rating,
   review = "",
   pending,
+  error,
   onClose,
   onSave,
 }: Omit<RatingSheetProps, "titleId">) => {
   const titleDomId = useId();
   const [value, setValue] = useState<number | null>(rating);
   const [note, setNote] = useState(review ?? "");
+  const noteMax = reviewMax(review);
 
   const handleSave = () => {
     onSave?.({ rating: value, review: note.trim() });
@@ -85,23 +91,30 @@ const RatingSheetFields = ({
           <span className="sr-only">Reseña corta opcional</span>
           <textarea
             value={note}
-            onChange={(event) => setNote(event.target.value.slice(0, NOTE_MAX))}
-            maxLength={NOTE_MAX}
+            onChange={(event) => setNote(event.target.value.slice(0, noteMax))}
+            maxLength={noteMax}
             rows={3}
             placeholder="Escribe una nota corta (opcional)"
-            className={cn(fieldClass, "resize-none bg-canvas")}
+            className={cn(fieldClass, "resize-none")}
           />
-          <span className="block text-right text-[11px] text-mist" aria-live="polite">
-            {note.length}/{NOTE_MAX}
+          <span className="block text-right text-sm text-mist" aria-live="polite">
+            {note.length}/{noteMax}
           </span>
         </label>
+
+        {error ? (
+          <p role="alert" className="vidrio-aviso">
+            {error}
+          </p>
+        ) : null}
 
         <Button
           type="button"
           onClick={handleSave}
           pending={pending}
           pendingLabel="Guardando…"
-          className="w-full py-3"
+          size="lg"
+          className="w-full"
         >
           Guardar
         </Button>

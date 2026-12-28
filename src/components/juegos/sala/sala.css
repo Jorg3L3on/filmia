@@ -699,10 +699,10 @@
 
 .sl-fuera {
   position: absolute;
-  top: calc(env(safe-area-inset-top) + var(--p) * 8);
+  top: calc(env(safe-area-inset-top) + var(--p) * 6);
   right: calc(var(--p) * 10);
-  min-height: calc(var(--p) * 36);
-  padding: 0 calc(var(--p) * 12);
+  min-height: max(44px, calc(var(--p) * 44));
+  padding: 0 calc(var(--p) * 16);
   border-radius: 999px;
   background: rgb(10 12 15 / 0.42);
   box-shadow: var(--cr-filo);
@@ -982,4 +982,310 @@
 .sl-centro p {
   font-size: calc(var(--p) * 26);
   color: var(--cr-claro);
+}
+
+/* --- A phone on its side, at the door (FIL-142): there the column scrolls and nothing lands on the field --- */
+@media (max-height: 500px) and (orientation: landscape) {
+  .sl-tel:not([data-teclado]) .sl-puerta {
+    flex: none;
+    flex-direction: row;
+  }
+
+  .sl-tel:not([data-teclado]) .sl-puerta .jg-mon {
+    width: calc(var(--p) * 110);
+    height: calc(var(--p) * 110);
+    max-height: none;
+  }
+
+  .sl-tel .sl-cabeza {
+    height: calc(var(--p) * 72 + env(safe-area-inset-top));
+  }
+
+  .sl-tel .sl-cabeza > .jg-mon {
+    width: calc(var(--p) * 56);
+    height: calc(var(--p) * 56);
+  }
+
+  .sl-tel .sl-cuerpo > *,
+  .sl-tel .sl-cuerpo form > * {
+    flex-shrink: 0;
+  }
+}
+
+/* --- The shared screen opened on a phone (FIL-142) ----------------------------
+ * The board drawn for a TV would come out as a miniature: here it lets go of its places and
+ * becomes one column that scrolls, in the size of the phone screens. */
+.sl[data-mano] .sl-escena {
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--p) * 22);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: calc(var(--p) * 76 + env(safe-area-inset-top)) max(calc(var(--p) * 20), env(safe-area-inset-right)) calc(var(--p) * 30 + env(safe-area-inset-bottom)) max(calc(var(--p) * 20), env(safe-area-inset-left));
+}
+
+.sl[data-mano] .sl-escena > *,
+.sl[data-mano] .sl-escena > .cr-paso > * {
+  flex-shrink: 0;
+}
+
+.sl[data-mano] :is(.sl-entren, .sl-butacas, .sl-menu, .sl-marca, .sl-gana, .sl-ganador, .sl-premios, .sl-centro) {
+  position: static;
+  width: auto;
+}
+
+/* The code and the way out stay at the top; the strip behind them keeps the column from showing through. */
+.sl[data-mano] .sl-esquina {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  justify-content: flex-end;
+  padding: calc(var(--p) * 12 + env(safe-area-inset-top)) max(calc(var(--p) * 16), env(safe-area-inset-right)) calc(var(--p) * 10);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cr-t) 34%, #0e1114) 60%, transparent);
+}
+
+.sl[data-mano]:has(.ms-mesa) .sl-esquina {
+  left: auto;
+  background: none;
+}
+
+.sl[data-mano] .sl-esquina .cr-disco {
+  width: 44px;
+  height: 44px;
+}
+
+.sl[data-mano] .sl-clavecita {
+  font-size: calc(var(--p) * 16);
+}
+
+.sl[data-mano] .sl-aviso {
+  position: fixed;
+  top: calc(var(--p) * 66 + env(safe-area-inset-top));
+  width: max-content;
+  max-width: calc(100% - 32px);
+  white-space: normal;
+  text-align: center;
+}
+
+.sl[data-mano] .sl-mando {
+  position: sticky;
+  z-index: 5;
+  inset: auto auto 0;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+
+.sl[data-mano]:has(.ms-mesa) .sl-mando {
+  position: fixed;
+  inset: auto calc(var(--p) * 20) calc(var(--p) * 24 + env(safe-area-inset-bottom));
+}
+
+.sl[data-mano] .sl-mando:empty {
+  display: none;
+}
+
+.sl[data-mano] .sl-mando > .cr-bt,
+.sl[data-mano] .sl-empezar > .cr-bt {
+  flex: 1 1 calc(var(--p) * 150);
+  width: 100%;
+  min-height: calc(var(--p) * 58);
+  font-size: calc(var(--p) * 19);
+}
+
+.sl[data-mano] .sl-centro {
+  flex: 1;
+  align-items: stretch;
+  padding: 0;
+  text-align: left;
+}
+
+.sl[data-mano] :is(.sl-centro, .sl-entren, .sl-menu, .sl-marca, .sl-gana) h1:is([data-largo], :not([data-largo])) {
+  font-size: calc(var(--p) * 42);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+}
+
+.sl[data-mano] .sl-centro .cr-bt {
+  min-height: calc(var(--p) * 58);
+  font-size: calc(var(--p) * 19);
+}
+
+.sl[data-mano] :is(.sl-centro p, .sl-entren p, .sl-entren .sl-clave, .sl-gana p) {
+  font-size: calc(var(--p) * 19);
+  line-height: calc(var(--p) * 26);
+}
+
+.sl[data-mano] .sl-entren {
+  flex-direction: column;
+  gap: calc(var(--p) * 22);
+}
+
+.sl[data-mano] .sl-entren > div {
+  width: 100%;
+}
+
+.sl[data-mano] .sl-entren p {
+  margin-top: calc(var(--p) * 12);
+}
+
+.sl[data-mano] .sl-clave b.jg-sf {
+  display: block;
+  margin: calc(var(--p) * 6) 0 0;
+  font-size: calc(var(--p) * 54);
+}
+
+.sl[data-mano] .sl-empezar {
+  margin-top: calc(var(--p) * 20);
+}
+
+.sl[data-mano] .sl-qr {
+  align-self: center;
+  width: calc(var(--p) * 210);
+  height: calc(var(--p) * 210);
+  margin: 0;
+}
+
+.sl[data-mano] .sl-butacas {
+  grid-auto-flow: row;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--p) * 12);
+}
+
+.sl[data-mano] .sl-butacas li {
+  height: calc(var(--p) * 140);
+}
+
+.sl[data-mano] .sl-butacas .jg-mon {
+  width: calc(var(--p) * 92);
+  height: calc(var(--p) * 92);
+  margin-top: calc(var(--p) * 6);
+}
+
+.sl[data-mano] .sl-butacas .sl-tarjeta {
+  height: calc(var(--p) * 58);
+  padding: calc(var(--p) * 17) calc(var(--p) * 8) 0;
+  border-radius: calc(var(--p) * 20);
+  font-size: calc(var(--p) * 19);
+  line-height: calc(var(--p) * 24);
+}
+
+.sl[data-mano] .sl-butacas .sl-tarjeta:not(.cr-tarjeta) {
+  border-bottom: calc(var(--p) * 2) dashed rgb(255 255 255 / 0.26);
+}
+
+.sl[data-mano] .sl-saca {
+  right: 0;
+  bottom: calc(var(--p) * 66);
+  width: 44px;
+  height: 44px;
+}
+
+.sl[data-mano] .sl-menu ul {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--p) * 12);
+}
+
+.sl[data-mano] .sl-menu li > * {
+  min-height: calc(var(--p) * 120);
+  padding: calc(var(--p) * 16) calc(var(--p) * 22);
+  border-radius: calc(var(--p) * 26);
+}
+
+.sl[data-mano] .sl-menu li b {
+  font-size: calc(var(--p) * 32);
+}
+
+.sl[data-mano] .sl-menu li span {
+  font-size: calc(var(--p) * 17);
+}
+
+.sl[data-mano] .sl-marca ol {
+  flex: none;
+  grid-auto-rows: calc(var(--p) * 62);
+  gap: calc(var(--p) * 10);
+  --fila: 0.52;
+}
+
+.sl[data-mano] .sl-marca li {
+  min-width: 72%;
+}
+
+.sl[data-mano] .sl-marca li span {
+  font-size: calc(var(--p) * 19);
+}
+
+.sl[data-mano] .sl-marca li b {
+  font-size: calc(var(--p) * 32);
+}
+
+.sl[data-mano] .sl-ganador .jg-mon {
+  width: calc(var(--p) * 190);
+  height: calc(var(--p) * 190);
+}
+
+.sl[data-mano] .sl-ganador[data-varios] .jg-mon {
+  width: calc(var(--p) * 140);
+  height: calc(var(--p) * 140);
+}
+
+.sl[data-mano] .sl-premios {
+  grid-auto-flow: row;
+  grid-auto-columns: auto;
+  gap: calc(var(--p) * 10);
+  --chico: 0.6;
+}
+
+.sl[data-mano] .sl-premios li {
+  height: auto;
+  min-height: calc(var(--p) * 100);
+  padding: calc(var(--p) * 16) calc(var(--p) * 104) calc(var(--p) * 16) calc(var(--p) * 20);
+  border-radius: calc(var(--p) * 24);
+}
+
+.sl[data-mano] .sl-premios[data-cuantos] li > span {
+  position: static;
+  display: block;
+  width: auto;
+  margin-top: calc(var(--p) * 4);
+  font-size: calc(var(--p) * 17);
+}
+
+.sl[data-mano] .sl-premios li b {
+  font-size: calc(var(--p) * 24);
+}
+
+.sl[data-mano] .sl-listos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--p) * 100), 1fr));
+}
+
+.sl[data-mano] .sl-listos li {
+  width: auto;
+  min-width: 0;
+  font-size: calc(var(--p) * 16);
+}
+
+.sl[data-mano] .sl-listos .jg-mon {
+  width: calc(var(--p) * 74);
+  height: calc(var(--p) * 74);
+}
+
+.sl[data-mano] .sl-listos b {
+  font-size: calc(var(--p) * 16);
+}
+
+@media (max-height: 500px) {
+  .sl[data-mano] .sl-mando > .cr-bt {
+    flex: 0 1 auto;
+    width: auto;
+    min-height: 48px;
+    margin-left: auto;
+    padding-inline: 24px;
+  }
 }

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { searchPeople, searchTmdbDiscover } from "@/app/actions/metadata";
+import { answerOr } from "@/lib/action-answer";
 import type { DirectorHit, PersonHit } from "@/lib/person-filmography";
 import type { TmdbCatalogResult } from "@/lib/tmdb";
 import {
@@ -13,6 +14,10 @@ import {
   type CachedSearch,
   type SearchMode,
 } from "@/lib/search-session";
+import { showActionError } from "@/lib/toast-alerts";
+
+/** What a search that never arrived brings: nothing, and its error. */
+const NO_RESULTS = { results: [], director: null, page: 1, totalPages: 0, total: 0 };
 
 type UseTmdbDiscoverSearchArgs = {
   enabled: boolean;
@@ -97,12 +102,12 @@ export const useTmdbDiscoverSearch = ({
         setError(null);
         const value: Omit<CachedSearch, "at"> =
           nextMode === "person"
-            ? await searchPeople(trimmed).then(({ people: hits, error: searchError }) => ({
+            ? await answerOr(() => searchPeople(trimmed), (error) => ({ people: [], error })).then(({ people: hits, error: searchError }) => ({
                 results: [],
                 people: hits,
                 error: searchError ?? null,
               }))
-            : await searchTmdbDiscover(trimmed).then(
+            : await answerOr(() => searchTmdbDiscover(trimmed), (error) => ({ ...NO_RESULTS, error })).then(
                 ({ results: hits, director: named, error: searchError, page, totalPages, total }) => ({
                   results: hits,
                   director: named,
@@ -116,7 +121,10 @@ export const useTmdbDiscoverSearch = ({
           return;
         }
 
-        writeSearchCache(trimmed, value, Date.now(), nextMode);
+        // A failure is not an answer: kept, «Reintentar» would show it again for five minutes.
+        if (!value.error) {
+          writeSearchCache(trimmed, value, Date.now(), nextMode);
+        }
         applySearch(trimmed, value);
         onSettled?.(trimmed, nextMode);
       });
@@ -191,9 +199,13 @@ export const useTmdbDiscoverSearch = ({
     const nextPage = paging.pages + 1;
     const requestId = requestIdRef.current;
     startLoadMore(async () => {
-      const answer = await searchTmdbDiscover(trimmed, nextPage);
+      const answer = await answerOr(() => searchTmdbDiscover(trimmed, nextPage), (error) => ({ ...NO_RESULTS, error }));
       // A newer search (or a cleared field) took over meanwhile: this page is not its.
-      if (requestId !== requestIdRef.current || answer.error) {
+      if (requestId !== requestIdRef.current) {
+        return;
+      }
+      if (answer.error) {
+        showActionError({ title: "No se pudieron cargar más", description: answer.error });
         return;
       }
       const known = new Set(results.map((hit) => `${hit.kind}:${hit.tmdbId}`));

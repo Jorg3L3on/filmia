@@ -13,7 +13,7 @@ import { WatchlistOrderSheet } from "@/components/watchlist/WatchlistOrderSheet"
 import type { SavedViewsApi } from "@/components/watchlist/useSavedViews";
 import { WatchlistScopeBar } from "@/components/watchlist/WatchlistScopeBar";
 import { WatchlistViewsSheet } from "@/components/watchlist/WatchlistViewsSheet";
-import { FunnelIcon, WatchlistCount, WatchlistRoundButton, WatchlistTopBar } from "@/components/watchlist/WatchlistTopBar";
+import { filtersSpoken, FunnelIcon, WatchlistCount, WatchlistRoundButton, WatchlistTopBar } from "@/components/watchlist/WatchlistTopBar";
 import { cn } from "@/lib/cn";
 import { focusRing, safeAreaStickyUnderHeaderClass } from "@/lib/ui";
 import type { WatchlistChipNames } from "@/lib/watchlist-chips";
@@ -220,7 +220,7 @@ export const WatchlistHeader = ({
           }}
           onPin={(view, pinned) => savedViews.pin(view.id, pinned)}
           onRemove={(view) => {
-            savedViews.remove(view.id);
+            savedViews.remove(view);
             if (query.view === view.id) onChange({ ...query, view: null });
           }}
           onSave={(name, pin, done) =>
@@ -252,7 +252,7 @@ export const WatchlistHeader = ({
           </p>
           {orderPill(true)}
           <WatchlistRoundButton
-            label={filterCount > 0 ? `Filtros, ${filterCount} activos. Abre las opciones` : "Filtros. Abre las opciones"}
+            label={filtersSpoken(filterCount)}
             badge={filterCount}
             haspopup
             onClick={() => setSheet("filters")}

@@ -1,4 +1,4 @@
-import { isPersonTipo, PERSON_TIPO, type DirectorHit, type PersonHit } from "@/lib/person-filmography";
+import { isPersonTipo, KIND_TIPO, PERSON_TIPO, type DirectorHit, type PersonHit } from "@/lib/person-filmography";
 import type { TmdbCatalogResult } from "@/lib/tmdb";
 
 /** Buscar searches titles (Todos / Películas / Series) or people (`?tipo=persona`; `director` is its old name). */
@@ -10,11 +10,9 @@ export const parseSearchMode = (tipo: string | string[] | undefined | null): Sea
 /** Titles-mode chip (Todos / Películas / Series), kept in `?tipo=pelicula|serie` so Back restores it. */
 export type SearchKind = "ALL" | "MOVIE" | "SERIES";
 
-const KIND_PARAM: Record<Exclude<SearchKind, "ALL">, string> = { MOVIE: "pelicula", SERIES: "serie" };
-
 export const parseSearchKind = (tipo: string | string[] | undefined): SearchKind => {
   const value = Array.isArray(tipo) ? tipo[0] : tipo;
-  return value === KIND_PARAM.MOVIE ? "MOVIE" : value === KIND_PARAM.SERIES ? "SERIES" : "ALL";
+  return value === KIND_TIPO.MOVIE ? "MOVIE" : value === KIND_TIPO.SERIES ? "SERIES" : "ALL";
 };
 
 /**
@@ -121,30 +119,6 @@ export const clearSearchCache = () => {
   searchCache.clear();
 };
 
-export const createDebounced = <T extends unknown[]>(
-  fn: (...args: T) => void,
-  wait: number,
-) => {
-  let timer: ReturnType<typeof setTimeout> | null = null;
-
-  const cancel = () => {
-    if (timer !== null) {
-      clearTimeout(timer);
-      timer = null;
-    }
-  };
-
-  const run = (...args: T) => {
-    cancel();
-    timer = setTimeout(() => {
-      timer = null;
-      fn(...args);
-    }, wait);
-  };
-
-  return { run, cancel };
-};
-
 export const buildSearchHref = (
   query: string,
   extras: {
@@ -162,7 +136,7 @@ export const buildSearchHref = (
   if (extras.mode === "person") {
     next.set("tipo", PERSON_TIPO);
   } else if (extras.kind && extras.kind !== "ALL") {
-    next.set("tipo", KIND_PARAM[extras.kind]);
+    next.set("tipo", KIND_TIPO[extras.kind]);
   }
   if (extras.watchedDate) {
     next.set("fecha", extras.watchedDate);

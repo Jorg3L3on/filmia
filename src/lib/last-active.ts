@@ -43,6 +43,3 @@ export const touchLastActive = (userId: string, now: Date = new Date()) => {
     }
   });
 };
-
-/** Tests only. */
-export const resetLastActiveMemoForTests = () => touchedAt.clear();

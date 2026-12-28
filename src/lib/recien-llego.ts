@@ -15,7 +15,7 @@ export const RECIEN_LLEGO_WINDOW_DAYS = 14;
 /** «Ver 12 más» on the full page. */
 export const RECIEN_LLEGO_PAGE_SIZE = 12;
 
-/** Hoy never shows more than this; past it, «Ver las N» opens the page. */
+/** Hoy never shows more than this; past it, «Ver los N» opens the page. */
 export const RECIEN_LLEGO_HOY_LIMIT = 12;
 
 /** Most rows one read pulls from Catalog before the per-user cut. */
@@ -53,16 +53,20 @@ export const orderArrivals = <T extends Pick<RecentArrival, "premiere" | "availa
     return Date.parse(b.availableSince) - Date.parse(a.availableSince);
   });
 
-/** One chip per platform that got something, in the order the user chose their platforms. */
+/**
+ * One chip per platform that got something, in the order the user chose their platforms. `keep` is
+ * the chosen one: it stays with 0, so there is always a chip to tap to take the filter off.
+ */
 export const countByPlatform = (
   rows: readonly Pick<RecentArrival, "platform">[],
   userPlatforms: readonly Platform[],
+  keep?: Platform,
 ): PlatformCount[] => {
   const counts = new Map<Platform, number>();
   for (const row of rows) counts.set(row.platform, (counts.get(row.platform) ?? 0) + 1);
   return userPlatforms.flatMap((platform) => {
     const count = counts.get(platform) ?? 0;
-    return count > 0 ? [{ platform, count }] : [];
+    return count > 0 || platform === keep ? [{ platform, count }] : [];
   });
 };
 
@@ -74,20 +78,28 @@ export const filterArrivals = <T extends Pick<RecentArrival, "platform" | "kind"
     (row) => (!filters.platform || row.platform === filters.platform) && (!filters.kind || row.kind === filters.kind),
   );
 
-/** The first `page` pages and how many titles are still hidden. */
-export const pageOf = <T>(rows: readonly T[], page: number) => {
-  const pages = Number.isInteger(page) && page > 0 ? page : 1;
-  const shown = rows.slice(0, pages * RECIEN_LLEGO_PAGE_SIZE);
-  return { shown, remaining: rows.length - shown.length };
-};
-
 const isPlatform = (value: string): value is Platform => (PLATFORM_VALUES as readonly string[]).includes(value);
 const isKind = (value: string): value is TitleKind => (TITLE_KIND_VALUES as readonly string[]).includes(value);
 
-/** `/recien-llego?plataforma=NETFLIX&tipo=SERIES&pagina=2`; unknown values are dropped. */
-export const parseRecienLlegoFilters = (
-  params: Record<string, string | string[] | undefined>,
-): RecienLlegoFilters & { page: number } => {
+const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** What the full page keeps in its address: the filters, how far it goes and which days are open. */
+export type RecienLlegoView = RecienLlegoFilters & { page: number; days: string[] };
+
+/** The address of the full page for a view; what is at its default is left out. */
+export const recienLlegoHref = ({ platform, kind, page = 1, days = [] }: Partial<RecienLlegoView>) => {
+  const params = new URLSearchParams();
+  if (platform) params.set("plataforma", platform);
+  if (kind) params.set("tipo", kind);
+  if (page > 1) params.set("pagina", String(page));
+  const open = days.map((key) => key.replace(/^dia-/, "")).filter((day) => DAY_KEY.test(day));
+  if (open.length > 0) params.set("dias", open.join("_"));
+  const query = params.toString();
+  return query ? `/recien-llego?${query}` : "/recien-llego";
+};
+
+/** `/recien-llego?plataforma=NETFLIX&tipo=SERIES&pagina=2&dias=2026-12-09`; unknown values are dropped. */
+export const parseRecienLlegoFilters = (params: Record<string, string | string[] | undefined>): RecienLlegoView => {
   const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
   const platform = first(params.plataforma);
   const kind = first(params.tipo);
@@ -96,12 +108,17 @@ export const parseRecienLlegoFilters = (
     ...(isPlatform(platform) ? { platform } : {}),
     ...(isKind(kind) ? { kind } : {}),
     page: Number.isInteger(page) && page > 0 ? page : 1,
+    days: first(params.dias)
+      .split("_")
+      .filter((day) => DAY_KEY.test(day))
+      .slice(0, RECIEN_LLEGO_WINDOW_DAYS + 1)
+      .map((day) => `dia-${day}`),
   };
 };
 
 /**
  * Hoy's billboard (FIL-I75-2): the chosen platform and kind, at most `RECIEN_LLEGO_HOY_LIMIT`,
- * how many match in all (for «Ver las N»), and one chip count per platform inside the kind.
+ * how many match in all (for «Ver los N»), and one chip count per platform inside the kind.
  */
 export const hoyCartelera = <T extends Pick<RecentArrival, "platform" | "kind">>(
   rows: readonly T[],
@@ -112,7 +129,7 @@ export const hoyCartelera = <T extends Pick<RecentArrival, "platform" | "kind">>
   return {
     shown: matching.slice(0, RECIEN_LLEGO_HOY_LIMIT),
     total: matching.length,
-    platforms: countByPlatform(filterArrivals(rows, { kind: filters.kind }), userPlatforms),
+    platforms: countByPlatform(filterArrivals(rows, { kind: filters.kind }), userPlatforms, filters.platform),
   };
 };
 
@@ -232,7 +249,8 @@ export const pageDays = <T extends Pick<RecentArrival, "premiere" | "availableSi
     const taken = take(group);
     if (!taken.includes(row)) continue;
     for (const item of taken) visibleSet.add(item);
-    budget -= taken.length;
+    // An opened day costs the page what it cost closed: opening one never leaves «Ver más» without days to add.
+    budget -= Math.min(taken.length, RECIEN_LLEGO_DAY_PREVIEW);
   }
   const reachable = full.flatMap(take);
   const visibleRows = rows.filter((row) => visibleSet.has(row));

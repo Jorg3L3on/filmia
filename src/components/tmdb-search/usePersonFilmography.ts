@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { loadPersonFilmography } from "@/app/actions/metadata";
 import type { PersonViewState } from "@/components/tmdb-search/PersonSearch";
+import { answerOr } from "@/lib/action-answer";
 import type { PersonRole } from "@/lib/person-filmography";
 
 const cache = new Map<string, PersonViewState>();
@@ -28,10 +29,10 @@ export const usePersonFilmography = (
     }
     let cancelled = false;
     startLoad(async () => {
-      const outcome = await loadPersonFilmography(personId, role);
+      const outcome = await answerOr(() => loadPersonFilmography(personId, role), (error) => ({ ok: false as const, error, missing: false }));
       const value: PersonViewState = outcome.ok
         ? { kind: "ready", data: outcome.data }
-        : { kind: "error", error: outcome.error, personId, role, name: personName };
+        : { kind: "error", error: outcome.error, personId, role, name: personName, missing: outcome.missing };
       if (outcome.ok) {
         cache.set(key, value);
       }

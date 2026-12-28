@@ -101,38 +101,3 @@ export const titleListMemberships = (
     lists: ordered.filter((list) => list.slug !== WATCHLIST_MEMBERSHIP_SLUG),
   };
 };
-
-const joinListNames = (names: readonly string[]) =>
-  names.length <= 1
-    ? names.join("")
-    : `${names.slice(0, -1).join(", ")} y ${names.at(-1)}`;
-
-/** Up to this many lists are named inline («Guardada en A y B»); more collapse to «En N listas». */
-export const MEMBERSHIP_INLINE_LIMIT = 2;
-
-/**
- * Status copy (not an action): «Guardada en Favoritas», «Guardada en Favoritas
- * y Noir», or «En 3 listas» with every name in `detail`. Null with no lists.
- */
-export const membershipStatusCopy = (lists: readonly MemberList[]) => {
-  if (lists.length === 0) {
-    return null;
-  }
-
-  const names = lists.map((list) => list.name);
-  if (names.length <= MEMBERSHIP_INLINE_LIMIT) {
-    return {
-      label: `Guardada en ${joinListNames(names)}`,
-      detail: null,
-      names,
-      count: names.length,
-    };
-  }
-
-  return {
-    label: `En ${names.length} listas`,
-    detail: names.join(" · "),
-    names,
-    count: names.length,
-  };
-};

@@ -1,6 +1,5 @@
 "use client";
 
-import { HitArea } from "@/components/HitArea";
 import Link from "next/link";
 import { OriginalTitle } from "@/components/OriginalTitle";
 import { PlatformLogo } from "@/components/PlatformLogo";
@@ -8,7 +7,7 @@ import type { CoverflowTitle } from "@/components/coverflow/types";
 import { cn } from "@/lib/cn";
 import { formatStarScore, PLATFORM_SERVICE_LABEL, TITLE_KIND_LABEL } from "@/lib/labels";
 import { deckAvailabilityPlatform, providerDisplayName } from "@/lib/streaming-platforms";
-import { focusRing } from "@/lib/ui";
+import { focusRing, glassIconClass } from "@/lib/ui";
 
 type ListDeckFooterProps = {
   title: CoverflowTitle;
@@ -37,7 +36,7 @@ export const ListDeckFooter = ({ title, className, onOpenMenu }: ListDeckFooterP
   return (
     <div
       className={cn(
-        "tonight-footer mx-auto flex w-full max-w-xl flex-col items-center gap-2.5 text-center",
+        "tonight-footer mx-auto flex w-full max-w-xl flex-col items-center gap-2 text-center",
         // The «Vi esto» stub hangs ~36px under unwatched cards. Margin, not padding,
         // so the gap is not a hit target sitting on the buttons.
         !title.watched && "mt-10",
@@ -45,13 +44,13 @@ export const ListDeckFooter = ({ title, className, onOpenMenu }: ListDeckFooterP
       )}
     >
       <div key={title.id} className="tonight-title-in space-y-1 px-2">
-        <h2 className="tonight-title font-serif text-[1.55rem] font-semibold leading-tight text-paper sm:text-3xl md:text-4xl">
-          <Link href={`/titulos/${title.id}`} className={cn("hover:text-accent", focusRing)}>
+        <h2 className="tonight-title font-serif text-[1.5rem] font-semibold leading-tight text-paper sm:text-3xl md:text-4xl">
+          <Link href={`/titulos/${title.id}`} className={cn("hover:text-white", focusRing)}>
             {title.name}
           </Link>
         </h2>
-        <OriginalTitle name={title.name} originalName={title.originalName} className="text-[13px] text-paper/70" />
-        <p className="tonight-meta text-[13px] font-medium text-paper/85 sm:text-sm">
+        <OriginalTitle name={title.name} originalName={title.originalName} className="text-sm text-paper/75" />
+        <p className="tonight-meta text-sm font-medium text-paper/85">
           {metaParts.map((part, index) => (
             <span key={`${part}-${index}`}>
               {index > 0 ? <span className="text-paper/70"> · </span> : null}
@@ -87,10 +86,9 @@ export const ListDeckFooter = ({ title, className, onOpenMenu }: ListDeckFooterP
             onClick={() => onOpenMenu(title)}
             aria-label={`Más opciones de ${title.name}`}
             aria-haspopup="dialog"
-            className={cn("tonight-chip press-scale relative w-10 justify-center px-0 text-paper hover:bg-white/10", focusRing)}
+            className={cn(glassIconClass, "size-11")}
           >
             <MoreIcon />
-            <HitArea />
           </button>
         ) : null}
       </div>

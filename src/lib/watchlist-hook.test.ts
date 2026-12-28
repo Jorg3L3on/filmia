@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { TonightQueueEntry, TonightReason, TonightTitle } from "@/lib/tonight/types";
-import { creditParts, formatCredits, isLatinName, reasonPerson } from "@/lib/watchlist-credits";
+import { creditParts, formatCredits, isLatinName } from "@/lib/watchlist-credits";
 import { chooseHook, fallbackReasons, fitHook } from "@/lib/watchlist-hook";
 
 const NOW = new Date(2026, 9, 5, 21, 40, 0);
@@ -71,11 +71,10 @@ describe("watchlist-hook/chooseHook", () => {
     assert.equal(chooseHook({ ...base, reasons }), null);
   });
 
-  it("puts the clock between «acaba de llegar» and the user's note", () => {
+  it("puts the clock after «acaba de llegar»", () => {
     const reasons = [reason("taste_person", "Dirigida por X")];
     assert.equal(chooseHook({ ...base, reasons, fit: fits })?.text, "Termina a tiempo · acaba 23:37");
     assert.equal(chooseHook({ ...base, reasons, fit: fits, kind: "SERIES", runtimeMinutes: 50 })?.text, "Un capítulo termina a tiempo · acaba 23:37");
-    assert.equal(chooseHook({ ...base, reasons, queueNote: "Para un domingo largo." })?.kind, "note");
     assert.equal(chooseHook({ ...base, reasons: [reason("fresh_platform", "Acaba de llegar a MUBI")], fit: fits })?.kind, "fresh_platform");
   });
 
@@ -86,10 +85,18 @@ describe("watchlist-hook/chooseHook", () => {
     assert.equal(fitHook(fits, "MOVIE", null), null);
   });
 
-  it("a live snooze beats everything", () => {
+  it("the person's own note wins the line over every reason, the clock and a snooze", () => {
+    const queueNote = " Para un domingo largo. ";
+    const reasons = [reason("pinned", "Tu elegida"), reason("fresh_platform", "Acaba de llegar a MUBI")];
+    const hook = chooseHook({ ...base, reasons, fit: fits, queueNote, snoozedUntil: new Date(2026, 9, 19) });
+    assert.deepEqual(hook, { kind: "note", text: "Para un domingo largo." });
+    assert.equal(chooseHook({ ...base, reasons, queueNote: "  " })?.kind, "pinned");
+  });
+
+  it("a live snooze beats everything but the note", () => {
     const hook = chooseHook({ ...base, reasons: [reason("fresh_platform", "x")], snoozedUntil: new Date(2026, 9, 19) });
     assert.equal(hook?.kind, "snoozed");
-    assert.match(hook?.text ?? "", /^Ahora no · vuelve a Hoy el 19 oct/);
+    assert.match(hook?.text ?? "", /^Ahora no · vuelve a Inicio el 19 oct/);
     assert.equal(chooseHook({ ...base, reasons: [reason("fresh_platform", "x")], snoozedUntil: new Date(2026, 8, 1) })?.kind, "fresh_platform");
   });
 });
@@ -163,17 +170,5 @@ describe("watchlist-credits", () => {
     ];
     assert.deepEqual(creditParts(series, "SERIES")?.leads, [{ id: 6, name: "Dan Erickson" }]);
     assert.equal(creditParts(series, "SERIES")?.verb, "Creada");
-  });
-
-  it("resolves Hoy's «Dirigida por» person from the reason's id, not its text", () => {
-    const scorsese = { id: 1032, name: "Martin Scorsese", role: "director" as const };
-    const schoonmaker = { id: 1033, name: "Someone Else", role: "director" as const };
-    const reason = (personId?: number) => ({ kind: "taste_person" as const, personId });
-    assert.deepEqual(reasonPerson(reason(1032), [schoonmaker, scorsese]), scorsese);
-    assert.equal(reasonPerson(reason(999), [scorsese]), null, "an id the card does not have is no link");
-    assert.deepEqual(reasonPerson(reason(), [scorsese]), scorsese, "old cached reason: the only lead");
-    assert.equal(reasonPerson(reason(), [scorsese, schoonmaker]), null, "old cached reason, two leads: no guess");
-    assert.equal(reasonPerson({ kind: "quality" }, [scorsese]), null);
-    assert.equal(reasonPerson(null, [scorsese]), null);
   });
 });

@@ -30,7 +30,7 @@ export const PosterStack = ({
     return (
       <div
         className={cn(
-          "flex items-center justify-center overflow-hidden rounded-2xl border border-dashed border-chrome bg-well text-xs text-mist",
+          "flex items-center justify-center overflow-hidden rounded-2xl border border-dashed border-chrome bg-well text-sm text-fog",
           isSmall ? "h-[120px]" : "h-[126px] sm:h-[142px]",
         )}
       >

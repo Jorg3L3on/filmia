@@ -4,12 +4,17 @@ import { getCeremony } from "@/lib/quinielas/ceremonies";
 import { skeletonCeremony, type QuinielaCeremonyFile } from "@/lib/quinielas/ceremony-core";
 import { ceremonyInfo, hubEntries } from "@/lib/quinielas/hub-core";
 import {
+  ballotPosters,
   ballotRows,
   ballotSections,
   missingCategories,
   sectionStartIndex,
+  daysUntil,
   formatClose,
+  groupPicks,
+  joinNames,
   nightSummary,
+  soonState,
   startCategoryIndex,
   toBallotCategories,
   votedCount,
@@ -79,6 +84,38 @@ describe("quinielas/la noche (FIL-I51-4)", () => {
     );
     const night = nightSummary(categories, {}, winners);
     assert.deepEqual([night.finished, night.remaining, night.hits, night.next], [true, 0, 0, null]);
+    assert.ok(night.marks.every((mark) => mark === "o"), "without a vote it is not a miss");
+  });
+});
+
+describe("quinielas/view, posters and groups (FIL-137)", () => {
+  const dates = { nominationsOn: "2026-12-07", ceremonyOn: "2027-01-10" };
+
+  it("the wait says whether the nominees are out and whether the ceremony passed", () => {
+    assert.equal(soonState(dates, "2026-12-06"), "proxima");
+    assert.equal(soonState(dates, "2026-12-07"), "nominadas");
+    assert.equal(soonState(dates, "2027-01-10"), "nominadas");
+    assert.equal(soonState(dates, "2027-01-11"), "pasada");
+    assert.deepEqual([daysUntil("2026-12-27", "2027-01-10"), daysUntil("2027-01-10", "2027-01-10"), daysUntil("2027-01-11", "2027-01-10")], [14, 0, -1]);
+  });
+
+  it("the posters are different ones, as many as asked", () => {
+    const posters = ballotPosters(toBallotCategories(getCeremony("globos-2027")!), 5);
+    assert.equal(posters.length, 5);
+    assert.equal(new Set(posters).size, 5);
+    assert.deepEqual(ballotPosters([]), []);
+  });
+
+  it("the group's picks: the most chosen first, with who chose each; nobody's are left out", () => {
+    const category = categories[0]!;
+    const [first, second] = category.nominees;
+    const picks = groupPicks(category, [{ [category.id]: first!.id }, { [category.id]: second!.id }, { [category.id]: second!.id }, {}]);
+    assert.deepEqual(picks.map((pick) => [pick.nominee.id, pick.voters]), [[second!.id, [1, 2]], [first!.id, [0]]]);
+    assert.deepEqual(groupPicks(category, [{}]), []);
+  });
+
+  it("names read as a sentence", () => {
+    assert.deepEqual([[], ["Tú"], ["Tú", "Ana"], ["Tú", "Ana", "Luis"]].map(joinNames), ["", "Tú", "Tú y Ana", "Tú, Ana y Luis"]);
   });
 });
 

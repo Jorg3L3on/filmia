@@ -30,16 +30,16 @@ const Anillo = ({ initial, fraction, juego, lit }: { initial: string; fraction: 
 
 /** Ten small points, `puntos` of them lit. */
 const Puntos = ({ puntos, lit }: { puntos: number; lit: boolean }) => (
-  <span className="flex shrink-0 gap-[3px] max-[359px]:hidden" aria-hidden="true">
+  <span className="flex shrink-0 gap-[3px] max-[419px]:hidden" aria-hidden="true">
     {Array.from({ length: 10 }, (_, index) => (
-      <span key={index} className={cn("size-1.5 rounded-full", index < puntos ? (lit ? "bg-accent" : "bg-[var(--reco)]") : "bg-white/[0.18]")} />
+      <span key={index} className={cn("size-1.5 rounded-full", index < puntos ? (lit ? "bg-white" : "bg-white/60") : "bg-white/[0.18]")} />
     ))}
   </span>
 );
 
 /** Five small card outlines: the tanda not dealt yet. */
 const Cartas = () => (
-  <span className="flex shrink-0 gap-[3px] max-[359px]:hidden" aria-hidden="true">
+  <span className="flex shrink-0 gap-[3px] max-[419px]:hidden" aria-hidden="true">
     {Array.from({ length: 5 }, (_, index) => (
       <span key={index} className="h-[13px] w-[9px] rounded-[3px] border-[1.5px] border-white/40" />
     ))}
@@ -51,7 +51,7 @@ const TILT = ["left-0 top-[5px] -rotate-[9deg]", "left-3 top-px z-[2]", "left-[2
 /** Three of today's cards, fanned; the big italic 5 when there is no poster to show. */
 const Mano = ({ posters }: { posters: string[] }) =>
   posters.length === 0 ? (
-    <span className="grid size-12 shrink-0 place-items-center rounded-full border border-accent/40 bg-accent/10 font-serif text-2xl italic text-accent" aria-hidden="true">
+    <span className="grid size-12 shrink-0 place-items-center vidrio font-serif text-2xl italic" aria-hidden="true">
       5
     </span>
   ) : (
@@ -64,9 +64,9 @@ const Mano = ({ posters }: { posters: string[] }) =>
     </span>
   );
 
-const eyebrowClass = "line-clamp-2 text-[11px] font-semibold uppercase leading-4 tracking-[0.16em]";
+const eyebrowClass = "line-clamp-2 text-sm font-medium leading-[1.286]";
 const titleClass = "line-clamp-2 text-[0.97rem] font-semibold leading-[1.2] text-paper [overflow-wrap:anywhere]";
-const metaClass = "flex min-w-0 items-center gap-2 text-[0.78rem] leading-4 text-[#c9ced4] tabular-nums";
+const metaClass = "flex min-w-0 items-center gap-2 text-sm leading-[1.286] text-[#c9ced4] tabular-nums";
 
 /**
  * The notice under the marquee (FIL-I85-2): a reto waiting for you (lit glass, «Responder»), one
@@ -86,7 +86,7 @@ export const AvisoTuTurno = ({ aviso }: { aviso: Aviso | null }) => {
     >
       {aviso.kind === "tanda" ? <Mano posters={aviso.posters} /> : <Anillo initial={aviso.initial} fraction={aviso.fraction} juego={aviso.juego} lit={lit} />}
       <span className="flex min-w-0 flex-col gap-[3px]">
-        <span className={cn(eyebrowClass, lit ? "text-accent" : "text-fog")}>{aviso.eyebrow}</span>
+        <span className={cn(eyebrowClass, lit ? "text-paper/90" : "text-fog")}>{aviso.eyebrow}</span>
         <span className={titleClass}>{aviso.title}</span>
         <span className={metaClass}>
           {aviso.kind === "tanda" ? <Cartas /> : <Puntos puntos={aviso.puntos} lit={lit} />}

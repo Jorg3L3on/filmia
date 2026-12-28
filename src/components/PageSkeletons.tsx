@@ -54,7 +54,7 @@ export const PosterRailSkeleton = ({
 export type DiarySkeletonMode = "picks" | "deck" | "grid" | "calendar";
 
 const skeletonWellClass =
-  "rounded-2xl border border-line bg-surface/40 p-3 sm:p-4";
+  "vidrio-panel p-3 sm:p-4";
 
 export const FormPageSkeleton = ({
   label = "Cargando formulario",
@@ -248,7 +248,7 @@ export const WatchlistBodySkeleton = ({
 }: SkeletonProps) => (
   <div className="space-y-4" aria-busy="true" aria-label={label}>
     <WatchlistFiltersSkeleton />
-    <div className="-mx-4 flex gap-4 border-y border-line/60 bg-surface/40 px-4 py-4 sm:mx-0 sm:rounded-card sm:border sm:px-6 sm:py-5">
+    <div className="vidrio-panel flex gap-4 px-4 py-4 sm:px-6 sm:py-5">
       <ShimmerBlock className="aspect-[2/3] w-[min(30vw,132px)] shrink-0 rounded-poster" />
       <div className="min-w-0 flex-1 space-y-2.5 pt-1">
         <ShimmerBlock className="h-3 w-28 rounded-full" />
@@ -265,7 +265,7 @@ export const WatchlistBodySkeleton = ({
     </div>
     <div className="space-y-2.5">
       {Array.from({ length: 4 }, (_, index) => (
-        <div key={index} className={cn(skeletonWellClass, "flex gap-3 p-2.5")}>
+        <div key={index} className={cn(skeletonWellClass, "flex h-[163px] gap-3 overflow-hidden p-2.5")}>
           <ShimmerBlock className="aspect-[2/3] w-16 shrink-0 rounded-poster" />
           <div className="min-w-0 flex-1 space-y-2 pt-0.5">
             <ShimmerBlock className="h-4 w-3/5 rounded-full" />
@@ -310,15 +310,16 @@ export const ListsBodySkeleton = ({ label = "Cargando listas" }: SkeletonProps) 
 
 export const SearchKindChipsSkeleton = () => (
   <div className="flex gap-2" aria-hidden="true">
-    <ShimmerBlock className="h-8 w-14 rounded-full" />
-    <ShimmerBlock className="h-8 w-20 rounded-full" />
-    <ShimmerBlock className="h-8 w-16 rounded-full" />
+    <ShimmerBlock className="h-11 w-16 rounded-full" />
+    <ShimmerBlock className="h-11 w-24 rounded-full" />
+    <ShimmerBlock className="h-11 w-20 rounded-full" />
+    <ShimmerBlock className="h-11 w-20 rounded-full" />
   </div>
 );
 
-/** Buscar «Fichas» rows: 56 px poster, serif title, meta, chevron (two columns on desktop). */
+/** Buscar's wall while it searches: three posters a row, straight on the page like the results. */
 export const SearchResultsSkeleton = ({ count = 9 }: { count?: number }) => (
-  <div className={cn(skeletonWellClass, "grid grid-cols-3 gap-x-2.5 gap-y-5 sm:grid-cols-4 lg:grid-cols-6 lg:gap-x-3.5")} aria-hidden="true">
+  <div className="grid grid-cols-3 gap-x-2.5 gap-y-5 sm:grid-cols-4 lg:grid-cols-6 lg:gap-x-3.5" aria-hidden="true">
     {Array.from({ length: count }, (_, index) => (
       <div key={index} className="space-y-2">
         <ShimmerBlock className="aspect-[2/3] w-full rounded-[10px]" />
@@ -448,19 +449,19 @@ export const AuthScreenSkeleton = ({
   label = "Cargando",
 }: SkeletonProps) => (
   <div
-    className="min-h-[80vh] bg-[radial-gradient(ellipse_at_top,_rgb(var(--accent-rgb)/0.22)_0%,_transparent_58%)]"
+    className="min-h-[80vh] bg-[radial-gradient(ellipse_90%_55%_at_50%_0%,_rgb(217_234_208/0.13)_0%,_transparent_70%)]"
     aria-busy="true"
     aria-label={label}
   >
     <div className="mx-auto flex min-h-[80vh] w-full max-w-md items-center px-4 py-12">
-      <div className="w-full space-y-6 rounded-3xl border border-line bg-surface p-7">
+      <div className="w-full space-y-6 vidrio-panel p-6 sm:p-7">
         <div className="flex flex-col items-center gap-3">
           <ShimmerBlock className="h-12 w-12 rounded-poster" />
           <ShimmerBlock className="h-3 w-40 rounded-full" />
         </div>
-        <ShimmerBlock className="h-12 rounded-xl" />
-        <ShimmerBlock className="h-12 rounded-xl" />
-        <ShimmerBlock className="h-12 rounded-full" />
+        <ShimmerBlock className="h-[50px] rounded-xl" />
+        <ShimmerBlock className="h-[50px] rounded-xl" />
+        <ShimmerBlock className="h-[50px] rounded-full" />
       </div>
     </div>
   </div>

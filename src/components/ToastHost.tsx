@@ -13,6 +13,7 @@ import {
   subscribeToasts,
   type ToastItem,
 } from "@/lib/toast";
+import { measureKeyboard } from "@/lib/keyboard-inset";
 import { installSessionWatch } from "@/lib/session-expired";
 import { safeAreaInsetXPadClass, toastLayerClass } from "@/lib/ui";
 
@@ -33,10 +34,16 @@ const toastBuscarClass = "bottom-[calc(1.5rem+env(safe-area-inset-bottom))] sm:b
  */
 const toastBienvenidaClass = "bottom-[calc(5.5rem+0.75rem+max(env(safe-area-inset-bottom),1rem))]";
 
+/** The screens played with a thumb: Para ti, every game and duel, the rooms and a reto's link. */
+const isDecidedBelow = (pathname: string | null) =>
+  pathname != null && /^\/(para-ti|sala\/|reto\/|extras\/(?!quinielas))/.test(pathname);
+
 export const ToastHost = () => {
   const toasts = useSyncExternalStore(subscribeToasts, getToasts, getToastsSnapshot);
   const pathname = usePathname();
   const dockOnTop = pathname?.startsWith("/buscar") ?? false;
+  /** Para ti and the games decide with the buttons at the bottom: the toast goes on top. */
+  const onTop = isDecidedBelow(pathname);
   const overActions = pathname?.startsWith("/bienvenida") ?? false;
   const regionRef = useRef<HTMLElement>(null);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
@@ -84,12 +91,10 @@ export const ToastHost = () => {
 
   useEffect(() => {
     const syncKeyboard = () => {
-      const viewport = window.visualViewport;
-      const inset = viewport ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0;
-      const styled = Number.parseFloat(
-        getComputedStyle(document.documentElement).getPropertyValue("--keyboard-inset"),
-      );
-      setKeyboardOpen(Math.max(inset, Number.isFinite(styled) ? styled : 0) > 80);
+      const open = measureKeyboard(window).height > 80;
+      setKeyboardOpen(open);
+      // The bottom dock steps aside while someone types (globals.css).
+      document.documentElement.toggleAttribute("data-keyboard-open", open);
     };
     syncKeyboard();
     const viewport = window.visualViewport;
@@ -151,6 +156,7 @@ export const ToastHost = () => {
       aria-atomic="false"
       aria-label="Avisos"
       data-dock={dockOnTop ? "top" : "bottom"}
+      data-top={onTop || undefined}
       data-keyboard={keyboardOpen ? "open" : "closed"}
       className={cn(
         "toast-host pointer-events-none fixed inset-x-0 flex flex-col items-center gap-2 outline-none",

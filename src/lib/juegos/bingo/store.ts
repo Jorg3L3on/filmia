@@ -12,7 +12,7 @@ import { initialOf, retoNames } from "@/lib/juegos/retos/core";
  * opening the bingo never writes a row, least of all to `Title`.
  */
 
-type FilmRow = BingoFilm & { userId: string; name: string; posterPath: string | null; watchedAt: Date };
+type FilmRow = BingoFilm & { userId: string; titleId: string; name: string; posterPath: string | null; watchedAt: Date };
 
 const genreNames = (value: unknown) =>
   Array.isArray(value) ? value.flatMap((genre) => (genre && typeof (genre as { name?: unknown }).name === "string" ? [(genre as { name: string }).name] : [])) : [];
@@ -35,6 +35,7 @@ export const loadDatedFilms = async (input: { from: string; to: string; userIds?
   const rows = await db
     .select({
       userId: titles.userId,
+      titleId: titles.id,
       watchedAt: titles.watchedAt,
       catalogId: catalog.id,
       kind: catalog.kind,
@@ -54,6 +55,7 @@ export const loadDatedFilms = async (input: { from: string; to: string; userIds?
     .orderBy(titles.watchedAt, titles.id);
   return rows.map((row) => ({
     userId: row.userId,
+    titleId: row.titleId,
     catalogId: row.catalogId,
     kind: row.kind,
     name: row.name,
@@ -80,7 +82,8 @@ export type BingoSquareView = {
   id: string;
   label: string;
   ticked: boolean;
-  film: { name: string; posterPath: string | null } | null;
+  /** What ticked it: the person's own title, so the square can open it. */
+  film: { titleId: string; name: string; posterPath: string | null } | null;
 };
 
 export type BingoTableRow = { userId: string; name: string; initial: string; squares: number; lines: number; me: boolean; place: number };
@@ -130,7 +133,7 @@ export const loadBingo = async (userId: string, now = new Date()): Promise<Bingo
     month,
     squares: card.map((square, index) => {
       const film = mine.assignment[index] == null ? null : myFilms[mine.assignment[index]!]!;
-      return { index, id: square.id, label: square.label, ticked: film != null, film: film ? { name: film.name, posterPath: film.posterPath } : null };
+      return { index, id: square.id, label: square.label, ticked: film != null, film: film ? { titleId: film.titleId, name: film.name, posterPath: film.posterPath } : null };
     }),
     mine,
     table,
@@ -141,9 +144,18 @@ export type BingoSuggestion = { catalogId: string; name: string; year: number | 
 
 const SUGGESTION_POOL = 600;
 
+/** Already out on `today`: one can only watch today what has been released (FIL-142). */
+export const alreadyOut = (film: { year: number | null; mxReleaseDate: string | null; imdbVotes: number | null }, today: string) => {
+  const thisYear = Number(today.slice(0, 4));
+  if (film.mxReleaseDate) return film.mxReleaseDate <= today;
+  if (film.year == null || film.year > thisYear) return false;
+  // This year's and with no date in Mexico: votes say that people have seen it.
+  return film.year < thisYear || (film.imdbVotes ?? 0) > 0;
+};
+
 /**
  * «Qué ver para esta casilla»: well-known films of `Catalog` that fit the square and the person has
- * not logged yet. Only reads.
+ * not logged yet, never one still to be released. Only reads.
  */
 export const suggestForSquare = async (userId: string, square: BingoSquareDef, now = new Date(), limit = 6): Promise<BingoSuggestion[]> => {
   const today = mxToday(now);
@@ -164,6 +176,7 @@ export const suggestForSquare = async (userId: string, square: BingoSquareDef, n
       originalLanguage: catalog.originalLanguage,
       tmdbGenres: catalog.tmdbGenres,
       awards: catalog.awards,
+      imdbVotes: catalog.imdbVotes,
       mxReleaseDate: cinemaReleases.mxReleaseDate,
     })
     .from(catalog)
@@ -172,7 +185,7 @@ export const suggestForSquare = async (userId: string, square: BingoSquareDef, n
     .orderBy(desc(sql`coalesce(${catalog.imdbVotes}, 0)`), catalog.id)
     .limit(SUGGESTION_POOL);
   return pool
-    .filter((row) => !seen.has(row.catalogId))
+    .filter((row) => !seen.has(row.catalogId) && alreadyOut(row, today))
     .filter((row) =>
       square.test({
         catalogId: row.catalogId,

@@ -47,8 +47,8 @@ export const DiaryStrip = ({ titles, month }: { titles: StripTitle[]; month: str
                   <PosterImage name={title.name} posterPath={title.posterPath} sizes="112px" tmdbSize="w185" className="rounded-[4px]" />
                 </SharedPoster>
               </Link>
-              <p className="mt-1.5 px-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-paper">{frameDate(day)}</p>
-              <p className="px-1.5 text-[11px] text-star" aria-label={stars == null ? "Sin calificación" : `${stars} estrellas`}>
+              <p className="mt-1.5 px-1.5 text-sm font-semibold tabular-nums text-paper first-letter:uppercase">{frameDate(day)}</p>
+              <p className="px-1.5 text-sm tabular-nums text-star" aria-label={stars == null ? "Sin calificación" : `${stars} estrellas`}>
                 {stars == null ? <span className="text-mist">—</span> : `★ ${stars.toFixed(1)}`}
               </p>
             </li>

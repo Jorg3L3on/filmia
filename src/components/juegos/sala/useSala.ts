@@ -14,6 +14,13 @@ import type { Foto, Orden } from "@/lib/juegos/sala/core";
 const RITMO_JUEGO = 1000;
 const RITMO_SALA = 1600;
 const RITMO_LENTO = 5000;
+/** A question nobody answers is dropped after this long and asked again: one lost on the way must not stop the screen. */
+const LIMITE = 8000;
+
+/** What did not go out for lack of a signal. */
+export const SIN_ENVIO = "No se pudo enviar. Revisa tu conexión e intenta de nuevo.";
+/** How long that message stays once the room is updating again. */
+const AVISO_MS = 3000;
 
 const llave = (clave: string) => `filmia:sala:${clave}`;
 
@@ -40,6 +47,8 @@ export type Sala = {
   error: string | null;
   /** Several requests in a row failed: the screen may be behind. */
   sinRed: boolean;
+  /** Whoever runs the room took this phone's seat away. */
+  sacada: boolean;
   /** The server's clock, in milliseconds. */
   ahora: () => number;
   entrar: (nombre: string, critter: number) => Promise<Respuesta>;
@@ -52,6 +61,7 @@ export const useSala = (clave: string, modo: "pantalla" | "telefono"): Sala => {
   const [foto, setFoto] = useState<Foto | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sinRed, setSinRed] = useState(false);
+  const [sacada, setSacada] = useState(false);
   const token = useRef<string | null>(modo === "telefono" ? guardado(clave) : null);
   const desfase = useRef(0);
   const mejorViaje = useRef(Number.POSITIVE_INFINITY);
@@ -75,6 +85,8 @@ export const useSala = (clave: string, modo: "pantalla" | "telefono"): Sala => {
       if (modo === "telefono" && token.current && nueva.yo == null) {
         token.current = null;
         guarda(clave, null);
+        // Said only to whoever was sitting here: a seat kept from another night is not news.
+        if (antes?.yo != null) setSacada(true);
       }
     },
     [clave, modo],
@@ -91,12 +103,15 @@ export const useSala = (clave: string, modo: "pantalla" | "telefono"): Sala => {
       enCurso = true;
       clearTimeout(espera);
       let ritmo = RITMO_SALA;
+      const corte = new AbortController();
+      const limite = setTimeout(() => corte.abort(), LIMITE);
       try {
         const salida = Date.now();
         const con = token.current;
         const respuesta = await fetch(`/sala/${clave}/estado${modo === "pantalla" ? "?como=pantalla" : ""}`, {
           cache: "no-store",
           headers: con ? { "x-butaca": con } : undefined,
+          signal: corte.signal,
         });
         const llegada = Date.now();
         const cuerpo = (await respuesta.json()) as { ok: true; foto: Foto } | { ok: false; error: string };
@@ -123,6 +138,7 @@ export const useSala = (clave: string, modo: "pantalla" | "telefono"): Sala => {
         if (fallos >= 3) setSinRed(true);
         ritmo = Math.min(RITMO_LENTO, RITMO_SALA * fallos);
       } finally {
+        clearTimeout(limite);
         enCurso = false;
         if (vivo) espera = setTimeout(pregunta, document.hidden ? RITMO_LENTO : ritmo);
       }
@@ -165,7 +181,7 @@ export const useSala = (clave: string, modo: "pantalla" | "telefono"): Sala => {
     try {
       return await envio();
     } catch {
-      return { ok: false, error: "No se pudo enviar. Revisa tu conexión e intenta de nuevo." };
+      return { ok: false, error: SIN_ENVIO };
     }
   }, []);
 
@@ -176,6 +192,7 @@ export const useSala = (clave: string, modo: "pantalla" | "telefono"): Sala => {
         if (!respuesta.ok) return respuesta;
         token.current = respuesta.token;
         guarda(clave, respuesta.token);
+        setSacada(false);
         // What is on screen was asked without a seat: the answer that brings one always replaces it.
         actual.current = null;
         return conFoto(respuesta, respuesta.token);
@@ -210,7 +227,7 @@ export const useSala = (clave: string, modo: "pantalla" | "telefono"): Sala => {
     [clave, conFoto, intenta, modo],
   );
 
-  return { foto, error, sinRed, ahora, entrar, salir, jugar, mandar };
+  return { foto, error, sinRed, sacada, ahora, entrar, salir, jugar, mandar };
 };
 
 /** The seconds left on a clock, counted on the server's time; refreshed four times a second. */
@@ -224,4 +241,19 @@ export const useFalta = (reloj: { hasta: number; total: number } | null | undefi
   if (!reloj) return null;
   const ms = Math.max(0, reloj.hasta - ahora());
   return { segundos: Math.ceil(ms / 1000), parte: reloj.total > 0 ? Math.min(1, ms / reloj.total) : 0 };
+};
+
+/**
+ * Why the last play did not count. The one about the signal leaves by itself a moment after the
+ * room answers again (`latido` is a new object on every answer); the others stay until the next play.
+ */
+export const useAviso = (latido: unknown) => {
+  const [aviso, setAviso] = useState<{ texto: string; en: unknown } | null>(null);
+  const volvio = aviso != null && aviso.texto === SIN_ENVIO && aviso.en !== latido;
+  useEffect(() => {
+    if (!volvio) return;
+    const quita = setTimeout(() => setAviso(null), AVISO_MS);
+    return () => clearTimeout(quita);
+  }, [volvio]);
+  return [aviso?.texto ?? null, (texto: string | null) => setAviso(texto == null ? null : { texto, en: latido })] as const;
 };

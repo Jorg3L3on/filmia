@@ -12,7 +12,7 @@ import { WatchlistRow } from "@/components/watchlist/WatchlistRow";
 import { WatchlistSheets } from "@/components/watchlist/WatchlistSheets";
 import { WatchlistStage } from "@/components/watchlist/WatchlistStage";
 import { WatchlistStickyBar } from "@/components/watchlist/WatchlistStickyBar";
-import type { FichaView } from "@/components/watchlist/types";
+import type { FichaView, MoveList, WatchlistQueue } from "@/components/watchlist/types";
 import { useExpandedFicha } from "@/components/watchlist/useExpandedFicha";
 import { useFichaViews } from "@/components/watchlist/useFichaViews";
 import { useWatchlistActions } from "@/components/watchlist/useWatchlistActions";
@@ -23,7 +23,6 @@ import type { NightEnds } from "@/lib/tonight/types";
 import { safeAreaStickyUnderHeaderClass } from "@/lib/ui";
 import { DESKTOP_QUERY, useMediaQuery } from "@/lib/use-media-query";
 import { useMountedNow } from "@/lib/use-mounted-now";
-import { sameOrderedIds, useStickyOptimistic } from "@/lib/use-optimistic-action";
 import { heroEyebrow } from "@/lib/watchlist-empty";
 import type { WatchlistFicha as WatchlistFichaRow } from "@/lib/watchlist-ficha";
 import type { WatchlistQuery } from "@/lib/watchlist-query";
@@ -34,6 +33,9 @@ type WatchlistCarteleraProps = {
   /** What the header's scope, filters and order leave, in that order (FIL-I34). */
   displayIds?: readonly string[];
   listId: string;
+  /** The order of Mi orden as the person left it, saved or on its way (`WatchlistView` owns it). */
+  queue: WatchlistQueue;
+  moveLists?: readonly MoveList[];
   nightEnds: NightEnds;
   pinnedTitleId?: string | null;
   /** Active order: the hero's eyebrow says what the first row is and the ranks step aside (FIL-I24-4). */
@@ -44,6 +46,7 @@ type WatchlistCarteleraProps = {
   paused?: { filters: number; order: boolean } | null;
 };
 
+const NO_LISTS: readonly MoveList[] = [];
 const STAGGER_CAP = 12;
 
 /**
@@ -54,6 +57,8 @@ export const WatchlistCartelera = ({
   fichas,
   displayIds,
   listId,
+  queue,
+  moveLists = NO_LISTS,
   nightEnds,
   pinnedTitleId = null,
   order: sortQuery = { sort: null, dir: null },
@@ -63,9 +68,8 @@ export const WatchlistCartelera = ({
   const router = useRouter();
   const now = useMountedNow();
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
-  const serverIds = useMemo(() => fichas.map((ficha) => ficha.id), [fichas]);
   const byId = useMemo(() => new Map(fichas.map((ficha) => [ficha.id, ficha])), [fichas]);
-  const { value: order, error, isPending, run } = useStickyOptimistic(serverIds, sameOrderedIds);
+  const { value: order, isPending, run } = queue;
 
   const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(() => new Set());
   // Reorder mode lives in the page's provider when the compact header owns the button (FIL-I21-7).
@@ -82,6 +86,7 @@ export const WatchlistCartelera = ({
   const [markTarget, setMarkTarget] = useState<FichaView | null>(null);
   const [menuTarget, setMenuTarget] = useState<FichaView | null>(null);
   const [noteTarget, setNoteTarget] = useState<FichaView | null>(null);
+  const [moveTarget, setMoveTarget] = useState<FichaView | null>(null);
   const timers = useRef<number[]>([]);
 
   useEffect(() => () => timers.current.forEach((timer) => window.clearTimeout(timer)), []);
@@ -154,7 +159,7 @@ export const WatchlistCartelera = ({
   }, []);
   const select = useCallback((ficha: FichaView) => setSelectedId(ficha.id), []);
   const openMenu = useCallback((ficha: FichaView) => setMenuTarget(ficha), []);
-  const sheetsOpen = Boolean(markTarget || menuTarget || noteTarget);
+  const sheetsOpen = Boolean(markTarget || menuTarget || noteTarget || moveTarget);
 
   useWatchlistKeyboard({
     enabled: isDesktop && !isEditing && !sheetsOpen,
@@ -204,7 +209,7 @@ export const WatchlistCartelera = ({
                 key={hero.id}
                 ficha={hero}
                 stamped={stampedId === hero.id}
-                eyebrow={heroEyebrow(sortQuery, hero.platform?.label)}
+                eyebrow={heroEyebrow(sortQuery, hero)}
                 ranked={ranked}
                 onMarkSeen={openMark}
                 onMenu={openMenu}
@@ -223,7 +228,7 @@ export const WatchlistCartelera = ({
                     index={index}
                     ficha={ficha}
                     rank={isDesktop ? index + 1 : index + 2}
-                    lead={isDesktop && index === 0 ? heroEyebrow(sortQuery, ficha.platform?.label) : null}
+                    lead={isDesktop && index === 0 ? heroEyebrow(sortQuery, ficha) : null}
                     expanded={expandedId === ficha.id}
                     selected={selected?.id === ficha.id}
                     stamped={stampedId === ficha.id}
@@ -253,22 +258,17 @@ export const WatchlistCartelera = ({
         </div>
       )}
 
-      {error ? (
-        <div role="alert" className="space-y-2 rounded-2xl border border-danger-line bg-danger-well px-4 py-3">
-          <p className="text-sm text-danger">{error}</p>
-          <p className="text-xs text-fog">El orden o la baja no se guardó. Inténtalo de nuevo.</p>
-        </div>
-      ) : null}
-
       <WatchlistSheets
         markTarget={markTarget}
         menuTarget={menuTarget}
         noteTarget={noteTarget}
+        moveTarget={moveTarget}
+        moveLists={moveLists}
         onCloseMark={() => setMarkTarget(null)}
-        onWatchedSaved={(ficha, rating) => {
+        onWatchedSaved={(ficha, rating, place) => {
           setMarkTarget(null);
           closeExpanded();
-          actions.onWatchedSaved(ficha, rating);
+          actions.onWatchedSaved(ficha, rating, place);
         }}
         onWatchedError={actions.onWatchedError}
         onCloseMenu={() => setMenuTarget(null)}
@@ -277,10 +277,17 @@ export const WatchlistCartelera = ({
         onNote={setNoteTarget}
         onNotTonight={actions.notTonight}
         onRemove={actions.remove}
+        onMove={setMoveTarget}
+        onCloseMove={() => setMoveTarget(null)}
+        onMoveTo={actions.moveToList}
         onCloseNote={() => setNoteTarget(null)}
-        onSaveNote={(ficha, note) => {
-          setNoteTarget(null);
-          actions.saveNote(ficha, note);
+        onSaveNote={async (ficha, note) => {
+          const failed = await actions.saveNote(ficha, note);
+          if (failed == null) {
+            // Only this ficha's sheet: the person may have closed it and opened another meanwhile.
+            setNoteTarget((current) => (current?.id === ficha.id ? null : current));
+          }
+          return failed;
         }}
       />
     </div>

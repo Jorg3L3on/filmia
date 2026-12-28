@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { CineActionsProvider } from "@/components/cine/CineActions";
-import { CineMarquee } from "@/components/cine/CineParts";
+import { CineHeader } from "@/components/cine/CineParts";
 import { UpcomingTimeline } from "@/components/cine/CineSections";
 import { CineGridSkeleton } from "@/components/cine/CineSkeleton";
 import { loadCineActions } from "@/app/cine/cine-data";
@@ -16,7 +16,7 @@ export const metadata = {
 export default function ProximamentePage() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-8">
-      <CineMarquee title="Próximamente" subtitle={`Estrenos en México hasta diciembre de ${upcomingHorizon(mxToday()).slice(0, 4)}`} backHref="/cine" />
+      <CineHeader title="Próximamente" subtitle={`Estrenos en México hasta diciembre de ${upcomingHorizon(mxToday()).slice(0, 4)}`} backHref="/cine" />
       <Suspense fallback={<CineGridSkeleton />}>
         <Timeline />
       </Suspense>

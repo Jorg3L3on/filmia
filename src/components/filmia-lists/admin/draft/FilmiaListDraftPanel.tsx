@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { requestFilmiaListDraftAction } from "@/app/actions/filmia-lists-draft";
+import { answerOr } from "@/lib/action-answer";
 import { cn } from "@/lib/cn";
 import { DRAFT_TEXT_MAX, DRAFT_TEXT_MIN, type DraftTitle } from "@/lib/filmia-lists/draft";
 import { buttonClass, fieldClass } from "@/lib/ui";
@@ -29,7 +30,7 @@ export const FilmiaListDraftPanel = ({
     startAsking(async () => {
       setMessage(null);
       setNotFound([]);
-      const outcome = await requestFilmiaListDraftAction(text);
+      const outcome = await answerOr(() => requestFilmiaListDraftAction(text), (message) => ({ ok: false as const, reason: "failed" as const, message }));
       if (!outcome.ok) {
         setMessage({ tone: "error", text: outcome.message });
         return;
@@ -48,13 +49,13 @@ export const FilmiaListDraftPanel = ({
 
   return (
     <section
-      className="flex flex-col gap-3 rounded-2xl border border-dashed border-line p-3"
+      className="flex flex-col gap-3 border-y border-white/12 py-4"
       aria-label="Borrador de Claude"
       data-part="filmia-list-draft"
     >
       {aiOn ? (
         <>
-          <label className="flex flex-col gap-1 text-sm text-fog">
+          <label className="adm-campo">
             Texto de la fuente
             <textarea
               className={cn(fieldClass, "min-h-28")}
@@ -74,22 +75,22 @@ export const FilmiaListDraftPanel = ({
             >
               {asking ? "Claude está leyendo…" : "Pedir borrador"}
             </button>
-            <span className="text-xs text-fog">Claude propone; tú confirmas antes de publicar.</span>
+            <span className="adm-nota">Claude propone; tú confirmas antes de publicar.</span>
           </div>
         </>
       ) : (
-        <p className="text-sm text-fog">La IA está apagada en Admin: arma la lista a mano con el buscador.</p>
+        <p className="text-fog">La IA está apagada en Admin: arma la lista a mano con el buscador.</p>
       )}
       {message ? (
-        <p role="status" className={cn("text-sm", message.tone === "error" ? "text-danger" : "text-paper")}>
+        <p role="status" className={message.tone === "error" ? "vidrio-aviso" : "text-paper"}>
           {message.text}
         </p>
       ) : null}
       {notFound.length > 0 ? (
-        <p className="text-xs text-fog">No los encontré, agrégalos a mano: {notFound.join(", ")}.</p>
+        <p className="adm-nota">No los encontré, agrégalos a mano: {notFound.join(", ")}.</p>
       ) : null}
       {pendingCount > 0 ? (
-        <p className="text-sm text-star" data-filmia-list-pending-count>
+        <p className="text-paper" data-filmia-list-pending-count>
           {pendingCount === 1 ? "1 título por confirmar" : `${pendingCount} títulos por confirmar`}: confírmalos o quítalos
           antes de publicar.
         </p>

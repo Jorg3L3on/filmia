@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
 import { PosterImage } from "@/components/PosterImage";
@@ -11,7 +11,9 @@ import { markMatch } from "@/lib/search-match";
 import type { SearchResultFacts } from "@/lib/search-result-facts";
 import type { TmdbCatalogResult } from "@/lib/tmdb";
 import { diaryDayLabel } from "@/lib/title-preview";
+import { useSheetDragDismiss } from "@/lib/motion";
 import { focusRing, glassRowClass } from "@/lib/ui";
+import { useBackToClose } from "@/lib/use-back-to-close";
 
 /** How the menu opened: a touch hold skips the focus ring (FIL-I22-1); mouse, pen and keyboard get it. */
 export type SearchMenuVia = "touch" | "pointer";
@@ -32,10 +34,14 @@ type SearchRowMenuProps = {
   logDate: string | null;
   /** «Ver esta noche» is offered (not watched, not logging). */
   canPin: boolean;
+  /** Already out: «Vi esto» is offered. */
+  released?: boolean;
   /** This result is tonight's pin already. */
   pinned: boolean;
   onClose: () => void;
   onWatchlist: () => void;
+  /** Given: a tap on «En Quiero ver» takes it off. */
+  onRemoveWatchlist?: () => void;
   onWatched: () => void;
   onPin: () => void;
   onLists: () => void;
@@ -87,9 +93,11 @@ export const SearchRowMenu = ({
   logMode,
   logDate,
   canPin,
+  released = true,
   pinned,
   onClose,
   onWatchlist,
+  onRemoveWatchlist,
   onWatched,
   onPin,
   onLists,
@@ -109,12 +117,16 @@ export const SearchRowMenu = ({
    * menu stays open until a real tap or click outside (FIL-I22-1).
    */
   const scrimPointerRef = useRef<number | null>(null);
+  /** A finger went down inside the menu since it opened. */
+  const pressedInsideRef = useRef(false);
+  useBackToClose(target != null, onClose);
 
   useEffect(() => {
     if (!target) {
       return;
     }
     scrimPointerRef.current = null;
+    pressedInsideRef.current = false;
     const panel = menuRef.current;
     if (target.via === "touch") {
       // A thumb opened it: no item gets the focus ring; the panel takes focus so Escape still works.
@@ -157,31 +169,35 @@ export const SearchRowMenu = ({
   const { result, anchor } = target;
   const watched = status === "watched";
   const inWatchlist = status === "watchlist";
+  // «Quiero ver» adds, «En Quiero ver» takes off when the page allows it; watched films have neither.
+  const tapWatchlist = watched ? undefined : inWatchlist ? onRemoveWatchlist : onWatchlist;
   const items: ReactNode[] = [
     <MenuItem
       key="watchlist"
       label={inWatchlist ? "En Quiero ver" : "Quiero ver"}
       hint={watched ? null : watchlistHint}
       icon={<BookmarkIcon filled={inWatchlist} />}
-      disabled={inWatchlist || watched}
-      onSelect={onWatchlist}
-    />,
-    <MenuItem
-      key="watched"
-      label={logMode ? `Registrar vista · ${diaryDayLabel(logDate)}` : watched ? "La viste" : "Vi esto"}
-      icon={logMode || watched ? <CheckIcon /> : <EyeIcon />}
-      tone={logMode ? "success" : undefined}
-      disabled={watched && !logMode}
-      onSelect={onWatched}
+      disabled={!tapWatchlist}
+      onSelect={() => tapWatchlist?.()}
     />,
   ];
+  if (released) {
+    items.push(
+      <MenuItem
+        key="watched"
+        label={logMode ? `Registrar vista · ${diaryDayLabel(logDate)}` : watched ? "La viste" : "Vi esto"}
+        icon={logMode || watched ? <CheckIcon /> : <EyeIcon />}
+        disabled={watched && !logMode}
+        onSelect={onWatched}
+      />,
+    );
+  }
   if (canPin) {
     items.push(
       <MenuItem
         key="tonight"
         label={pinned ? "Fijada para esta noche" : "Ver esta noche"}
         icon={<MoonIcon filled={pinned} />}
-        tone="accent"
         disabled={pinned}
         onSelect={onPin}
       />,
@@ -199,6 +215,20 @@ export const SearchRowMenu = ({
     (anchor.height > anchor.width ? (
       <PosterImage name={result.name} posterPath={result.posterPath} sizes="240px" responsive className="rounded-2xl" />
     ) : null);
+
+  // Lifting the finger that held the poster can land as a click on whatever the menu put under it
+  // (Chromium): only a click that began in here counts. A keyboard click has no pointer (detail 0).
+  const ownGesture = {
+    onPointerDownCapture: () => {
+      pressedInsideRef.current = true;
+    },
+    onClickCapture: (event: MouseEvent) => {
+      if (event.detail > 0 && !pressedInsideRef.current) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    },
+  };
 
   const scrim = (
     <div
@@ -222,7 +252,7 @@ export const SearchRowMenu = ({
 
   if (peek) {
     return createPortal(
-      <div className="search-menu fixed inset-0 z-[80]" data-search-peek>
+      <div className="search-menu fixed inset-0 z-[80] select-none [-webkit-touch-callout:none]" data-search-peek {...ownGesture}>
         {scrim}
         <div
           ref={liftRef}
@@ -232,44 +262,37 @@ export const SearchRowMenu = ({
         >
           {lift ?? <PosterImage name={result.name} posterPath={result.posterPath} sizes="240px" responsive />}
         </div>
-        <div
-          ref={menuRef}
-          role="dialog"
-          aria-modal="true"
-          tabIndex={-1}
-          aria-label={`Vistazo de ${result.name}`}
-          className="buscar-vistazo fixed inset-x-0 bottom-0 mx-auto flex w-full max-w-[30rem] flex-col rounded-t-[1.75rem] px-5 pt-2.5 pb-[calc(1rem+env(safe-area-inset-bottom))] outline-none sm:bottom-6 sm:rounded-[1.75rem]"
-          onClick={(event) => event.stopPropagation()}
-        >
-          <span aria-hidden="true" className="mx-auto mb-3 block h-1 w-9 rounded-full bg-white/25" />
+        <PeekSheet sheetRef={menuRef} label={`Vistazo de ${result.name}`} onClose={onClose}>
           <p className="font-serif text-[22px] leading-7 tracking-[-0.015em] text-pretty text-paper">
             <MatchText parts={markMatch(result.name, peek.query)} />
           </p>
-          <SearchOriginalTitle result={result} query={peek.query} className="mt-0.5 font-serif text-[13px] leading-5 text-paper/80" />
+          <SearchOriginalTitle result={result} query={peek.query} className="mt-0.5 font-serif text-sm leading-5 text-paper/80" />
           <SearchFactsBlock result={result} facts={facts} className="mt-1.5" />
-          <div className="mt-4 grid grid-cols-2 gap-2.5">
+          <div className="mt-4 grid shrink-0 grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2.5">
             <button
               type="button"
               className={cn("cine-cristal is-buscar press-scale", focusRing)}
               aria-pressed={inWatchlist}
-              aria-disabled={inWatchlist || watched || undefined}
-              onClick={inWatchlist || watched ? undefined : onWatchlist}
+              aria-disabled={!tapWatchlist || undefined}
+              onClick={tapWatchlist}
               data-peek-action="watchlist"
             >
               <BookmarkIcon filled={inWatchlist} />
               <span className="truncate">{inWatchlist ? "En Quiero ver" : "Quiero ver"}</span>
             </button>
-            <button
-              type="button"
-              className={cn("cine-cristal is-buscar press-scale", focusRing)}
-              aria-pressed={watched && !logMode}
-              aria-disabled={(watched && !logMode) || undefined}
-              onClick={watched && !logMode ? undefined : onWatched}
-              data-peek-action="watched"
-            >
-              {logMode || watched ? <CheckIcon /> : <EyeIcon />}
-              <span className="truncate">{logMode ? "Registrar vista" : watched ? "La viste" : "Vi esto"}</span>
-            </button>
+            {released ? (
+              <button
+                type="button"
+                className={cn("cine-cristal is-buscar press-scale", focusRing)}
+                aria-pressed={watched && !logMode}
+                aria-disabled={(watched && !logMode) || undefined}
+                onClick={watched && !logMode ? undefined : onWatched}
+                data-peek-action="watched"
+              >
+                {logMode || watched ? <CheckIcon /> : <EyeIcon />}
+                <span className="truncate">{logMode ? "Registrar vista" : watched ? "La viste" : "Vi esto"}</span>
+              </button>
+            ) : null}
           </div>
           <div className="-mx-2 mt-2.5 border-t border-white/10 pt-1.5">
             {canPin ? (
@@ -281,17 +304,17 @@ export const SearchRowMenu = ({
                 role="button"
               />
             ) : null}
-            <MenuItem label="Agregar a una lista" icon={<ListIcon />} onSelect={onLists} role="button" />
-            <MenuItem label="Abrir la ficha" icon={<ArrowIcon />} onSelect={onOpenFicha} role="button" />
+            <MenuItem label="Agregar a lista" icon={<ListIcon />} onSelect={onLists} role="button" />
+            <MenuItem label="Ver ficha" icon={<ArrowIcon />} onSelect={onOpenFicha} role="button" />
           </div>
-        </div>
+        </PeekSheet>
       </div>,
       document.body,
     );
   }
 
   return createPortal(
-    <div className="search-menu fixed inset-0 z-[80]">
+    <div className="search-menu fixed inset-0 z-[80] select-none [-webkit-touch-callout:none]" {...ownGesture}>
       {scrim}
       {lifted ? (
         <div
@@ -315,7 +338,7 @@ export const SearchRowMenu = ({
         role="menu"
         tabIndex={-1}
         aria-label={`Acciones de ${result.name}`}
-        className="search-menu-panel fixed rounded-[1.375rem] border border-white/14 bg-[rgb(22_26_31/0.94)] p-1.5 shadow-[0_24px_60px_rgb(0_0_0/0.7)] outline-none backdrop-blur-xl"
+        className="search-menu-panel fixed rounded-[1.375rem] p-1.5 outline-none"
         style={menuPosition(anchor, items.length - 1, bottomClearance)}
         onClick={(event) => event.stopPropagation()}
       >
@@ -323,6 +346,40 @@ export const SearchRowMenu = ({
       </div>
     </div>,
     document.body,
+  );
+};
+
+/**
+ * The «vistazo» sheet: it goes down with the finger from its handle, like every sheet (FIL-149).
+ * Mounted once per held title, so a drag never carries over to the next one.
+ */
+const PeekSheet = ({ sheetRef, label, onClose, children }: { sheetRef: RefObject<HTMLDivElement | null>; label: string; onClose: () => void; children: ReactNode }) => {
+  const { sheetStyle, dragHandlers } = useSheetDragDismiss(onClose);
+  return (
+    <div
+      ref={sheetRef}
+      role="dialog"
+      aria-modal="true"
+      tabIndex={-1}
+      aria-label={label}
+      className="buscar-vistazo fixed inset-x-0 bottom-0 mx-auto flex max-h-[calc(100dvh-env(safe-area-inset-top)-1rem)] w-full max-w-[30rem] flex-col overflow-y-auto overscroll-contain rounded-t-[1.75rem] px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] outline-none sm:bottom-6 sm:rounded-[1.75rem]"
+      style={sheetStyle}
+      onClick={(event) => event.stopPropagation()}
+    >
+      <div
+        {...dragHandlers}
+        onPointerDown={(event) => {
+          // The finger may leave the handle on its way down: the drag stays with it.
+          event.currentTarget.setPointerCapture(event.pointerId);
+          dragHandlers.onPointerDown(event);
+        }}
+        data-peek-handle
+        className="-mx-5 flex h-8 shrink-0 cursor-grab touch-none items-start justify-center pt-2.5"
+      >
+        <span aria-hidden="true" className="block h-1 w-10 rounded-full bg-white/30" />
+      </div>
+      {children}
+    </div>
   );
 };
 
@@ -340,7 +397,7 @@ const MenuItem = ({
   label: string;
   hint?: string | null;
   icon: ReactNode;
-  tone?: "accent" | "success" | "muted";
+  tone?: "muted";
   disabled?: boolean;
   onSelect: () => void;
 }) => (
@@ -350,16 +407,14 @@ const MenuItem = ({
     disabled={disabled}
     onClick={onSelect}
     className={cn(
-      "flex h-[46px] w-full items-center justify-between gap-3 rounded-2xl px-3.5 text-left text-[15px] text-paper transition-colors duration-[var(--duration-hover)] hover:bg-white/[0.06] disabled:opacity-55 disabled:hover:bg-transparent",
-      tone === "accent" && "text-accent-hover",
-      tone === "success" && "text-success",
+      "flex min-h-[46px] w-full shrink-0 items-center justify-between gap-3 rounded-2xl px-3.5 text-left text-[15px] text-paper transition-colors duration-[var(--duration-hover)] hover:bg-white/[0.06] disabled:opacity-55 disabled:hover:bg-transparent",
       tone === "muted" && "text-paper/75",
       focusRing,
     )}
   >
     <span className="min-w-0 flex-1">
       <span className="block truncate">{label}</span>
-      {hint ? <span className="block truncate text-[11px] leading-tight text-success">{hint}</span> : null}
+      {hint ? <span className="block pb-1 text-sm leading-tight text-paper/75">{hint}</span> : null}
     </span>
     {icon}
   </button>

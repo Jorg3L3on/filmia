@@ -4,6 +4,7 @@ import { useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { createInvite } from "@/app/actions/list-sharing";
 import { Sheet, SheetHandle } from "@/components/Sheet";
 import type { ListInviteKind, ListRole } from "@/db/enums";
+import { actionErrorMessage } from "@/lib/action-answer";
 import { cn } from "@/lib/cn";
 import {
   GROUP_MAX_USES_DEFAULT,
@@ -14,12 +15,12 @@ import { showToast } from "@/lib/toast";
 import { showActionError, TOAST_COPY } from "@/lib/toast-alerts";
 import { SegmentActionTooltip, segmentActionCompactClass } from "@/components/SegmentAction";
 import { ShareIcon } from "@/components/share/ShareButton";
-import { focusRing } from "@/lib/ui";
+import { buttonClass, focusRing, glassIconClass } from "@/lib/ui";
 
 const optionClass = (selected: boolean) =>
   cn(
-    "press-scale flex w-full flex-col items-start rounded-2xl border px-4 py-3 text-left transition",
-    selected ? "border-accent bg-accent/10" : "border-white/10 bg-white/[0.04] hover:bg-white/[0.07]",
+    "vidrio press-scale flex w-full flex-col items-start justify-start !rounded-2xl px-4 py-3 text-left",
+    selected && "vidrio-elegido",
     focusRing,
   );
 
@@ -35,14 +36,20 @@ const Option = ({
   hint: string;
 }) => (
   <button type="button" role="radio" aria-checked={selected} onClick={onSelect} className={optionClass(selected)}>
-    <span className="text-[15px] font-semibold text-paper">{title}</span>
-    <span className="text-xs text-fog">{hint}</span>
+    <span className="text-base font-semibold leading-tight">{title}</span>
+    <span className="mt-0.5 text-sm font-normal leading-snug opacity-80">{hint}</span>
   </button>
+);
+
+const WhatsAppLogo = () => (
+  <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="currentColor" aria-hidden="true">
+    <path d="M12.04 2a9.9 9.9 0 0 0-8.5 14.96L2 22l5.17-1.5A9.93 9.93 0 1 0 12.04 2Zm0 1.8a8.13 8.13 0 1 1-4.3 15.02l-.32-.2-2.86.83.85-2.78-.21-.33A8.12 8.12 0 0 1 12.04 3.8Zm-3.5 4.3c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.23.9 2.43 1.03 2.6.13.16 1.75 2.8 4.32 3.8 2.13.84 2.57.67 3.03.63.46-.04 1.49-.6 1.7-1.2.21-.58.21-1.08.15-1.19-.06-.1-.23-.16-.48-.29-.25-.12-1.49-.73-1.72-.81-.23-.09-.4-.13-.57.12-.16.25-.65.81-.8.98-.14.17-.29.19-.54.06-.25-.12-1.06-.39-2.02-1.24a7.6 7.6 0 0 1-1.4-1.74c-.14-.25-.01-.39.11-.51.12-.11.25-.3.38-.44.12-.15.16-.25.25-.42.08-.17.04-.31-.02-.44-.07-.12-.56-1.37-.78-1.87-.2-.48-.41-.42-.57-.43l-.52-.01Z" />
+  </svg>
 );
 
 const Block = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className="space-y-2">
-    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-fog">{label}</p>
+    <p className="text-sm font-semibold text-fog">{label}</p>
     <div role="radiogroup" aria-label={label} className="grid grid-cols-2 gap-2">
       {children}
     </div>
@@ -124,7 +131,7 @@ export const ShareListSheet = ({
     groupLink.current = null;
     showActionError({
       title: TOAST_COPY.couldNotCreateLink,
-      description: caught instanceof Error && caught.message ? caught.message : "No se pudo crear el enlace.",
+      description: actionErrorMessage(caught, "No se pudo crear el enlace."),
     });
   };
 
@@ -170,8 +177,7 @@ export const ShareListSheet = ({
         className={cn(
           compact
             ? segmentActionCompactClass
-            : "press-scale inline-flex h-10 items-center gap-2 rounded-full bg-accent px-4 text-sm font-semibold text-ink transition hover:bg-accent-hover",
-          !compact && focusRing,
+            : buttonClass({ variant: "primary", className: "press-scale gap-2" }),
         )}
       >
         {compact ? (
@@ -207,7 +213,7 @@ export const ShareListSheet = ({
               <Option selected={role === "EDITOR"} onSelect={() => setRole("EDITOR")} title="Puede editar" hint="Agrega y quita" />
             </Block>
           ) : (
-            <p className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-fog">
+            <p className="vidrio-panel px-4 py-3 text-sm text-fog">
               Favoritas se comparte <strong className="text-paper">solo para ver</strong>.
             </p>
           )}
@@ -228,7 +234,7 @@ export const ShareListSheet = ({
           </Block>
 
           {kind === "GROUP" ? (
-            <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3">
+            <div className="flex items-center justify-between vidrio-panel py-2 pl-4 pr-2">
               <span className="text-sm text-paper">Máximo de personas</span>
               <span className="inline-flex items-center gap-3">
                 <button
@@ -236,7 +242,7 @@ export const ShareListSheet = ({
                   aria-label="Menos personas"
                   disabled={maxUses <= GROUP_MAX_USES_MIN}
                   onClick={() => setMaxUses((value) => Math.max(GROUP_MAX_USES_MIN, value - 1))}
-                  className={cn("size-8 rounded-full bg-white/10 text-paper disabled:opacity-40", focusRing)}
+                  className={cn(glassIconClass, "size-11 text-xl disabled:opacity-40")}
                 >
                   −
                 </button>
@@ -248,7 +254,7 @@ export const ShareListSheet = ({
                   aria-label="Más personas"
                   disabled={maxUses >= GROUP_MAX_USES_MAX}
                   onClick={() => setMaxUses((value) => Math.min(GROUP_MAX_USES_MAX, value + 1))}
-                  className={cn("size-8 rounded-full bg-white/10 text-paper disabled:opacity-40", focusRing)}
+                  className={cn(glassIconClass, "size-11 text-xl disabled:opacity-40")}
                 >
                   +
                 </button>
@@ -261,27 +267,22 @@ export const ShareListSheet = ({
               type="button"
               onClick={sendWhatsApp}
               disabled={isPending}
-              className={cn(
-                "press-scale flex h-12 w-full items-center justify-center rounded-full bg-[#25d366] text-base font-semibold text-[#06210f] disabled:opacity-70",
-                focusRing,
-              )}
+              className={buttonClass({ variant: "primary", size: "lg", className: "press-scale w-full gap-2.5" })}
             >
+              <WhatsAppLogo />
               Compartir por WhatsApp
             </button>
             <button
               type="button"
               onClick={copy}
               disabled={isPending}
-              className={cn(
-                "flex h-11 w-full items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-sm font-semibold text-paper disabled:opacity-70",
-                focusRing,
-              )}
+              className={buttonClass({ variant: "secondary", size: "lg", className: "press-scale w-full" })}
             >
               Copiar enlace
             </button>
           </div>
           {publicShare ? (
-            <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-4 text-xs text-fog">
+            <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-4 text-sm text-fog">
               <span>¿Solo quieres enseñarla? Manda la vista pública, sin unirse.</span>
               {publicShare}
             </div>

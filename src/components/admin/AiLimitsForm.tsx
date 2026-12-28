@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState, useState } from "react";
 import { setAiLimitsAction, type AiLimitsResult } from "@/app/actions/ai-admin";
+import { answerOr } from "@/lib/action-answer";
 import { AI_JOBS, AI_JOB_LABEL, MAX_TOKENS_CEILING, PER_RUN_CEILING, type AiLimits } from "@/lib/ai/limits";
 import { buttonClass, fieldClass } from "@/lib/ui";
 
@@ -14,7 +15,10 @@ const numberFormat = new Intl.NumberFormat("en-US");
  * checkbox and the numbers back to their first values after each save.
  */
 export function AiLimitsForm({ limits }: { limits: AiLimits }) {
-  const [state, action, pending] = useActionState<AiLimitsResult | null, FormData>(setAiLimitsAction, null);
+  const [state, action, pending] = useActionState<AiLimitsResult | null, FormData>(
+    (previous, formData) => answerOr(() => setAiLimitsAction(previous, formData), (error) => ({ ok: false, error })),
+    null,
+  );
   const saved = state?.ok ? state.limits : limits;
   const [limited, setLimited] = useState(saved.limited);
   return (
@@ -27,13 +31,13 @@ export function AiLimitsForm({ limits }: { limits: AiLimits }) {
       }}
       className="flex flex-col gap-3"
     >
-      <label className="flex items-start gap-2.5">
+      <label className="flex min-h-11 items-start gap-3">
         <input
           type="checkbox"
           name="limited"
           checked={limited}
           onChange={(event) => setLimited(event.target.checked)}
-          className="mt-1 size-4 accent-[rgb(var(--accent-rgb))]"
+          className="adm-casilla"
         />
         <span className="flex flex-col gap-0.5">
           <span className="font-semibold">Aplicar límites</span>
@@ -44,7 +48,7 @@ export function AiLimitsForm({ limits }: { limits: AiLimits }) {
           </span>
         </span>
       </label>
-      <div className="grid grid-cols-[minmax(0,1fr)_6.5rem_6.5rem] items-end gap-x-3 gap-y-2 text-sm">
+      <div className="grid grid-cols-[minmax(0,1fr)_5.75rem_5.25rem] items-end gap-x-3 gap-y-2 text-sm">
         <span className="text-fog">Uso</span>
         <span className="text-fog">Tokens por respuesta</span>
         <span className="text-fog">Por noche</span>
@@ -78,7 +82,7 @@ export function AiLimitsForm({ limits }: { limits: AiLimits }) {
         ))}
       </div>
       <p className="text-sm text-fog">Claude cobra solo lo que escribe: subir los tokens evita respuestas cortadas, no las encarece.</p>
-      <div className="flex flex-col gap-2 border-t border-line pt-3">
+      <div className="flex flex-col gap-2 border-t border-white/12 pt-3.5">
         <span className="font-semibold">Quién entra</span>
         <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] items-center gap-x-3 gap-y-2 text-sm">
           <span>
@@ -108,11 +112,11 @@ export function AiLimitsForm({ limits }: { limits: AiLimits }) {
         <p className="text-sm text-fog">Vale aunque los límites estén apagados. Los días cuentan para sugerencias y orden del mazo.</p>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={pending} className={buttonClass({ variant: "ghost", size: "sm", pending })}>
+        <button type="submit" disabled={pending} className={buttonClass({ pending })}>
           {pending ? "Guardando…" : "Guardar límites"}
         </button>
-        {state?.ok ? <span className="text-sm text-success">Guardado.</span> : null}
-        {state && !state.ok ? <span className="text-sm text-danger">{state.error}</span> : null}
+        {state?.ok ? <span role="status" data-tono="bien">Guardado.</span> : null}
+        {state && !state.ok ? <p role="alert" className="vidrio-aviso">{state.error}</p> : null}
       </div>
     </form>
   );

@@ -11,8 +11,6 @@ import {
   parseFilmography,
   isRealDirectorFor,
   personNameMatchesQuery,
-  personRoleLine,
-  personYearsLabel,
   resolvePersonQuery,
   roleForDepartment,
   roleWithWork,
@@ -253,7 +251,7 @@ describe("filmography cleanup (FIL-I16-3, real TMDB credits)", () => {
   });
 });
 
-describe("person summary copy", () => {
+describe("person summary", () => {
   const person = { id: 7467, name: "David Fincher", profilePath: null, department: "Directing" };
 
   it("counts films and series and the active years", () => {
@@ -261,19 +259,6 @@ describe("person summary copy", () => {
     assert.equal(summary.movies, 3);
     assert.equal(summary.series, 2);
     assert.deepEqual(summary.years, { from: 1995, to: 2020 });
-    assert.equal(personRoleLine(summary), "Director · 3 películas · 2 series");
-    assert.equal(personYearsLabel(summary.years), "1995–2020");
-  });
-
-  it("words the other roles by titles", () => {
-    assert.equal(personRoleLine({ role: "reparto", movies: 1, series: 0 }), "Reparto · 1 título");
-    assert.equal(
-      personRoleLine({ role: "fotografia", movies: 30, series: 2 }),
-      "Dirección de fotografía · 32 títulos",
-    );
-    assert.equal(personRoleLine({ role: "director", movies: 1, series: 0 }), "Director · 1 película");
-    assert.equal(personYearsLabel({ from: 2001, to: 2001 }), "2001");
-    assert.equal(personYearsLabel(null), null);
   });
 });
 
@@ -418,6 +403,18 @@ describe("buildPersonSearchHref", () => {
     assert.equal(
       buildPersonSearchHref({ personId: 1, role: "reparto" }),
       "/buscar?persona=1&rol=reparto",
+    );
+  });
+
+  it("keeps the chip and the Diario day of the search it was opened from (FIL-149)", () => {
+    assert.equal(
+      buildPersonSearchHref({ personId: 1, role: "reparto", query: "", mode: "titles", kind: "SERIES", watchedDate: "2026-12-20", watchedDestination: true }),
+      "/buscar?tipo=serie&persona=1&rol=reparto&fecha=2026-12-20&destino=visto",
+    );
+    // «Persona» wins over the kind chip, and logging today has no date.
+    assert.equal(
+      buildPersonSearchHref({ personId: 1, role: "reparto", mode: "person", kind: "SERIES", watchedDestination: true }),
+      "/buscar?tipo=persona&persona=1&rol=reparto&destino=visto",
     );
   });
 });

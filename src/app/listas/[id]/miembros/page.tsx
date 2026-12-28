@@ -53,14 +53,14 @@ export default async function ListMembersPage({ params }: { params: Promise<{ id
 
       {requests.length > 0 ? (
         <section id="solicitudes" className="scroll-mt-20 space-y-3" aria-labelledby="solicitudes-title">
-          <h2 id="solicitudes-title" className="text-sm font-semibold uppercase tracking-[0.14em] text-fog">
+          <h2 id="solicitudes-title" className="text-base font-semibold text-paper">
             Solicitudes
           </h2>
           <p className="text-sm text-fog">
             {requests.length === 1 ? "1 persona quiere" : `${requests.length} personas quieren`} unirse. Entran con el rol
             del link que usaron.
           </p>
-          <ul className="divide-y divide-white/[0.06] rounded-3xl border border-accent/25 bg-accent/[0.05]">
+          <ul className="vidrio-panel divide-y divide-white/[0.08]">
             {requests.map((request) => (
               <li key={request.id} className="flex flex-wrap items-center gap-3 px-3 py-3">
                 <PersonAvatar person={{ id: request.userId, name: request.name }} size={36} />
@@ -68,7 +68,7 @@ export default async function ListMembersPage({ params }: { params: Promise<{ id
                   <span className="block truncate text-[15px] font-semibold text-paper">
                     {request.name?.trim() || "Sin nombre"}
                   </span>
-                  <span className="block text-xs text-fog">
+                  <span className="block text-sm text-fog">
                     {request.role === "EDITOR" ? "Puede editar" : "Solo ver"} · {relativeTimeEs(request.createdAt)}
                   </span>
                 </span>

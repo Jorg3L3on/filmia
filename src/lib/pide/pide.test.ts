@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { NO_DETAILS, runPide, type PideDeps } from "@/lib/pide/engine";
 import { PIDE_SCHEMA } from "@/lib/pide/request";
-import { frontFirst, pickTmdbMatch, streamingPlatformsOf, whereToWatch, type TmdbHit } from "@/lib/pide/match";
+import { pickTmdbMatch, streamingPlatformsOf, whereToWatch, type TmdbHit } from "@/lib/pide/match";
 import { buildPideParams, cleanWhy, completePicks, parsePideAnswer, proposalOf, type PideContext, type PideLibrary } from "@/lib/pide/request";
 import type { WatchProvidersMxData } from "@/lib/watch-providers";
 
@@ -133,16 +133,6 @@ describe("pide · reading Claude's answer", () => {
   it("not JSON is null", () => {
     assert.equal(parsePideAnswer("lo siento"), null);
     assert.equal(parsePideAnswer(null), null);
-  });
-});
-
-describe("pide · the front", () => {
-  const t = (rank: number, tier: "mine" | "stream" | "channel" | "rent" | "buy") => ({ rank, where: { tier } });
-  it("brings the best pick on their platforms to the front, keeps the rest in Claude's order", () => {
-    assert.deepEqual(frontFirst([t(0, "rent"), t(1, "stream"), t(2, "mine"), t(3, "mine")]).map((x) => x.rank), [2, 0, 1, 3]);
-  });
-  it("leaves Claude's order when nothing near the top is on their platforms", () => {
-    assert.deepEqual(frontFirst([t(0, "rent"), t(1, "rent"), t(2, "rent"), t(3, "rent"), t(4, "rent"), t(5, "rent"), t(6, "mine")]).map((x) => x.rank), [0, 1, 2, 3, 4, 5, 6]);
   });
 });
 

@@ -24,8 +24,6 @@ const MIN_ROLE: Record<ListAction, ListAccessRole> = {
   manage: "OWNER",
 };
 
-export const minRoleFor = (action: ListAction) => MIN_ROLE[action];
-
 export const canOnList = (role: ListAccessRole | null, action: ListAction) =>
   role != null && roleAtLeast(role, MIN_ROLE[action]);
 
@@ -48,6 +46,3 @@ export const shareableRoles = (list: { kind: ListKind; slug: string | null }): L
   }
   return ["EDITOR", "VIEWER"];
 };
-
-export const isShareable = (list: { kind: ListKind; slug: string | null }) =>
-  shareableRoles(list).length > 0;

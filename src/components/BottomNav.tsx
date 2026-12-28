@@ -46,7 +46,7 @@ const DOCK_MORPH = { [DOCK_SEARCH_TRANSITION]: "morph", default: "none" } as con
 
 /** Glass of the dock pill, shared by the Buscar field. */
 export const dockGlassClass =
-  "border border-white/12 bg-[rgb(12_16_24/0.72)] shadow-panel backdrop-blur-2xl backdrop-saturate-180 supports-[backdrop-filter]:bg-[rgb(12_16_24/0.45)] before:pointer-events-none before:absolute before:inset-x-5 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/40 before:to-transparent";
+  "border border-white/12 bg-[rgb(12_16_24/0.72)] shadow-panel backdrop-blur-2xl backdrop-saturate-180 supports-[backdrop-filter]:bg-[rgb(12_16_24/0.72)] before:pointer-events-none before:absolute before:inset-x-5 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/40 before:to-transparent";
 
 /**
  * The tab Buscar was opened from (Hoy until we know). Tracked during render so
@@ -199,24 +199,17 @@ const TabDock = ({ day, matchTab, activeColumn, persona = false, novedad = false
                 data-nav={item.icon}
                 className={(isCurrent) =>
                   cn(
-                    "tab-transition press-scale relative z-10 flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-caption font-medium outline-none",
+                    "tab-transition press-scale relative z-10 flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-full px-0.5 text-caption font-medium outline-none",
                     focusRing,
-                    isCurrent ? "text-paper" : "text-mist hover:text-paper",
+                    isCurrent ? "text-paper" : "text-[#d3d9de] hover:text-paper",
                   )
                 }
               >
-                {(isCurrent) => (
+                {() => (
                   <>
                     <NavIcon name={item.icon} day={item.icon === "today" ? day : null} />
                     {item.icon === "today" && novedad ? <span className="dock-novedad" aria-hidden="true" /> : null}
-                    <span
-                      className={cn(
-                        "max-w-full truncate text-center leading-tight",
-                        !isCurrent && "opacity-60",
-                      )}
-                    >
-                      {item.label}
-                    </span>
+                    <span className="max-w-full truncate text-center whitespace-nowrap text-[min(var(--text-caption),3.7vw)] leading-tight sm:text-caption">{item.label}</span>
                   </>
                 )}
               </ActiveNavLink>
@@ -239,7 +232,7 @@ const TabDock = ({ day, matchTab, activeColumn, persona = false, novedad = false
                     aria-label={mobileNavSearch.label}
                     data-nav={mobileNavSearch.icon}
                     transitionTypes={[DOCK_SEARCH_TRANSITION]}
-                    className={cn(glassIconClass, "dock-search size-12")}
+                    className={cn(glassIconClass, "dock-search size-[min(3rem,15vw)]")}
                   >
                     <NavIcon name={mobileNavSearch.icon} />
                   </ActiveNavLink>

@@ -50,6 +50,7 @@ import {
   tmdbProfileUrl,
   tmdbProviderLogoUrl,
 } from "@/lib/tmdb-images";
+import { hasUnreadableNames, withReadableNames } from "@/lib/tmdb-readable";
 
 export { isRemoteImage, TMDB_UNAVAILABLE_COPY, tmdbBackdropUrl, tmdbPosterUrl, tmdbProfileUrl, tmdbProviderLogoUrl };
 
@@ -134,6 +135,9 @@ const INFRA_LEAK = /TMDB_API_KEY|\.env\b|api[_-]?key/i;
 const hideInfraDump = (message: string) =>
   INFRA_LEAK.test(message) ? TMDB_UNAVAILABLE_COPY : message;
 
+/** TMDB answered that there is nothing with that id: asking again changes nothing (FIL-149). */
+export const isMissingInTmdb = (error: unknown) => error instanceof TmdbRequestError && error.status === 404;
+
 export const tmdbErrorMessage = (error: unknown) => {
   if (error instanceof TmdbRequestError) {
     if (
@@ -205,6 +209,19 @@ const tmdbFetch = async <T>(path: string, params: Record<string, string> = {}) =
       );
     }
   }
+};
+
+/**
+ * `tmdbFetch`, with the names TMDB only has in another script taken from the same request in
+ * English (FIL-152). One more call only when there is such a name; if it fails, they stay as they were.
+ */
+const tmdbFetchReadable = async <T extends object>(path: string, params: Record<string, string> = {}): Promise<T> => {
+  const data = await tmdbFetch<T>(path, params);
+  if (!hasUnreadableNames(data)) {
+    return data;
+  }
+  const english = await tmdbFetch<T>(path, { ...params, language: "en-US" }).catch(() => null);
+  return english ? withReadableNames(data, english) : data;
 };
 
 /**
@@ -360,7 +377,7 @@ export const searchTmdb = async (
     overview?: string;
   };
 
-  const data = await tmdbFetch<{ results: Array<MovieResult | TvResult> }>(
+  const data = await tmdbFetchReadable<{ results: Array<MovieResult | TvResult> }>(
     endpoint,
     params,
   );
@@ -421,7 +438,7 @@ export const searchTmdbMultiPage = async (query: string, page = 1): Promise<Tmdb
     overview?: string;
   };
 
-  const data = await tmdbFetch<{
+  const data = await tmdbFetchReadable<{
     results: MultiResult[];
     page?: number;
     total_pages?: number;
@@ -467,7 +484,7 @@ export const searchTmdbMultiPage = async (query: string, page = 1): Promise<Tmdb
 export const searchTmdbMulti = async (query: string): Promise<TmdbCatalogResult[]> =>
   (await searchTmdbMultiPage(query)).results;
 
-export { TMDB_TV_TYPE, discoverTmdbParams, type TmdbDiscoverOptions, type TmdbDiscoverSort } from "@/lib/tmdb-discover-params";
+export { discoverTmdbParams, type TmdbDiscoverOptions, type TmdbDiscoverSort } from "@/lib/tmdb-discover-params";
 
 export type TmdbDiscoverResult = TmdbCatalogResult & {
   voteAverage: number | null;
@@ -532,7 +549,7 @@ export const discoverTmdb = async (
   const kind: TitleKind = options.kind ?? "MOVIE";
   const params = discoverTmdbParams(options);
 
-  const data = await tmdbFetch<{ results?: TmdbDiscoverItem[] }>(
+  const data = await tmdbFetchReadable<{ results?: TmdbDiscoverItem[] }>(
     kind === "SERIES" ? "/discover/tv" : "/discover/movie",
     params,
   );
@@ -584,9 +601,6 @@ export const searchTmdbTitles = async (
   });
 };
 
-/** `/search/movie` or `/search/tv` in en-US, first page. */
-export const searchTmdbTitlesEn = (query: string, kind: TitleKind) => searchTmdbTitles(query, kind, "en-US");
-
 export type TmdbRelatedKind = "recommendations" | "similar";
 
 /**
@@ -603,7 +617,7 @@ export const getTmdbRelated = async (
 ): Promise<TmdbDiscoverResult[]> => {
   const segment = kind === "SERIES" ? "tv" : "movie";
   try {
-    const data = await tmdbFetch<{ results?: TmdbDiscoverItem[] }>(
+    const data = await tmdbFetchReadable<{ results?: TmdbDiscoverItem[] }>(
       `/${segment}/${tmdbId}/${relation}`,
       { page: String(page) },
     );
@@ -741,7 +755,13 @@ const fetchTmdbDetails = async (
     }),
     { store: false },
   )) as TmdbMovieDetailsPayload | TmdbTvDetailsPayload;
-  const details = parseTmdbDetails(data);
+  const readable = hasUnreadableNames(data)
+    ? withReadableNames(
+        data,
+        (await fetchTmdbJson(path, tmdbSearch(path, { language: "en-US" }), { store: false }).catch(() => data)) as object,
+      )
+    : data;
+  const details = parseTmdbDetails(readable);
   return {
     ...details,
     overview: await overviewWithFallback(segment, details.tmdbId, details.overview),
@@ -862,7 +882,7 @@ export const searchTmdbMultiDirectors = async (query: string): Promise<DirectorH
   if (!trimmed) {
     return [];
   }
-  const data = await tmdbFetch<{ results: TmdbPersonHit[] }>("/search/multi", { query: trimmed });
+  const data = await tmdbFetchReadable<{ results: TmdbPersonHit[] }>("/search/multi", { query: trimmed });
   return directorsAmong(
     data.results.filter((item) => item.media_type === "person"),
     trimmed,
@@ -875,7 +895,7 @@ export const searchTmdbPeople = async (query: string): Promise<PersonHit[]> => {
   if (!trimmed) {
     return [];
   }
-  const data = await tmdbFetch<{ results: TmdbPersonHit[] }>("/search/person", { query: trimmed });
+  const data = await tmdbFetchReadable<{ results: TmdbPersonHit[] }>("/search/person", { query: trimmed });
   return toPersonHits(data.results);
 };
 
@@ -903,7 +923,7 @@ export const getTmdbPersonFilmography = async (
   role: PersonRole,
 ): Promise<PersonFilmography> => {
   const [person, credits] = await Promise.all([
-    tmdbFetch<{
+    tmdbFetchReadable<{
       id: number;
       name?: string;
       profile_path?: string | null;
@@ -913,7 +933,7 @@ export const getTmdbPersonFilmography = async (
       deathday?: string | null;
       place_of_birth?: string | null;
     }>(`/person/${personId}`),
-    tmdbFetch<TmdbCombinedCredits>(`/person/${personId}/combined_credits`),
+    tmdbFetchReadable<TmdbCombinedCredits>(`/person/${personId}/combined_credits`),
   ]);
   const name = person.name?.trim() || "";
   const isoDate = (value: string | null | undefined) => (value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null);
@@ -985,8 +1005,8 @@ export const findTmdbWorkByImdbId = async (
 /** `/person/:id` + `combined_credits`, the same cached responses the filmography reads. */
 export const getTmdbPersonCredits = async (personId: number) => {
   const [person, credits] = await Promise.all([
-    tmdbFetch<{ id: number; name?: string; profile_path?: string | null }>(`/person/${personId}`),
-    tmdbFetch<TmdbCombinedCredits>(`/person/${personId}/combined_credits`),
+    tmdbFetchReadable<{ id: number; name?: string; profile_path?: string | null }>(`/person/${personId}`),
+    tmdbFetchReadable<TmdbCombinedCredits>(`/person/${personId}/combined_credits`),
   ]);
   return {
     person: { id: person.id, name: person.name?.trim() || "", profilePath: person.profile_path ?? null },
@@ -1153,5 +1173,5 @@ export const getTmdbMovieReleaseInfo = async (tmdbId: number): Promise<TmdbMovie
 export const getTmdbMovieCollection = async (tmdbId: number): Promise<TmdbCollectionPayload | null> => {
   const movie = await tmdbFetch<Pick<TmdbMovieDetailsPayload, "belongs_to_collection">>(`/movie/${tmdbId}`);
   const collectionId = collectionIdOf(movie.belongs_to_collection);
-  return collectionId ? tmdbFetch<TmdbCollectionPayload>(`/collection/${collectionId}`) : null;
+  return collectionId ? tmdbFetchReadable<TmdbCollectionPayload>(`/collection/${collectionId}`) : null;
 };

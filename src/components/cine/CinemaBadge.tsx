@@ -18,16 +18,16 @@ export const CinemaBadge = ({ release }: { release: { status: "now" | "upcoming"
   return (
     <div className="space-y-2">
       {showing ? (
-        <span className="inline-flex items-center gap-2 rounded-full bg-cine px-3 py-1 text-sm font-semibold text-ink shadow-[0_0_18px_rgb(var(--cine-rgb)/0.45)]">
-          <span className="size-1.5 rounded-full bg-ink" aria-hidden="true" />
+        <span className="vidrio inline-flex h-8 items-center gap-2 px-3 text-sm font-semibold">
+          <span className="size-1.5 rounded-full bg-white" aria-hidden="true" />
           En cines
         </span>
       ) : (
-        <span className="inline-flex items-center gap-2 rounded-full border border-cine/70 px-3 py-1 text-sm font-semibold text-cine">
+        <span className="vidrio inline-flex h-8 items-center gap-2 px-3 text-sm font-semibold">
           Llega el {formatShortDay(release.mxReleaseDate)}
         </span>
       )}
-      <p className="text-xs text-mist">
+      <p className="text-sm text-[#c4cad1]">
         Ver horarios en{" "}
         {CHAINS.map((chain, index) => (
           <span key={chain.name}>
@@ -36,7 +36,7 @@ export const CinemaBadge = ({ release }: { release: { status: "now" | "upcoming"
               href={showing ? chain.now : chain.upcoming}
               target="_blank"
               rel="noopener"
-              className={cn("relative font-medium text-fog underline-offset-2 hover:text-paper hover:underline", focusRing)}
+              className={cn("relative font-medium text-[#e6e9ec] underline-offset-2 hover:text-paper hover:underline", focusRing)}
             >
               {chain.name}
               <span aria-hidden="true"> ↗</span>

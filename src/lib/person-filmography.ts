@@ -15,14 +15,6 @@ export type PersonRole = (typeof PERSON_ROLES)[number];
 export const isPersonRole = (value: unknown): value is PersonRole =>
   PERSON_ROLES.includes(value as PersonRole);
 
-export const PERSON_ROLE_LABEL: Record<PersonRole, string> = {
-  director: "Director",
-  reparto: "Reparto",
-  fotografia: "Dirección de fotografía",
-  guion: "Guion",
-  musica: "Música",
-};
-
 /**
  * Why a credit is not part of the work (FIL-I16-3): it goes to «Otras
  * apariciones» instead of the filmography.
@@ -381,29 +373,6 @@ export const menuRoles = (
   );
 };
 
-const plural = (count: number, one: string, many: string) =>
-  `${count} ${count === 1 ? one : many}`;
-
-/** «Director · 12 películas · 3 series», «Reparto · 40 títulos». */
-export const personRoleLine = (summary: Pick<PersonFilmography, "role" | "movies" | "series">) => {
-  const label = PERSON_ROLE_LABEL[summary.role];
-  if (summary.role !== "director") {
-    return `${label} · ${plural(summary.movies + summary.series, "título", "títulos")}`;
-  }
-  const parts = [label];
-  if (summary.movies > 0) {
-    parts.push(plural(summary.movies, "película", "películas"));
-  }
-  if (summary.series > 0) {
-    parts.push(plural(summary.series, "serie", "series"));
-  }
-  return parts.join(" · ");
-};
-
-/** «1992–2023», or one year. */
-export const personYearsLabel = (years: PersonFilmography["years"]) =>
-  !years ? null : years.from === years.to ? String(years.from) : `${years.from}–${years.to}`;
-
 /** Lowercase, no accents or punctuation, single spaces. */
 export const normalizePersonName = (value: string) =>
   value
@@ -564,37 +533,60 @@ export const resolvePersonQuery = <T extends Pick<DirectorHit, "name" | "profile
 export const PERSON_TIPO = "persona";
 export const isPersonTipo = (tipo: string | null | undefined) => tipo === PERSON_TIPO || tipo === "director";
 
-/** `/buscar?persona=…`: the person view, keeping what was typed for «atrás». */
+/** `?tipo=pelicula|serie`: the Películas and Series chips. */
+export const KIND_TIPO = { MOVIE: "pelicula", SERIES: "serie" } as const;
+
 /** `&ver=todas`: the person's «Ver las N» wall (FIL-99). */
 export const WALL_PARAM = "ver";
 export const WALL_VALUE = "todas";
 
+/** What Buscar was doing when a person was opened: it rides along, so «atrás» and a film logged from there keep it. */
+export type PersonSearchContext = {
+  query?: string | null;
+  /** The «Persona» filter is on: «atrás» lands on it. */
+  mode?: "titles" | "person" | null;
+  /** The Películas or Series chip. */
+  kind?: "ALL" | "MOVIE" | "SERIES";
+  /** Diario mode: the day being logged, and that a film from here goes to the Diario. */
+  watchedDate?: string | null;
+  watchedDestination?: boolean;
+};
+
+/** `/buscar?persona=…`: the person view, keeping what was typed for «atrás». */
 export const buildPersonSearchHref = ({
   personId,
   role,
   name,
   query,
   mode,
+  kind,
+  watchedDate,
+  watchedDestination,
 }: {
   personId: number;
   role: PersonRole;
   name?: string | null;
-  query?: string | null;
-  /** The «Persona» filter is on: «atrás» lands on it. */
-  mode?: "person" | null;
-}) => {
+} & PersonSearchContext) => {
   const params = new URLSearchParams();
   const q = query?.trim();
   if (q) {
     params.set("q", q);
   }
-  if (mode) {
+  if (mode === "person") {
     params.set("tipo", PERSON_TIPO);
+  } else if (kind && kind !== "ALL") {
+    params.set("tipo", KIND_TIPO[kind]);
   }
   params.set("persona", String(personId));
   params.set("rol", role);
   if (name?.trim()) {
     params.set("nombre", name.trim());
+  }
+  if (watchedDate) {
+    params.set("fecha", watchedDate);
+  }
+  if (watchedDestination) {
+    params.set("destino", "visto");
   }
   return `/buscar?${params.toString()}`;
 };

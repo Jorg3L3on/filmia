@@ -21,51 +21,16 @@ import { getRecentArrivals, getServiceCharts } from "@/lib/service-charts-store"
 import { parseStoredStreamingPlatforms } from "@/lib/streaming-platforms";
 import { FICHA_PIN_LENS, SEARCH_PIN_LENS, searchPinBlocker } from "@/lib/tonight/pin";
 import { isHHMM, parseNightEnds } from "@/lib/tonight/time";
-import type { PickEventKind } from "@/lib/tonight";
 import {
   deleteLatestPickEvent,
-  isPickEventKind,
   recordPickEvents as persistPickEvents,
   scheduleTonightRecompute,
 } from "@/lib/tonight-store";
-
-export type PickEventInput = {
-  /** The user's own title; omit for a recommendation that is not in the library yet. */
-  titleId?: string;
-  /** The film itself; needed when there is no `titleId`. */
-  catalogId?: string;
-  kind: PickEventKind;
-  lens?: string | null;
-};
-
-const MAX_BATCH = 40;
-
-/** Impressions, skips and opens from the sala — batched, fire-and-forget. */
-export const recordPickEvents = async (events: PickEventInput[]) => {
-  const userId = await requireUserId();
-  const clean = events
-    .filter(
-      (event) =>
-        ((typeof event.titleId === "string" && event.titleId.length > 0) ||
-          (typeof event.catalogId === "string" && event.catalogId.length > 0)) &&
-        isPickEventKind(event.kind),
-    )
-    .slice(0, MAX_BATCH);
-  await persistPickEvents(userId, clean);
-};
 
 /** «Ahora no»: hide for 14 nights and teach the ranker. */
 export const markNotTonight = async (titleId: string, lens?: string | null) => {
   const userId = await requireUserId();
   await persistPickEvents(userId, [{ titleId, kind: "not_tonight", lens }]);
-  scheduleTonightRecompute(userId);
-  refreshAfterSave();
-};
-
-/** «Deshacer» on «Ahora no»: the title is back tonight and the ranker forgets the skip. */
-export const undoNotTonight = async (titleId: string) => {
-  const userId = await requireUserId();
-  await deleteLatestPickEvent(userId, "not_tonight", { titleId });
   scheduleTonightRecompute(userId);
   refreshAfterSave();
 };
@@ -163,21 +128,6 @@ export const pinTonightFromFicha = async (titleId: string): Promise<PinTonightFr
   scheduleTonightRecompute(userId);
   refreshAfterSave();
   return { ok: true, addedToWatchlist: !inWatchlist };
-};
-
-/**
- * Más así / Menos así from the «Por qué esta» sheet, and «No me interesa» on a recommendation.
- * A film in the library is addressed by its `titleId`; a recommendation, by its `catalogId`.
- */
-export const sendTasteFeedback = async (
-  ref: { titleId?: string; catalogId?: string },
-  kind: "more_like" | "less_like",
-  lens?: string | null,
-) => {
-  const userId = await requireUserId();
-  await persistPickEvents(userId, [{ ...ref, kind, lens }]);
-  scheduleTonightRecompute(userId);
-  refreshAfterSave();
 };
 
 /** «Deshacer» on «No me interesa»: the recommendation may come back and Hoy unlearns the «Menos así». */

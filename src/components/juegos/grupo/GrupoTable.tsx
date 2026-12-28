@@ -9,6 +9,7 @@ import { Elenco, type Gesto } from "@/components/juegos/monstruitos/Monstruito";
 import { Ic } from "@/components/juegos/piezas/Ic";
 import { Boleto, cabe, Cifra, Medidor, NumeroQueCae, u, vuela } from "@/components/juegos/piezas/Piezas";
 import { cn } from "@/lib/cn";
+import { useBackToClose } from "@/lib/use-back-to-close";
 import type { CaidaFase } from "@/lib/juegos/caida";
 import {
   canSwap,
@@ -119,6 +120,7 @@ export const GrupoTable = ({ state, dispatch, forma, sala }: { state: GrupoState
   const [reparto, setReparto] = useState<Reparto | null>(null);
   /** «Reto»: choosing the rival. «Cambio»: the place in the deck whose hidden film was just changed, so the new one flashes in. */
   const [picking, setPicking] = useState(false);
+  useBackToClose(picking, () => setPicking(false));
   const [cambiado, setCambiado] = useState<string | null>(null);
   const timers = useRef<number[]>([]);
 

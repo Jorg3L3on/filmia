@@ -10,6 +10,8 @@ import {
 import { FilmiaListDraftPanel } from "@/components/filmia-lists/admin/draft/FilmiaListDraftPanel";
 import { ListItemOrderControls } from "@/components/ListItemOrderControls";
 import { PosterImage } from "@/components/PosterImage";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { answerOr } from "@/lib/action-answer";
 import { cn } from "@/lib/cn";
 import {
   attributionLabel,
@@ -71,7 +73,7 @@ const toForm = (list: FilmiaEditorList): Form => ({
   items: list.items,
 });
 
-const label = "flex flex-col gap-1 text-sm text-fog";
+const label = "adm-campo";
 
 /** /admin/listas-filmia (FIL-I82-4): pick or create a list, fill its source, add and order titles, publish. */
 export const FilmiaListsEditor = ({
@@ -94,7 +96,20 @@ export const FilmiaListsEditor = ({
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<FilmiaEditorTitle[]>([]);
 
+  // The list asked for while this one has changes not saved: the dialog decides.
+  const [leaving, setLeaving] = useState<{ to: string | null } | null>(null);
+
   const pick = (id: string | null) => {
+    if (id === selected && id !== null) return;
+    if (JSON.stringify(current ? toForm(current) : EMPTY) !== JSON.stringify(form)) {
+      setLeaving({ to: id });
+      return;
+    }
+    show(id);
+  };
+
+  const show = (id: string | null) => {
+    setLeaving(null);
     setSelected(id);
     const list = lists.find((row) => row.id === id);
     setForm(list ? toForm(list) : EMPTY);
@@ -107,7 +122,10 @@ export const FilmiaListsEditor = ({
     if (words.length < 2) return;
     let live = true;
     const timer = setTimeout(async () => {
-      const found = await searchFilmiaListTitlesAction(words);
+      const found = await answerOr(() => searchFilmiaListTitlesAction(words), (error) => {
+        if (live) setProblems([error]);
+        return [];
+      });
       if (live) setHits(found);
     }, 250);
     return () => {
@@ -146,7 +164,7 @@ export const FilmiaListsEditor = ({
       return;
     }
     startTransition(async () => {
-      const result = await saveFilmiaListAction({
+      const result = await answerOr(() => saveFilmiaListAction({
         id: form.id,
         name: form.name,
         description: form.description,
@@ -157,7 +175,7 @@ export const FilmiaListsEditor = ({
         year: form.year ? Number(form.year) : null,
         catalogIds: form.items.map((item) => item.catalogId),
         pendingCatalogIds: form.items.filter((item) => item.pending).map((item) => item.catalogId),
-      });
+      }), (error) => ({ ok: false as const, problems: [error] }));
       if (!result.ok) {
         setProblems(result.problems);
         return;
@@ -173,7 +191,7 @@ export const FilmiaListsEditor = ({
   const publish = (published: boolean) => {
     if (!current) return;
     startTransition(async () => {
-      const result = await setFilmiaListPublishedAction(current.id, published);
+      const result = await answerOr(() => setFilmiaListPublishedAction(current.id, published), (error) => ({ ok: false as const, problems: [error] }));
       if (!result.ok) {
         setProblems(result.problems);
         return;
@@ -185,19 +203,29 @@ export const FilmiaListsEditor = ({
   };
 
   const dirty = current ? JSON.stringify(toForm(current)) !== JSON.stringify(form) : true;
-  const publishBlocker = dirty ? "Guarda los cambios antes de publicar" : pendingCount > 0 ? "Confirma los títulos «por confirmar» antes de publicar" : undefined;
+  const publishBlocker = dirty ? "Guarda los cambios para poder publicarla." : pendingCount > 0 ? "Confirma los títulos «por confirmar» para poder publicarla." : undefined;
 
   return (
     <div className="flex flex-col gap-6" data-part="filmia-lists-admin">
-      <section className="flex flex-col gap-2" aria-label="Tus listas">
+      <ConfirmDialog
+        open={leaving != null}
+        onClose={() => setLeaving(null)}
+        title="¿Dejar los cambios?"
+        description={`Lo que cambiaste en «${form.name.trim() || "la lista nueva"}» no está guardado y se pierde.`}
+        confirmLabel="Dejar los cambios"
+        onConfirm={() => {
+          if (leaving) show(leaving.to);
+        }}
+      />
+      <section className="adm-parte" aria-label="Tus listas">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold uppercase tracking-[0.08em] text-fog">Listas</h2>
+          <h2>Listas</h2>
           <button type="button" onClick={() => pick(null)} className={buttonClass({ variant: "secondary", size: "sm" })}>
             Nueva lista
           </button>
         </div>
         {lists.length === 0 ? (
-          <p className="text-sm text-fog">Todavía no hay listas.</p>
+          <p className="text-fog">Todavía no hay listas.</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {lists.map((list) => (
@@ -207,18 +235,12 @@ export const FilmiaListsEditor = ({
                   onClick={() => pick(list.id)}
                   aria-current={list.id === selected ? "true" : undefined}
                   data-admin-filmia-list={list.slug}
-                  className={cn(
-                    "flex min-h-14 w-full flex-col justify-center rounded-2xl border bg-well px-4 py-2.5 text-left",
-                    list.id === selected ? "border-accent" : "border-line hover:border-chrome",
-                    focusRing,
-                  )}
+                  className={cn("vidrio adm-fila", list.id === selected && "vidrio-elegido", focusRing)}
                 >
-                  <span className="font-semibold text-paper">{list.name}</span>
-                  <span className="text-xs text-fog">
+                  <span>{list.name}</span>
+                  <span>
                     {attributionLabel(list)} · {list.items.length} títulos ·{" "}
-                    <span className={list.published ? "text-success" : undefined}>
-                      {list.published ? "publicada" : "borrador"}
-                    </span>
+                    {list.published ? "publicada" : "borrador"}
                   </span>
                 </button>
               </li>
@@ -227,11 +249,11 @@ export const FilmiaListsEditor = ({
         )}
       </section>
 
-      <section className="flex flex-col gap-4 rounded-2xl border border-line bg-well p-4" aria-label="Editor">
+      <section className="vidrio-panel adm-panel gap-4" aria-label="Editor">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-serif text-xl font-semibold text-paper">{form.id ? "Editar lista" : "Nueva lista"}</h2>
           {current ? (
-            <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", current.published ? "bg-success/15 text-success" : "bg-chrome text-fog")}>
+            <span className="rounded-full bg-white/12 px-3 py-1 text-sm font-semibold text-paper">
               {current.published ? "Publicada" : "Borrador"}
             </span>
           ) : null}
@@ -252,7 +274,7 @@ export const FilmiaListsEditor = ({
         </label>
 
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm text-fog">Tipo</legend>
+          <legend className="mb-1.5 text-fog">Tipo</legend>
           <div className="flex flex-wrap gap-2">
             {(
               [
@@ -262,10 +284,7 @@ export const FilmiaListsEditor = ({
             ).map(([value, text]) => (
               <label
                 key={value}
-                className={cn(
-                  "flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm",
-                  form.source === value ? "border-accent text-paper" : "border-line text-fog",
-                )}
+                className={cn("vidrio adm-opcion", form.source === value && "vidrio-elegido")}
               >
                 <input
                   type="radio"
@@ -273,7 +292,7 @@ export const FilmiaListsEditor = ({
                   value={value}
                   checked={form.source === value}
                   onChange={() => set("source", value)}
-                  className="accent-[var(--color-accent)]"
+                  className="sr-only"
                 />
                 {text}
               </label>
@@ -325,61 +344,60 @@ export const FilmiaListsEditor = ({
         <FilmiaListDraftPanel aiOn={aiOn} pendingCount={pendingCount} onDraft={addDraft} />
 
         <div className="flex flex-col gap-2">
-          <h3 className="text-sm font-semibold text-paper">Títulos ({form.items.length})</h3>
+          <h3 className="font-semibold text-paper">Títulos ({form.items.length})</h3>
           {form.items.length === 0 ? (
-            <p className="text-sm text-fog">Busca abajo y agrega títulos.</p>
+            <p className="text-fog">Busca abajo y agrega títulos.</p>
           ) : (
-            <ol className="flex flex-col gap-2" data-filmia-list-items>
+            <ol className="adm-titulos" data-filmia-list-items>
               {form.items.map((item, index) => (
                 <li
                   key={item.catalogId}
-                  className={cn(
-                    "flex items-center gap-3 rounded-xl border px-2 py-1.5",
-                    item.pending ? "border-star/60 bg-star/5" : "border-line",
-                  )}
                   data-filmia-list-item-pending={item.pending ? "true" : undefined}
                 >
-                  <span className="w-5 text-right text-xs tabular-nums text-fog">{index + 1}</span>
-                  <div className="w-9 shrink-0">
-                    <PosterImage name={item.name} posterPath={item.posterPath} tmdbSize="w185" className="rounded-md" sizes="36px" />
+                  <span className="is-orden">{index + 1}</span>
+                  <div className="w-11 shrink-0">
+                    <PosterImage name={item.name} posterPath={item.posterPath} tmdbSize="w185" className="rounded-md" sizes="44px" />
                   </div>
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate text-sm text-paper">
+                  <span className="is-nombre">
+                    <span className="text-paper">
                       {item.name}
                       {item.year ? <span className="text-fog"> · {item.year}</span> : null}
                     </span>
                     {item.pending || item.where ? (
-                      <span className="flex flex-wrap items-center gap-x-2 text-xs text-fog">
+                      <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-fog">
                         {item.pending ? (
                           <>
-                            <span className="font-semibold text-star">Por confirmar</span>
+                            <span className="font-semibold text-paper">Por confirmar</span>
                             <button
                               type="button"
                               onClick={() => confirm(item.catalogId)}
-                              className={cn("min-h-8 rounded-full font-semibold text-accent underline-offset-2 hover:underline", focusRing)}
+                              className={buttonClass({ variant: "secondary", size: "sm" })}
                               aria-label={`Confirmar ${item.name}`}
                             >
                               Confirmar
                             </button>
                           </>
                         ) : null}
-                        {item.where ? <span className="truncate">{item.where}</span> : null}
+                        {item.where ? <span>{item.where}</span> : null}
                       </span>
                     ) : null}
                   </span>
-                  <ListItemOrderControls
-                    canMoveUp={index > 0}
-                    canMoveDown={index < form.items.length - 1}
-                    onMove={(direction) => move(index, direction)}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => set("items", form.items.filter((row) => row.catalogId !== item.catalogId))}
-                    className={cn("min-h-11 rounded-full px-3 text-xs text-fog hover:text-danger", focusRing)}
-                    aria-label={`Quitar ${item.name}`}
-                  >
-                    Quitar
-                  </button>
+                  <div className="is-botones">
+                    <ListItemOrderControls
+                      size="lg"
+                      canMoveUp={index > 0}
+                      canMoveDown={index < form.items.length - 1}
+                      onMove={(direction) => move(index, direction)}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => set("items", form.items.filter((row) => row.catalogId !== item.catalogId))}
+                      className={buttonClass({ variant: "ghost" })}
+                      aria-label={`Quitar ${item.name}`}
+                    >
+                      Quitar
+                    </button>
+                  </div>
                 </li>
               ))}
             </ol>
@@ -400,11 +418,11 @@ export const FilmiaListsEditor = ({
           {shownHits.length > 0 ? (
             <ul className="flex flex-col gap-1.5" data-filmia-list-hits>
               {shownHits.map((hit) => (
-                <li key={hit.catalogId} className="flex items-center gap-3 rounded-xl px-2 py-1">
+                <li key={hit.catalogId} className="flex items-center gap-3 py-1.5">
                   <div className="w-8 shrink-0">
                     <PosterImage name={hit.name} posterPath={hit.posterPath} tmdbSize="w185" className="rounded-md" sizes="32px" />
                   </div>
-                  <span className="min-w-0 flex-1 truncate text-sm text-paper">
+                  <span className="min-w-0 flex-1 text-paper [overflow-wrap:anywhere]">
                     {hit.name}
                     <span className="text-fog">
                       {hit.year ? ` · ${hit.year}` : ""} · {hit.kind === "SERIES" ? "Serie" : "Película"}
@@ -422,18 +440,18 @@ export const FilmiaListsEditor = ({
               ))}
             </ul>
           ) : query.trim().length >= 2 ? (
-            <p className="text-sm text-fog">Sin resultados en el catálogo de Filmia.</p>
+            <p className="text-fog">Sin resultados en el catálogo de Filmia.</p>
           ) : null}
         </div>
 
         {problems.length > 0 ? (
-          <ul role="alert" className="flex flex-col gap-1 text-sm text-danger">
+          <ul role="alert" className="vidrio-aviso flex flex-col gap-1">
             {problems.map((problem) => (
               <li key={problem}>{problem}</li>
             ))}
           </ul>
         ) : notice ? (
-          <p role="status" className="text-sm text-success">
+          <p role="status" data-tono="bien">
             {notice}
           </p>
         ) : null}
@@ -444,7 +462,7 @@ export const FilmiaListsEditor = ({
           </button>
           {current ? (
             current.published ? (
-              <button type="button" onClick={() => publish(false)} disabled={pending} className={buttonClass({ variant: "ghost" })}>
+              <button type="button" onClick={() => publish(false)} disabled={pending} className={buttonClass({ variant: "secondary" })}>
                 Despublicar
               </button>
             ) : (
@@ -452,19 +470,24 @@ export const FilmiaListsEditor = ({
                 type="button"
                 onClick={() => publish(true)}
                 disabled={pending || publishBlocker !== undefined}
-                title={publishBlocker}
-                className={buttonClass({ variant: "success" })}
+                aria-describedby={publishBlocker ? "publicar-falta" : undefined}
+                className={buttonClass({ variant: "secondary" })}
               >
                 Publicar
               </button>
             )
           ) : null}
           {current?.published ? (
-            <a href={filmiaListHref(current.slug)} className="text-sm text-star underline-offset-2 hover:underline">
-              Ver en Listas →
+            <a href={filmiaListHref(current.slug)} className={buttonClass({ variant: "ghost" })}>
+              Ver en Listas
             </a>
           ) : null}
         </div>
+        {current && !current.published && publishBlocker ? (
+          <p id="publicar-falta" className="adm-nota" data-publish-blocker>
+            {publishBlocker}
+          </p>
+        ) : null}
       </section>
     </div>
   );

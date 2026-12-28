@@ -89,7 +89,7 @@ describe("Admin · stats (FIL-I37-3)", () => {
     );
     assert.match(html, /962/);
     assert.match(html, /96 %/);
-    assert.match(html, /bg-danger/);
+    assert.match(html, /data-tono="mal" style="width:96%"/);
     assert.match(html, /Quedan 38/);
   });
 });

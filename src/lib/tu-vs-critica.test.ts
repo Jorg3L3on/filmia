@@ -20,7 +20,7 @@ test("tu calificación aparece junto a la de IMDb y Rotten Tomatoes", () => {
   const html = renderToStaticMarkup(
     createElement(TuVsCritica, { ...input, name: "Barbie", rating: 8, imdbHref: null }),
   );
-  assert.match(html, /Tú 8\/10/);
+  assert.match(html, /Tú <span[^>]*aria-label="4\.0 de 5 estrellas"/);
   assert.match(html, /IMDb 6\.8/);
   assert.match(html, /88%/);
 });

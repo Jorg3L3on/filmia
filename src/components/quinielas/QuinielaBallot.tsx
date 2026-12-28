@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { vote } from "@/app/actions/quiniela";
+import { Trazo } from "@/components/juegos/portada/Trazos";
 import { BackDisc } from "@/components/PageHeader";
 import { PosterImage } from "@/components/PosterImage";
-import { cn } from "@/lib/cn";
 import type { CeremonyInfo } from "@/lib/quinielas/hub-core";
 import {
   ballotSections,
@@ -18,7 +18,6 @@ import {
   type BallotSection,
 } from "@/lib/quinielas/view";
 import { showActionError } from "@/lib/toast-alerts";
-import { buttonClass, focusRing } from "@/lib/ui";
 
 type QuinielaBallotProps = {
   ceremony: CeremonyInfo;
@@ -31,7 +30,7 @@ type QuinielaBallotProps = {
 };
 
 /**
- * La boleta de una quiniela (FIL-I51-2, canvas `Oscar-1-boleta`): one category at a time, one
+ * La boleta de una quiniela (FIL-I51-2, posters and glass in FIL-137): one category at a time, one
  * vote each, changeable until the close. A vote shows at once and goes back to the previous one if
  * the server does not keep it.
  */
@@ -45,6 +44,8 @@ export const QuinielaBallot = ({ ceremony, categories, initialVotes, askedCatego
   const headingRef = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
   const pending = useRef(new Map<string, number>());
+  /** What the server holds: a vote that fails goes back here, never to another that also failed. */
+  const kept = useRef<Record<string, string>>({ ...initialVotes });
   const [warn, setWarn] = useState(false);
 
   const category = categories[index]!;
@@ -94,8 +95,7 @@ export const QuinielaBallot = ({ ceremony, categories, initialVotes, askedCatego
 
   const choose = (nomineeId: string) => {
     const categoryId = category.id;
-    const before = votes[categoryId];
-    if (before === nomineeId) {
+    if (votes[categoryId] === nomineeId) {
       return;
     }
     const attempt = (pending.current.get(categoryId) ?? 0) + 1;
@@ -105,21 +105,23 @@ export const QuinielaBallot = ({ ceremony, categories, initialVotes, askedCatego
     const run = (async () => {
       const result = await vote(ceremony.id, categoryId, nomineeId).catch(() => null);
       setSaving((count) => count - 1);
+      if (result?.ok) kept.current[categoryId] = nomineeId;
       if (result?.ok || pending.current.get(categoryId) !== attempt) {
         return;
       }
       // Only the latest tap of a category may roll it back.
       setVotes((current) => {
         const restored = { ...current };
-        if (before === undefined) delete restored[categoryId];
-        else restored[categoryId] = before;
+        const saved = kept.current[categoryId];
+        if (saved === undefined) delete restored[categoryId];
+        else restored[categoryId] = saved;
         return restored;
       });
       if (result?.reason === "cerrada") {
         showActionError({ title: "La boleta ya cerró", description: "Empezó la ceremonia: ya no se pueden cambiar votos." });
         router.refresh();
       } else {
-        showActionError({ title: "No se guardó tu voto", description: "Se quedó el que tenías. Vuelve a intentarlo." });
+        showActionError({ title: "No se guardó tu voto", description: kept.current[categoryId] ? "Se quedó el que tenías. Vuelve a intentarlo." : "Revisa tu conexión y vuelve a tocarla." });
       }
     })();
     inflight.current.add(run);
@@ -127,180 +129,114 @@ export const QuinielaBallot = ({ ceremony, categories, initialVotes, askedCatego
   };
 
   return (
-    <div className="flex flex-1 flex-col">
-      <div className="flex items-start gap-3">
+    <div className="contents">
+      <header className="ex-cabeza">
         <BackDisc href="/extras/quinielas" label="Volver a las quinielas" />
-        <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-star">
-            {ceremony.awardName} · {index + 1} de {total}
+        <div>
+          <p className="text-[17px] font-semibold leading-[22px]">
+            {ceremony.awardName} {ceremony.year}
           </p>
-          <h1
-            ref={headingRef}
-            tabIndex={-1}
-            id="quiniela-categoria"
-            className="mt-1 font-serif text-[1.9rem] font-semibold leading-none text-paper outline-none"
-          >
-            {category.label}
-          </h1>
+          <p className="qn-nota ex-num">
+            Categoría {index + 1} de {total}
+          </p>
         </div>
-        <Link
-          href={`${base}/boleta`}
-          onClick={afterSaved}
-          className={cn(
-            "press-scale inline-flex h-10 shrink-0 items-center rounded-full border border-chrome bg-well px-3 text-[13px] font-medium text-paper hover:border-star/60",
-            focusRing,
-          )}
-        >
+        <Link href={`${base}/boleta`} onClick={afterSaved} className="ex-vidrio ex-boton is-chico ex-toca">
           Tu boleta
         </Link>
-      </div>
-      <p className="mt-3 text-sm text-fog">
-        ¿Quién se la lleva? Toca una; puedes cambiarla hasta que empiece la ceremonia ({closesLabel}).
-      </p>
+      </header>
 
       {sections.split ? (
-        <div role="group" aria-label="Cine o Televisión" className="mt-3 grid grid-cols-2 gap-1 rounded-full border border-chrome bg-well p-1" data-quiniela-sections>
-          {(["cine", "tv"] as const).map((key) => {
-            const data = sections[key];
-            const on = section === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={on}
-                data-section={key}
-                onClick={() => go(sectionStartIndex(categories, votes, key))}
-                className={cn(
-                  "flex min-h-10 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors",
-                  on ? "bg-star text-ink" : "text-fog hover:text-paper",
-                  focusRing,
-                )}
-              >
-                {key === "cine" ? "Cine" : "Televisión"}
-                <span className={cn("text-xs font-medium", on ? "text-ink/70" : "text-faint")}>
-                  {data.voted}/{data.total}
-                </span>
-              </button>
-            );
-          })}
+        <div role="group" aria-label="Cine o Televisión" className="qn-tramos" data-quiniela-sections>
+          {(["cine", "tv"] as const).map((key) => (
+            <button key={key} type="button" aria-pressed={section === key} data-section={key} onClick={() => go(sectionStartIndex(categories, votes, key))}>
+              {key === "cine" ? "Cine" : "Televisión"}
+              <span className="ex-num">
+                {sections[key].voted}/{sections[key].total}
+              </span>
+            </button>
+          ))}
         </div>
       ) : null}
 
-      <div
-        role="group"
-        aria-labelledby="quiniela-categoria"
-        className="mt-4 grid grid-cols-2 gap-2"
-        data-quiniela-nominees
-      >
+      <div>
+        <h1 ref={headingRef} tabIndex={-1} id="quiniela-categoria" className="ex-sf text-balance text-[28px] leading-[1.08] outline-none">
+          {category.label}
+        </h1>
+        <p className="qn-dice mt-1.5">Vota hasta el {closesLabel}</p>
+      </div>
+
+      <div role="group" aria-labelledby="quiniela-categoria" className="qn-muro" data-quiniela-nominees data-votada={votes[category.id] ? "" : undefined}>
         {category.nominees.map((nominee) => {
           const on = votes[category.id] === nominee.id;
           return (
-            <button
-              key={nominee.id}
-              type="button"
-              aria-pressed={on}
-              data-nominee={nominee.id}
-              onClick={() => choose(nominee.id)}
-              className={cn(
-                "press-scale relative flex min-h-20 items-center gap-2.5 rounded-2xl border bg-surface p-[7px] pr-6 text-left transition-colors",
-                on ? "border-star bg-[#262011]" : "border-chrome hover:border-star/50",
-                focusRing,
-              )}
-            >
-              <span className="relative block aspect-[2/3] w-11 shrink-0 overflow-hidden rounded-lg bg-well">
-                <PosterImage name={nominee.name} posterPath={nominee.posterPath} tmdbSize="w185" sizes="44px" ratio="fill" />
-              </span>
-              <span className="flex min-w-0 flex-col">
-                <span lang="es" className="line-clamp-3 hyphens-auto text-[13.5px] font-semibold leading-tight text-paper [overflow-wrap:anywhere]">
-                  {nominee.name}
+            <button key={nominee.id} type="button" aria-pressed={on} data-nominee={nominee.id} onClick={() => choose(nominee.id)} className="qn-pieza ex-toca">
+              <span className="qn-cartel">
+                <span className="ex-poster">
+                  <PosterImage name={nominee.name} posterPath={nominee.posterPath} tmdbSize="w342" sizes="(max-width: 480px) 30vw, 140px" ratio="fill" />
                 </span>
-                {nominee.detail ? (
-                  <span className="mt-0.5 line-clamp-2 text-xs leading-tight text-fog">{nominee.detail}</span>
+                {on ? (
+                  <span className="qn-palomita" aria-hidden="true">
+                    <Trazo name="ok" size={18} />
+                  </span>
                 ) : null}
               </span>
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "absolute right-[7px] top-[7px] grid size-5 place-items-center rounded-full bg-star text-ink transition-opacity",
-                  on ? "opacity-100" : "opacity-0",
-                )}
-              >
-                <svg viewBox="0 0 24 24" className="size-3" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M5 12.5l4.5 4.5L19 7.5" />
-                </svg>
+              <span className="qn-pieza-texto" lang="es">
+                <b>{nominee.name}</b>
+                {nominee.detail ? <span>{nominee.detail}</span> : null}
               </span>
             </button>
           );
         })}
       </div>
 
-      <div
-        className="sticky bottom-0 z-10 -mx-4 mt-auto bg-gradient-to-t from-canvas via-canvas/95 to-canvas/0 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-6"
-        data-quiniela-bar
-      >
-        <div className="flex items-center gap-2.5">
-          <div
-            className="h-1.5 flex-1 overflow-hidden rounded-full bg-well"
+      <div className="qn-barra" data-quiniela-bar>
+        {warn && missing.length > 0 ? (
+          <div role="alert" className="qn-aviso" data-quiniela-warning>
+            <p>
+              Te {missing.length === 1 ? "falta 1 categoría" : `faltan ${missing.length} categorías`} por votar
+              {sections.split ? ` (Cine ${sections.cine.total - sections.cine.voted}, Televisión ${sections.tv.total - sections.tv.voted})` : ""}.
+            </p>
+            <div className="qn-botones">
+              <button type="button" onClick={() => go(categories.indexOf(missing[0]!))} className="ex-cristal ex-boton is-chico ex-toca">
+                Votar las que faltan
+              </button>
+              <Link href={`${base}/boleta`} onClick={afterSaved} className="ex-vidrio ex-boton is-chico ex-toca">
+                Verla así
+              </Link>
+            </div>
+          </div>
+        ) : null}
+        <div className="qn-lleva">
+          <span
+            className="qn-avance"
             role="progressbar"
             aria-label="Categorías votadas"
             aria-valuemin={0}
             aria-valuemax={total}
             aria-valuenow={voted}
           >
-            <div className="h-full rounded-full bg-star transition-[width]" style={{ width: `${(voted / total) * 100}%` }} />
-          </div>
-          <span className="text-sm text-fog" data-quiniela-count data-saving={saving > 0 || undefined} aria-live="polite">
+            <span style={{ width: `${(voted / total) * 100}%` }} />
+          </span>
+          <span className="ex-num" data-quiniela-count data-saving={saving > 0 || undefined} aria-live="polite">
             {saving > 0 ? "Guardando… " : null}
-            <b className="text-paper">{voted}</b> de {total}
+            <b>{voted}</b> de {total}
           </span>
         </div>
-        {warn && missing.length > 0 ? (
-          <div role="alert" className="mt-3 rounded-2xl border border-star/50 bg-[#262011] p-3 text-sm text-paper" data-quiniela-warning>
-            <p>
-              Te {missing.length === 1 ? "falta 1 categoría" : `faltan ${missing.length} categorías`} sin voto
-              {sections.split ? ` (Cine ${sections.cine.total - sections.cine.voted}, Televisión ${sections.tv.total - sections.tv.voted})` : ""}.
-            </p>
-            <div className="mt-2 flex gap-2">
-              <button
-                type="button"
-                onClick={() => go(categories.indexOf(missing[0]!))}
-                className={buttonClass({ size: "sm", className: "flex-1 bg-star hover:bg-star/90" })}
-              >
-                Votar las que faltan
-              </button>
-              <Link href={`${base}/boleta`} onClick={afterSaved} className={buttonClass({ variant: "ghost", size: "sm", className: "flex-1 border border-chrome" })}>
-                Ver mi boleta así
-              </Link>
-            </div>
-          </div>
-        ) : null}
-        <div className="mt-3 flex gap-2.5">
-          <button
-            type="button"
-            onClick={() => go(index - 1)}
-            disabled={!previous}
-            className={buttonClass({ variant: "ghost", size: "lg", className: "border border-chrome px-5" })}
-          >
-            Anterior
+        <div className="qn-botones">
+          <button type="button" onClick={() => go(index - 1)} disabled={!previous} aria-label="Anterior" className="ex-vidrio qn-disco ex-toca">
+            <Trazo name="atras" size={22} />
           </button>
           {next ? (
-            <button
-              type="button"
-              onClick={() => go(index + 1)}
-              className={buttonClass({ size: "lg", className: "min-w-0 flex-1 bg-star hover:bg-star/90" })}
-            >
-              <span className="truncate">Siguiente: {next.short.toLowerCase()}</span>
+            <button type="button" onClick={() => go(index + 1)} aria-label={`Siguiente: ${next.short.toLowerCase()}`} className="ex-cristal ex-boton ex-toca">
+              Siguiente
+              <Trazo name="sig" size={18} />
             </button>
           ) : missing.length > 0 ? (
-            <button
-              type="button"
-              onClick={() => setWarn(true)}
-              className={buttonClass({ size: "lg", className: "flex-1 bg-star hover:bg-star/90" })}
-            >
+            <button type="button" onClick={() => setWarn(true)} className="ex-cristal ex-boton ex-toca">
               Ver tu boleta
             </button>
           ) : (
-            <Link href={`${base}/boleta`} onClick={afterSaved} className={buttonClass({ size: "lg", className: "flex-1 bg-star hover:bg-star/90" })}>
+            <Link href={`${base}/boleta`} onClick={afterSaved} className="ex-cristal ex-boton ex-toca">
               Ver tu boleta
             </Link>
           )}

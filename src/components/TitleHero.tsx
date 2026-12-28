@@ -4,11 +4,12 @@ import { CriticsPill } from "@/components/CriticsPill";
 import { OriginalTitle } from "@/components/OriginalTitle";
 import { PosterImage } from "@/components/PosterImage";
 import { SharedPoster } from "@/components/SharedPoster";
+import { StarScore } from "@/components/ficha/StarScore";
+import { VistoMark } from "@/components/ficha/VistoMark";
 import { LaurelIcon } from "@/components/watchlist/icons";
 import { cn } from "@/lib/cn";
-import { formatStarScore } from "@/lib/labels";
 import { isRemoteImage } from "@/lib/tmdb";
-import { posterFrame } from "@/lib/ui";
+import { focusRing, posterFrame } from "@/lib/ui";
 
 type TitleHeroProps = {
   titleId: string;
@@ -130,25 +131,24 @@ export const TitleHero = ({
               <span className="shimmer inline-block h-7 w-32 rounded-full" aria-hidden="true" />
             </>
           ) : null}
-          {!hasScores && !imdbPending ? (
-            imdbHref ? (
-              // We have no score, but IMDb has the page: open it there (FIL-61).
-              <a
-                href={imdbHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`Ver la calificación de ${name} en IMDb`}
-                className="inline-flex h-7 items-center gap-1 px-1 text-[11px] leading-none text-mist underline decoration-mist/40 underline-offset-2 transition-colors hover:text-paper"
-              >
-                Ver calificación en IMDb
-                <span aria-hidden="true">↗</span>
-              </a>
-            ) : (
-              <span className="text-[11px] leading-none text-mist">Aún sin calificación en IMDb</span>
-            )
+          {!hasScores && !imdbPending && imdbHref ? (
+            // We have no score, but IMDb has the page: open it there (FIL-61).
+            <a
+              href={imdbHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Ver la calificación de ${name} en IMDb`}
+              className={cn(
+                "vidrio vidrio-toque inline-flex h-9 items-center gap-1.5 px-3.5 text-sm font-medium backdrop-blur-md",
+                focusRing,
+              )}
+            >
+              Ver calificación en IMDb
+              <span aria-hidden="true">↗</span>
+            </a>
           ) : null}
           {awardLabel ? (
-            <span className="inline-flex h-7 max-w-full items-center gap-1 truncate rounded-full border border-star/35 bg-star/10 px-2.5 text-xs font-medium text-star">
+            <span className="vidrio inline-flex h-7 max-w-full items-center gap-1 px-2.5 text-sm font-medium backdrop-blur-md">
               <LaurelIcon />
               <span className="truncate">{awardLabel}</span>
             </span>
@@ -157,25 +157,16 @@ export const TitleHero = ({
             // Yours on a line of its own on the phone (FIL-I36, option B); one row again from sm.
             <div className="flex basis-full flex-wrap items-center justify-center gap-2 sm:contents">
               {rating != null ? (
-                <span className="liquid-glass liquid-glass-pill relative inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-star">
-                  <StarGlyph />
-                  {formatStarScore(rating)}
-                  <span className="font-normal text-fog">· Tu calificación</span>
+                <span className="vidrio inline-flex min-h-7 items-center gap-1.5 px-2.5 text-sm backdrop-blur-md">
+                  <StarScore rating={rating} />
+                  <span>· Tu calificación</span>
                 </span>
               ) : reaction ? (
-                <span className="liquid-glass liquid-glass-pill relative inline-flex h-7 items-center rounded-full px-2.5 text-xs font-semibold text-paper/90">
+                <span className="vidrio inline-flex h-7 items-center px-2.5 text-sm font-semibold backdrop-blur-md">
                   {reaction}
                 </span>
               ) : null}
-              {watched ? (
-                <span
-                  className={cn(
-                    "inline-flex h-7 items-center rounded-full border border-success/40 bg-success-well px-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-success",
-                  )}
-                >
-                  Visto
-                </span>
-              ) : null}
+              {watched ? <VistoMark /> : null}
             </div>
           ) : null}
         </div>
@@ -189,10 +180,11 @@ export const TitleHero = ({
           name={name}
           originalName={originalName}
           labeled
-          className="ficha-enter text-[13px] text-fog"
+          wrap
+          className="ficha-enter text-sm text-paper/85"
           style={{ "--i": 3 } as CSSProperties}
         />
-        <p className="ficha-enter text-[13px] text-fog" style={{ "--i": 3 } as CSSProperties}>
+        <p className="ficha-enter text-sm text-paper/85" style={{ "--i": 3 } as CSSProperties}>
           {dataBits.join(" · ")}
         </p>
         {saga}
@@ -200,9 +192,3 @@ export const TitleHero = ({
     </>
   );
 };
-
-const StarGlyph = () => (
-  <svg viewBox="0 0 24 24" className="size-3.5" fill="currentColor" aria-hidden="true">
-    <path d="m12 4.5 2.1 4.4 4.8.6-3.5 3.3.9 4.8L12 15.4 7.7 17.6l.9-4.8-3.5-3.3 4.8-.6Z" />
-  </svg>
-);

@@ -39,12 +39,6 @@ export type TitleExtrasPatch = {
 
 const storedArrayLength = (value: unknown) => (Array.isArray(value) ? value.length : 0);
 
-/** Esta noche needs keywords + people; refetch when a TMDB title has none stored. */
-export const titleNeedsTasteFeatures = (title: Pick<TitleExtrasRow, "tmdbId" | "tmdbKeywords" | "tmdbPeople">) =>
-  Boolean(title.tmdbId) &&
-  storedArrayLength(title.tmdbKeywords) === 0 &&
-  storedArrayLength(title.tmdbPeople) === 0;
-
 export type FetchedTitleExtras = TmdbTitleExtras & {
   tmdbId?: number | null;
 };

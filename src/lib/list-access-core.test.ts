@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { canOnList, isShareable, roleAtLeast, shareableRoles } from "./list-access-core";
+import { canOnList, roleAtLeast, shareableRoles } from "./list-access-core";
 
 describe("canOnList (FIL-I18-2 matrix)", () => {
   it("a viewer only reads", () => {
@@ -41,13 +41,5 @@ describe("shareableRoles", () => {
 
   it("Favoritas only to look at", () => {
     assert.deepEqual(shareableRoles({ kind: "COLLECTION", slug: "favoritas" }), ["VIEWER"]);
-  });
-
-  it("Quiero ver, Top del año, Por rewatch and the series lists are never shared", () => {
-    assert.equal(isShareable({ kind: "WATCHLIST", slug: "watchlist" }), false);
-    assert.equal(isShareable({ kind: "YEAR_TOP", slug: "top-2026" }), false);
-    assert.equal(isShareable({ kind: "COLLECTION", slug: "por-rewatch" }), false);
-    assert.equal(isShareable({ kind: "COLLECTION", slug: "series-en-progreso" }), false);
-    assert.equal(isShareable({ kind: "COLLECTION", slug: "series-abandonadas" }), false);
   });
 });

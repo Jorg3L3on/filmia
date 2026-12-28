@@ -1,20 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useForma, useMano } from "@/components/juegos/grupo/forma";
 import { Elenco, Monstruito, butaca as tonoDe } from "@/components/juegos/monstruitos/Monstruito";
 import { Ic } from "@/components/juegos/piezas/Ic";
 import { BarraReloj, butacaDe } from "@/components/juegos/sala/Piezas";
 import { Qr } from "@/components/juegos/sala/Qr";
 import { piezasDe } from "@/components/juegos/sala/juegos";
 import { useDespierta } from "@/components/juegos/sala/useDespierta";
-import { useSala } from "@/components/juegos/sala/useSala";
+import { useAviso, useSala } from "@/components/juegos/sala/useSala";
 import "@/components/juegos/juegos.css";
 import "@/components/juegos/cristal.css";
 import "@/components/juegos/grupo/grupo.css";
 import "@/components/juegos/sala/sala.css";
 import type { VistaBase } from "@/lib/juegos/sala/contrato";
 import { numero, type Foto, type Orden } from "@/lib/juegos/sala/core";
+
+/** The step a game is on, whatever each one calls it. */
+const pasoDe = (vista: unknown) => {
+  const { paso, parte, ronda, phase, card } = (vista ?? {}) as { paso?: string; parte?: number; ronda?: number; phase?: string; card?: { n: number } };
+  return [paso, parte, ronda, phase, card?.n].join(":");
+};
 
 /**
  * The screen everybody looks at (FIL-107): the door with the code, the menu and the game. It never
@@ -23,8 +30,18 @@ import { numero, type Foto, type Orden } from "@/lib/juegos/sala/core";
 export const SalaPantalla = ({ clave }: { clave: string }) => {
   const sala = useSala(clave, "pantalla");
   const [ocupado, setOcupado] = useState(false);
-  const [aviso, setAviso] = useState<string | null>(null);
   const { foto } = sala;
+  const [aviso, setAviso] = useAviso(foto);
+  const mano = useMano();
+  const girada = useForma();
+  const forma = mano ? (girada === "tele" ? "acostado" : girada) : "tele";
+  const enMano = mano ? "" : undefined;
+  const escena = useRef<HTMLDivElement>(null);
+  const momento = foto ? `${foto.fase}:${pasoDe(foto.vista)}` : "";
+  // On a phone the stage scrolls: each step starts at its top.
+  useEffect(() => {
+    if (escena.current) escena.current.scrollTop = 0;
+  }, [momento]);
   // Nobody touches this screen while the room plays: it must not go to sleep.
   useDespierta(foto?.yo === "pantalla");
 
@@ -37,7 +54,7 @@ export const SalaPantalla = ({ clave }: { clave: string }) => {
   };
 
   const marco = (contenido: React.ReactNode) => (
-    <div className="jg jg-sala sl cr" data-forma="tele" data-sala="pantalla">
+    <div className="jg jg-sala sl cr" data-forma={forma} data-mano={enMano} data-sala="pantalla">
       <div className="sl-escena">{contenido}</div>
     </div>
   );
@@ -73,7 +90,8 @@ export const SalaPantalla = ({ clave }: { clave: string }) => {
   return (
     <div
       className="jg jg-sala sl cr"
-      data-forma="tele"
+      data-forma={forma}
+      data-mano={enMano}
       data-sala="pantalla"
       data-fase={foto.fase}
       data-fin={foto.fase === "juego" && vista?.fin ? "" : undefined}
@@ -81,7 +99,7 @@ export const SalaPantalla = ({ clave }: { clave: string }) => {
       style={foto.fase === "juego" && piezas ? ({ "--cr-t": piezas.tinte } as CSSProperties) : undefined}
     >
       <Elenco critters={foto.butacas.map((cada) => cada.critter)} />
-      <div className="sl-escena">
+      <div className="sl-escena" ref={escena}>
         {foto.fase === "sala" ? (
           <Puerta
             foto={foto}

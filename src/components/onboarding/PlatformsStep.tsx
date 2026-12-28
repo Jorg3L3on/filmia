@@ -11,11 +11,10 @@ type PlatformsStepProps = {
   value: Platform[];
   onChange: (next: Platform[]) => void;
   isPending: boolean;
-  error: string | null;
   headingRef: RefObject<HTMLHeadingElement | null>;
 };
 
-export const PlatformsStep = ({ value, onChange, isPending, error, headingRef }: PlatformsStepProps) => {
+export const PlatformsStep = ({ value, onChange, isPending, headingRef }: PlatformsStepProps) => {
   const toggle = (platform: Platform) => {
     onChange(value.includes(platform) ? value.filter((item) => item !== platform) : [...value, platform]);
   };
@@ -25,23 +24,14 @@ export const PlatformsStep = ({ value, onChange, isPending, error, headingRef }:
       <StepHeader
         headingRef={headingRef}
         eyebrow="Dónde ves"
-        title={
-          <>
-            Tus <span className="text-accent">plataformas</span>
-          </>
-        }
-        lede="Hoy solo propone lo incluido en tus suscripciones de México. Renta y compra no cuentan."
+        title="Tus plataformas"
+        lede="Inicio solo propone lo incluido en tus suscripciones de México. Renta y compra no cuentan."
       />
-      {error ? (
-        <p role="alert" className="rounded-xl border border-danger-line bg-danger-well px-3 py-2 text-sm text-danger">
-          {error}
-        </p>
-      ) : null}
       <PlatformToggleGrid value={value} onToggle={toggle} disabled={isPending} variant="roomy" />
       <p className="min-h-5 text-sm text-fog" aria-live="polite">
         {value.length === 0
-          ? "Elige al menos una para que Hoy tenga de dónde escoger."
-          : `Hoy buscará en ${formatUserPlatformsList(value)}.`}
+          ? "Elige al menos una para que Inicio tenga de dónde escoger."
+          : `Inicio buscará en ${formatUserPlatformsList(value)}.`}
       </p>
     </div>
   );

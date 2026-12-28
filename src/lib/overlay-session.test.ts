@@ -218,4 +218,30 @@ describe("confirm dialog overlay", { concurrency: 1 }, () => {
     releaseLower();
     assert.equal(harness.html.style.overflow, "auto");
   });
+
+  it("puts the page back where it was when iOS moved it, but never on another page", () => {
+    const open = (harness: ReturnType<typeof createHarness>) =>
+      openOverlaySession({ panel: () => null, onClose: () => {}, env: harness.env });
+    const harness = createHarness();
+    const win = harness.env.window;
+    win.scrollY = 300;
+    win.location = { pathname: "/titulos/1" };
+    win.scrollTo = ({ top }) => {
+      win.scrollY = top;
+    };
+
+    const releaseLower = open(harness);
+    const releaseUpper = open(harness);
+    win.scrollY = 545;
+    releaseUpper();
+    assert.equal(win.scrollY, 545);
+    releaseLower();
+    assert.equal(win.scrollY, 300);
+
+    const release = open(harness);
+    win.location = { pathname: "/diario" };
+    win.scrollY = 0;
+    release();
+    assert.equal(win.scrollY, 0);
+  });
 });

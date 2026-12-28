@@ -6,6 +6,7 @@ import { usePosterAmbientColor } from "@/components/coverflow/usePosterAmbientCo
 import { PlatformLogo } from "@/components/PlatformLogo";
 import { PosterImage } from "@/components/PosterImage";
 import type { SearchRowStatus, SearchRowWiring } from "@/components/tmdb-search/SearchResultRow";
+import { OpeningLight } from "@/components/tmdb-search/OpeningLight";
 import { useHoldMenu } from "@/components/tmdb-search/useHoldMenu";
 import type { Platform } from "@/db";
 import { characterInSpanish } from "@/lib/character-notes";
@@ -92,7 +93,7 @@ const CarouselPoster = ({
       href={href}
       prefetch={false}
       draggable={false}
-      aria-label={`${label}. Abrir ficha`}
+      aria-label={`${label}. Ver ficha`}
       aria-hidden={!center || undefined}
       tabIndex={center ? 0 : -1}
       data-career-poster={center ? "center" : "side"}
@@ -110,10 +111,11 @@ const CarouselPoster = ({
     >
       <span className="persona-card-face">
         <PosterImage name={entry.name} posterPath={entry.posterPath} ratio="fill" sizes="240px" responsive priority={center} />
+        <OpeningLight />
       </span>
       {facts?.imdbRating != null ? (
         <span className="persona-badge is-imdb" aria-hidden="true">
-          <span className="text-[0.78125rem] text-[var(--imdb)]">IMDb</span>
+          <span className="text-sm text-[var(--imdb)]">IMDb</span>
           {facts.imdbRating.toFixed(1)}
         </span>
       ) : null}
@@ -139,7 +141,7 @@ const Arrow = ({ side, onClick, disabled }: { side: "prev" | "next"; onClick: ()
     onClick={onClick}
     // aria-disabled keeps the focus when the last film is reached.
     aria-disabled={disabled || undefined}
-    className={cn("persona-arrow persona-glass press-scale", side === "prev" ? "is-prev" : "is-next", focusRing)}
+    className={cn("persona-arrow vidrio press-scale backdrop-blur-md", side === "prev" ? "is-prev" : "is-next", focusRing)}
   >
     <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={side === "prev" ? "m15 18-6-6 6-6" : "m9 6 6 6-6 6"} />
@@ -288,14 +290,14 @@ const Carousel = ({
 };
 
 const mainButtonClass = cn(
-  "press-scale inline-flex h-[3.25rem] min-w-[min(11.5rem,50vw)] items-center justify-center rounded-full bg-paper px-6 text-base font-semibold whitespace-nowrap text-ink aria-busy:opacity-70 sm:min-w-[12.5rem]",
+  "vidrio vidrio-fuerte press-scale inline-flex h-[3.25rem] min-w-[min(11.5rem,50vw)] items-center justify-center px-6 text-base font-semibold whitespace-nowrap aria-busy:opacity-70 sm:min-w-[12.5rem]",
   focusRing,
 );
 
 const circleClass = (on: boolean) =>
   cn(
-    "press-scale flex size-[3.25rem] shrink-0 items-center justify-center rounded-full transition-colors duration-[var(--duration-hover)] aria-busy:opacity-70",
-    on ? "bg-paper text-ink" : "persona-glass text-paper",
+    "vidrio press-scale flex size-[3.25rem] shrink-0 items-center justify-center aria-busy:opacity-70",
+    on && "vidrio-elegido",
     focusRing,
   );
 
@@ -333,7 +335,7 @@ const FilmActions = ({ film, titleId, status, rows }: { film: CareerFilm; titleI
     // The release alert covers dated films; without a date it is a plain Quiero ver.
     const alert = entry.kind === "MOVIE" && entry.date !== null;
     return (
-      <button type="button" aria-pressed={saved} aria-busy={saving !== null || undefined} onClick={toggleSaved} className={cn(mainButtonClass, saved && "persona-glass bg-transparent text-paper")}>
+      <button type="button" aria-pressed={saved} aria-busy={saving !== null || undefined} onClick={toggleSaved} className={cn(mainButtonClass, saved && "vidrio-elegido")}>
         {saved ? (alert ? "Te avisamos" : "En Quiero ver") : alert ? "Avísame" : "Quiero ver"}
       </button>
     );
@@ -349,7 +351,7 @@ const FilmActions = ({ film, titleId, status, rows }: { film: CareerFilm; titleI
     return (
       <>
         <Link href={href} prefetch={false} onClick={() => rows.onOpen(entry)} className={mainButtonClass}>
-          Abrir ficha
+          Ver ficha
         </Link>
         <Link href={href} prefetch={false} onClick={() => rows.onOpen(entry)} aria-label="Vista. Cambiar tu nota o la fecha en la ficha" className={circleClass(true)}>
           <EyeGlyph />

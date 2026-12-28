@@ -1,14 +1,13 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AdminFrame } from "@/components/admin/AdminFrame";
 import { QuinielaCloseForm, QuinielaWinnerForm } from "@/components/admin/QuinielaAdminForms";
 import { requireAdmin } from "@/lib/admin";
-import { cn } from "@/lib/cn";
-import { utcToMexicoCityLocal } from "@/lib/quinielas/admin";
+import { adminBallotLine, utcToMexicoCityLocal } from "@/lib/quinielas/admin";
 import { loadCategories } from "@/lib/quinielas/ballot-load";
 import { getCeremony } from "@/lib/quinielas/ceremonies";
 import { ceremonyInfo } from "@/lib/quinielas/hub-core";
 import { getClosesAt, getWinners } from "@/lib/quinielas/store";
-import { focusRing } from "@/lib/ui";
+import { dayLabel } from "@/lib/quinielas/view";
 
 export const dynamic = "force-dynamic";
 
@@ -39,31 +38,20 @@ export default async function AdminCeremonyPage({ params }: { params: Promise<{ 
   const announced = Object.keys(winners).length;
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 pb-10" data-admin-quiniela>
-      <header className="flex flex-col gap-1.5">
-        <p className="text-xs uppercase tracking-[0.08em] text-fog">
-          <Link href="/admin/quinielas" className={cn("hover:text-paper", focusRing)}>
-            Admin · Quinielas
-          </Link>{" "}
-          · solo tú
-        </p>
-        <h1 className="font-serif text-[2.1rem] font-semibold leading-tight text-paper">{ceremony.title}</h1>
-        <p className="text-sm text-fog">
-          {announced} de {categories?.length ?? 0} anunciadas · ceremonia el {file.ceremonyOn}.
-        </p>
-      </header>
-
-      <section aria-labelledby="cierre" className="flex flex-col gap-2.5">
-        <h2 id="cierre" className="text-[13px] font-semibold uppercase tracking-[0.06em] text-fog">
-          Cierre de boletas
-        </h2>
+    <AdminFrame
+      data-admin-quiniela
+      back={{ href: "/admin/quinielas", label: "Volver a las quinielas" }}
+      title={ceremony.title}
+      sub={`${announced} de ${categories?.length ?? 0} anunciadas. La ceremonia es el ${dayLabel(file.ceremonyOn)} de ${file.ceremonyOn.slice(0, 4)}.`}
+    >
+      <section aria-labelledby="cierre" className="adm-parte">
+        <h2 id="cierre">Cierre de boletas</h2>
+        <p className="adm-nota">{adminBallotLine(closesAt, new Date())}</p>
         <QuinielaCloseForm ceremonyId={file.id} value={closesAt ? utcToMexicoCityLocal(closesAt) : ""} />
       </section>
 
-      <section aria-labelledby="ganadoras" className="flex flex-col gap-2.5">
-        <h2 id="ganadoras" className="text-[13px] font-semibold uppercase tracking-[0.06em] text-fog">
-          Ganadoras
-        </h2>
+      <section aria-labelledby="ganadoras" className="adm-parte">
+        <h2 id="ganadoras">Ganadoras</h2>
         {(categories ?? []).map((category) => {
           const winner = winners[category.id];
           const nominee = winner ? category.nominees.find((option) => option.id === winner.nomineeId) : null;
@@ -80,6 +68,6 @@ export default async function AdminCeremonyPage({ params }: { params: Promise<{ 
           );
         })}
       </section>
-    </div>
+    </AdminFrame>
   );
 }

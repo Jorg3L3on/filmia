@@ -30,7 +30,6 @@ export const TOAST_COPY = {
   fichaConfirmed: "Ficha confirmada",
   affinityNoted: "Afinidad anotada",
   distanceNoted: "Distancia anotada",
-  topSaved: "Top guardado",
   listDeleted: "Lista eliminada",
   requestApproved: "Solicitud aprobada",
   requestRejected: "Solicitud rechazada",
@@ -70,8 +69,6 @@ export const addedToLists = (count: number) =>
 /** The film or series is what was added: feminine, even when the list name is not. */
 export const addedToNamedList = (name: string) => `Añadida a ${name}`;
 
-export const removedFromNamedList = (name: string) => `Quitada de ${name}`;
-
 /** Poster for a film or series toast. No path → the host draws the variant icon. */
 export const toastPoster = (posterPath: string | null | undefined) =>
   tmdbPosterUrl(posterPath, "w185") ?? undefined;
@@ -90,7 +87,7 @@ export const isNetworkFailure = (error: unknown) => {
 
 type ActionErrorOptions = {
   title: string;
-  /** Shown when there is no Reintentar. A retryable toast uses the recovery line instead. */
+  /** Why it failed. Without one, a toast with Reintentar uses the recovery line. */
   description?: string;
   poster?: string;
   /**
@@ -104,7 +101,7 @@ type ActionErrorOptions = {
 export const showActionError = ({ title, description, poster, retry }: ActionErrorOptions) => {
   showToast({
     title,
-    description: retry ? TOAST_COPY.retryHint : description,
+    description: description || (retry ? TOAST_COPY.retryHint : undefined),
     variant: "error",
     poster,
     action: retry

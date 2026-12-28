@@ -28,6 +28,9 @@ const EXPECTED: Record<string, Record<string, string>> = {
     deleteList: 'requireListAccess(listId, "manage")',
     addTitleToList: "via addTitleToListFor",
     removeTitleFromList: "via removeFromListFor",
+    restoreTitleToList: "restoreToListFor(userId, row)",
+    moveTitleToList: 'listAccessOrThrow(userId, fromListId, "edit_items")',
+    undoMoveToList: "restoreTitleToList(undo)",
     toggleTitleInList: 'requireListAccess(listId, "edit_items")',
     moveListItem: 'requireListAccess(listId, "edit_items")',
     reorderList: 'requireListAccess(listId, "edit_items")',
@@ -84,6 +87,13 @@ describe("list actions are guarded", () => {
       });
     }
   }
+
+  it("restoreToListFor checks the role on the list the undo names", () => {
+    assert.match(
+      read("src/lib/list-writes.ts"),
+      /export const restoreToListFor = [\s\S]*?listAccessOrThrow\(userId, row\.listId, "edit_items"\)/,
+    );
+  });
 
   it("saveNewList only creates lists owned by the caller", () => {
     assert.match(read("src/app/actions/lists.ts"), /const saveNewList[\s\S]*?requireUserId\(\)[\s\S]*?createListFor\(userId,/);

@@ -25,7 +25,7 @@ export const JuegosBlock = ({ tiles }: { tiles: readonly JuegoTile[] }) => {
         <Link
           href={`${JUEGOS_PATH}?desde=bloque`}
           data-juegos-entry="bloque"
-          className={cn("relative -my-2 inline-flex min-h-11 items-center text-sm font-semibold text-accent hover:text-accent-hover", focusRing)}
+          className={cn("vidrio press-scale inline-flex min-h-11 items-center px-4 text-sm font-semibold", focusRing)}
         >
           Ver todos
         </Link>
@@ -36,8 +36,7 @@ export const JuegosBlock = ({ tiles }: { tiles: readonly JuegoTile[] }) => {
             <Link
               href={tile.href}
               className={cn(
-                "flex h-full flex-col gap-2 rounded-[1.4rem] border border-line bg-surface p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,.05)] transition-colors hover:border-line-hover",
-                tile.eyebrow === "De temporada" && "border-star/50 bg-[#211d12]",
+                "vidrio-panel press-scale flex h-full flex-col gap-2 p-3.5",
                 focusRing,
               )}
             >
@@ -49,16 +48,16 @@ export const JuegosBlock = ({ tiles }: { tiles: readonly JuegoTile[] }) => {
                     </span>
                   ))
                 ) : (
-                  <span className="flex size-11 items-center justify-center rounded-xl border border-line bg-chrome text-accent">
+                  <span className="flex size-11 items-center justify-center vidrio !rounded-xl">
                     <JuegosIcon className="size-6" />
                   </span>
                 )}
               </span>
-              <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">{tile.eyebrow}</span>
+              <span className="text-sm font-medium text-fog">{tile.eyebrow}</span>
               <span className="text-base font-semibold text-paper">{tile.name}</span>
               <span className="text-sm leading-snug text-fog">{tile.line}</span>
-              <span className="mt-1 h-1 overflow-hidden rounded-full bg-line" aria-hidden="true">
-                <span className="block h-full rounded-full bg-accent" style={{ width: `${Math.round(tile.progress * 100)}%` }} />
+              <span className="mt-1 h-1 overflow-hidden rounded-full bg-white/20" aria-hidden="true">
+                <span className="block h-full rounded-full bg-white" style={{ width: `${Math.round(tile.progress * 100)}%` }} />
               </span>
             </Link>
           </li>

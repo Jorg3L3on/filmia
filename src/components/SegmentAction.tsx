@@ -1,10 +1,10 @@
 import { cn } from "@/lib/cn";
 import { glassIconClass } from "@/lib/ui";
 
-/** Round glass header action at back-button size (40px), e.g. the Listas «+». */
+/** Round glass header action at back-button size (44px), e.g. the Listas «+». */
 export const segmentActionCompactClass = cn(
   glassIconClass,
-  "group/action size-10 text-accent hover:text-paper",
+  "group/action size-11",
 );
 
 export const SegmentPlusIcon = ({ className }: { className?: string }) => (
@@ -25,7 +25,7 @@ export const SegmentPlusIcon = ({ className }: { className?: string }) => (
 export const SegmentActionTooltip = ({ label }: { label: string }) => (
   <span
     aria-hidden="true"
-    className="pointer-events-none absolute right-0 top-[calc(100%+0.5rem)] z-20 translate-y-1 whitespace-nowrap rounded-lg border border-white/10 bg-[var(--glass-fill-solid)] px-2.5 py-1.5 text-xs font-medium text-paper opacity-0 shadow-panel backdrop-blur-xl transition-[opacity,translate] duration-[var(--duration-hover)] group-hover/action:translate-y-0 group-hover/action:opacity-100 group-focus-visible/action:translate-y-0 group-focus-visible/action:opacity-100 group-active/action:translate-y-0 group-active/action:opacity-100"
+    className="pointer-events-none absolute right-0 top-[calc(100%+0.5rem)] z-20 translate-y-1 whitespace-nowrap rounded-lg border border-white/10 bg-[var(--glass-fill-solid)] px-2.5 py-1.5 text-sm font-medium text-paper opacity-0 shadow-panel backdrop-blur-xl transition-[opacity,translate] duration-[var(--duration-hover)] group-hover/action:translate-y-0 group-hover/action:opacity-100 group-focus-visible/action:translate-y-0 group-focus-visible/action:opacity-100 group-active/action:translate-y-0 group-active/action:opacity-100"
   >
     {label}
   </span>
@@ -36,20 +36,4 @@ export const SegmentActionPlaceholder = () => (
   <span aria-hidden="true" className={cn(segmentActionCompactClass, "pointer-events-none opacity-60")}>
     <SegmentPlusIcon />
   </span>
-);
-
-export const PencilIcon = ({ className }: { className?: string }) => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={2}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-    className={cn("size-4 transition-transform duration-[var(--duration-hover)]", className)}
-  >
-    <path d="M4 20h4L18.5 9.5a2.12 2.12 0 0 0-4-4L4 16v4Z" />
-    <path d="m13.5 6.5 4 4" />
-  </svg>
 );

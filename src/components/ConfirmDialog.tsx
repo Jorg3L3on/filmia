@@ -168,15 +168,15 @@ export const ConfirmDialog = ({
         <div className="flex items-start gap-3">
           <span
             aria-hidden="true"
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-[rgb(255_107_122/0.20)] text-[#ff6b7a] shadow-[inset_0_0_0_1px_rgb(255_107_122/0.55)]"
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-[rgb(244_208_193/0.14)] text-[#f4d0c1] shadow-[inset_0_0_0_1px_rgb(244_208_193/0.5)]"
           >
             {renderGlyph("size-4")}
           </span>
           <div className="min-w-0">
-            <h2 id={titleId} className="text-balance font-serif text-[16.5px] font-medium leading-[21px] text-paper">
+            <h2 id={titleId} className="text-balance font-serif text-lg font-medium leading-6 text-paper">
               {title}
             </h2>
-            <p id={descriptionId} className="mt-0.5 text-[13px] leading-[18px] text-[#c9cfd5]">
+            <p id={descriptionId} className="mt-0.5 text-sm leading-5 text-[#c9cfd5]">
               {description}
             </p>
           </div>
@@ -184,7 +184,7 @@ export const ConfirmDialog = ({
         {error ? (
           <p
             role="alert"
-            className="mt-3 rounded-xl border border-danger-line bg-danger-well px-3 py-2 text-sm text-danger"
+            className="vidrio-aviso mt-3"
           >
             {error}
           </p>
@@ -197,7 +197,7 @@ export const ConfirmDialog = ({
             onClick={handleClose}
             disabled={pending}
             className={cn(
-              "inline-flex min-h-12 items-center justify-center rounded-[15px] border border-[#8b939c] bg-white/10 px-3 text-[14.5px] font-semibold text-paper",
+              "vidrio press-scale inline-flex min-h-12 items-center justify-center px-3 text-[15px] font-semibold",
               "disabled:opacity-60",
               focusRing,
             )}
@@ -210,7 +210,7 @@ export const ConfirmDialog = ({
             disabled={pending}
             aria-busy={pending || undefined}
             className={cn(
-              "confirm-danger inline-flex min-h-12 items-center justify-center gap-2 rounded-[15px] px-3 text-[14.5px] font-semibold",
+              "confirm-danger press-scale inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-3 text-[15px] font-semibold",
               "disabled:opacity-60",
               focusRing,
             )}

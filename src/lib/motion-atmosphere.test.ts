@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { alignShimmers, shouldMountAtmosphere } from "./motion-atmosphere";
-import { cascadeStyle, dockStretchScale } from "./motion-style";
+import { dockStretchScale } from "./motion-style";
 
 const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
 const MARKER = "Rediseño cinemático · A · Sistema y atmósfera (FIL-I46-1)";
@@ -73,12 +73,6 @@ describe("alignShimmers", () => {
 });
 
 describe("cascadeStyle / dockStretchScale", () => {
-  it("passes the item index to the cascade (CSS caps it at 7)", () => {
-    assert.equal((cascadeStyle(3) as Record<string, number>)["--cascade-i"], 3);
-    assert.equal((cascadeStyle(-2) as Record<string, number>)["--cascade-i"], 0);
-    assert.ok(css.includes("min(var(--cascade-i, 0), 7)"));
-  });
-
   it("stretches more for longer jumps, never past 1.9×", () => {
     assert.equal(dockStretchScale(0), 1);
     assert.equal(dockStretchScale(1), 1.35);

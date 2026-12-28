@@ -8,7 +8,7 @@ export const ParaEmpezar = ({ empezar }: { empezar: Empezar | null }) => {
   if (!empezar) return null;
   return (
     <section aria-labelledby="inicio-empezar" data-inicio="empezar" className="inicio-empezar inicio-enter mt-5">
-      <h2 id="inicio-empezar" className="px-3 pb-0.5 pt-2 text-[11px] font-semibold uppercase leading-4 tracking-[0.16em] text-accent">
+      <h2 id="inicio-empezar" className="px-3 pb-0.5 pt-2 text-sm font-semibold leading-5 text-fog">
         {empezar.eyebrow}
       </h2>
       <ol>
@@ -16,13 +16,13 @@ export const ParaEmpezar = ({ empezar }: { empezar: Empezar | null }) => {
           <li key={paso.n}>
             <Link href={paso.href} className={cn("flex min-h-[60px] items-center gap-3 rounded-[18px] px-3 py-2", focusRing)}>
               {paso.done ? (
-                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-success/[0.14] text-success" aria-hidden="true">
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/95 text-[#14181d]" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" className="size-[18px]">
                     <path d="M5 12.5l4.5 4.5L19 7.5" />
                   </svg>
                 </span>
               ) : (
-                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent/[0.16] font-serif text-base font-bold text-accent tabular-nums" aria-hidden="true">
+                <span className="grid size-9 shrink-0 place-items-center rounded-full vidrio font-serif text-base font-bold tabular-nums" aria-hidden="true">
                   {paso.n}
                 </span>
               )}
@@ -31,7 +31,7 @@ export const ParaEmpezar = ({ empezar }: { empezar: Empezar | null }) => {
                   {paso.done ? <span className="sr-only">Hecho: </span> : null}
                   {paso.title}
                 </span>
-                <span className="text-[0.78rem] text-fog text-pretty">{paso.line}</span>
+                <span className="text-sm text-fog text-pretty">{paso.line}</span>
               </span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="size-[18px] shrink-0 text-fog" aria-hidden="true">
                 <path d="M9 6l6 6-6 6" />

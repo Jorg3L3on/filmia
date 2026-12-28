@@ -41,14 +41,14 @@ export const TmdbSearchForm = ({
       <input
         value={query}
         onChange={(event) => onQueryChange(event.target.value)}
-        placeholder="Películas, series o directores"
-        className={`${fieldClass} border-accent/40 py-3 pr-12 text-base shadow-[0_0_0_3px_rgb(var(--accent-rgb)/0.18)]`}
+        placeholder="Película, serie o director"
+        className={`${fieldClass} py-3 pr-12 sm:text-base`}
         autoComplete="off"
         autoFocus
       />
       <button
         type="submit"
-        className={`${focusRing} absolute top-1/2 right-2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-accent hover:bg-accent/10`}
+        className={`${focusRing} absolute top-1/2 right-1 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-paper hover:bg-white/10`}
         aria-label="Buscar"
       >
         <SearchIcon />

@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { CRITTER_COUNT, Elenco, Monstruito } from "@/components/juegos/monstruitos/Monstruito";
 import { Ic } from "@/components/juegos/piezas/Ic";
 import { suena } from "@/lib/juegos/sonidos";
+import { useBackToClose } from "@/lib/use-back-to-close";
 
 const PAGE = 15;
 
-/** Keeps the keyboard inside an open sheet and closes it with Escape. */
+/** Keeps the keyboard inside an open sheet and closes it with Escape or Back. */
 export const useHoja = (onClose: () => void) => {
   const panel = useRef<HTMLElement>(null);
   const close = useRef(onClose);
@@ -34,6 +35,7 @@ export const useHoja = (onClose: () => void) => {
       previous?.focus();
     };
   }, []);
+  useBackToClose(true, onClose);
   return panel;
 };
 
@@ -90,7 +92,7 @@ export const ElegirMonstruito = ({
                     }}
                   >
                     <Monstruito critter={critter} seat={seat} gesto={on ? "ok" : "n"} />
-                    <span>{on ? name : (owner ?? "")}</span>
+                    <span>{on ? "" : (owner ?? "")}</span>
                   </button>
                 </li>
               );

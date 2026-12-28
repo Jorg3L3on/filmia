@@ -7,6 +7,10 @@ import "@/components/juegos/cristal.css";
 import "@/components/juegos/a-poco-existe/a-poco-existe.css";
 import { APocoExistePantalla } from "@/components/juegos/a-poco-existe/APocoExistePantalla";
 import { APocoExisteTelefono } from "@/components/juegos/a-poco-existe/APocoExisteTelefono";
+import {
+  useCampoALaVista,
+  useTeclado,
+} from "@/components/juegos/sala/useTeclado";
 import { Elenco } from "@/components/juegos/monstruitos/Monstruito";
 import {
   advance,
@@ -129,6 +133,8 @@ const lugares = (count: number): ApeSeat[] =>
   }));
 
 export const APocoExistePrueba = ({ films }: { films: readonly ApeFilm[] }) => {
+  const medida = useTeclado();
+  useCampoALaVista(medida);
   const [count, setCount] = useState(5);
   const [cortos, setCortos] = useState(true);
   const [state, dispatch] = useReducer(mover, null);
@@ -174,13 +180,21 @@ export const APocoExistePrueba = ({ films }: { films: readonly ApeFilm[] }) => {
   };
 
   return (
-    <div className="jg ape-prueba cr">
+    <div
+      className="jg ape-prueba cr"
+      data-teclado={medida?.teclado ? "" : undefined}
+      style={
+        medida?.teclado
+          ? { top: medida.corrido, bottom: "auto", height: medida.alto }
+          : undefined
+      }
+    >
       <div className="ape-prueba-arriba">
         <span className="ape-prueba-sello">Prueba</span>
         <h1 className="jg-sf">¿A poco existe?</h1>
         <p>
           La pantalla de la sala y todos los teléfonos, juntos en una sola
-          pantalla. Todavía no hay sala: aquí nada se guarda.
+          pantalla. Aquí nada se guarda.
         </p>
         <div className="ape-prueba-botones">
           {state?.phase === "write" ? (

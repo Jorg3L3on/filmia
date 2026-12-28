@@ -6,15 +6,6 @@ import {
   TOAST_COPY,
 } from "@/lib/toast-alerts";
 
-/** A retried save that lands: drop the inline error, then confirm. A throw skips the confirm. */
-export const completeRetriedSave = async (
-  save: () => Promise<unknown>,
-  confirm: () => void,
-) => {
-  await save();
-  confirm();
-};
-
 /**
  * Deshacer of «vista» in Quiero ver and Hoy.
  * `undoMarkWatched` is idempotent: it clears `watchedAt` and puts the film back
@@ -51,15 +42,6 @@ export const startWatchedUndo = ({
           }),
       });
     });
-};
-
-/**
- * «Ahora no» and «fijar esta noche» insert a pick event.
- * A second call is a different event, so there is no Reintentar.
- * Their Deshacer deletes the latest event and is also not retried, from its own toast.
- */
-export const reportPickFailure = (poster?: string) => {
-  showActionError({ title: TOAST_COPY.couldNotSave, poster });
 };
 
 /**

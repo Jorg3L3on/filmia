@@ -349,10 +349,14 @@ export const TitleProvidersBlock = async ({
 
 export const TitleRelatedBlock = async ({
   relatedPromise,
+  shownPromise,
 }: {
   relatedPromise: Promise<RelatedTitles>;
+  /** Titles another block of the page already shows (FIL-145). */
+  shownPromise: Promise<ReadonlySet<string>>;
 }) => {
-  const related = await relatedPromise;
+  const [all, shown] = await Promise.all([relatedPromise, shownPromise]);
+  const related = all.filter((title) => !shown.has(title.id));
   if (related.length === 0) {
     return null;
   }

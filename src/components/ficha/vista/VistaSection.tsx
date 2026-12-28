@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { sectionTitleClass } from "@/components/ficha/section-title";
 import { YA_LA_VISTE_SECTIONS } from "@/lib/ficha-vista";
 
 /** The titled section of a filled slot of the watched-film ficha. */
@@ -11,8 +12,8 @@ export const VistaSection = ({
 }) => {
   const section = YA_LA_VISTE_SECTIONS.find((item) => item.id === id)!;
   return (
-    <section id={id} aria-labelledby={`${id}-h`} className="space-y-2">
-      <h2 id={`${id}-h`} className="font-serif text-lg text-paper">
+    <section id={id} aria-labelledby={`${id}-h`} className="space-y-3 has-[[data-vista-oculta]]:hidden">
+      <h2 id={`${id}-h`} className={sectionTitleClass}>
         {section.label}
       </h2>
       {children}

@@ -175,20 +175,6 @@ export const scoreToneRules = (input: ToneInput): ToneProfile => {
   return { laugh, cry, fear, adrenaline, think, laughKind: laughKindOf(ids, names, laugh), source: "rules" };
 };
 
-/** A stable fingerprint of what the readers see, so a changed title is read again. */
-export const toneInputHash = (input: ToneInput) => {
-  const text = `${input.genres.map((genre) => genre.id).join(",")}|${input.keywords
-    .map((keyword) => keyword.name.trim().toLowerCase())
-    .sort()
-    .join(",")}`;
-  let hash = 0x811c9dc5;
-  for (let index = 0; index < text.length; index += 1) {
-    hash ^= text.charCodeAt(index);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return (hash >>> 0).toString(16);
-};
-
 /** A title counts as delivering a mood at or above this score (the «Tu gusto» portrait reads it). */
 export const TONE_BAR: Record<ToneAxis, number> = {
   laugh: 50,

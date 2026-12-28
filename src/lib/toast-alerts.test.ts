@@ -8,7 +8,6 @@ import {
   addedToLists,
   addedToNamedList,
   isNetworkFailure,
-  removedFromNamedList,
   retryAfterRevert,
   showActionError,
   showMaybeNetworkError,
@@ -31,11 +30,10 @@ describe("toast copy", () => {
     assert.equal(TOAST_COPY.alreadyInactive, "Ya no estaba activa.");
   });
 
-  it("agrees Añadida/Quitada with the film, and pluralizes several lists", () => {
+  it("agrees Añadida with the film, and pluralizes several lists", () => {
     assert.equal(addedToLists(1), "Añadida a tu lista");
     assert.equal(addedToLists(3), "Añadidas a 3 listas");
     assert.equal(addedToNamedList("Noir de domingo"), "Añadida a Noir de domingo");
-    assert.equal(removedFromNamedList("Favoritas"), "Quitada de Favoritas");
   });
 
   it("builds a w185 poster and leaves the icon when there is no path", () => {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { groupResultOf, hasFinished, yesLabel, type GroupVotes } from "@/lib/ver-juntos/group-result";
+import { groupResultOf, hasFinished, showsCounts, yesLabel, type GroupVotes } from "@/lib/ver-juntos/group-result";
 
 const votes = (rows: Record<string, Record<string, boolean>>): GroupVotes => new Map(Object.entries(rows).map(([c, v]) => [c, new Map(Object.entries(v))]));
 
@@ -34,5 +34,14 @@ describe("Ver juntos group result (FIL-I94-3)", () => {
   it("a person has finished only after answering every card", () => {
     assert.equal(hasFinished("p1", cards, votes({ a: { p1: true }, b: { p1: true } })), false);
     assert.equal(hasFinished("p1", [], votes({})), false);
+  });
+  it("FIL-141 · with only two finished and no match, never tells what the other one answered", () => {
+    const likes = votes({ a: { p1: false, p2: false }, b: { p1: true, p2: false }, c: { p1: false, p2: true } });
+    const none = votes({ a: { p1: false, p2: false }, b: { p1: false, p2: false }, c: { p1: false, p2: false } });
+    const ids = (v: GroupVotes) => groupResultOf(cards, v, ["p1", "p2"]).liked.map((s) => s.cardId);
+    assert.deepEqual(ids(likes), ["a", "b", "c"]);
+    assert.deepEqual(ids(likes), ids(none), "the list is the same whatever each one answered");
+    assert.equal(showsCounts(2), false);
+    assert.equal(showsCounts(3), true);
   });
 });

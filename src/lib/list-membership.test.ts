@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   WATCHLIST_MEMBERSHIP_SLUG,
-  membershipStatusCopy,
   titleListMembership,
   titleListMemberships,
 } from "./list-membership";
@@ -44,41 +43,5 @@ describe("titleListMemberships", () => {
     const single = titleListMembership(lists);
     assert.equal(single.state, "in-list");
     assert.equal(titleListMemberships(lists).lists.length, 3);
-  });
-});
-
-describe("membershipStatusCopy", () => {
-  it("is null with no saved lists", () => {
-    assert.equal(membershipStatusCopy([]), null);
-  });
-
-  it("names a single list", () => {
-    const copy = membershipStatusCopy([favoritas]);
-    assert.equal(copy?.label, "Guardada en Favoritas");
-    assert.equal(copy?.detail, null);
-    assert.equal(copy?.count, 1);
-  });
-
-  it("names two lists inline", () => {
-    const copy = membershipStatusCopy([favoritas, noir]);
-    assert.equal(copy?.label, "Guardada en Favoritas y Noir de domingo");
-    assert.equal(copy?.detail, null);
-    assert.equal(copy?.count, 2);
-  });
-
-  it("collapses three or more to a count with every name in the detail", () => {
-    const copy = membershipStatusCopy(titleListMemberships([noir, favoritas, rewatch]).lists);
-    assert.equal(copy?.label, "En 3 listas");
-    assert.equal(copy?.detail, "Favoritas · Por rewatch · Noir de domingo");
-    assert.deepEqual(copy?.names, ["Favoritas", "Por rewatch", "Noir de domingo"]);
-    assert.equal(copy?.count, 3);
-  });
-
-  it("reads as a status, never as the old button label", () => {
-    for (const lists of [[favoritas], [favoritas, noir], [favoritas, noir, rewatch]]) {
-      const label = membershipStatusCopy(lists)?.label ?? "";
-      assert.notEqual(label, "En lista");
-      assert.ok(!label.includes("Quiero ver"));
-    }
   });
 });

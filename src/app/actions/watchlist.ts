@@ -2,15 +2,16 @@
 
 import { and, asc, desc, eq } from "drizzle-orm";
 import { QUEUE_NOTE_MAX, QUEUE_NOTE_TOO_LONG } from "@/lib/text-limits";
-import { todayDateInput } from "@/lib/dates";
+import { mxToday } from "@/lib/cine-core";
+import { FUTURE_DATE_ERROR, isFutureDiaryDate } from "@/lib/diary-date";
 import {
   parseOptionalDate,
   parseOptionalReview,
   parsePlatform,
   parseRating,
 } from "@/lib/form-data";
-import { ensureDefaultLists } from "@/lib/lists";
 import { reorderListItems } from "@/lib/list-order";
+import { parseQueuePlace, type QueuePlace } from "@/lib/queue-place";
 import { refreshAfterSave } from "@/lib/refresh-after-save";
 import { db, listItems, titles } from "@/db";
 import { gone, GONE_COPY, type GoneResult } from "@/lib/action-gone";
@@ -19,26 +20,24 @@ import {
   addToWatchlistFor,
   ensureWatchlistFor,
   markWatchedFor,
-  removeFromWatchlistFor,
   restoreImpliedRatingFor,
   restoreWatchedFor,
   setImpliedRatingFor,
 } from "@/lib/title-writes";
+import { isDomainError } from "@/lib/domain-error";
+import { readListUndo } from "@/lib/list-undo";
+import { removeFromListFor } from "@/lib/list-writes";
 import { requireUserId } from "@/lib/session";
 import { scheduleTonightRecompute } from "@/lib/tonight-store";
+import {
+  makeRoomAt,
+  moveOffWatchlistFor,
+  putBackOnWatchlistFor,
+  takeOffWatchlistFor,
+} from "@/lib/watchlist-writes";
 
 // Not exported: every export of a "use server" file is callable with any arguments.
 const ensureWatchlist = ensureWatchlistFor;
-
-export const ensureCurrentUserWatchlist = async () => {
-  const userId = await requireUserId();
-  return ensureWatchlist(userId);
-};
-
-export const ensureCurrentUserDefaultLists = async () => {
-  const userId = await requireUserId();
-  return ensureDefaultLists(userId);
-};
 
 export const addToWatchlist = async (titleId: string, queueNote?: string) => {
   const userId = await requireUserId();
@@ -49,37 +48,63 @@ export const addToWatchlistById = async (titleId: string) => {
   await addToWatchlist(titleId);
 };
 
-export const addToWatchlistFromForm = async (formData: FormData) => {
-  const titleId = String(formData.get("titleId") ?? "").trim();
-  const queueNote = String(formData.get("queueNote") ?? "").trim();
+/** `undo` puts the title back as it was: hand it to `restoreToWatchlist`. */
+export const removeFromWatchlist = async (titleId: string): Promise<{ undo: string | null }> =>
+  takeOffWatchlistFor(await requireUserId(), titleId);
 
-  if (!titleId) {
-    throw new Error("Elige un título para agregar.");
+type UndoAnswer = { ok: true } | { ok: false; error: string };
+
+/** «Deshacer» of «Quitar de Quiero ver»: back in its place, with its note and date. */
+export const restoreToWatchlist = async (undo: string): Promise<UndoAnswer> => {
+  const userId = await requireUserId();
+  const row = readListUndo(undo, userId);
+  if (!row) {
+    return { ok: false, error: "Ya no se puede deshacer. Agrégala de nuevo." };
   }
-
-  await addToWatchlist(titleId, queueNote || undefined);
+  try {
+    await putBackOnWatchlistFor(userId, row);
+    return { ok: true };
+  } catch (caught) {
+    if (isDomainError(caught)) return { ok: false, error: caught.message };
+    throw caught;
+  }
 };
 
-export const removeFromWatchlist = async (titleId: string) => {
+/** «Mover a una lista»: out of Quiero ver and into that list. `added` false: it was already there. */
+export const moveToListFromWatchlist = async (
+  titleId: string,
+  listId: string,
+): Promise<{ ok: true; undo: string | null; added: boolean; listName: string } | { ok: false; error: string }> => {
   const userId = await requireUserId();
-  await removeFromWatchlistFor(userId, titleId);
+  try {
+    return { ok: true, ...(await moveOffWatchlistFor(userId, titleId, listId)) };
+  } catch (caught) {
+    if (isDomainError(caught)) return { ok: false, error: caught.message };
+    throw caught;
+  }
+};
+
+/** «Deshacer» of a move. `addedToListId`: the list that did not have it before, so it leaves it again. */
+export const undoMoveFromWatchlist = async (
+  undo: string,
+  titleId: string,
+  addedToListId: string | null,
+): Promise<UndoAnswer> => {
+  const back = await restoreToWatchlist(undo);
+  if (back.ok && addedToListId) {
+    await removeFromListFor(await requireUserId(), addedToListId, titleId);
+  }
+  return back;
 };
 
 export const removeFromWatchlistById = async (titleId: string) => {
   await removeFromWatchlist(titleId);
 };
 
-export const markWatchlistItemWatched = async (
-  titleId: string,
-  formData?: FormData,
-) => {
-  await markTitleWatched(titleId, formData);
-};
-
 export const markTitleWatched = async (
   titleId: string,
   formData?: FormData,
-) => {
+): Promise<QueuePlace | null> => {
   const userId = await requireUserId();
   // Missing field leaves the column. Present and empty ("") still clears.
   const rating = formData?.has("rating") ? parseRating(formData.get("rating")) : undefined;
@@ -90,17 +115,20 @@ export const markTitleWatched = async (
     : undefined;
   const watchedAt =
     parseOptionalDate(formData?.get("watchedAt") ?? null) ??
-    parseOptionalDate(todayDateInput());
+    parseOptionalDate(mxToday());
 
   if (!watchedAt) {
     throw new Error("La fecha vista no es válida.");
   }
+  if (isFutureDiaryDate(watchedAt)) {
+    throw new Error(FUTURE_DATE_ERROR);
+  }
 
-  await markWatchedFor(userId, titleId, { watchedAt, rating, review, platform });
+  return markWatchedFor(userId, titleId, { watchedAt, rating, review, platform });
 };
 
-/** Undo for «Vi esto» from the sala: clear the entry and put it back in Quiero ver. */
-export const undoMarkWatched = async (titleId: string) => {
+/** Undo for «Vi esto»: clear the entry and put it back in Quiero ver, in the `place` it had (with its note) when known. */
+export const undoMarkWatched = async (titleId: string, place?: QueuePlace | null) => {
   const userId = await requireUserId();
   const watchlist = await ensureWatchlist(userId);
   const updated = await db
@@ -113,23 +141,35 @@ export const undoMarkWatched = async (titleId: string) => {
     throw new Error("Título no encontrado.");
   }
 
-  const last = await db.query.listItems.findFirst({
-    where: eq(listItems.listId, watchlist.id),
-    orderBy: [desc(listItems.position)],
-  });
   const catalogId = await catalogIdOfOwnTitle(userId, titleId);
   if (!catalogId) {
     throw new Error("Título no encontrado.");
   }
-  await db
-    .insert(listItems)
-    .values({
-      listId: watchlist.id,
-      catalogId,
-      addedByUserId: userId,
-      position: (last?.position ?? -1) + 1,
-    })
-    .onConflictDoNothing();
+  const back = parseQueuePlace(place);
+  const items = await db
+    .select({ catalogId: listItems.catalogId, position: listItems.position })
+    .from(listItems)
+    .where(eq(listItems.listId, watchlist.id))
+    .orderBy(desc(listItems.position));
+  // Already there: a second try, or it was added again meanwhile.
+  if (!items.some((item) => item.catalogId === catalogId)) {
+    const insert = db
+      .insert(listItems)
+      .values({
+        listId: watchlist.id,
+        catalogId,
+        addedByUserId: userId,
+        position: back?.position ?? (items[0]?.position ?? -1) + 1,
+        queueNote: back?.queueNote ?? null,
+      })
+      .onConflictDoNothing();
+    // Reordered meanwhile, another film may hold that place: make room for this one.
+    if (back && items.some((item) => item.position === back.position)) {
+      await db.batch([makeRoomAt(watchlist.id, back.position), insert]);
+    } else {
+      await insert;
+    }
+  }
 
   refreshAfterSave();
   scheduleTonightRecompute(userId);

@@ -171,14 +171,6 @@ export const answerGustosPair = async (partidaId: string, index: number, pick: s
   return outcome;
 };
 
-/** The page of a reto heals a partida that ended without settling (a dropped request). */
-export const settleRetoSide = async (retoId: string) => {
-  const userId = await requireUserId();
-  const reto = await readRetoFor(userId, retoId);
-  const partidaId = reto ? (reto.fromUserId === userId ? reto.fromPartidaId : reto.toPartidaId) : null;
-  if (partidaId) await settle(userId, partidaId);
-};
-
 /** Public: one answer on a link reto, no session (FIL-I53-4). The token is the only key. */
 export const answerLinkStep = async (token: string, index: number, guess: string): Promise<LinkAnswerOutcome> => {
   if (typeof token !== "string" || !Number.isInteger(index) || !isMayorGuess(guess)) return { ok: false, error: "Respuesta no válida." };

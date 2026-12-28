@@ -48,8 +48,6 @@ export type Butaca = {
 /** Who is looking: the shared screen, or one person's phone. */
 export type Mirada = { tipo: "pantalla" } | { tipo: "butaca"; id: string };
 
-export const PANTALLA: Mirada = { tipo: "pantalla" };
-
 /** What the room reads from any view. Times are server milliseconds. */
 export type VistaBase = {
   reloj?: { hasta: number; total: number } | null;

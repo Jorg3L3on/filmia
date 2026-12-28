@@ -19,7 +19,7 @@ export const CatalogMinePlatformsChip = ({ applied, hrefFor }: CatalogMinePlatfo
         href={href}
         aria-pressed={isActive}
         scroll={false}
-        className={cn(catalogBarChipClass(isActive), "gap-1.5 px-3 py-1.5")}
+        className={cn(catalogBarChipClass(isActive), "gap-1.5")}
       >
         {isActive ? <CheckIcon /> : <TvIcon />}
         En mis plataformas

@@ -53,11 +53,11 @@ export const WatchlistOrderSheet = ({
       layer="top"
       dragDismiss
       portal
-      panelClassName="qv-sheet max-h-[min(45rem,92dvh)]"
+      panelClassName="max-h-[min(45rem,92dvh)]"
     >
       <div className="flex flex-col items-center px-5 pt-3">
         <SheetHandle />
-        <h2 id={titleId} className="w-full text-left font-serif text-[1.625rem] text-paper">
+        <h2 id={titleId} className="w-full text-left font-serif text-2xl text-paper">
           Ordenar
         </h2>
       </div>
@@ -74,20 +74,20 @@ export const WatchlistOrderSheet = ({
                 className={cn(
                   "press-scale flex min-h-12 flex-1 items-center gap-3 rounded-2xl border px-3 py-2 text-left transition-colors duration-[var(--duration-hover)]",
                   focusRing,
-                  selected ? "border-accent/60 bg-accent/15 text-paper" : "border-transparent text-fog hover:bg-white/5 hover:text-paper",
+                  selected ? "border-white/70 bg-white/[0.16] text-white" : "border-transparent text-fog hover:bg-white/5 hover:text-paper",
                 )}
               >
                 <span
                   className={cn(
                     "inline-flex size-9 shrink-0 items-center justify-center rounded-full border",
-                    selected ? "border-accent/60 bg-accent/15 text-accent" : "border-white/10 bg-white/5",
+                    selected ? "border-white/70 bg-white/[0.16] text-white" : "border-white/10 bg-white/5",
                   )}
                 >
                   <CatalogOrderIcon name={option.icon} />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[0.9375rem] font-medium text-paper">{option.label}</span>
-                  <span className="block text-xs text-mist">{option.hint}</span>
+                  <span className="block text-sm text-mist">{option.hint}</span>
                 </span>
                 {selected ? <CheckIcon size={18} /> : null}
               </button>

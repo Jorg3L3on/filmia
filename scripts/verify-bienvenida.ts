@@ -62,7 +62,7 @@ const run = () => {
       read("src/components/onboarding/BedtimeStep.tsx").includes("useNightEndsSave"),
     "Bedtime step saves through updateNightEnds (shared dial + save hook)",
   );
-  assert(read("src/components/onboarding/FavoriteStep.tsx").includes("pickAllTimeFavorite"), "Favorite step saves watched + 5★ + Favoritas");
+  assert(read("src/components/onboarding/useOnboardingPicks.ts").includes("pickAllTimeFavorite"), "Favorite step saves watched + 5★ + Favoritas");
   const payoff = read("src/components/onboarding/PayoffStep.tsx");
   assert(payoff.includes("acaba a las") && flow.includes("Entrar a Filmia"), "Payoff shows the fit and the final CTA");
   assert(read("src/app/actions/onboarding.ts").includes("computeTonightForUser"), "Payoff computes Hoy inline");
@@ -84,7 +84,7 @@ const run = () => {
     ".hour-drum",
     ".bedtime-moon",
     ".year-crown",
-    ".visto-stamp.is-tile",
+    ".year-check",
     ".payoff-card-in",
   ]) {
     assert(css.includes(selector), `CSS has ${selector}`);

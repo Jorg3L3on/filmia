@@ -1,6 +1,8 @@
 "use client";
 
-import { useActionState, type ReactNode } from "react";
+import { useActionState, useEffect, useRef, type ReactNode } from "react";
+import { answerOr } from "@/lib/action-answer";
+import { dropDraft, keepDraft, takeDraft } from "@/lib/form-draft";
 import { LIST_DESCRIPTION_MAX, LIST_NAME_MAX } from "@/lib/text-limits";
 import { PendingSubmit } from "@/components/PendingSubmit";
 import type { ListFormState } from "@/lib/list-names";
@@ -23,13 +25,43 @@ export const ListFormFields = ({
   defaultDescription,
   header,
 }: ListFormFieldsProps) => {
-  const [state, formAction] = useActionState<ListFormState, FormData>(action, null);
+  const formRef = useRef<HTMLFormElement>(null);
+  // What was written is kept in this tab when it could not be saved: «Entrar» leaves the page, and
+  // the text must be here when they come back (FIL-144).
+  const draftKey = () => `lista:${window.location.pathname}`;
+  const [state, formAction] = useActionState<ListFormState, FormData>(
+    (previous, formData) => {
+      const values = { name: String(formData.get("name") ?? ""), description: String(formData.get("description") ?? "") };
+      dropDraft(draftKey());
+      return answerOr(
+        () => action(previous, formData),
+        (error) => {
+          keepDraft(draftKey(), values);
+          return { error, values };
+        },
+      );
+    },
+    null,
+  );
+  useEffect(() => {
+    const form = formRef.current;
+    const draft = form ? takeDraft(draftKey()) : null;
+    if (!form || !draft) {
+      return;
+    }
+    for (const field of ["name", "description"] as const) {
+      const input = form.elements.namedItem(field);
+      if ((input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) && !input.readOnly && draft[field]) {
+        input.value = draft[field];
+      }
+    }
+  }, []);
   // React reinicia el formulario tras la acción: si hubo error, se conserva lo escrito.
   const name = fixed ? defaultName : (state?.values.name ?? defaultName);
   const description = state?.values.description ?? defaultDescription;
 
   return (
-    <form action={formAction} className="space-y-8">
+    <form ref={formRef} action={formAction} className="space-y-8">
       {header}
 
       <section className={`${wellClass} space-y-5 p-5`}>
@@ -37,7 +69,7 @@ export const ListFormFields = ({
           <p
             id="list-form-error"
             role="alert"
-            className="rounded-xl border border-danger-line bg-danger-well px-3 py-2 text-sm text-danger"
+            className="vidrio-aviso"
           >
             {state.error}
           </p>
@@ -59,7 +91,7 @@ export const ListFormFields = ({
             aria-describedby={state ? "list-form-error" : undefined}
           />
           {fixed ? (
-            <span className="block text-xs text-mist">
+            <span className="block text-sm text-fog">
               El nombre de las listas diarias no se puede cambiar.
             </span>
           ) : null}

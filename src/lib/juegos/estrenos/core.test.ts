@@ -10,8 +10,8 @@ import {
   mayRevealOthers,
   monthBounds,
   parseGuess,
+  votesLine,
   pickEstrenos,
-  previousMonth,
   ratingToTenths,
   resolveOnOf,
 } from "@/lib/juegos/estrenos/core";
@@ -70,7 +70,6 @@ describe("Quiniela de estrenos · rules (FIL-I55-1)", () => {
 
   it("months", () => {
     assert.deepEqual(monthBounds("2027-02"), { from: "2027-02-01", to: "2027-02-28" });
-    assert.equal(previousMonth("2027-01"), "2026-12");
   });
 
   it("picks the month's most popular releases still open, keeping the ones already picked", () => {
@@ -88,5 +87,13 @@ describe("Quiniela de estrenos · rules (FIL-I55-1)", () => {
     const later = pickEstrenos({ month: "2026-12", today: "2026-12-10", existing: ["b"], candidates });
     assert.deepEqual(later.map((pick) => pick.catalogId), ["c", "d"]);
     assert.deepEqual(pickEstrenos({ month: "2026-12", today: "2026-12-01", existing: ["a", "b", "c"], candidates }), []);
+  });
+
+  it("one's own forecast is never counted as somebody else's (09-5)", () => {
+    assert.equal(votesLine(0, false), "Nadie ha votado todavía.");
+    assert.equal(votesLine(1, true), "Hasta ahora solo has votado tú.");
+    assert.match(votesLine(1, false), /^1 persona ya votó/);
+    assert.match(votesLine(2, true), /^1 persona más ya votó/);
+    assert.match(votesLine(3, false), /^3 personas ya votaron/);
   });
 });

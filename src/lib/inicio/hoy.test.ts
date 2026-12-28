@@ -205,6 +205,12 @@ describe("para empezar (FIL-I85-6)", () => {
     assert.equal(empezar?.pasos[0]!.line, "Listo: Netflix y Max");
   });
 
+  it("counts what was marked in the Bienvenida as the year's step, and stays for the tanda (FIL-144)", () => {
+    const empezar = empezarOf({ platforms: "Netflix", year: 2026, hasTop: false, marked: true, tandaEver: false });
+    assert.equal(empezar?.eyebrow, "Para empezar · 2 de 3");
+    assert.deepEqual([empezar?.pasos[1]!.done, empezar?.pasos[1]!.line], [true, "Listo: ya marcaste las que viste"]);
+  });
+
   it("stays while there are no platforms, even after playing", () => {
     assert.equal(empezarOf({ platforms: "", year: 2026, hasTop: false, tandaEver: true })?.eyebrow, "Para empezar · 1 de 3");
   });

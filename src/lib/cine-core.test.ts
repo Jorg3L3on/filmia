@@ -5,9 +5,8 @@ import {
   cinemaChipFor,
   groupByWeek,
   hasLatinLetters,
-  isGone,
-  isPremiereWeek,
   judgeCinemaCandidate,
+  keepOrder,
   mergeRelease,
   monthHeading,
   mxToday,
@@ -116,18 +115,6 @@ describe("cine calendar", () => {
   it("derives the status from the MX date", () => {
     assert.equal(releaseStatusOn("2026-10-17", "2026-10-17"), "now");
     assert.equal(releaseStatusOn("2026-10-22", "2026-10-17"), "upcoming");
-  });
-
-  it("ages rows out after three days unseen", () => {
-    const now = new Date("2026-10-17T10:00:00Z");
-    assert.equal(isGone(new Date("2026-10-15T10:00:00Z"), now), false);
-    assert.equal(isGone(new Date("2026-10-14T10:00:00Z"), now), true);
-  });
-
-  it("tags the first week as a premiere", () => {
-    assert.equal(isPremiereWeek("2026-10-16", "2026-10-17"), true);
-    assert.equal(isPremiereWeek("2026-10-09", "2026-10-17"), false);
-    assert.equal(isPremiereWeek("2026-10-22", "2026-10-17"), false);
   });
 
   it("says «Hoy» on the premiere day and «Estreno» for three days after (FIL-I23-4)", () => {
@@ -303,5 +290,17 @@ describe("upcomingHorizon (FIL-94)", () => {
     assert.equal(monthHeading("2026-12-25", "2026-12-22"), "diciembre");
     assert.equal(monthHeading("2027-01-07", "2026-12-22"), "enero 2027");
     assert.equal(monthHeading("2027-01-07"), "enero");
+  });
+});
+
+describe("keepOrder", () => {
+  const ids = (items: { id: string }[]) => items.map((item) => item.id).join("");
+
+  it("keeps the order of arrival when a saved film moves to the front", () => {
+    assert.equal(ids(keepOrder(["a", "b", "c"], [{ id: "c" }, { id: "a" }, { id: "b" }])), "abc");
+  });
+
+  it("puts what arrived later at the end and forgets what left", () => {
+    assert.equal(ids(keepOrder(["a", "b", "c"], [{ id: "x" }, { id: "c" }, { id: "a" }, { id: "y" }])), "acxy");
   });
 });

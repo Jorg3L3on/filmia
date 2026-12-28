@@ -32,8 +32,8 @@ export const VerJuntos = ({ posters }: { posters: string[] }) => (
 
 const fecha = (day: string) => new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`));
 
-/** The quiniela in season, with the days left to the night. */
-export const EnTemporada = ({ temporada }: { temporada: Temporada }) => {
+/** The quiniela in season, with the days left to the night. It only asks for the ballot once it is open. */
+export const EnTemporada = ({ temporada, abierta }: { temporada: Temporada; abierta: boolean }) => {
   const award = AWARDS[temporada.id.split("-")[0] as AwardId];
   const { daysLeft } = temporada;
   return (
@@ -42,7 +42,9 @@ export const EnTemporada = ({ temporada }: { temporada: Temporada }) => {
         <p className="is-rotulo">De temporada</p>
         <h2 className="ex-sf">{award ? `${award.name} ${temporada.year}` : "Quinielas de premios"}</h2>
         <p>
-          {daysLeft > 0
+          {daysLeft > 0 && !abierta
+            ? `La boleta abre con las nominaciones. La ceremonia es el ${fecha(temporada.ceremonyOn)}.`
+            : daysLeft > 0
             ? `Llena tu boleta y sigue tus aciertos en vivo el ${fecha(temporada.ceremonyOn)}.`
             : daysLeft === 0
               ? "Es hoy. Sigue tus aciertos en vivo."

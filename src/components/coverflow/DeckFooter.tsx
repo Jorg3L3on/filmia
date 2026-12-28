@@ -5,7 +5,6 @@ import { Button } from "@/components/Button";
 import { OriginalTitle } from "@/components/OriginalTitle";
 import { PlatformLogo } from "@/components/PlatformLogo";
 import { ListDeckFooter } from "@/components/coverflow/ListDeckFooter";
-import { TonightFooter } from "@/components/tonight/TonightFooter";
 import { WatchProviderChips } from "@/components/WatchProvidersMx";
 import type { CoverflowTitle } from "@/components/coverflow/types";
 import { cn } from "@/lib/cn";
@@ -23,11 +22,11 @@ import type { Platform } from "@/db/enums";
 export type DeckFooterProps = {
   activeTitle: CoverflowTitle;
   isSheet: boolean;
-  footer: "full" | "watched" | "tonight" | "list";
+  footer: "full" | "watched" | "list";
   focusClassName?: string;
   /** List footer «⋯» → card menu. */
   onOpenMenu?: (title: CoverflowTitle) => void;
-  /** Kept for the cinematic «watched» footer; Esta noche fires the leak from the stub. */
+  /** Kept for the cinematic «watched» footer. */
   onSlideCommit?: () => void;
 };
 
@@ -50,13 +49,13 @@ export const DeckFooter = ({
         <h2 className="truncate px-6 font-serif text-xl text-paper">
           <Link
             href={`/titulos/${activeTitle.id}`}
-            className="hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             {activeTitle.name}
           </Link>
         </h2>
-        <OriginalTitle name={activeTitle.name} originalName={activeTitle.originalName} className="px-6 text-xs text-mist" />
-        <p className="text-xs text-fog">
+        <OriginalTitle name={activeTitle.name} originalName={activeTitle.originalName} className="px-6 text-sm text-fog" />
+        <p className="text-sm text-fog">
           {[
             activeTitle.year ? String(activeTitle.year) : null,
             TITLE_KIND_LABEL[activeTitle.kind],
@@ -70,10 +69,6 @@ export const DeckFooter = ({
 
   if (footer === "list") {
     return <ListDeckFooter title={activeTitle} className={focusClassName} onOpenMenu={onOpenMenu} />;
-  }
-
-  if (footer === "tonight") {
-    return <TonightFooter title={activeTitle} className={focusClassName} />;
   }
 
   if (footer === "watched") {
@@ -98,12 +93,12 @@ export const DeckFooter = ({
           <h2 className="deck-footer-title font-serif text-[1.55rem] font-semibold leading-tight tracking-normal text-paper sm:text-3xl md:text-4xl">
             <Link
               href={`/titulos/${activeTitle.id}`}
-              className="hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               {activeTitle.name}
             </Link>
           </h2>
-          <OriginalTitle name={activeTitle.name} originalName={activeTitle.originalName} className="text-[13px] text-paper/70" />
+          <OriginalTitle name={activeTitle.name} originalName={activeTitle.originalName} className="text-sm text-paper/70" />
           <p className="deck-footer-meta text-base font-medium tracking-normal text-paper sm:text-base">
             {metaParts.map((part, index) => (
               <span key={`${part}-${index}`}>
@@ -125,12 +120,12 @@ export const DeckFooter = ({
         <h2 className="font-serif text-2xl text-paper sm:text-3xl">
           <Link
             href={`/titulos/${activeTitle.id}`}
-            className="hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             {activeTitle.name}
           </Link>
         </h2>
-        <OriginalTitle name={activeTitle.name} originalName={activeTitle.originalName} className="text-[13px] text-fog" />
+        <OriginalTitle name={activeTitle.name} originalName={activeTitle.originalName} className="text-sm text-fog" />
         {activePlatform ? (
           <div className="flex items-center justify-center gap-1.5">
             <PlatformLogo
@@ -149,16 +144,16 @@ export const DeckFooter = ({
         </p>
         <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
           {activeTitle.imdbRating != null ? (
-            <span className="rounded-full border border-chrome bg-well px-2.5 py-1 text-xs text-star">
-              ★ {formatImdbRating(activeTitle.imdbRating)}
+            <span className="vidrio inline-flex h-8 items-center px-3 text-sm">
+              {formatImdbRating(activeTitle.imdbRating)}
             </span>
           ) : null}
           {formatRating(activeTitle.rating) !== "Sin nota" ? (
-            <span className="rounded-full border border-chrome bg-well px-2.5 py-1 text-xs text-paper">
+            <span className="vidrio inline-flex h-8 items-center px-3 text-sm text-star">
               {formatRating(activeTitle.rating)}
             </span>
           ) : null}
-          <Button href={`/titulos/${activeTitle.id}`} variant="ghost" size="sm">
+          <Button href={`/titulos/${activeTitle.id}`} variant="secondary" size="sm">
             Ver ficha
           </Button>
         </div>

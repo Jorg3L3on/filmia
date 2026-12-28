@@ -10,12 +10,15 @@ import { CriticsPill } from "@/components/CriticsPill";
 import { FilmiaListMenuButton, FilmiaListMenuSheet } from "@/components/filmia-lists/detail/FilmiaListMenu";
 import { PersonFaceCircle } from "@/components/ficha/PersonFace";
 import { PosterImage } from "@/components/PosterImage";
+import { answerOr } from "@/lib/action-answer";
 import { cn } from "@/lib/cn";
 import { isOnMyPlatforms } from "@/lib/filmia-lists/ficha";
 import type { FilmiaListTitle } from "@/lib/filmia-lists/read";
 import { buildPersonSearchHref } from "@/lib/person-filmography";
 import { previewFichaHref } from "@/lib/title-preview";
 import { tmdbPosterUrl } from "@/lib/tmdb-images";
+import { showToast } from "@/lib/toast";
+import { showActionError, TOAST_COPY, toastPoster } from "@/lib/toast-alerts";
 import { buttonClass, focusRing } from "@/lib/ui";
 import { fichaPillClass } from "./pill";
 
@@ -23,7 +26,7 @@ import { fichaPillClass } from "./pill";
  * The strip follows the finger (or the trackpad) like a normal scroll and, on release, glides to
  * the nearest film, further the faster the flick: a long swipe passes several films at once.
  */
-const EASE = "duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:duration-0";
+const EASE = "duration-[var(--duration-sheet)] ease-[var(--ease-out)] motion-reduce:duration-0";
 /** Wheel pixels per film (a mouse notch is ~100). */
 const WHEEL_PX = 100;
 /** The wheel settles on a film once it stops this long. */
@@ -82,7 +85,6 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
   const [scrollY, setScrollY] = useState(0);
   const [queued, setQueued] = useState(() => new Set(all.filter((item) => item.queued).map((item) => item.catalogId)));
   const [seen, setSeen] = useState(() => new Set(all.filter((item) => item.seen).map((item) => item.catalogId)));
-  const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [, startTransition] = useTransition();
   const activeRef = useRef(0);
@@ -222,18 +224,19 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
     go(active + (event.key === "ArrowDown" ? 1 : -1), true);
   };
 
-  const run = (key: string, work: () => Promise<{ ok: true } | { ok: false; error: string }>, apply: () => void, note: string) => {
+  // What happened is said in a toast: a line above the strip pushed the ficha and its buttons down.
+  const run = (key: string, work: () => Promise<{ ok: true } | { ok: false; error: string }>, apply: () => void, note: { title: string; film: FilmiaListTitle }) => {
+    const poster = toastPoster(note.film.posterPath);
     setBusy(key);
-    setMessage(null);
     startTransition(async () => {
-      const result = await work();
+      const result = await answerOr(() => work(), (error) => ({ ok: false as const, error }));
       setBusy(null);
       if (!result.ok) {
-        setMessage(result.error);
+        showActionError({ title: TOAST_COPY.couldNotSave, description: result.error, poster, retry: () => run(key, work, apply, note) });
         return;
       }
       apply();
-      setMessage(note);
+      showToast({ title: note.title, description: note.film.name, poster });
     });
   };
 
@@ -250,7 +253,7 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
           else next.add(item.catalogId);
           return next;
         }),
-      on ? `Quitamos ${item.name} de Quiero ver.` : `${item.name} está en Quiero ver.`,
+      { title: on ? TOAST_COPY.removedWatchlist : TOAST_COPY.addedWatchlist, film: item },
     );
   };
   const toggleSeen = (item: FilmiaListTitle) => {
@@ -265,19 +268,21 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
           else next.add(item.catalogId);
           return next;
         }),
-      on ? `${item.name} ya no está marcada como vista.` : `Marcamos ${item.name} como vista.`,
+      { title: on ? TOAST_COPY.markedUnseen : TOAST_COPY.markedSeen, film: item },
     );
   };
   const addAll = () => {
     const addable = all.filter((item) => !seen.has(item.catalogId) && !queued.has(item.catalogId));
     setBusy("all");
-    setMessage(null);
     startTransition(async () => {
-      const result = await addFilmiaListToWatchlist(slug);
+      const result = await answerOr(() => addFilmiaListToWatchlist(slug), (error) => ({ ok: false as const, error }));
       setBusy(null);
-      if (!result.ok) return setMessage(result.error);
+      if (!result.ok) {
+        showActionError({ title: TOAST_COPY.couldNotSave, description: result.error, retry: addAll });
+        return;
+      }
       setQueued((set) => new Set([...set, ...addable.map((item) => item.catalogId)]));
-      setMessage(result.added === 1 ? "Sumamos 1 título a Quiero ver." : `Sumamos ${result.added} títulos a Quiero ver.`);
+      showToast({ title: result.added === 1 ? "Sumamos 1 título a Quiero ver" : `Sumamos ${result.added} títulos a Quiero ver` });
     });
   };
   const addable = all.some((item) => !seen.has(item.catalogId) && !queued.has(item.catalogId));
@@ -307,13 +312,9 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
                   disabled={busy !== null || (seen.has(current.catalogId) && !queued.has(current.catalogId))}
                   aria-pressed={queued.has(current.catalogId)}
                   className={cn(
-                    "press-scale inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full border px-5 text-[15px] font-semibold tracking-[-0.01em] transition-colors disabled:opacity-70",
+                    "vidrio press-scale inline-flex h-[50px] min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap px-4 text-base font-semibold backdrop-blur-md disabled:opacity-70",
                     focusRing,
-                    queued.has(current.catalogId)
-                      ? "border-[#3dd68c]/40 bg-[#3dd68c]/12 text-[#3dd68c] hover:bg-[#3dd68c]/16"
-                      : seen.has(current.catalogId)
-                        ? "border-white/12 bg-white/[0.05] text-fog backdrop-blur disabled:opacity-100"
-                        : "border-white/20 bg-gradient-to-b from-[#ff9466] to-accent text-ink shadow-[0_10px_24px_-12px_rgb(255_122_69/0.9),inset_0_1px_0_rgb(255_255_255/0.35)] hover:from-[#ffa07a]",
+                    queued.has(current.catalogId) ? "vidrio-elegido" : seen.has(current.catalogId) ? "disabled:opacity-100" : "vidrio-fuerte",
                   )}
                 >
                   <svg aria-hidden width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
@@ -336,9 +337,9 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
                   aria-label={`Ya vi ${current.name}`}
                   title="Ya la vi"
                   className={cn(
-                    "press-scale inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-sm font-semibold backdrop-blur transition-colors disabled:opacity-70",
+                    "vidrio press-scale inline-flex h-[50px] min-w-[50px] shrink-0 items-center justify-center gap-2 text-sm font-semibold backdrop-blur-md disabled:opacity-70 sm:px-4",
                     focusRing,
-                    seen.has(current.catalogId) ? "border-paper bg-paper text-ink" : "border-white/12 bg-white/[0.05] text-paper hover:border-white/25 hover:bg-white/[0.09]",
+                    seen.has(current.catalogId) && "vidrio-elegido",
                   )}
                 >
                   <svg aria-hidden width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -356,7 +357,7 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
       {glow ? (
         <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden sm:hidden" data-part="filmia-fichas-light">
           {/* eslint-disable-next-line @next/next/no-img-element -- a blurred colour wash, not content */}
-          <img key={glow} src={glow} alt="" className="absolute -top-[8%] -left-[30%] h-[85%] w-[160%] max-w-none object-cover opacity-55 blur-[64px] saturate-[1.6] motion-safe:animate-[confirm-fade-in_700ms_ease-out]" />
+          <img key={glow} src={glow} alt="" className="absolute -top-[8%] -left-[30%] h-[85%] w-[160%] max-w-none object-cover opacity-55 blur-[64px] saturate-[1.6] motion-safe:animate-[confirm-fade-in_var(--duration-sheet)_var(--ease-out)]" />
           <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgb(14_17_20/0.15),rgb(14_17_20/0.4)_30%,rgb(14_17_20/0.8)_62%,var(--canvas)_88%)]" />
         </div>
       ) : null}
@@ -369,7 +370,7 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
             inert={!folded}
             data-part="filmia-fichas-bar"
             className={cn(
-              "fixed inset-x-0 top-0 z-40 border-b border-white/[0.08] bg-canvas/55 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150 transition-[transform,opacity] duration-300 ease-out motion-reduce:transition-none sm:hidden",
+              "fixed inset-x-0 top-0 z-40 border-b border-white/[0.08] bg-canvas/55 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150 transition-[transform,opacity] duration-[var(--duration-enter)] ease-[var(--ease-out)] motion-reduce:transition-none sm:hidden",
               folded ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-full opacity-0",
             )}
           >
@@ -377,9 +378,9 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
               <BackButton compact fallback={{ href: "/listas", label: "Listas" }} />
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <p className="truncate font-serif text-[17px] leading-tight font-semibold text-paper">{list.name}</p>
-                <p className="flex items-center gap-1.5 text-xs text-[#a3abb3] tabular-nums">
+                <p className="flex items-center gap-1.5 text-sm text-[#b6bec5] tabular-nums">
                   <span>
-                    <span className="font-semibold text-accent">{two(Math.min(active, Math.max(0, count - 1)) + 1)}</span> / {two(count)}
+                    <span className="font-semibold text-paper">{two(Math.min(active, Math.max(0, count - 1)) + 1)}</span> / {two(count)}
                   </span>
                   <span aria-hidden className="size-[3px] rounded-full bg-white/30" />
                   <SeenRing value={all.length ? seenCount / all.length : 0} />
@@ -411,7 +412,7 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
           <div role="group" aria-label="Qué películas mostrar" className="flex min-w-0 flex-1 items-center gap-1.5">
             <button type="button" onClick={() => mineOnly && toggleMine()} aria-pressed={!mineOnly} className={chipClass(!mineOnly)}>
               Todas
-              <span className={cn("tabular-nums", !mineOnly ? "text-ink/50" : "text-fog")}>{all.length}</span>
+              <span className={cn("tabular-nums", !mineOnly ? "text-ink/70" : "text-fog")}>{all.length}</span>
             </button>
             <button
               type="button"
@@ -422,7 +423,7 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
               className={chipClass(mineOnly)}
             >
               <span className="truncate">En mis plataformas</span>
-              <span className={cn("tabular-nums", mineOnly ? "text-ink/50" : "text-fog")}>{mineCount}</span>
+              <span className={cn("tabular-nums", mineOnly ? "text-ink/70" : "text-fog")}>{mineCount}</span>
             </button>
           </div>
         ) : null}
@@ -435,11 +436,8 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
           data-part="filmia-fichas-add-all"
           className={cn(
             // On the phone it lives in «⋯» (FilmiaListMenu), with words.
-            "press-scale shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-[13px] font-semibold transition-colors disabled:cursor-not-allowed",
-            list ? "hidden h-10 sm:inline-flex" : "inline-flex h-10",
-            focusRing,
-            addable ? "border-accent/50 bg-accent/12 text-accent hover:bg-accent/20" : "border-white/10 bg-white/[0.04] text-[#3dd68c]",
-            busy === "all" && "cursor-wait opacity-60",
+            fichaPillClass({ pending: busy === "all" }),
+            list && "max-sm:hidden",
           )}
         >
           <svg aria-hidden width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -455,12 +453,9 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
           <span>{addable ? "Todas a Quiero ver" : "Todas en Quiero ver"}</span>
         </button>
       </div>
-      <p role="status" aria-live="polite" className="min-h-5 text-sm text-fog empty:hidden">
-        {message}
-      </p>
 
       {mineOnly && count === 0 ? (
-        <div data-part="filmia-fichas-empty" className="flex flex-col items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+        <div data-part="filmia-fichas-empty" className="flex flex-col items-start vidrio-panel gap-3 p-6">
           <p className="font-serif text-2xl text-paper">Ninguna está en tus plataformas</p>
           <p className="max-w-md text-fog">Ninguna película de esta lista está incluida hoy en los servicios que guardaste. Algunas se pueden rentar o comprar.</p>
           <button type="button" onClick={toggleMine} className={fichaPillClass()}>
@@ -479,7 +474,7 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
             // eslint-disable-next-line @next/next/no-img-element -- a blurred colour wash, not content
             <img key={glow} src={glow} alt="" className="absolute -left-1/4 top-[10%] h-4/5 w-3/4 object-cover opacity-30 blur-3xl saturate-150 [mask-image:radial-gradient(closest-side,#000_35%,transparent)]" />
           ) : null}
-          <div className="absolute inset-0 bg-[radial-gradient(60%_50%_at_10%_0%,rgb(255_122_69/0.14),transparent_70%),radial-gradient(50%_40%_at_100%_100%,rgb(143_217_205/0.08),transparent_70%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(60%_50%_at_10%_0%,rgb(255_255_255/0.07),transparent_70%),radial-gradient(50%_40%_at_100%_100%,rgb(255_255_255/0.05),transparent_70%)]" />
         </div>
 
         {/* Strip */}
@@ -519,16 +514,16 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
                   <span className={cn("absolute inset-0 block", dragging ? "transition-none" : cn("transition-transform", EASE))} style={{ transform: `translateY(${clamp(index - pos, -2, 2) * -6}%) scale(1.14)` }}>
                     <PosterImage name={item.name} posterPath={item.posterPath} sizes="(max-width: 640px) 112px, 300px" tmdbSize="w500" ratio="fill" className="h-full rounded-none" priority={Math.abs(d) <= 1} />
                   </span>
-                  <span className="absolute left-1.5 top-1.5 rounded-full bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-paper backdrop-blur sm:left-3 sm:top-3 sm:px-2 sm:text-xs">{two(index + 1)}</span>
+                  <span className="absolute left-1.5 top-1.5 rounded-full bg-black/60 px-1.5 py-0.5 text-sm font-semibold leading-none tabular-nums text-paper backdrop-blur sm:left-3 sm:top-3 sm:px-2 sm:text-xs">{two(index + 1)}</span>
                   {seen.has(item.catalogId) ? (
-                    <span role="img" aria-label="Vista" className="absolute right-1.5 top-1.5 grid size-[18px] place-items-center rounded-full bg-[#3dd68c] text-ink shadow-[0_0_0_2px_rgb(14_17_20/0.7)] sm:right-3 sm:top-3 sm:size-6">
+                    <span role="img" aria-label="Vista" className="absolute right-1.5 top-1.5 grid size-[18px] place-items-center rounded-full bg-white text-ink shadow-[0_0_0_2px_rgb(14_17_20/0.7)] sm:right-3 sm:top-3 sm:size-6">
                       <svg aria-hidden width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M20 6 9 17l-5-5" />
                       </svg>
                     </span>
                   ) : null}
                   {d === 0 && href ? (
-                    <span className="absolute bottom-2 right-2 hidden rounded-full bg-black/60 px-2.5 py-1 text-xs font-medium text-paper backdrop-blur sm:block">Ver ficha ↗</span>
+                    <span className="absolute bottom-2 right-2 hidden rounded-full bg-black/60 px-2.5 py-1 text-sm font-medium text-paper backdrop-blur sm:block">Ver ficha ↗</span>
                   ) : null}
                 </>
               );
@@ -585,7 +580,7 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
                         "absolute left-0 top-1/2 flex aspect-[2/3] w-full flex-col items-center justify-center gap-3 rounded-xl border-[1.5px] border-dashed px-2 text-center sm:rounded-2xl",
                         motion,
                         focusRing,
-                        d === 0 ? "border-accent bg-accent/10" : "border-white/25 bg-well/60",
+                        d === 0 ? "border-white/70 bg-white/[0.14]" : "border-white/25 bg-well/60",
                       )}
                       style={
                         {
@@ -596,10 +591,10 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
                         } as CSSProperties
                       }
                     >
-                      <span aria-hidden className="grid size-10 place-items-center rounded-full bg-accent text-2xl leading-none text-ink shadow-[0_10px_24px_-10px_rgb(255_122_69/0.8)] sm:size-14 sm:text-3xl">
+                      <span aria-hidden className="grid size-10 place-items-center vidrio text-2xl leading-none sm:size-14 sm:text-3xl">
                         +
                       </span>
-                      <span className="text-xs font-semibold text-paper sm:text-base">Añadir películas</span>
+                      <span className="text-sm font-semibold text-paper sm:text-base">Añadir películas</span>
                     </button>
                   );
                 })()}
@@ -610,7 +605,7 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
           {/* Progress rail, outside the fade so it is never hidden. */}
           <span aria-hidden className="absolute -right-2 top-1/4 h-1/2 w-0.5 rounded-full bg-white/10 sm:-right-5">
             <span
-              className={cn("absolute inset-x-0 top-0 block rounded-full bg-accent", dragging ? "transition-none" : cn("transition-transform", EASE))}
+              className={cn("absolute inset-x-0 top-0 block rounded-full bg-white", dragging ? "transition-none" : cn("transition-transform", EASE))}
               style={{ height: `${100 / Math.max(1, count)}%`, transform: `translateY(${clamp(pos, 0, Math.max(0, count - 1)) * 100}%)` }}
             />
           </span>
@@ -630,7 +625,7 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
                   unoptimized
                   loading={index === active ? "eager" : "lazy"}
                   sizes="(max-width: 640px) 60vw, 800px"
-                  className={cn("object-cover transition-opacity duration-700 motion-reduce:duration-0", index === active ? "opacity-100" : "opacity-0")}
+                  className={cn("object-cover transition-opacity duration-[var(--duration-sheet)] ease-[var(--ease-out)] motion-reduce:duration-0", index === active ? "opacity-100" : "opacity-0")}
                 />
               ) : null,
             )}
@@ -673,7 +668,7 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
               className={cn("absolute inset-0 flex flex-col justify-center gap-4 transition-[transform,opacity]", EASE, active === count ? "opacity-100" : "pointer-events-none opacity-0")}
               style={{ transform: `translateY(${Math.max(-1, Math.min(1, count - active)) * 100}%)` }}
             >
-              <p className="text-xs font-semibold tracking-[0.12em] text-accent uppercase">Añadir a la lista</p>
+              <p className="text-sm font-semibold text-fog">Añadir a la lista</p>
               <h2 className="font-serif text-3xl leading-tight text-paper sm:text-5xl">¿Falta alguna?</h2>
               <p className="max-w-md text-fog">Suma una o varias películas desde el editor de la lista. Cada una llega con su ficha: premios, dónde verla y reparto.</p>
               <Link href={editHref} className={buttonClass({ variant: "primary", className: "self-start" })}>
@@ -697,9 +692,9 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
 
 const chipClass = (on: boolean) =>
   cn(
-    "inline-flex h-8 min-w-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors duration-[var(--duration-hover)]",
+    "vidrio press-scale inline-flex h-11 min-w-0 items-center justify-center gap-1.5 px-4 text-sm font-semibold",
     focusRing,
-    on ? "bg-paper text-ink shadow-[0_4px_14px_-6px_rgb(0_0_0/0.6)]" : "border border-white/[0.14] bg-black/25 text-[#d5dade] backdrop-blur-md hover:text-paper",
+    on && "vidrio-elegido",
   );
 
 const SeenRing = ({ value }: { value: number }) => {
@@ -707,12 +702,12 @@ const SeenRing = ({ value }: { value: number }) => {
   return (
     <svg aria-hidden width="12" height="12" viewBox="0 0 18 18" className="-rotate-90">
       <circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" strokeOpacity="0.2" strokeWidth="3" />
-      <circle cx="9" cy="9" r="7" fill="none" stroke="var(--accent)" strokeWidth="3" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - value)} />
+      <circle cx="9" cy="9" r="7" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - value)} />
     </svg>
   );
 };
 
-const sectionTitle = "text-[11px] font-semibold tracking-[0.12em] text-fog uppercase";
+const sectionTitle = "text-sm font-semibold text-fog";
 
 /** One film's ficha. Only the active film and its neighbours are drawn. */
 const Ficha = ({ item, index, count, cta }: { item: FilmiaListTitle; index: number; count: number; cta: ReactNode }) => {
@@ -722,13 +717,13 @@ const Ficha = ({ item, index, count, cta }: { item: FilmiaListTitle; index: numb
   return (
     <div className="flex flex-col gap-6 px-3.5 pb-32 pt-24 sm:gap-8 sm:px-6 sm:pb-2 sm:pt-40">
       <header className="flex flex-col gap-2">
-        <span className="text-[11px] font-semibold tracking-[0.14em] tabular-nums text-paper/70 [text-shadow:0_1px_8px_rgb(0_0_0/0.7)]">
-          <span className="text-accent">{two(index + 1)}</span> / {two(count)}
+        <span className="text-sm font-semibold tabular-nums text-paper/80 [text-shadow:0_1px_8px_rgb(0_0_0/0.7)]">
+          <span className="text-paper">{two(index + 1)}</span> / {two(count)}
         </span>
         <h2 className="font-serif text-[1.65rem] font-semibold leading-[1.04] text-paper [overflow-wrap:anywhere] [text-wrap:balance] sm:text-6xl">{item.name}</h2>
         {ficha.originalName ? <p className="font-serif italic text-fog sm:text-lg">{ficha.originalName}</p> : null}
         {facts.length ? (
-          <p className="flex flex-wrap items-center gap-x-1.5 text-[13px] leading-relaxed text-fog sm:text-sm">
+          <p className="flex flex-wrap items-center gap-x-1.5 text-sm leading-relaxed text-fog">
             {facts.map((fact, i) => (
               <span key={fact} className="flex items-center gap-x-1.5 whitespace-nowrap">
                 {fact}
@@ -769,8 +764,8 @@ const Ficha = ({ item, index, count, cta }: { item: FilmiaListTitle; index: numb
                 <li key={`${person.role}-${person.id}`} className="w-[4.5rem] shrink-0 sm:w-24">
                   <Link href={buildPersonSearchHref({ personId: person.id, role: person.role, name: person.name })} className={cn("flex flex-col items-center gap-1.5 rounded-xl text-center", focusRing)}>
                     <PersonFaceCircle name={person.name} profilePath={person.profilePath} sizes="96px" className="size-14 bg-well sm:size-20" initialsClassName="text-sm" />
-                    <span className="line-clamp-2 text-xs font-medium leading-tight text-paper">{person.name}</span>
-                    {person.detail ? <span className={cn("line-clamp-2 text-[11px] leading-tight", person.crew ? "text-accent" : "text-fog")}>{person.detail}</span> : null}
+                    <span className="line-clamp-2 text-sm font-medium leading-tight text-paper">{person.name}</span>
+                    {person.detail ? <span className={cn("line-clamp-2 text-sm leading-tight", person.crew ? "font-semibold text-paper" : "text-fog")}>{person.detail}</span> : null}
                   </Link>
                 </li>
               ))}
@@ -779,8 +774,8 @@ const Ficha = ({ item, index, count, cta }: { item: FilmiaListTitle; index: numb
         ) : null}
 
         {item.note ? (
-          <section className="order-5 flex flex-col gap-1.5 rounded-2xl border border-[#8fd9cd]/25 bg-[#8fd9cd]/[0.07] p-4 lg:col-span-2" data-part="ficha-antes">
-            <h3 className={cn(sectionTitle, "text-[#8fd9cd]")}>Antes de verla</h3>
+          <section className="order-5 flex flex-col gap-1.5 rounded-2xl border border-white/15 bg-white/[0.06] p-4 lg:col-span-2" data-part="ficha-antes">
+            <h3 className={sectionTitle}>Antes de verla</h3>
             <p className="text-[15px] leading-relaxed text-paper sm:text-base">{item.note}</p>
           </section>
         ) : null}
@@ -801,7 +796,7 @@ const Donde = ({ item }: { item: FilmiaListTitle }) => {
   const rent = platforms.length > 0 && platforms.every((platform) => platform.rent);
   return (
     <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2" data-part="ficha-donde">
-      {rent ? <span className="text-[11px] font-semibold tracking-[0.12em] text-fog uppercase">Renta o compra</span> : null}
+      {rent ? <span className="text-sm font-semibold text-fog">Renta o compra</span> : null}
       {platforms.length ? (
         <>
           <ul className="flex items-center gap-1.5">
@@ -839,7 +834,7 @@ const PlatformTile = ({ platform }: { platform: FilmiaListTitle["ficha"]["platfo
       <span className="grid size-8 place-items-center rounded-lg bg-well text-[9px] font-semibold text-paper ring-1 ring-white/10">{platform.name.slice(0, 3)}</span>
     )}
     {platform.mine && !platform.rent ? (
-      <span aria-hidden className="absolute -right-1 -top-1 grid size-3.5 place-items-center rounded-full bg-[#3dd68c] text-[8px] font-bold text-ink ring-2 ring-canvas">
+      <span aria-hidden className="absolute -right-1 -top-1 grid size-3.5 place-items-center rounded-full bg-white text-[8px] font-bold text-ink ring-2 ring-canvas">
         ✓
       </span>
     ) : null}

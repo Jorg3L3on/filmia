@@ -30,9 +30,6 @@ export const monthBounds = (month: string) => {
   return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, "0")}` };
 };
 
-/** The `YYYY-MM` before this one. */
-export const previousMonth = (month: string) => monthOf(addDays(`${month}-01`, -1));
-
 const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
 /** «diciembre». */
@@ -80,6 +77,15 @@ export const closestOf = <T extends { guess: number }>(forecasts: readonly T[], 
  */
 export const mayRevealOthers = (input: { mine: number | null; releaseDate: string; today: string }) =>
   !isForecastOpen(input.releaseDate, input.today);
+
+/** How many forecasts wait behind the curtain, without counting one's own as somebody else's. */
+export const votesLine = (votes: number, voted: boolean) => {
+  const others = votes - (voted ? 1 : 0);
+  if (others <= 0) return voted ? "Hasta ahora solo has votado tú." : "Nadie ha votado todavía.";
+  return others === 1
+    ? `1 persona${voted ? " más" : ""} ya votó: lo ves el día del estreno.`
+    : `${others} personas${voted ? " más" : ""} ya votaron: los ves el día del estreno.`;
+};
 
 export type EstrenoPhase = "abierta" | "cerrada" | "pendiente" | "resuelta";
 

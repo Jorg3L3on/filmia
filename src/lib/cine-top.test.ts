@@ -22,7 +22,6 @@ import {
   yearTopError,
   YEAR_TOP_MAX,
   yearTopCountLabel,
-  yearTopHeading,
   YEAR_TOP_ADD_NUDGE,
   yourTopLabel,
   type YearTopPick,
@@ -131,9 +130,9 @@ describe("top year", () => {
   });
 
   it("names a short top by its size", () => {
-    assert.equal(yourTopLabel(2025), "Lo mejor de 2025");
-    assert.equal(yourTopLabel(2026), "Lo mejor de 2026");
-    assert.equal(yourTopLabel(2026), "Lo mejor de 2026");
+    assert.equal(yourTopLabel(2025), "Tu lista de 2025");
+    assert.equal(yourTopLabel(2026), "Tu lista de 2026");
+    assert.equal(yourTopLabel(2026), "Tu lista de 2026");
   });
 });
 
@@ -280,8 +279,7 @@ describe("copy for a list without a limit (FIL-I89)", () => {
     assert.equal(yearTopCountLabel(0), "0 películas");
   });
 
-  it("titles the list «Lo mejor de 2026» and nudges to add another", () => {
-    assert.equal(yearTopHeading(2026), "Lo mejor de 2026");
+  it("nudges to add another", () => {
     assert.equal(YEAR_TOP_ADD_NUDGE, "¿Viste otra buena? Súmala");
   });
 });

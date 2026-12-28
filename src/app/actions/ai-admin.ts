@@ -14,7 +14,7 @@ export type AiAdminResult = { ok: true; enabled: boolean } | { ok: false; error:
  * billing/auth pause (he fixed the key or the credit); turning it off stops every Claude call from
  * the next request or nightly run on. Admin only; anyone else gets an error and nothing changes.
  */
-export const setAiEnabledAction = async (_state: AiAdminResult | null, formData: FormData) => {
+export const setAiEnabledAction = async (_state: AiAdminResult | null, formData: FormData): Promise<AiAdminResult> => {
   if (!isAdmin(await getLiveSessionUser())) return { ok: false, error: "Solo el admin puede cambiar esto." } as const;
   const enabled = formData.get("enabled") === "on";
   await writeAiSwitch(flipAiSwitch(await readAiSwitch(), enabled));

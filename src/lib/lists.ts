@@ -2,7 +2,7 @@ import { createId } from "@paralleldrive/cuid2";
 import { and, eq, inArray } from "drizzle-orm";
 import { cache } from "react";
 import { db, lists } from "@/db";
-import { DEFAULT_LISTS, FIXED_LIST_SLUGS, SERIES_STATUS_LISTS, type SeriesStatusListSlug } from "@/lib/list-slugs";
+import { DEFAULT_LISTS, FIXED_LIST_SLUGS, isSeriesStatusListSlug, SERIES_STATUS_LISTS, type SeriesStatusListSlug } from "@/lib/list-slugs";
 
 export * from "@/lib/list-slugs";
 
@@ -83,3 +83,12 @@ export const ensureSeriesStatusList = async (
 
   return list.id;
 };
+
+/** Where a title can be moved to: the lists a person fills by hand, never Quiero ver nor the one it is in. */
+export const moveTargets = (
+  assignable: readonly { id: string; name: string; slug: string | null; kind: string }[],
+  fromListId?: string,
+) =>
+  assignable
+    .filter((list) => list.id !== fromListId && list.kind !== "WATCHLIST" && !isSeriesStatusListSlug(list.slug))
+    .map(({ id, name }) => ({ id, name }));

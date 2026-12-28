@@ -29,7 +29,7 @@ export default async function Image({ params }: { params: Promise<{ token: strin
     (
       <OgFrame mark={mark}>
         <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
-          <div style={{ fontSize: 24, color: OG_COLORS.accent, letterSpacing: 4, textTransform: "uppercase" }}>
+          <div style={{ fontSize: 24, color: OG_COLORS.fog, letterSpacing: 4, textTransform: "uppercase" }}>
             {`Lista · ${count}`}
           </div>
           <div style={{ fontSize: 64, lineHeight: 1.05, fontWeight: 700, color: OG_COLORS.paper, marginTop: 8, letterSpacing: -1 }}>

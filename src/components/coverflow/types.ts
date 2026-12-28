@@ -1,35 +1,5 @@
 import type { Platform, SeriesStatus, TitleKind } from "@/db";
-import type { TonightFit, TonightPerson, TonightReason } from "@/lib/tonight/types";
 import type { WatchProviderOffer } from "@/lib/watch-providers";
-
-/** Esta noche extras on a card: why it is here, how it fits the night. */
-export type CoverflowTonightMeta = {
-  runtimeMinutes: number | null;
-  reasons: TonightReason[];
-  headline: TonightReason[];
-  fit: TonightFit;
-  wildcard: boolean;
-  /** Chosen from Quiero ver for tonight. */
-  pinned: boolean;
-  queueNote: string | null;
-  lens: string;
-  posterAmbient: string | null;
-  /** Directors / creators with TMDB ids, for the «Dirigida por» link. */
-  leads?: TonightPerson[];
-  /** `reco`: recommended, not in Quiero ver or the library (FIL-I6). */
-  source?: "queue" | "reco";
-  /** Only for `reco`: what to open it with and what led to it. */
-  reco?: RecoMeta;
-};
-
-/** A card that is a door, not a film (FIL-I26-3, «¿Las viste?»): its face says where it leads. */
-export type PortalCardMeta = {
-  eyebrow: string;
-  title: string;
-  body: string;
-  cta: string;
-  href: string;
-};
 
 /** What a recommended card (not in the library) knows about the film, enough to open its preview. */
 export type RecoMeta = {
@@ -66,16 +36,10 @@ export type CoverflowTitle = {
   flatrateProviders?: WatchProviderOffer[];
   /** TMDB genres for cinematic Qué ver meta line. */
   genres?: CoverflowGenre[];
-  /** Present only inside the Esta noche sala. */
-  tonight?: CoverflowTonightMeta;
   /** Shared lists (FIL-I18): who put it there, when, with what note. */
   addedBy?: CoverflowAddedBy;
   /** The viewer never saved this film (a shared list): no «Mover a otra lista». */
   noEntry?: boolean;
-  /** Hoy's closing card at the deck's end (FIL-I21-6): no ficha, no stub, no footer. */
-  closing?: boolean;
-  /** A door card in Hoy (FIL-I26-3): like the closing card, its face is the whole message. */
-  portal?: PortalCardMeta;
 };
 
 export type CoverflowAddedBy = {
@@ -90,13 +54,15 @@ export type CoverflowDeckProps = {
   titles: CoverflowTitle[];
   className?: string;
   listId?: string;
+  /** List decks: where «Mover a otra lista» can take a title. */
+  moveLists?: readonly { id: string; name: string }[];
   variant?: "page" | "sheet";
   onActiveChange?: (index: number, title: CoverflowTitle) => void;
   /**
-   * `watched` = cinematic meta only; `tonight` = Esta noche (stub, reasons, chips);
+   * `watched` = cinematic meta only;
    * `list` = cinematic list deck (stub, chips, hold menu with «Quitar de la lista»).
    */
-  footer?: "full" | "watched" | "tonight" | "list";
+  footer?: "full" | "watched" | "list";
   /** Focused card on mount / remount. */
   initialIndex?: number;
   /** Parent-driven move (Hoy's lens rail). Each new `seq` jumps once to `index`. */

@@ -15,6 +15,7 @@ import {
   ProfileSection,
 } from "@/components/profile/ProfileRows";
 import { Sheet, SheetHandle, useOpenGeneration } from "@/components/Sheet";
+import { answerOr } from "@/lib/action-answer";
 import { cn } from "@/lib/cn";
 import { showToast } from "@/lib/toast";
 import { fieldClass } from "@/lib/ui";
@@ -81,7 +82,7 @@ export const ProfileAccountCard = ({ name, email, hasPassword, googleLinked }: P
           icon={(name?.trim() || email).charAt(0).toUpperCase()}
           iconClassName="perfil-initial-sm"
           label="Nombre"
-          value={name ?? <span className="text-mist">Añade tu nombre</span>}
+          value={name ?? "Añade tu nombre"}
           onClick={() => open("name")}
           ariaLabel={name ? `Nombre: ${name}. Cambiar` : "Añadir nombre"}
         />
@@ -99,7 +100,7 @@ export const ProfileAccountCard = ({ name, email, hasPassword, googleLinked }: P
             value={
               <>
                 <span className="tracking-[0.12em]">••••••••</span>
-                <span className="ml-2 text-accent">Cambiar</span>
+                <span className="ml-2 text-paper">Cambiar</span>
               </>
             }
             onClick={() => open("password")}
@@ -114,7 +115,7 @@ export const ProfileAccountCard = ({ name, email, hasPassword, googleLinked }: P
             iconClassName="bg-paper text-ink"
             label="Google"
             value={
-              <span className="inline-flex items-center gap-1.5 text-success">
+              <span className="inline-flex items-center gap-1.5 text-[#d9ead0]">
                 <CheckIcon className="size-3.5" />
                 Vinculada
               </span>
@@ -161,7 +162,7 @@ const AccountFieldForm = ({
   // Controlled: React resets uncontrolled fields after every action, which would wipe a rejected edit.
   const [draft, setDraft] = useState(kind === "name" ? (name ?? "") : email);
   const [state, action, isPending] = useActionState<AttemptState, FormData>(async (previous, formData) => {
-    const result = await updateAccount(previous.result, formData);
+    const result = await answerOr(() => updateAccount(previous.result, formData), (error) => ({ error }));
     if (result && "ok" in result) {
       showToast({ title: copy.saved });
       onDone();
@@ -219,7 +220,7 @@ const AccountFieldForm = ({
         )}
       </div>
       {error ? (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="vidrio-aviso">
           {error}
         </p>
       ) : null}
@@ -250,7 +251,7 @@ const PasswordForm = ({ titleId, onDone }: { titleId: string; onDone: () => void
     if (empty.current || empty.next) {
       return { result: null, empty, attempt: previous.attempt + 1 };
     }
-    const result = await updatePassword(previous.result, formData);
+    const result = await answerOr(() => updatePassword(previous.result, formData), (error) => ({ error }));
     if (result && "ok" in result) {
       showToast({ title: "Contraseña actualizada" });
       onDone();
@@ -292,7 +293,7 @@ const PasswordForm = ({ titleId, onDone }: { titleId: string; onDone: () => void
           onChange={(event) => setNext(event.target.value)}
           error={generalError}
         >
-          <span className={cn("flex items-center gap-1.5 text-xs transition-colors duration-[var(--duration-tab)]", longEnough ? "text-success" : "text-mist")}>
+          <span className={cn("flex items-center gap-1.5 text-sm transition-colors duration-[var(--duration-tab)]", longEnough ? "text-[#d9ead0]" : "text-fog")}>
             {longEnough ? <CheckIcon className="size-3.5" /> : null}
             Mínimo 8 caracteres
           </span>

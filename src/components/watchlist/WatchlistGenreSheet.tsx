@@ -1,8 +1,8 @@
 "use client";
 
 import { useId, useState } from "react";
-import { catalogSheetChipClass } from "@/components/catalog-filters/filter-ui";
 import { Sheet, SheetHandle, useOpenGeneration } from "@/components/Sheet";
+import { FilterChip } from "@/components/watchlist/WatchlistFilterControls";
 import { cn } from "@/lib/cn";
 import { pillActionClass } from "@/lib/ui";
 import type { WatchlistGenreCount } from "@/lib/watchlist-filters";
@@ -57,15 +57,9 @@ const GenrePicker = ({
           const isSelected = draft.includes(genre.id);
           return (
             <li key={genre.id}>
-              <button
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => toggle(genre.id)}
-                className={catalogSheetChipClass(isSelected)}
-              >
+              <FilterChip selected={isSelected} count={genre.count} onClick={() => toggle(genre.id)}>
                 {genre.name}
-                <span className={cn("text-xs", isSelected ? "text-paper/70" : "text-mist")}>{genre.count}</span>
-              </button>
+              </FilterChip>
             </li>
           );
         })}

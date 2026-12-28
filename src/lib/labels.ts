@@ -12,9 +12,9 @@ export const SERIES_STATUS_LABEL: Record<SeriesStatus, string> = {
 };
 
 export const SERIES_STATUS_CLASS: Record<SeriesStatus, string> = {
-  WATCHING: "bg-accent text-ink",
-  FINISHED: "bg-chrome text-paper",
-  DROPPED: "border border-danger-line bg-danger-well text-danger",
+  WATCHING: "bg-[#f4f6f8] text-[#14181d]",
+  FINISHED: "bg-[rgb(12_16_20/0.82)] text-paper ring-1 ring-white/30",
+  DROPPED: "bg-[rgb(12_16_20/0.82)] text-[#f4d0c1] ring-1 ring-[#f4d0c1]/45",
 };
 
 export const PLATFORM_LABEL: Record<Platform, string> = {
@@ -49,23 +49,6 @@ export const PLATFORM_SERVICE_LABEL: Record<Platform, string> = {
   AMCPLUS: "AMC+",
   CURIOSITY: "Curiosity Stream",
   LIONSGATE: "Lionsgate Play",
-};
-
-export const PLATFORM_WATCH_LABEL: Record<Platform, string> = {
-  NETFLIX: "Ver ahora en Netflix",
-  PRIME: "Ver ahora en Prime",
-  DISNEY: "Ver ahora en Disney+",
-  MAX: "Ver ahora en HBO Max",
-  APPLE: "Ver ahora en Apple TV+",
-  PARAMOUNT: "Ver ahora en Paramount+",
-  CRUNCHYROLL: "Ver ahora en Crunchyroll",
-  VIX: "Ver ahora en ViX",
-  CLARO: "Ver ahora en Claro",
-  MUBI: "Ver ahora en MUBI",
-  PLUTO: "Ver ahora en Pluto TV",
-  AMCPLUS: "Ver ahora en AMC+",
-  CURIOSITY: "Ver ahora en Curiosity Stream",
-  LIONSGATE: "Ver ahora en Lionsgate Play",
 };
 
 export const PLATFORM_CLASS: Record<Platform, string> = {

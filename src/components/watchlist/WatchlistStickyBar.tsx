@@ -17,7 +17,7 @@ const pausedSentence = ({ filters, order }: { filters: number; order: boolean },
     filters > 0 ? (filters === 1 ? "tu filtro" : `tus ${filters} filtros`) : null,
     order ? "tu orden" : null,
   ].filter(Boolean);
-  return `Ves toda tu lista (${total}). Al terminar vuelven ${what.join(" y ")}.`;
+  return `Ves toda tu lista (${total}). Al terminar ${filters > 1 || what.length > 1 ? "vuelven" : "vuelve"} ${what.join(" y ")}.`;
 };
 
 /**
@@ -26,11 +26,9 @@ const pausedSentence = ({ filters, order }: { filters: number; order: boolean },
  */
 export const WatchlistStickyBar = ({ paused, total, onDone, className }: WatchlistStickyBarProps) => (
   <div className={cn("qv-edit-bar sticky z-30 -mx-4 space-y-2 px-4 pb-2 max-sm:pt-[calc(6px+env(safe-area-inset-top))]", className)}>
-    <div className="flex h-12 items-center justify-between gap-3">
-      <p className="flex min-w-0 items-baseline gap-2">
-        <span className="font-serif text-[1.75rem] leading-7 text-paper">Reordenar</span>
-        <span className="text-sm font-semibold text-mist">Mi orden</span>
-      </p>
+    {/* `page-header`: «Listo» ends before Perfil's floating avatar on a phone. */}
+    <div className="page-header flex h-12 items-center justify-between gap-3">
+      <p className="min-w-0 truncate font-serif text-2xl leading-7 text-paper">Reordenar</p>
       <button type="button" onClick={onDone} aria-pressed className={pillActionClass.primary}>
         <CheckIcon />
         Listo
@@ -44,7 +42,7 @@ export const WatchlistStickyBar = ({ paused, total, onDone, className }: Watchli
         </span>
       </p>
     ) : (
-      <p className="text-[11px] text-mist">Arrastra o usa las flechas</p>
+      <p className="text-sm text-fog"><strong className="font-semibold text-paper">Mi orden.</strong> Arrastra o usa las flechas</p>
     )}
   </div>
 );

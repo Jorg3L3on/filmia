@@ -1,0 +1,164 @@
+/*
+ * Quinielas de premios (FIL-137): the glass and the tint of its card in Extras (`extras.css`), with
+ * the nominees' posters as the thing one sees and touches. Buttons are clear glass, the chosen one
+ * white with dark text; gold only for points, green and peach only for right and wrong.
+ */
+.qn { gap: 24px; max-width: 28rem; margin-inline: auto }
+.qn.is-alta { min-height: calc(100dvh - 2.5rem - env(safe-area-inset-top)) }
+.qn .ex-cabeza { margin-bottom: 0 }
+.qn .ex-cabeza h1 { font-size: 30px; line-height: 1.08; text-wrap: balance; overflow-wrap: anywhere }
+.qn-dice { font-size: 15px; line-height: 21px; color: var(--ex-claro) }
+.qn-nota { font-size: 14px; line-height: 19px; color: var(--ex-suave) }
+.qn-error { font-size: 15px; line-height: 20px; color: var(--ex-mal) }
+.qn h2 { font-size: 23px; line-height: 1.12; text-wrap: balance; overflow-wrap: anywhere }
+.qn-parte { display: flex; flex-direction: column; gap: 13px }
+.qn-parte > .ex-titulo { margin-bottom: 0 }
+.qn-parte > .ex-titulo { align-items: center }
+.qn-parte > .ex-titulo h2 { white-space: normal }
+
+.qn .ex-tarjeta:not(.is-lisa) { background: linear-gradient(165deg, color-mix(in srgb, var(--t) 62%, #14181d), color-mix(in srgb, var(--t) 20%, #12161b)) }
+.qn .ex-tarjeta.is-lisa { background: linear-gradient(180deg, #1b2027, #161a20) }
+.qn-cuerpo { display: flex; flex-direction: column; gap: 16px; padding: 18px }
+
+.qn-botones { display: flex; gap: 10px }
+.qn-botones > .ex-boton { min-width: 0; padding-inline: 16px }
+.qn-botones > .ex-cristal { flex: 1 }
+.qn .ex-boton:disabled { opacity: 0.55 }
+.qn-disco { display: grid; flex: none; place-items: center; width: 50px; height: 50px; padding: 0 }
+.qn-disco:disabled { opacity: 0.4 }
+/* A quiet action: text, but as tall as a finger. */
+.qn-callado { display: inline-flex; flex: none; white-space: nowrap; align-items: center; align-self: flex-start; min-height: 44px; font-size: 15px; font-weight: 600; color: var(--ex-claro); text-decoration: underline; text-decoration-color: rgb(255 255 255 / 0.32); text-underline-offset: 4px }
+.qn-confirma { display: flex; flex-direction: column; gap: 12px }
+
+/* --- Posters ---------------------------------------------------------------- */
+.qn-abanico { display: flex; justify-content: center; padding: 26px 0 10px }
+.qn-abanico > .ex-poster { flex: none; width: 76px; aspect-ratio: 2 / 3; margin-inline: -11px; border-radius: 10px; rotate: calc(var(--i) * 6deg); translate: 0 calc(var(--i) * var(--i) * 4px) }
+
+.qn-muro { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 12px }
+.qn-pieza { display: flex; flex-direction: column; gap: 8px; min-width: 0; border-radius: 12px; text-align: left; color: #f0f2f4 }
+.qn-cartel { position: relative; display: block; aspect-ratio: 2 / 3; border-radius: 12px; transition: opacity var(--duration-tab) var(--ease-out), box-shadow var(--duration-tab) var(--ease-out) }
+.qn-cartel > .ex-poster { position: absolute; inset: 0; border-radius: inherit }
+.qn-cartel.ex-hueco { display: grid }
+.qn-pieza-texto { display: flex; flex-direction: column; gap: 2px; font-size: 14px; line-height: 17px }
+/* Whole names, never cut: one chooses by reading them. */
+.qn-pieza-texto > * { overflow-wrap: anywhere }
+.qn-pieza-texto > b { font-weight: 600 }
+.qn-pieza-texto > span { color: var(--ex-suave) }
+
+/* The vote: a white rim and a white check; the rest step back. */
+.qn-pieza[aria-pressed="true"] > .qn-cartel { box-shadow: 0 0 0 3px #fff, 0 16px 30px -12px #000 }
+.qn-muro[data-votada] > .qn-pieza[aria-pressed="false"] > .qn-cartel { opacity: 0.5 }
+.qn-palomita { position: absolute; right: 7px; bottom: 7px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #fff; color: #14181d; box-shadow: 0 4px 12px rgb(0 0 0 / 0.5) }
+.qn .qn-palomita[data-tono] { color: #14181d }
+.qn-palomita[data-tono="bien"] { background: var(--ex-bien) }
+.qn-palomita[data-tono="mal"] { background: var(--ex-mal) }
+.qn-palomita svg { stroke-width: 2.8 }
+
+.qn-riel { display: flex; gap: 12px; margin-inline: -1rem; padding: 2px 1rem 4px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain }
+.qn-riel::-webkit-scrollbar { display: none }
+.qn-riel > li { flex: none; width: 96px }
+
+/* --- Cine / Televisión ------------------------------------------------------- */
+.qn-tramos { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 999px; background: rgb(255 255 255 / 0.09); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.13) }
+.qn-tramos > button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; border-radius: 999px; font-size: 15px; font-weight: 600; color: #f0f2f4; transition: background-color var(--duration-tab) var(--ease-out), color var(--duration-tab) var(--ease-out) }
+.qn-tramos > button > span { font-size: 14px; font-weight: 500; color: var(--ex-suave) }
+.qn-tramos > button[aria-pressed="true"] { background: linear-gradient(180deg, rgb(255 255 255 / 0.96), rgb(255 255 255 / 0.84)); color: #14181d }
+.qn-tramos > button[aria-pressed="true"] > span { color: #4a525b }
+
+/* --- Progress ---------------------------------------------------------------- */
+.qn-avance { display: block; flex: none; width: 100%; height: 6px; overflow: hidden; border-radius: 3px; background: rgb(255 255 255 / 0.18) }
+.qn-avance > span { display: block; height: 100%; border-radius: inherit; background: #fff; transition: width var(--duration-enter) var(--ease-out) }
+.qn-avance.is-otro > span { background: rgb(255 255 255 / 0.55) }
+.qn-avance.is-puntos > span { background: var(--ex-oro) }
+.qn-lleva { display: flex; align-items: center; gap: 12px; font-size: 15px; line-height: 20px; color: var(--ex-claro); white-space: nowrap }
+.qn-lleva > .qn-avance { flex: 1; width: auto }
+.qn-lleva b { color: #fff; font-weight: 600 }
+
+.qn-barra { position: sticky; bottom: 0; z-index: 10; display: flex; flex-direction: column; gap: 12px; margin: auto -1rem 0; padding: 26px 1rem max(1rem, env(safe-area-inset-bottom)); background: linear-gradient(0deg, var(--canvas) 80%, transparent) }
+.qn-aviso { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 20px; background: #232a32; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16), 0 16px 34px -14px #000; font-size: 15px; line-height: 21px }
+
+/* --- The ceremony ------------------------------------------------------------ */
+.qn-entrega { display: flex; align-items: center; justify-content: space-between; gap: 16px }
+.qn-entrega > div:first-child { min-width: 0 }
+.qn-entrega h2 { font-size: 26px }
+.qn-entrega p { margin-top: 5px; line-height: 21px; color: #eceef0 }
+.qn-entrega .is-rotulo { margin: 0 0 2px; font-size: 14px; line-height: 18px; color: #f0e0b6 }
+.qn-dias { flex: none; text-align: center }
+.qn-dias .ex-grandota { font-size: 66px; line-height: 0.8 }
+.qn-dias p { margin-top: 9px; font-size: 14px; line-height: 18px; color: #f0e0b6 }
+
+/* --- The night --------------------------------------------------------------- */
+.qn-marcador { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 30px 18px 22px; text-align: center }
+.qn-marcador .ex-grandota { font-size: 124px }
+.qn-marcador > p:not(.ex-grandota) { font-size: 17px; line-height: 23px; color: #eceef0 }
+.qn-marcas { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 5px 4px; width: 100% }
+.qn-marcas > i { --m: 2px; height: 18px; border-radius: 4px; background: rgb(255 255 255 / 0.2) }
+.qn-marcas > i[data-mark="y"] { background: var(--ex-bien) }
+.qn-marcas > i[data-mark="n"] { background: var(--ex-mal) }
+/* Announced, and you had not voted: neither right nor wrong. */
+.qn-marcas > i[data-mark="o"] { background: rgb(255 255 255 / 0.5) }
+.qn-vivo { display: inline-flex; align-items: center; gap: 7px; font-weight: 600 }
+.qn-vivo::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #fff }
+.qn-suceso { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid rgb(255 255 255 / 0.1) }
+.qn-suceso:first-child { border-top: 0 }
+.qn-suceso > .ex-poster { flex: none; width: 60px; height: 90px }
+.qn-suceso > div { min-width: 0; font-size: 15px; line-height: 20px }
+.qn-suceso > div > p:first-child { font-size: 14px; line-height: 18px; color: var(--ex-suave) }
+.qn-suceso b { display: block; font-size: 17px; font-weight: 600; line-height: 21px; overflow-wrap: anywhere }
+.qn-suceso .is-tuyo { margin-top: 3px; color: var(--ex-claro) }
+.qn-suceso .is-tuyo[data-tono="bien"] { color: var(--ex-bien) }
+.qn-suceso .is-tuyo[data-tono="mal"] { color: var(--ex-mal) }
+
+/* --- Groups ------------------------------------------------------------------ */
+.qn-caras { display: inline-flex; align-items: center }
+.qn-caras > * { --tw-ring-color: rgb(20 24 29 / 0.7) }
+.qn-caras > * + * { margin-left: -8px }
+.qn-caras > .is-mas { display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 14px; background: #4a525b; font-size: 13px; font-weight: 600 }
+.qn .qn-grupo { display: flex; flex-direction: row; align-items: center; gap: 12px; padding: 16px 14px 16px 18px }
+.qn-grupo > div { display: flex; flex: 1; flex-direction: column; gap: 11px; min-width: 0 }
+.qn-grupo .ex-sf { font-size: 21px; line-height: 1.12; overflow-wrap: anywhere }
+.qn-grupo-gente { display: flex; align-items: center; gap: 10px; font-size: 14px; line-height: 18px; color: var(--ex-claro) }
+.qn-tabla { display: flex; flex-direction: column; gap: 14px }
+.qn-tabla > li { display: flex; align-items: center; gap: 12px }
+.qn-tabla > li > div { display: flex; flex: 1; flex-direction: column; gap: 7px; min-width: 0 }
+.qn-tabla p { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 16px; line-height: 20px }
+.qn-tabla p > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.qn-tabla p > span:last-child { flex: none; font-size: 15px; color: var(--ex-claro) }
+.qn-tabla li[data-tu] p > span:first-child { font-weight: 600 }
+.qn-tabla p > span[data-puntos] { color: var(--ex-oro); font-weight: 600 }
+
+.qn-votos { display: flex; flex-direction: column; gap: 10px }
+.qn-voto { padding: 14px 16px 16px }
+.qn-voto h3 { font-size: 16px; font-weight: 600; line-height: 20px }
+.qn-voto > p { margin-top: 2px; font-size: 14px; line-height: 18px; color: var(--ex-suave) }
+.qn-voto > ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; margin-top: 12px }
+.qn-voto > ul > li { display: flex; gap: 10px; min-width: 0 }
+.qn-voto > ul > li > .ex-poster { flex: none; width: 52px; height: 78px }
+.qn-voto > ul > li > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 14px; line-height: 17px }
+.qn-voto > ul b { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-weight: 600; overflow-wrap: anywhere }
+.qn-voto > ul span.is-quien { color: var(--ex-claro) }
+.qn-voto [data-tono] { font-weight: 600 }
+.qn-mas > summary { display: flex; align-items: center; justify-content: center; min-height: 50px; list-style: none; cursor: pointer }
+.qn-mas > summary::-webkit-details-marker { display: none }
+.qn-mas[open] > summary { display: none }
+
+/* «Otro grupo» opens under the title, over the list: further down the phone's keyboard covers it. */
+.qn > .qn-otro { order: -1 }
+.qn:has(> .qn-otro) > .ex-cabeza { order: -2 }
+
+.qn-campo { display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 20px; color: var(--ex-claro) }
+.qn-campo > input { width: 100%; height: 52px; padding: 0 20px; border-radius: 26px; background: rgb(255 255 255 / 0.12); color: #fff; font-size: 17px; font-weight: 500; box-shadow: inset 0 0 0 1.25px rgb(255 255 255 / 0.28) }
+.qn-campo > input::placeholder { color: #c4cad1; opacity: 1 }
+
+.qn-reto { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 6px 20px 24px; text-align: center }
+.qn-reto h1 { font-size: 32px; line-height: 1.08; text-wrap: balance; overflow-wrap: anywhere }
+.qn-reto .ex-boton { width: 100% }
+
+@media (max-width: 359px) {
+  .qn-muro { gap: 16px 10px }
+  .qn-dias .ex-grandota { font-size: 54px }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qn-cartel, .qn-tramos > button, .qn-avance > span { transition: none }
+}

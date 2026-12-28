@@ -77,7 +77,7 @@ export const CatalogSortSheet = <Id extends string | null>({
         onClick={handleOpen}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={`${title}: ${label}`}
+        aria-label={label === title ? title : `${title}: ${label}`}
         className={cn(catalogBarButtonClass, buttonClassName)}
       >
         {icon ? <SortIcon /> : null}
@@ -115,23 +115,21 @@ export const CatalogSortSheet = <Id extends string | null>({
                     "press-scale flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left text-base transition-colors duration-[var(--duration-hover)]",
                     focusRing,
                     isSelected
-                      ? "bg-accent/12 text-paper"
-                      : "text-fog hover:bg-chrome/60 hover:text-paper",
+                      ? "bg-white/[0.12] text-paper"
+                      : "text-fog hover:bg-white/[0.07] hover:text-paper",
                   )}
                 >
                   <span
                     className={cn(
-                      "inline-flex size-9 shrink-0 items-center justify-center rounded-full border",
-                      isSelected
-                        ? "border-accent/60 bg-accent/15 text-accent"
-                        : "border-chrome bg-well",
+                      "vidrio inline-flex size-9 shrink-0 items-center justify-center",
+                      isSelected && "vidrio-elegido",
                     )}
                   >
                     <CatalogOrderIcon name={option.icon} />
                   </span>
                   <span className="flex-1">
                     <span className="block font-medium">{option.label}</span>
-                    {option.hint ? <span className="block text-xs text-mist">{option.hint}</span> : null}
+                    {option.hint ? <span className="block text-sm text-fog">{option.hint}</span> : null}
                   </span>
                   {isSelected ? <CheckIcon /> : null}
                 </button>
@@ -177,7 +175,7 @@ const ChevronDownIcon = () => (
 const CheckIcon = () => (
   <svg
     viewBox="0 0 24 24"
-    className="h-5 w-5 text-accent"
+    className="h-5 w-5 text-white"
     fill="none"
     stroke="currentColor"
     strokeWidth={2}

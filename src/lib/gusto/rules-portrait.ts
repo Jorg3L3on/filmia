@@ -1,4 +1,3 @@
-import { FAVORITAS_SLUG } from "@/lib/list-slugs";
 import { correctedKeys, type Correction } from "@/lib/gusto/corrections";
 import {
   dimensionKeyOf,
@@ -168,7 +167,7 @@ const decadeLine = (library: readonly TonightTitle[]): GustoLine | null => {
     .sort((a, b) => mean(b[1]) - mean(a[1]))[0];
   if (!best || byDecade.size < 2) return null;
   const [decade, ratings] = best;
-  const label = decade >= 2000 ? `Los ${decade}` : `Los ${String(decade).slice(2)}`;
+  const label = decade >= 2000 ? `Los años ${decade}` : `Los ${String(decade).slice(2)}`;
   return {
     key: `decade:${decade}`,
     name: `${label}`,
@@ -303,7 +302,20 @@ export const buildRulesPortrait = (input: GustoInput): GustoView => {
   };
 };
 
-/** Whether a liked-or-saved title counts toward the portrait at all (shared with FIL-I64-3). */
-export const isLikedOrSaved = (title: TonightTitle) =>
-  isSaved(title) ||
-  (title.watchedAt != null && ((title.rating ?? 0) >= 7 || title.listSlugs.includes(FAVORITAS_SLUG)));
+const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+/**
+ * «Quieres explorar» never repeats what «Lo tuyo» already says: neither the same line nor a genre
+ * named in one of its moods («Para llorar: drama y romance» leaves «Drama» out).
+ */
+export const withoutRepeats = (view: GustoView): GustoView => {
+  const keys = new Set(view.tuyo.map((line) => `explore:${line.key}`));
+  const said = view.tuyo.map((line) => ` ${plain(line.name).replace(/[^\p{L}\p{N}]+/gu, " ")} `);
+  return {
+    ...view,
+    explorar: view.explorar.filter((line) => {
+      const name = plain(line.name).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+      return !keys.has(line.key) && !said.some((text) => text.includes(` ${name} `));
+    }),
+  };
+};
