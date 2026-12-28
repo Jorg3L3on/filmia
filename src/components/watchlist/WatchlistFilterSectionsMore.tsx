@@ -107,14 +107,14 @@ export const PeopleSection = ({ draft, count, onChange, people }: SectionProps &
   if (people.length === 0) return null;
 
   return (
-    <FilterSection title="Director o directora" badge="Datos parciales">
+    <FilterSection title="Director o directora">
       <input
         type="search"
         value={search}
         onChange={(event) => setSearch(event.target.value)}
         placeholder="Buscar por nombre"
         aria-label="Buscar director o directora"
-        className={cn(fieldClass, "h-11 rounded-full px-4 text-sm")}
+        className={cn(fieldClass, "h-11 rounded-full px-4")}
         data-no-sheet-drag
       />
       <ChipWrap label="Directores y directoras">
@@ -129,7 +129,11 @@ export const PeopleSection = ({ draft, count, onChange, people }: SectionProps &
           </FilterChip>
         ))}
       </ChipWrap>
-      <p className="text-xs text-mist">Solo títulos ya enriquecidos. Escribe para buscar otros.</p>
+      <p className="text-sm text-fog" role={needle && matches.length === 0 ? "status" : undefined}>
+        {needle && matches.length === 0
+          ? "Nadie con ese nombre en tu lista."
+          : "Escribe un nombre para ver más. De algunos títulos aún no sabemos quién dirige."}
+      </p>
     </FilterSection>
   );
 };

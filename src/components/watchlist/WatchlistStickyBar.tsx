@@ -28,10 +28,7 @@ export const WatchlistStickyBar = ({ paused, total, onDone, className }: Watchli
   <div className={cn("qv-edit-bar sticky z-30 -mx-4 space-y-2 px-4 pb-2 max-sm:pt-[calc(6px+env(safe-area-inset-top))]", className)}>
     {/* `page-header`: «Listo» ends before Perfil's floating avatar on a phone. */}
     <div className="page-header flex h-12 items-center justify-between gap-3">
-      <p className="flex min-w-0 items-baseline gap-2">
-        <span className="font-serif text-[1.75rem] leading-7 text-paper">Reordenar</span>
-        <span className="truncate text-sm font-semibold text-fog">Mi orden</span>
-      </p>
+      <p className="min-w-0 truncate font-serif text-2xl leading-7 text-paper">Reordenar</p>
       <button type="button" onClick={onDone} aria-pressed className={pillActionClass.primary}>
         <CheckIcon />
         Listo
@@ -45,7 +42,7 @@ export const WatchlistStickyBar = ({ paused, total, onDone, className }: Watchli
         </span>
       </p>
     ) : (
-      <p className="text-sm text-fog">Arrastra o usa las flechas</p>
+      <p className="text-sm text-fog"><strong className="font-semibold text-paper">Mi orden.</strong> Arrastra o usa las flechas</p>
     )}
   </div>
 );

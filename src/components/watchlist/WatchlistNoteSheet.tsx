@@ -85,7 +85,7 @@ const NoteForm = ({
           onChange={(event) => setNote(event.target.value)}
           className={cn(fieldClass, "min-h-24 resize-none font-serif text-base italic")}
         />
-        <p className="mt-1 text-right text-[11px] text-mist">
+        <p className="mt-1 text-right text-sm text-mist">
           {note.length}/{QUEUE_NOTE_MAX}
         </p>
       </div>

@@ -7,7 +7,7 @@ import { focusRing, glassRowClass, pillActionClass } from "@/lib/ui";
 
 type WatchlistClosingCardProps = {
   total: number;
-  /** How many fit before bedtime tonight; null by day (the clock stays quiet). */
+  /** How many fit before bedtime tonight; null by day. Nothing is said of 0: late at night it is always 0. */
   fitCount: number | null;
 };
 
@@ -26,10 +26,10 @@ export const WatchlistClosingCard = ({ total, fitCount }: WatchlistClosingCardPr
     aria-label="Fin de la lista"
     className={cn(glassRowClass, "flex flex-col items-center gap-3 px-4 py-5 text-center")}
   >
-    <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-fog">Eso es todo</p>
+    <p className="text-sm font-medium text-fog">Eso es todo</p>
     <p className="font-serif text-xl text-paper">
       {total} {total === 1 ? "título" : "títulos"}
-      {fitCount !== null ? (
+      {fitCount ? (
         <span className="text-fog">
           {" · "}
           {fitCount === 1 ? "1 cabe" : `${fitCount} caben`} en una noche
@@ -37,10 +37,10 @@ export const WatchlistClosingCard = ({ total, fitCount }: WatchlistClosingCardPr
       ) : null}
     </p>
     <div className="flex items-center gap-2">
-      <Link href="/buscar" className={cn(pillActionClass.primary, "h-10 px-4")}>
+      <Link href="/buscar" className={cn(pillActionClass.primary, "px-4")}>
         Buscar más
       </Link>
-      <button type="button" onClick={scrollToTop} className={cn(pillActionClass.neutral, "h-10 gap-1 px-4", focusRing)}>
+      <button type="button" onClick={scrollToTop} className={cn(pillActionClass.neutral, "gap-1 px-4", focusRing)}>
         <span className="inline-flex rotate-180">
           <ChevronIcon size={14} />
         </span>

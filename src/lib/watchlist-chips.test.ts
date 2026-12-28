@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   durationLabel,
+  durationUpTo,
   filterChipLabel,
   filterChipSpoken,
   languageName,
@@ -21,9 +22,20 @@ describe("watchlist-chips/scope cell", () => {
   });
 });
 
+describe("watchlist-chips/durationUpTo", () => {
+  it("drops a shortcut's minimum when the slider goes under it", () => {
+    assert.deepEqual(durationUpTo({ min: 150, max: null }, 90, 180), { min: null, max: 90 });
+    assert.deepEqual(durationUpTo({ min: 100, max: 150 }, 100, 180), { min: null, max: 100 });
+    assert.deepEqual(durationUpTo({ min: 100, max: 150 }, 130, 180), { min: 100, max: 130 });
+    assert.deepEqual(durationUpTo({ min: 100, max: 150 }, 180, 180), { min: 100, max: null });
+    assert.equal(durationUpTo({ min: null, max: 90 }, 180, 180), null);
+  });
+});
+
 describe("watchlist-chips/labels", () => {
   it("ranges", () => {
-    assert.equal(yearsLabel({ min: 1990, max: 1999 }), "1990s");
+    assert.equal(yearsLabel({ min: 1990, max: 1999 }), "Años 90");
+    assert.equal(yearsLabel({ min: 2000, max: 2009 }), "Años 2000");
     assert.equal(yearsLabel({ min: null, max: 1989 }), "Antes de 1990");
     assert.equal(yearsLabel({ min: 2000, max: null }), "Desde 2000");
     assert.equal(yearsLabel({ min: 1980, max: 1999 }), "Años 1980–1999");

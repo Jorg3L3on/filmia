@@ -1,0 +1,65 @@
+/*
+ * Quiero ver on a phone (FIL-150): what the shared glass (.vidrio, .vidrio-panel) does not give.
+ * The older rules of this screen (.ficha-*, .qv-*) live in globals.css.
+ */
+
+/* A still finger opens the menu: iPhone must not select the words or offer «Copiar» meanwhile. */
+.qv-no-callout {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.ficha-row {
+  --mist: #b6bec5;
+  --color-mist: #b6bec5;
+  --fog: #b6bec5;
+  --color-fog: #b6bec5;
+}
+
+/* Secondary text over a backdrop: light enough on any image (the veils are in .ficha-backdrop and the hero). */
+.qv-hero,
+.ficha-row[data-expanded="true"] {
+  --fog: #d3d9de;
+  --color-fog: #d3d9de;
+  --mist: #d3d9de;
+  --color-mist: #d3d9de;
+}
+
+.qv-hero {
+  border-block: 1px solid rgb(255 255 255 / 0.16);
+}
+
+@media (min-width: 40rem) {
+  .qv-hero {
+    border: 1px solid rgb(255 255 255 / 0.16);
+  }
+}
+
+.qv-hero .ficha-rank {
+  left: -4px;
+  font-size: 3rem;
+}
+
+/* The words under a sliding row: icon over text, inside the 96 px it opens. */
+.ficha-swipe-label {
+  display: inline-flex;
+  width: 96px;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.ficha-swipe-under.is-armed {
+  color: #fff;
+}
+
+/* «Visto» over the row or the first title: light ink, no green (green is only for a right answer). */
+.ficha-row .visto-stamp {
+  border-color: rgb(255 255 255 / 0.85);
+  background: rgb(27 32 39 / 0.85);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+  color: #fff;
+}

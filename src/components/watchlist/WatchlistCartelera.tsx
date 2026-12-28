@@ -209,7 +209,7 @@ export const WatchlistCartelera = ({
                 key={hero.id}
                 ficha={hero}
                 stamped={stampedId === hero.id}
-                eyebrow={heroEyebrow(sortQuery, hero.platform?.label)}
+                eyebrow={heroEyebrow(sortQuery, hero)}
                 ranked={ranked}
                 onMarkSeen={openMark}
                 onMenu={openMenu}
@@ -228,7 +228,7 @@ export const WatchlistCartelera = ({
                     index={index}
                     ficha={ficha}
                     rank={isDesktop ? index + 1 : index + 2}
-                    lead={isDesktop && index === 0 ? heroEyebrow(sortQuery, ficha.platform?.label) : null}
+                    lead={isDesktop && index === 0 ? heroEyebrow(sortQuery, ficha) : null}
                     expanded={expandedId === ficha.id}
                     selected={selected?.id === ficha.id}
                     stamped={stampedId === ficha.id}

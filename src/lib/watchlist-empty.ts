@@ -17,9 +17,19 @@ import {
 /** «Próxima en tu lista» in Mi orden; with an order, what the first row is. */
 export const heroEyebrow = (
   query: Pick<WatchlistQuery, "sort" | "dir">,
-  platformLabel?: string | null,
+  /** The first row. Without the datum of the order it came first by default: no «mejor nota» for it. */
+  first?: {
+    platform?: { label: string } | null;
+    imdbRating?: number | null;
+    runtimeMinutes?: number | null;
+    year?: number | null;
+  },
 ) => {
   const asc = effectiveDirection(query) === "asc";
+  const platformLabel = first?.platform?.label;
+  if (query.sort === "imdb" && first?.imdbRating === null) return "Sin nota de IMDb";
+  if (query.sort === "runtime" && first?.runtimeMinutes === null) return "Sin duración todavía";
+  if (query.sort === "year" && first?.year === null) return "Sin año todavía";
   switch (query.sort) {
     case null:
       return "Próxima en tu lista";

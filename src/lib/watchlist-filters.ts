@@ -247,7 +247,7 @@ export const WATCHLIST_SORT_OPTIONS: readonly WatchlistSortOption[] = [
   { id: null, label: "Mi orden", hint: "Como la armaste", icon: "queue" },
   { id: "added", label: "Agregadas hace poco", hint: "Las últimas en entrar", icon: "clock" },
   { id: "imdb", label: "Mejor valoradas", hint: "Nota IMDb, con 1 000 votos o más", icon: "star" },
-  { id: "runtime", label: "Más cortas primero", hint: "Por duración", icon: "hourglass" },
+  { id: "runtime", label: "Duración", hint: "Lo que dura la película o el capítulo", icon: "hourglass" },
   { id: "year", label: "Estreno", hint: "Año de la película", icon: "calendar" },
   { id: "available", label: "Disponibles ahora", hint: "Primero lo que ya tienes en tus plataformas", icon: "eye" },
   { id: "arrived", label: "Acaba de llegar", hint: "A tus plataformas", icon: "sparkle" },

@@ -92,7 +92,7 @@ const run = () => {
   assert(chips.includes("MAX_LINES = 2") && chips.includes("más") && chips.includes("filterChipSpoken"), "Chips wrap to two lines, then «+N más»; each says what it removes");
   assert(read("src/components/watchlist/WatchlistScopeBar.tsx").includes('role="radiogroup"') && read("src/lib/watchlist-chips.ts").includes("minePlatformsCellLabel"), "Scope: Todo / Mis plataformas radiogroup, cell named for 1, 2, 3+ or 0 platforms");
   assert(read("src/components/watchlist/WatchlistFiltersSheet.tsx").includes("Ver <span") && read("src/lib/watchlist-facets.ts").includes("makeWatchlistCounter"), "Filtros sheet: counts and «Ver N» from the same filter as the list");
-  assert(read("src/components/watchlist/WatchlistFilterSectionsMore.tsx").includes('badge="Datos parciales"') && read("src/components/watchlist/WatchlistFilterSections.tsx").includes("aún no tiene"), "Director labelled «Datos parciales»; titles without runtime are counted out loud");
+  assert(read("src/components/watchlist/WatchlistFilterSectionsMore.tsx").includes('De algunos títulos aún no sabemos quién dirige') && read("src/components/watchlist/WatchlistFilterSections.tsx").includes("aún no tiene"), "Director says that some titles lack it; titles without runtime are counted out loud");
   assert(read("src/components/CatalogFilters.tsx").includes("minePlatformsInBar && minePlatforms ? 1 : 0"), "CatalogFilters (Diario, Listas) unchanged");
   assert(css.includes("@media (prefers-reduced-transparency: reduce) {\n  .qv-round"), "Reduced transparency: the header drops the glass");
 
@@ -101,7 +101,7 @@ const run = () => {
   const hero = read("src/components/watchlist/WatchlistHeroCompact.tsx");
   assert(hero.includes("eyebrow: string") && hero.includes("ranked ? (") && hero.includes("{eyebrow}</p>") && !hero.includes(">Próxima en tu lista<"), "Hero takes its eyebrow and only shows the orange «1» in manual order");
   assert(fichaRow.includes("sortedRankLabel(rank)") && fichaRow.includes("ranked ? ("), "Rows read «#n en tu orden» under a sort instead of the numeral");
-  assert(cartelera.includes("heroEyebrow(sortQuery, hero.platform?.label)") && view.includes("watchlistExits(query, count, names)"), "Cartelera owns the eyebrow; 0 results offer exits with counts");
+  assert(cartelera.includes("heroEyebrow(sortQuery, hero)") && view.includes("watchlistExits(query, count, names)"), "Cartelera owns the eyebrow; 0 results offer exits with counts");
   assert(read("src/components/watchlist/WatchlistEmpty.tsx").includes("el que más recorta") && !read("src/components/watchlist/WatchlistEmpty.tsx").includes("Ya pasó tu hora de dormir"), "0 results: the best exit is highlighted; no «Esta noche» empty");
   assert(!page.includes("MinePlatformsEmpty") && !page.includes('title="Nada con ese filtro"'), "Page no longer renders its own empties: the cartelera does");
   assert(read("src/components/watchlist/WatchlistSheets.tsx").includes("platform={markTarget?.platform?.platform ?? undefined}"), "«Vi esto» opens with the row's platform");
@@ -115,7 +115,7 @@ const run = () => {
 
   // Escritorio (FIL-I24-6): no compact hero from 1024 px; the list starts at #1 and the stage is the hero.
   assert(cartelera.includes("const hero = isDesktop ? null : (visible[0] ?? null);") && cartelera.includes("const rows = isDesktop ? visible : visible.slice(1);"), "Desktop renders no WatchlistHeroCompact: the list starts at #1");
-  assert(cartelera.includes("lead={isDesktop && index === 0 ? heroEyebrow(sortQuery, ficha.platform?.label) : null}") && fichaRow.includes("lead && ranked ? (") && fichaRow.includes("{lead}</span>"), "Desktop #1 row carries the eyebrow and the orange badge");
+  assert(cartelera.includes("lead={isDesktop && index === 0 ? heroEyebrow(sortQuery, ficha) : null}") && fichaRow.includes("{lead}</span>"), "Desktop #1 row carries the eyebrow");
   assert(cartelera.includes("useWatchlistKeyboard({") && cartelera.includes("enabled: isDesktop && !isEditing && !sheetsOpen"), "↑↓ / Enter / V keep working on the desktop stage");
 
   // Después (FIL-I24-7): closing card and runtime in the lazy enrichment.

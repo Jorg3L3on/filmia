@@ -60,7 +60,7 @@ export const WatchlistFiltersSheet = ({ open, onClose, ...rest }: WatchlistFilte
       layer="top"
       dragDismiss
       portal
-      panelClassName="qv-sheet max-h-[min(45rem,92dvh)]"
+      panelClassName="max-h-[min(45rem,92dvh)]"
     >
       <FiltersBody key={generation} titleId={titleId} {...rest} />
     </Sheet>
@@ -87,7 +87,7 @@ const FiltersBody = ({
     <>
       <div className="flex flex-col items-center px-5 pt-3">
         <SheetHandle />
-        <h2 id={titleId} className="w-full text-left font-serif text-[1.625rem] text-paper">
+        <h2 id={titleId} className="w-full text-left font-serif text-2xl text-paper">
           Filtros
         </h2>
       </div>

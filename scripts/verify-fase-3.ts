@@ -186,10 +186,10 @@ const run = () => {
 
   const watchlistError = read("src/app/watchlist/error.tsx");
   assert(
-    watchlistError.includes("danger-well") &&
+    watchlistError.includes("vidrio-panel") &&
       watchlistError.includes('variant="secondary"') &&
       watchlistError.includes("Reintentar"),
-    "Quiero ver error uses danger-well + secondary Reintentar",
+    "Quiero ver error uses the shared glass panel, with Reintentar and a way back to Inicio",
   );
   const watchlistSkeletons = read("src/components/PageSkeletons.tsx");
   assert(

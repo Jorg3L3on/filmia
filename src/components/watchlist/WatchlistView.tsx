@@ -1,5 +1,6 @@
 "use client";
 
+import "@/components/watchlist/watchlist.css";
 import { useMemo } from "react";
 import type { Platform } from "@/db/enums";
 import { MinePlatformsSetupCta, MissingStreamingDataNote } from "@/components/MinePlatformsNotice";

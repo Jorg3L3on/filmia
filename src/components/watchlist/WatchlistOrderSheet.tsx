@@ -53,11 +53,11 @@ export const WatchlistOrderSheet = ({
       layer="top"
       dragDismiss
       portal
-      panelClassName="qv-sheet max-h-[min(45rem,92dvh)]"
+      panelClassName="max-h-[min(45rem,92dvh)]"
     >
       <div className="flex flex-col items-center px-5 pt-3">
         <SheetHandle />
-        <h2 id={titleId} className="w-full text-left font-serif text-[1.625rem] text-paper">
+        <h2 id={titleId} className="w-full text-left font-serif text-2xl text-paper">
           Ordenar
         </h2>
       </div>
@@ -87,7 +87,7 @@ export const WatchlistOrderSheet = ({
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[0.9375rem] font-medium text-paper">{option.label}</span>
-                  <span className="block text-xs text-mist">{option.hint}</span>
+                  <span className="block text-sm text-mist">{option.hint}</span>
                 </span>
                 {selected ? <CheckIcon size={18} /> : null}
               </button>

@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { Sheet, SheetHandle } from "@/components/Sheet";
 import { BookmarkIcon, CheckIcon, CloseIcon, PinIcon } from "@/components/watchlist/icons";
+import { FilterSwitchRow } from "@/components/watchlist/WatchlistFilterControls";
 import { cn } from "@/lib/cn";
 import { fieldClass, focusRing, pillActionClass } from "@/lib/ui";
 import type { WatchlistChipNames } from "@/lib/watchlist-chips";
@@ -94,14 +95,14 @@ export const WatchlistViewsSheet = ({
       layer="top"
       dragDismiss
       portal
-      panelClassName="qv-sheet max-h-[min(45rem,92dvh)]"
+      panelClassName="max-h-[min(45rem,92dvh)]"
     >
       <div className="flex flex-col items-center px-5 pt-3">
         <SheetHandle />
-        <h2 id={titleId} className="w-full text-left font-serif text-[1.625rem] text-paper">
+        <h2 id={titleId} className="w-full text-left font-serif text-2xl text-paper">
           Vistas
         </h2>
-        <p className="w-full text-left text-xs text-mist">Tus combinaciones de filtros y orden, guardadas en tu cuenta.</p>
+        <p className="w-full text-left text-sm text-mist">Tus combinaciones de filtros y orden, guardadas en tu cuenta.</p>
       </div>
 
       <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-3" aria-labelledby={titleId} data-no-sheet-drag>
@@ -125,7 +126,7 @@ export const WatchlistViewsSheet = ({
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[0.9375rem] font-medium text-paper">{view.name}</span>
-                  <span className="block truncate text-xs text-mist">{viewSummary(viewQuery, names)}</span>
+                  <span className="block truncate text-sm text-mist">{viewSummary(viewQuery, names)}</span>
                 </span>
                 <span className="shrink-0 text-sm tabular-nums text-fog">{count(viewQuery)}</span>
                 {current ? <CheckIcon size={18} /> : null}
@@ -139,7 +140,7 @@ export const WatchlistViewsSheet = ({
                 className={cn(
                   "press-scale inline-flex size-11 shrink-0 items-center justify-center rounded-full",
                   focusRing,
-                  view.pinned ? "text-accent" : "text-mist hover:text-paper",
+                  view.pinned ? "text-white" : "text-fog hover:text-paper",
                 )}
               >
                 <PinIcon size={17} filled={view.pinned} />
@@ -182,13 +183,10 @@ export const WatchlistViewsSheet = ({
               aria-invalid={error ? true : undefined}
               className={cn(fieldClass, "h-11 text-base")}
             />
-            <p id={`${fieldId}-hint`} className={cn("text-xs", error ? "text-danger" : "text-mist")} role={error ? "alert" : undefined}>
+            <p id={`${fieldId}-hint`} className={cn("text-sm", error ? "text-danger" : "text-mist")} role={error ? "alert" : undefined}>
               {error ?? viewSummary(query, names)}
             </p>
-            <label className="flex min-h-11 items-center gap-2.5 text-sm text-fog">
-              <input type="checkbox" checked={pin} onChange={(event) => setPin(event.target.checked)} className="size-4 accent-[rgb(var(--accent-rgb))]" />
-              Fijarla junto a Todo y Mis plataformas
-            </label>
+            <FilterSwitchRow label="Fijarla arriba" hint="Junto a Todo y Mis plataformas" checked={pin} onChange={setPin} />
             <div className="flex items-center gap-2">
               <button type="submit" disabled={pending} className={cn(pillActionClass.primary, "h-11 flex-1 justify-center")}>
                 Guardar
@@ -214,7 +212,7 @@ export const WatchlistViewsSheet = ({
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[0.9375rem] font-medium text-paper">Guardar la vista actual</span>
-                <span className="block truncate text-xs text-mist">
+                <span className="block truncate text-sm text-mist">
                   {savedAs
                     ? `Ya está guardada como «${savedAs.name}».`
                     : full
@@ -225,7 +223,7 @@ export const WatchlistViewsSheet = ({
                 </span>
               </span>
             </button>
-            <p className="text-xs text-mist">La fijada aparece como tercera celda junto a Todo y Mis plataformas.</p>
+            <p className="text-sm text-mist">La fijada aparece como tercera celda junto a Todo y Mis plataformas.</p>
             <button type="button" onClick={onClose} className={cn(pillActionClass.primary, "h-[50px] w-full justify-center text-[0.9375rem]")}>
               Listo
             </button>
