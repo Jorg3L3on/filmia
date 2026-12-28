@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { toggleTitleInList } from "@/app/actions/lists";
 import { Button } from "@/components/Button";
 import { cn } from "@/lib/cn";
@@ -31,10 +30,10 @@ export const TitleListsPanel = ({
   posterPath = null,
 }: TitleListsPanelProps) => {
   const poster = toastPoster(posterPath);
-  const [pendingId, setPendingId] = useState<string | null>(null);
-  const { value: optimisticIds, error, run } = useStickyOptimistic(
+  const { value: optimisticIds, error, isSaving, run } = useStickyOptimistic(
     memberListIds,
     sameIdList,
+    `listas:${titleId}`,
   );
   const memberIds = new Set(optimisticIds);
   const { daily, custom } = splitAssignableLists(lists);
@@ -47,7 +46,6 @@ export const TitleListsPanel = ({
     const next = memberIds.has(listId)
       ? optimisticIds.filter((id) => id !== listId)
       : [...optimisticIds, listId];
-    setPendingId(listId);
     const adding = !memberIds.has(listId);
     const list = lists.find((item) => item.id === listId);
     showToast({
@@ -55,13 +53,7 @@ export const TitleListsPanel = ({
       description: list?.name,
       poster,
     });
-    run(next, async () => {
-      try {
-        await toggleTitleInList(listId, titleId);
-      } finally {
-        setPendingId(null);
-      }
-    });
+    run(next, () => toggleTitleInList(listId, titleId), listId);
   };
 
   return (
@@ -79,7 +71,7 @@ export const TitleListsPanel = ({
         title="Diarias"
         lists={daily}
         memberIds={memberIds}
-        pendingId={pendingId}
+        isPending={isSaving}
         onToggle={handleToggle}
       />
 
@@ -90,7 +82,7 @@ export const TitleListsPanel = ({
           title="Personalizadas"
           lists={custom}
           memberIds={memberIds}
-          pendingId={pendingId}
+          isPending={isSaving}
           onToggle={handleToggle}
         />
       ) : (
@@ -185,7 +177,7 @@ export const ListChipGroup = ({
   title,
   lists,
   memberIds,
-  pendingId,
+  isPending = () => false,
   onToggle,
   showOpenLink = true,
   size = "sm",
@@ -193,7 +185,7 @@ export const ListChipGroup = ({
   title: string;
   lists: AssignableList[];
   memberIds: ReadonlySet<string>;
-  pendingId: string | null;
+  isPending?: (listId: string) => boolean;
   onToggle: (listId: string) => void;
   /** «ver» next to included chips; off where the selection is not saved yet. */
   showOpenLink?: boolean;
@@ -215,7 +207,7 @@ export const ListChipGroup = ({
               <button
                 type="button"
                 onClick={() => onToggle(list.id)}
-                disabled={pendingId === list.id}
+                disabled={isPending(list.id)}
                 aria-pressed={included}
                 aria-label={
                   included
