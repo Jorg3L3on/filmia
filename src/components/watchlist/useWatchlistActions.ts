@@ -14,7 +14,7 @@ import {
 import type { FichaView, MoveList } from "@/components/watchlist/types";
 import { flyPosterToProfile, pulseNav } from "@/lib/fly-to-nav";
 import { tmdbPosterUrl } from "@/lib/tmdb-images";
-import { reportPickFailure, startWatchedUndo } from "@/lib/alert-retry";
+import { startWatchedUndo } from "@/lib/alert-retry";
 import { actionErrorMessage } from "@/lib/action-answer";
 import { isGone } from "@/lib/action-gone";
 import type { QueuePlace } from "@/lib/queue-place";
@@ -183,6 +183,17 @@ export const useWatchlistActions = ({
     restore(ficha.id);
   };
 
+  /** «Esta noche» and «Ahora no»: why it was not saved, and «Reintentar» that does the same tap again. */
+  const pickFailed = (caught: unknown, poster: ReturnType<typeof toastPoster>, again: () => void) => {
+    showToast({
+      title: TOAST_COPY.couldNotSave,
+      description: actionErrorMessage(caught),
+      variant: "error",
+      poster,
+      action: { label: TOAST_COPY.retry, onClick: again },
+    });
+  };
+
   const notTonight = (ficha: FichaView) => {
     const until = new Date(Date.now() + NOT_TONIGHT_DAYS * 24 * 60 * 60 * 1000);
     const poster = toastPoster(ficha.posterPath);
@@ -194,9 +205,9 @@ export const useWatchlistActions = ({
           description: `${ficha.name} vuelve a Inicio en dos semanas.`,
           poster,
         }),
-      () => {
+      (caught: unknown) => {
         setSnoozedUntil(ficha.id, null);
-        reportPickFailure(poster);
+        pickFailed(caught, poster, () => notTonight(ficha));
       },
     );
   };
@@ -217,9 +228,9 @@ export const useWatchlistActions = ({
         });
         pulseNav("today");
       },
-      () => {
+      (caught: unknown) => {
         setPinnedId(null);
-        reportPickFailure(poster);
+        pickFailed(caught, poster, () => tonight(ficha));
       },
     );
   };
