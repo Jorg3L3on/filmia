@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { takeRoomChanged } from "@/components/ver-juntos/room-changed";
 
 /** FIL-I68-5 · asks the server for fresh data when the person comes back to the tab and every `everyMs` while it is open. */
-const PROBE_URL = "/manifest.webmanifest";
+const PROBE_URL = "/icon-192.png";
 
 /** Any answer means the server can be reached. */
 const reachable = async () => {
