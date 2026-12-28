@@ -1980,7 +1980,8 @@ body:has(.diario-que-ver-shell) nav[aria-label="Principal móvil"] a[aria-curren
 }
 
 body:has(.diario-que-ver-shell) nav[aria-label="Principal móvil"] [data-dock-indicator] > .dock-indicator-glass {
-  background-color: rgb(var(--que-ver-glow, var(--accent-rgb)) / 0.16);
+  /* An empty list has no poster to take the color from: plain glass, not orange. */
+  background-color: rgb(var(--que-ver-glow, 255 255 255) / 0.16);
 }
 
 body:has(.diario-que-ver-shell) nav[aria-label="Principal móvil"] a[data-nav="search"] {

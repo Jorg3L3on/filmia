@@ -12,7 +12,7 @@ export const TmdbSearchUnavailable = () => (
       <span className="sr-only">Buscar películas, series o directores</span>
       <input
         disabled
-        placeholder="Películas, series o directores"
+        placeholder="Película, serie o director"
         className={`${fieldClass} cursor-not-allowed py-3 text-base opacity-60`}
         aria-disabled="true"
       />

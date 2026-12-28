@@ -17,6 +17,7 @@ import {
   type TmdbListCandidate,
 } from "@/lib/list-add-candidates";
 import { removeFromListWithUndo } from "@/lib/list-remove-toast";
+import { createSureTap } from "@/lib/sure-tap";
 import { showToast } from "@/lib/toast";
 import { retryAfterRevert, showActionError, TOAST_COPY, toastPoster } from "@/lib/toast-alerts";
 import { actionErrorMessage } from "@/lib/use-optimistic-action";
@@ -508,46 +509,50 @@ const CandidateRow = ({
   busy?: boolean;
   muted?: boolean;
   onClick: () => void;
-}) => (
-  <button
-    type="button"
-    onClick={onClick}
-    disabled={disabled}
-    aria-busy={busy || undefined}
-    aria-pressed={added}
-    aria-label={
-      muted ? `${name} ya está en la lista` : added ? `${name} añadida a la lista. Toca para quitarla` : `Agregar ${name} a la lista`
-    }
-    className={cn(
-      "press-scale -mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-2xl px-2 py-2 text-left disabled:opacity-60",
-      "transition-colors duration-[var(--duration-hover)] ease-[var(--ease-out)] hover:bg-white/[0.06]",
-      focusRing,
-    )}
-  >
-    <span className="w-12 shrink-0 overflow-hidden rounded-lg">
-      <PosterImage
-        name={name}
-        posterPath={posterPath}
-        sizes="48px"
-        tmdbSize="w185"
-        className="rounded-lg transition-[filter] duration-[var(--duration-hover)]"
-      />
-    </span>
-    <span className="min-w-0 flex-1">
-      <span className="block truncate font-medium text-paper">{name}</span>
-      {meta ? <span className="block truncate text-sm text-fog">{meta}</span> : null}
-    </span>
-    {muted ? (
-      <span className="shrink-0 text-sm font-semibold text-fog">En la lista</span>
-    ) : (
-      <span className={cn("vidrio inline-flex size-11 shrink-0 items-center justify-center", added && "vidrio-elegido")}>
-        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d={added ? "M20 6 9 17l-5-5" : "M12 5v14M5 12h14"} />
-        </svg>
+}) => {
+  const [sureTap] = useState(createSureTap);
+
+  return (
+    <button
+      type="button"
+      {...sureTap(onClick)}
+      disabled={disabled}
+      aria-busy={busy || undefined}
+      aria-pressed={added}
+      aria-label={
+        muted ? `${name} ya está en la lista` : added ? `${name} añadida a la lista. Toca para quitarla` : `Agregar ${name} a la lista`
+      }
+      className={cn(
+        "press-scale -mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-2xl px-2 py-2 text-left disabled:opacity-60",
+        "transition-colors duration-[var(--duration-hover)] ease-[var(--ease-out)] hover:bg-white/[0.06]",
+        focusRing,
+      )}
+    >
+      <span className="w-12 shrink-0 overflow-hidden rounded-lg">
+        <PosterImage
+          name={name}
+          posterPath={posterPath}
+          sizes="48px"
+          tmdbSize="w185"
+          className="rounded-lg transition-[filter] duration-[var(--duration-hover)]"
+        />
       </span>
-    )}
-  </button>
-);
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-medium text-paper">{name}</span>
+        {meta ? <span className="block truncate text-sm text-fog">{meta}</span> : null}
+      </span>
+      {muted ? (
+        <span className="shrink-0 text-sm font-semibold text-fog">En la lista</span>
+      ) : (
+        <span className={cn("vidrio inline-flex size-11 shrink-0 items-center justify-center", added && "vidrio-elegido")}>
+          <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={added ? "M20 6 9 17l-5-5" : "M12 5v14M5 12h14"} />
+          </svg>
+        </span>
+      )}
+    </button>
+  );
+};
 
 const CloseIcon = () => (
   <svg

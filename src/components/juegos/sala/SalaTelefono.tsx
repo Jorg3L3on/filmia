@@ -7,7 +7,7 @@ import { Elenco, Monstruito, butaca as tonoDe } from "@/components/juegos/monstr
 import { BarraReloj, CifraReloj, Espera, butacaDe } from "@/components/juegos/sala/Piezas";
 import { piezasDe } from "@/components/juegos/sala/juegos";
 import { useAviso, useSala } from "@/components/juegos/sala/useSala";
-import { useTeclado } from "@/components/juegos/sala/useTeclado";
+import { useCampoALaVista, useTeclado } from "@/components/juegos/sala/useTeclado";
 import "@/components/juegos/juegos.css";
 import "@/components/juegos/cristal.css";
 import "@/components/juegos/grupo/grupo.css";
@@ -24,6 +24,7 @@ const NOMBRE_GUARDADO = "filmia:sala:nombre";
 export const SalaTelefono = ({ clave }: { clave: string }) => {
   const sala = useSala(clave, "telefono");
   const teclado = useTeclado();
+  useCampoALaVista(teclado);
   const [ocupado, setOcupado] = useState(false);
   const [saliendo, setSaliendo] = useState(false);
   const { foto } = sala;
@@ -43,7 +44,10 @@ export const SalaTelefono = ({ clave }: { clave: string }) => {
   const marco = (cabeza: ReactNode, cuerpo: ReactNode, extra?: ReactNode) => (
     <div className="jg jg-sala sl cr" data-forma="tel" data-sala="telefono" data-fase={foto?.fase} style={tinte ? ({ "--cr-t": tinte } as CSSProperties) : undefined}>
       {foto ? <Elenco critters={foto.yo ? foto.butacas.map((cada) => cada.critter) : Array.from({ length: SALA_CRITTERS }, (_, index) => index)} /> : null}
-      <div className="sl-tel" data-teclado={teclado?.teclado ? "" : undefined} style={teclado ? ({ "--alto": `${teclado.alto}px` } as CSSProperties) : undefined}>
+      <div className="sl-tel" data-teclado={teclado?.teclado ? "" : undefined} style={
+          // Safari slides the page up to show a field: the screen goes along, or a black gap is left below it (FIL-156).
+          teclado ? ({ "--alto": `${teclado.alto}px`, ...(teclado.teclado ? { top: teclado.corrido, bottom: "auto" } : null) } as CSSProperties) : undefined
+        }>
         {cabeza}
         <div className="sl-cuerpo">
           {/* A new phase arrives: what it brings rises in a row. */}
