@@ -129,7 +129,7 @@ export const TuFuncion = ({
             onChange={(event) => setDraftLine(event.target.value)}
             placeholder="Tu línea sobre la película"
             aria-label="Tu línea"
-            className={cn(fieldClass, "resize-none")}
+            className={cn(fieldClass, "max-h-60 resize-none [field-sizing:content]")}
           />
           <Button type="button" onClick={saveQuick} disabled={draftRating == null || pending}>
             {pending ? "Guardando…" : "Guardar"}
