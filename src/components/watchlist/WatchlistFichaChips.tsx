@@ -11,7 +11,7 @@ type WatchlistFichaChipsProps = {
   className?: string;
 };
 
-/** IMDb · platform (+N) · gold award chip. Spans only: it also lives inside the row's button. */
+/** IMDb · platform (+N) · awards, as words and not capsules: they are not buttons. Spans only: it also lives inside the row's button. */
 export const WatchlistFichaChips = ({
   imdbRating,
   platform,
@@ -23,21 +23,17 @@ export const WatchlistFichaChips = ({
   }
 
   return (
-    <span className={cn("flex flex-wrap items-center gap-1.5", className)}>
+    <span className={cn("flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm font-medium text-paper", className)}>
       <ImdbBadge rating={imdbRating} compact />
       {platform ? (
-        <span className="inline-flex h-5 items-center gap-1 rounded-full border border-white/15 bg-black/35 pl-0.5 pr-2 text-[11px] font-medium text-paper">
-          {platform.platform ? (
-            <PlatformLogo platform={platform.platform} size={16} className="rounded-full" />
-          ) : null}
+        <span className="inline-flex items-center gap-1.5">
+          {platform.platform ? <PlatformLogo platform={platform.platform} size={16} className="rounded-full" /> : null}
           {platform.label}
-          {platform.extraCount > 0 ? (
-            <span className="text-paper/60">+{platform.extraCount}</span>
-          ) : null}
+          {platform.extraCount > 0 ? <span className="text-fog">+{platform.extraCount}</span> : null}
         </span>
       ) : null}
       {awardLabel ? (
-        <span className="inline-flex h-5 max-w-full items-center gap-1 truncate rounded-full border border-star/35 bg-star/10 px-2 text-[11px] font-medium text-star">
+        <span className="inline-flex max-w-full items-center gap-1">
           <LaurelIcon />
           <span className="truncate">{awardLabel}</span>
         </span>

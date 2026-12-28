@@ -10,7 +10,7 @@ const names = { genres: new Map([[99, "Documental"], [18, "Drama"]]), people: ne
 describe("heroEyebrow", () => {
   it("keeps «Próxima en tu lista» in Mi orden", () => {
     assert.equal(heroEyebrow({ sort: null, dir: null }), "Próxima en tu lista");
-    assert.equal(heroEyebrow({ sort: null, dir: null }, "Netflix"), "Próxima en tu lista");
+    assert.equal(heroEyebrow({ sort: null, dir: null }, { platform: { label: "Netflix" } }), "Próxima en tu lista");
   });
 
   it("says what the first row is under each order and direction", () => {
@@ -20,8 +20,15 @@ describe("heroEyebrow", () => {
     assert.equal(heroEyebrow({ sort: "year", dir: null }), "La más nueva");
     assert.equal(heroEyebrow({ sort: "year", dir: "asc" }), "La más antigua");
     assert.equal(heroEyebrow({ sort: "added", dir: null }), "La última en entrar");
-    assert.equal(heroEyebrow({ sort: "arrived", dir: null }, "Prime Video"), "Acaba de llegar a Prime Video");
+    assert.equal(heroEyebrow({ sort: "arrived", dir: null }, { platform: { label: "Prime Video" } }), "Acaba de llegar a Prime Video");
     assert.equal(heroEyebrow({ sort: "random", dir: null }), "Sorpréndeme: esta");
+  });
+
+  it("does not call a title without the datum the best, the shortest or the newest", () => {
+    assert.equal(heroEyebrow({ sort: "imdb", dir: null }, { imdbRating: null }), "Sin nota de IMDb");
+    assert.equal(heroEyebrow({ sort: "imdb", dir: null }, { imdbRating: 8.1 }), "Mejor nota de tu lista");
+    assert.equal(heroEyebrow({ sort: "runtime", dir: null }, { runtimeMinutes: null }), "Sin duración todavía");
+    assert.equal(heroEyebrow({ sort: "year", dir: null }, { year: null }), "Sin año todavía");
   });
 
   it("labels sorted rows by their place", () => {
@@ -75,7 +82,7 @@ describe("watchlistExits", () => {
   it("highlights the exit that brings the most back", () => {
     const query: WatchlistQuery = { ...EMPTY_WATCHLIST_QUERY, genres: [99], years: { min: 1990, max: 1999 } };
     const exits = watchlistExits(query, count, names);
-    assert.equal(exits[0]?.label, "Quitar «1990s»");
+    assert.equal(exits[0]?.label, "Quitar «Años 90»");
     assert.equal(exits[0]?.count, 12);
     assert.equal(exits[0]?.best, true);
     assert.equal(exits[1]?.label, "Quitar «Documental»");

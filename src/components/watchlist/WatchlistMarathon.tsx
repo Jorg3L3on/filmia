@@ -10,23 +10,23 @@ import { focusRing, glassRowClass } from "@/lib/ui";
  * together, before bedtime — with the total and the time it ends. Each opens its ficha.
  */
 export const WatchlistMarathon = ({ pick }: { pick: MarathonPick<FichaView> }) => (
-  <aside data-marathon aria-label="Maratón que cabe en tu noche" className={cn(glassRowClass, "watchlist-marathon space-y-2.5 px-4 py-4")}>
+  <aside data-marathon aria-label="Maratón que cabe en tu noche" className={cn(glassRowClass, "space-y-2.5 px-4 py-4")}>
     <div className="flex items-baseline justify-between gap-3">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-fog">Maratón que cabe en tu noche</p>
-      <p className="shrink-0 text-xs tabular-nums text-fog">
+      <p className="text-sm font-medium text-fog">Maratón que cabe en tu noche</p>
+      <p className="shrink-0 text-sm tabular-nums text-fog">
         {formatRuntimeShort(pick.totalMinutes)} · acaba {pick.endsAt}
       </p>
     </div>
     <ol className="flex gap-2.5">
       {pick.items.map((ficha, index) => (
         <li key={ficha.id} className="min-w-0 flex-1">
-          <Link href={`/titulos/${ficha.id}`} className={cn("press-scale flex min-w-0 items-center gap-2 rounded-xl bg-black/25 p-2", focusRing)}>
-            <span aria-hidden="true" className="font-serif text-lg leading-none text-accent">
+          <Link href={`/titulos/${ficha.id}`} className={cn("press-scale flex min-w-0 items-center gap-2 rounded-xl bg-white/[0.07] p-2", focusRing)}>
+            <span aria-hidden="true" className="font-serif text-lg leading-none text-paper">
               {index + 1}
             </span>
             <span className="min-w-0">
-              <span className="block truncate text-[13px] font-medium text-paper">{ficha.name}</span>
-              <span className="block text-[11px] text-mist">{formatRuntimeShort(ficha.runtimeMinutes)}</span>
+              <span className="block truncate text-sm font-medium text-paper">{ficha.name}</span>
+              <span className="block text-sm text-mist">{formatRuntimeShort(ficha.runtimeMinutes)}</span>
             </span>
           </Link>
         </li>

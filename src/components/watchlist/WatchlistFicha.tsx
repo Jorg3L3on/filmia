@@ -7,7 +7,6 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type CSSProperties,
   type MouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
@@ -20,7 +19,6 @@ import { WatchlistHookLine } from "@/components/watchlist/WatchlistHookLine";
 import { WatchlistSwipeLayer } from "@/components/watchlist/WatchlistSwipeLayer";
 import type { FichaView } from "@/components/watchlist/types";
 import { useSwipeActions } from "@/components/watchlist/useSwipeActions";
-import { ACCENT_RGB } from "@/lib/aura";
 import { titleAccessibleName } from "@/lib/title-names";
 import { cn } from "@/lib/cn";
 import { composeHandlers } from "@/lib/compose-handlers";
@@ -47,8 +45,7 @@ type WatchlistFichaProps = {
   /** Manual order: the serif numeral on the poster. Under a sort it reads «#n en tu orden» in the meta instead. */
   ranked?: boolean;
   /**
-   * Desktop #1 (FIL-I24-6): the row carries the hero's eyebrow and, in manual order, the orange
-   * badge instead of the serif numeral. The stage beside the list is the hero.
+   * Desktop #1 (FIL-I24-6): the row carries the hero's eyebrow. The stage beside the list is the hero.
    */
   lead?: string | null;
   onToggle: (ficha: FichaView) => void;
@@ -145,21 +142,16 @@ const WatchlistFichaImpl = ({
       data-expanded={expanded}
       data-ficha={ficha.id}
       className={cn(
-        "ficha-row stagger-in",
+        "ficha-row qv-no-callout stagger-in",
         glassRowClass,
         "transition-[border-color,box-shadow] duration-[var(--duration-hover)]",
         expanded &&
-          "border-accent/45 shadow-[0_24px_60px_-24px_rgb(0_0_0/0.85),0_0_0_1px_rgb(var(--accent-rgb)/0.15)]",
+          "border-white/40 shadow-[0_24px_60px_-24px_rgb(0_0_0/0.85),inset_0_1px_1px_rgb(255_255_255/0.3)]",
         desktop && selected && !expanded && "border-white/40 bg-white/[0.07]",
         stamped && "is-seen",
         swipe.swiping && "is-swiping",
       )}
-      style={
-        {
-          ...staggerStyle(stagger),
-          "--que-ver-glow": ficha.posterAmbient ?? ACCENT_RGB,
-        } as CSSProperties
-      }
+      style={staggerStyle(stagger)}
       onPointerEnter={desktop ? () => onSelect(ficha) : undefined}
       onContextMenu={(event) => {
         event.preventDefault();
@@ -174,9 +166,6 @@ const WatchlistFichaImpl = ({
         onClickCapture={swallowAfterGesture}
         onAnimationEnd={hinting ? () => setHinting(false) : undefined}
       >
-        {/* A frame of film (FIL-I46-3): perforations down both edges, static. */}
-        <span aria-hidden="true" className="film-perf is-left" />
-        <span aria-hidden="true" className="film-perf is-right" />
         {backdropSrc ? (
           <div className="ficha-backdrop" aria-hidden="true">
             <Image
@@ -212,14 +201,7 @@ const WatchlistFichaImpl = ({
                 className="rounded-poster shadow-[0_10px_24px_rgba(0,0,0,0.45)] transition-[filter] duration-[var(--duration-hover)] group-hover:brightness-110"
               />
             </SharedPoster>
-            {lead && ranked ? (
-              <span
-                aria-hidden="true"
-                className="absolute -left-2 -top-2 inline-flex size-8 items-center justify-center rounded-full bg-accent font-serif text-sm font-bold text-ink shadow-[0_8px_20px_rgba(0,0,0,0.45)]"
-              >
-                1
-              </span>
-            ) : ranked ? (
+            {ranked ? (
               <span className="ficha-rank" aria-hidden="true">
                 {rank}
               </span>
@@ -227,18 +209,18 @@ const WatchlistFichaImpl = ({
           </div>
           <div className="min-w-0 flex-1 space-y-1 pt-0.5">
             {lead ? (
-              <span className="block text-[11px] font-semibold uppercase tracking-[0.22em] text-fog">{lead}</span>
+              <span className="block text-sm font-medium text-fog">{lead}</span>
             ) : null}
             <span className="ficha-title line-clamp-2 block font-medium text-paper">
               <span className="sr-only">{rank}. </span>
               {ficha.name}
             </span>
-            <OriginalTitle name={ficha.name} originalName={ficha.originalName} className="text-xs text-mist" />
-            <span className="block truncate text-xs text-mist">
+            <OriginalTitle name={ficha.name} originalName={ficha.originalName} className="text-sm text-mist" />
+            <span className="block truncate text-sm text-mist">
               {ranked ? ficha.meta : `${sortedRankLabel(rank)} · ${ficha.meta}`}
             </span>
             {ficha.genres.length > 0 ? (
-              <span className="block truncate text-xs text-paper/70">{ficha.genres.join(" · ")}</span>
+              <span className="block truncate text-sm text-paper/70">{ficha.genres.join(" · ")}</span>
             ) : null}
             <WatchlistFichaChips
               imdbRating={ficha.imdbRating}

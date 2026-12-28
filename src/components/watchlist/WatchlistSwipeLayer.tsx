@@ -1,4 +1,4 @@
-import { EyeIcon, MoonIcon } from "@/components/watchlist/icons";
+import { ClockIcon, EyeIcon } from "@/components/watchlist/icons";
 import type { SwipeSide } from "@/components/watchlist/useSwipeActions";
 import { cn } from "@/lib/cn";
 
@@ -7,25 +7,25 @@ type WatchlistSwipeLayerProps = {
   armed: SwipeSide | null;
 };
 
-/** What shows under a ficha while it slides: «Vi esto» on the right, «Ahora no» on the left. */
+/** Short words: the row opens 96 px at most (`SWIPE_MAX_PX`). What shows under a ficha while it slides: «Vi esto» on the right, «Ahora no» on the left. */
 export const WatchlistSwipeLayer = ({ offset, armed }: WatchlistSwipeLayerProps) => (
   <>
     <div
       aria-hidden="true"
       className={cn("ficha-swipe-under is-right", armed === "right" && "is-armed", offset <= 0 && "invisible")}
     >
-      <span className="ficha-swipe-label inline-flex items-center gap-2">
+      <span className="ficha-swipe-label">
         <EyeIcon size={20} />
-        {armed === "right" ? "Suelta para «Vi esto»" : "Vi esto"}
+        Vi esto
       </span>
     </div>
     <div
       aria-hidden="true"
       className={cn("ficha-swipe-under is-left", armed === "left" && "is-armed", offset >= 0 && "invisible")}
     >
-      <span className="ficha-swipe-label inline-flex items-center gap-2">
-        {armed === "left" ? "Suelta: ahora no" : "Ahora no · 2 semanas"}
-        <MoonIcon size={18} />
+      <span className="ficha-swipe-label">
+        <ClockIcon size={20} />
+        Ahora no
       </span>
     </div>
   </>

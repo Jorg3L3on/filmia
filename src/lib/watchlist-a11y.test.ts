@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
+import { filtersSpoken } from "@/components/watchlist/WatchlistTopBar";
 
 /**
  * FIL-I34-5: every new text in the Quiero ver header and sheets reads at 4.5:1 or more on the
@@ -35,17 +36,16 @@ const over = (rgb: [number, number, number], alpha: number, bg: string) => {
 
 describe("watchlist a11y/contrast", () => {
   const canvas = root("canvas");
-  const selected = over([255, 122, 69], 0.17, canvas);
+  const selected = over([255, 255, 255], 0.84, canvas);
   const pairs: [string, string, string][] = [
     ["count «de 262»", "#8b939c", canvas],
     ["title / labels", root("paper"), canvas],
     ["help lines (mist)", root("mist"), root("surface")],
-    ["selected cell label", root("paper"), selected],
-    ["accent link «Limpiar filtros»", root("accent"), canvas],
-    ["direction arrow", "#ffb08a", canvas],
-    ["«Datos parciales» tag", root("affinity"), over([201, 178, 255], 0.16, canvas)],
-    ["offline note", "#e9dcb8", over([240, 193, 74], 0.08, canvas)],
-    ["badge number", root("ink"), root("accent")],
+    ["selected cell label", "#14181d", selected],
+    ["link «Limpiar filtros»", "#ffffff", canvas],
+    ["notes (offline, paused)", "#d3d9de", over([255, 255, 255], 0.09, canvas)],
+    ["meta of an open row over a white image", "#d3d9de", over([14, 17, 20], 0.74, "#ffffff")],
+    ["badge number", "#14181d", "#ffffff"],
   ];
   for (const [name, fg, bg] of pairs) {
     it(`${name} ≥ 4.5:1`, () => {
@@ -59,7 +59,8 @@ describe("watchlist a11y/names", () => {
   it("names the count, funnel, scope, order, direction and chips for VoiceOver", () => {
     const top = read("WatchlistTopBar.tsx");
     assert.match(top, /aria-live="polite"/);
-    assert.match(top, /Filtros, \$\{filterCount\}/);
+    assert.equal(filtersSpoken(1), "Filtros, 1 activo. Abre las opciones");
+    assert.equal(filtersSpoken(3), "Filtros, 3 activos. Abre las opciones");
     assert.doesNotMatch(top, /Sorpréndeme/);
     assert.match(read("WatchlistScopeBar.tsx"), /Alcance: \$\{label\}/);
     const pill = read("WatchlistOrderPill.tsx");

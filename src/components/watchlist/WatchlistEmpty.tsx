@@ -28,7 +28,7 @@ export const WatchlistEmpty = ({ copy, exits, onPick }: WatchlistEmptyProps) => 
     <span className="qv-empty-icon">
       <FilmIcon />
     </span>
-    <h2 id="qv-empty-title" className="mt-5 font-serif text-[1.625rem] leading-tight text-paper">
+    <h2 id="qv-empty-title" className="mt-5 font-serif text-2xl leading-tight text-paper">
       {copy.title}
     </h2>
     <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-fog">{copy.description}</p>
@@ -43,9 +43,9 @@ export const WatchlistEmpty = ({ copy, exits, onPick }: WatchlistEmptyProps) => 
           >
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[0.9375rem] text-paper">{exit.label}</span>
-              {exit.best ? <span className="block text-xs text-mist">el que más recorta</span> : null}
+              {exit.best && exits.length > 1 ? <span className="block text-sm text-mist">el que más recorta</span> : null}
             </span>
-            <span className="shrink-0 text-xs text-mist">
+            <span className="shrink-0 text-sm text-mist">
               <span className="text-base font-semibold tabular-nums text-paper">{exit.count}</span>{" "}
               {exit.count === 1 ? "título" : "títulos"}
             </span>

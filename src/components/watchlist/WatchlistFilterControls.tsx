@@ -9,25 +9,21 @@ import { focusRing } from "@/lib/ui";
 export const FilterSection = ({
   title,
   aside,
-  badge,
   children,
 }: {
   title: string;
   /** Right side of the heading: «3 de 14», «2 elegidos», «hasta 1 h 40 min». */
   aside?: string | null;
-  /** «Datos parciales». */
-  badge?: string;
   children: ReactNode;
 }) => {
   const headingId = useId();
   return (
     <section className="space-y-3 border-b border-white/[0.07] pb-5 last:border-b-0" aria-labelledby={headingId}>
       <div className="flex items-center gap-2">
-        <h3 id={headingId} className="text-[11px] font-semibold uppercase tracking-[0.18em] text-mist">
+        <h3 id={headingId} className="text-base font-semibold text-paper">
           {title}
         </h3>
-        {badge ? <span className="qv-tag">{badge}</span> : null}
-        {aside ? <span className="ml-auto text-xs font-semibold tabular-nums text-paper">{aside}</span> : null}
+        {aside ? <span className="ml-auto text-sm font-semibold tabular-nums text-paper">{aside}</span> : null}
       </div>
       {children}
     </section>
@@ -121,9 +117,9 @@ export const FilterSwitchRow = ({
     <span className="min-w-0 flex-1">
       <span className="block text-[0.90625rem] text-paper">
         {label}
-        {count != null ? <span className="ml-1.5 text-xs tabular-nums text-mist">{count}</span> : null}
+        {count != null ? <span className="ml-1.5 text-sm tabular-nums text-mist">{count}</span> : null}
       </span>
-      <span className="block text-xs text-mist">{hint}</span>
+      <span className="block text-sm text-mist">{hint}</span>
     </span>
     <span className={cn("qv-switch", checked && "is-on")} aria-hidden="true" />
   </button>
@@ -171,7 +167,7 @@ export const RangeSlider = ({ label, min, max, step = 1, value, ticks, format, o
           onChange={(event) => onChange([low, Math.max(Number(event.target.value), low ?? min)])}
         />
       </div>
-      <div className="relative h-4 text-[11px] text-mist" aria-hidden="true">
+      <div className="relative h-5 text-sm text-mist" aria-hidden="true">
         {ticks.map((tick) => (
           <span key={tick.value} className="absolute -translate-x-1/2 whitespace-nowrap tabular-nums first:translate-x-0 last:-translate-x-full" style={{ left: `${pct(tick.value)}%` }}>
             {tick.label}

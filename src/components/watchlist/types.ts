@@ -8,3 +8,13 @@ export type FichaView = WatchlistFicha & {
   fit: TonightFit | null;
   pinned: boolean;
 };
+
+/** A list a title of Quiero ver can move to. */
+export type MoveList = { id: string; name: string };
+
+/** The order of Mi orden with its saves on their way (`useStickyOptimistic`). */
+export type WatchlistQueue = {
+  value: string[];
+  isPending: boolean;
+  run: (next: string[], action: () => Promise<unknown>) => void;
+};
