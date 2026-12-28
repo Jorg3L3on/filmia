@@ -406,10 +406,11 @@ const run = () => {
 
   const perfilError = read("src/app/perfil/error.tsx");
   assert(
-    perfilError.includes("danger-well") &&
-      perfilError.includes('variant="secondary"') &&
+    // FIL-147: the same glass panel as every other error page.
+    perfilError.includes("vidrio-panel") &&
+      perfilError.includes("onClick={reset}") &&
       perfilError.includes("Reintentar"),
-    "Perfil error uses danger-well + secondary Reintentar",
+    "Perfil error uses the glass panel + Reintentar",
   );
   const perfilSkeletons = read("src/components/PageSkeletons.tsx");
   assert(
@@ -443,9 +444,9 @@ const run = () => {
   );
   assert(
     account.includes('role="alert"') &&
-      /\.profile-sheet input\[aria-invalid="true"\] \{\s*background-color: var\(--danger-well\)/.test(read("src/app/globals.css")) &&
+      /\.profile-sheet input\[aria-invalid="true"\] \{\s*background-color: rgb\(244 208 193/.test(read("src/app/globals.css")) &&
       read("src/components/AppChrome.tsx").includes("safe-area-inset-bottom"),
-    "Perfil sheet errors: alert text + danger-well field; chrome keeps safe-area",
+    "Perfil sheet errors: alert text + peach field; chrome keeps safe-area",
   );
   console.log("✓ Fase 3 Perfil lote: skeleton wells, error well, press/hover on logout/forms/chips");
 
