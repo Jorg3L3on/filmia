@@ -3,6 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import { OnboardingFlow } from "@/components/onboarding/OnboardingFlow";
 import { OnboardingSkeleton } from "@/components/onboarding/OnboardingSkeleton";
 import { SessionResync } from "@/components/onboarding/SessionResync";
+import { confirmedEntries, entryKey } from "@/lib/gusto/never-list";
+import { readNeverList } from "@/lib/gusto/store";
 import { getOnboardingLibrary, getOnboardingYearGrid } from "@/lib/onboarding/load";
 import { resolveBienvenidaEntry, resolveInitialStep } from "@/lib/onboarding/steps";
 import { resolveOnboardingYear } from "@/lib/onboarding/year";
@@ -23,7 +25,7 @@ type BienvenidaPageProps = {
 
 /**
  * Bienvenida — the first-run flow: favorita, lo mejor del año, plataformas, Quiero ver, hora de dormir.
- * `callbackUrl` (same-origin path only) is where finishing it lands instead of Hoy (FIL-41).
+ * `callbackUrl` (same-origin path only) is where finishing it lands instead of Inicio (FIL-41).
  */
 export default function BienvenidaPage({ searchParams }: BienvenidaPageProps) {
   return (
@@ -54,7 +56,11 @@ const BienvenidaBody = async ({ searchParams }: BienvenidaPageProps) => {
     redirect(next);
   }
 
-  const library = await getOnboardingLibrary(profile.id);
+  const [library, neverList] = await Promise.all([
+    getOnboardingLibrary(profile.id),
+    // Without it the step starts empty, as for a new account; the welcome never stops for it.
+    readNeverList(profile.id).catch(() => []),
+  ]);
   const tmdbConfigured = isTmdbConfigured();
   const year = resolveOnboardingYear(new Date());
   // Streams to the client and resolves while the person is still on the first steps.
@@ -68,6 +74,7 @@ const BienvenidaBody = async ({ searchParams }: BienvenidaPageProps) => {
       platforms={profile.streamingPlatforms}
       nightEnds={profile.nightEnds}
       library={library}
+      never={confirmedEntries(neverList).map(entryKey)}
       tmdbConfigured={tmdbConfigured}
       returnTo={next}
     />

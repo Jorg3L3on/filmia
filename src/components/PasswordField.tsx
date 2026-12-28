@@ -47,7 +47,7 @@ export const PasswordField = ({
 
   return (
     <label className="block space-y-1.5">
-      <span className="text-xs font-medium uppercase tracking-wide text-fog">{label}</span>
+      <span className="text-sm font-medium text-fog">{label}</span>
       <span className="relative block">
         <input
           type={visible ? "text" : "password"}
@@ -55,7 +55,7 @@ export const PasswordField = ({
           autoComplete={autoComplete}
           required={required}
           minLength={minLength}
-          className={`${fieldClass} pr-11`}
+          className={`${fieldClass} min-h-[50px] pr-13!`}
           placeholder={placeholder}
           aria-label={ariaLabel ?? label}
           aria-invalid={error ? true : undefined}
@@ -71,7 +71,7 @@ export const PasswordField = ({
           aria-label={visible ? "Ocultar contraseña" : "Mostrar contraseña"}
           aria-pressed={visible}
           className={cn(
-            "absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1.5 text-mist hover:text-paper",
+            "absolute top-1/2 right-[3px] flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-paper/80 hover:bg-white/10 hover:text-paper",
             focusRing,
           )}
         >
@@ -79,7 +79,7 @@ export const PasswordField = ({
         </button>
       </span>
       {error ? (
-        <span id={errorId} role="alert" className="block text-xs text-danger">
+        <span id={errorId} role="alert" className="block text-sm text-[#f4d0c1]">
           {error}
         </span>
       ) : null}

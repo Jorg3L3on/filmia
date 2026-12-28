@@ -17,12 +17,18 @@ export type GroupResult = {
   everyone: CardScore[];
   /** Cards most said yes to but not all («4 de 5»), most yes first. */
   casi: CardScore[];
-  /** When `everyone` is empty: the cards that pleased most (at least one yes), most yes first. */
+  /**
+   * When `everyone` is empty: the cards that pleased most (at least one yes), most yes first. With
+   * only two finished, the first cards of the deck: «1 de 2» would tell each what the other said (FIL-141).
+   */
   liked: CardScore[];
 };
 
 export const CASI_MAX = 6;
 export const LIKED_MAX = 3;
+
+/** «2 de 3» is safe from three people on; between two it gives away the other one's answer. */
+export const showsCounts = (finished: number): boolean => finished > 2;
 
 /** A person finished once they answered every card of the round. */
 export const hasFinished = (voter: string, cardIds: readonly string[], votes: GroupVotes): boolean =>
@@ -43,7 +49,8 @@ export const groupResultOf = (cardIds: readonly string[], votes: GroupVotes, vot
     .filter((s) => s.yes < s.of && s.yes >= MIN_FINISHED_FOR_RESULT)
     .sort(byYes)
     .slice(0, CASI_MAX);
-  const liked = everyone.length > 0 ? [] : scores.filter((s) => s.yes >= 1).sort(byYes).slice(0, LIKED_MAX);
+  const mostLiked = () => (showsCounts(done.length) ? scores.filter((s) => s.yes >= 1).sort(byYes) : scores).slice(0, LIKED_MAX);
+  const liked = everyone.length > 0 ? [] : mostLiked();
   return { finished: done.length, everyone, casi, liked };
 };
 

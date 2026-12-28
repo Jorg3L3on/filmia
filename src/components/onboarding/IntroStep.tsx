@@ -12,12 +12,12 @@ type IntroStepProps = {
 
 /** In the order the steps really come (ONBOARDING_STEPS), the required one included (UX-01). */
 const BEATS = [
-  { icon: "★", title: "Tu favorita de siempre", text: "Para saber qué te mueve." },
-  { icon: "▣", title: "Lo mejor del año", text: "Marca lo que ya viste." },
-  { icon: "▶", title: "Tus plataformas", text: "Hoy solo propone lo que puedes ver ya." },
-  { icon: "✕", title: "Lo que nunca ves", text: "Opcional: para no mostrártelo." },
-  { icon: "+", title: "Lo que quieres ver", text: "Elige 3 para que Hoy tenga de dónde partir." },
-  { icon: "☾", title: "Tu hora de dormir", text: "Para que la peli acabe a tiempo." },
+  { icon: "m12 4 2.4 5 5.6.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.6-.8L12 4Z", title: "Tu favorita de siempre", text: "Para saber qué te mueve." },
+  { icon: "M7 4.5h10v15H7zM4 7.5v9M20 7.5v9", title: "Lo mejor del año", text: "Marca lo que ya viste." },
+  { icon: "M4 5.5h16v10.5H4zM9 19.5h6", title: "Tus plataformas", text: "Inicio solo propone lo que puedes ver ya." },
+  { icon: "M12 4.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15ZM6.8 6.8l10.4 10.4", title: "Lo que nunca ves", text: "Opcional: para no mostrártelo." },
+  { icon: "M7 4.5h10v15l-5-3.6-5 3.6z", title: "Lo que quieres ver", text: "Elige 3 para que Inicio tenga de dónde partir." },
+  { icon: "M19.5 14.5A8 8 0 0 1 9.5 4.5a7.6 7.6 0 1 0 10 10Z", title: "Tu hora de dormir", text: "Para que la peli acabe a tiempo." },
 ] as const;
 
 export const IntroStep = ({ userName, headingRef }: IntroStepProps) => {
@@ -35,7 +35,7 @@ export const IntroStep = ({ userName, headingRef }: IntroStepProps) => {
         title={
           first ? (
             <>
-              Hola, <span className="text-accent">{first}</span>.
+              Hola, {first}.
               <br />
               Vamos a preparar tu sala.
             </>
@@ -49,7 +49,7 @@ export const IntroStep = ({ userName, headingRef }: IntroStepProps) => {
         }
         lede={
           <span className="mx-auto block max-w-sm text-center">
-            Unas preguntas rápidas, menos de dos minutos. Al final, Hoy ya sabrá qué proponerte esta noche.
+            Unas preguntas rápidas, menos de dos minutos. Al final, Inicio ya sabrá qué proponerte esta noche.
           </span>
         }
       />
@@ -57,18 +57,20 @@ export const IntroStep = ({ userName, headingRef }: IntroStepProps) => {
         {BEATS.map((beat, index) => (
           <li
             key={beat.title}
-            className="stagger-in flex items-center gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.04] px-3.5 py-3 backdrop-blur-xl"
+            className="stagger-in flex items-center gap-3 vidrio-panel px-3.5 py-3"
             style={staggerStyle(index + 3, 70)}
           >
             <span
               aria-hidden="true"
-              className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-base text-accent ring-1 ring-accent/25"
+              className="vidrio flex size-10 shrink-0 items-center justify-center"
             >
-              {beat.icon}
+              <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
+                <path d={beat.icon} />
+              </svg>
             </span>
             <span className="min-w-0">
-              <span className="block text-sm font-semibold text-paper">{beat.title}</span>
-              <span className="block text-[13px] text-fog">{beat.text}</span>
+              <span className="block text-[15px] font-semibold text-paper">{beat.title}</span>
+              <span className="block text-sm text-fog">{beat.text}</span>
             </span>
           </li>
         ))}

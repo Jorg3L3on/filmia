@@ -1,37 +1,31 @@
 "use client";
 
-import { useState, useTransition, type RefObject } from "react";
-import { pickAllTimeFavorite } from "@/app/actions/onboarding";
+import { useState, type RefObject } from "react";
 import { PosterImage } from "@/components/PosterImage";
 import { OnboardingSearchField } from "@/components/onboarding/OnboardingSearchField";
-import { PosterPickTile } from "@/components/onboarding/PosterPickTile";
+import { CheckIcon, PosterPickTile } from "@/components/onboarding/PosterPickTile";
 import { StepHeader } from "@/components/onboarding/StepHeader";
 import { useOnboardingSearch } from "@/components/onboarding/useOnboardingSearch";
 import type { FlowTitle } from "@/components/onboarding/types";
-import { answerOr } from "@/lib/action-answer";
-import { cn } from "@/lib/cn";
 import { TITLE_KIND_LABEL } from "@/lib/labels";
 import type { TmdbCatalogResult } from "@/lib/tmdb";
-import { showActionError, TOAST_COPY, toastPoster } from "@/lib/toast-alerts";
-import { focusRing } from "@/lib/ui";
+import { buttonClass } from "@/lib/ui";
 
 type FavoriteStepProps = {
   favorite: FlowTitle | null;
-  onFavorite: (title: FlowTitle | null, ambient: string | null) => void;
+  isSaving: boolean;
+  onPick: (title: FlowTitle) => void;
   tmdbConfigured: boolean;
   headingRef: RefObject<HTMLHeadingElement | null>;
 };
 
-export const FavoriteStep = ({ favorite, onFavorite, tmdbConfigured, headingRef }: FavoriteStepProps) => {
+export const FavoriteStep = ({ favorite, isSaving, onPick, tmdbConfigured, headingRef }: FavoriteStepProps) => {
   // «Tu película favorita»: films only, no series in the results (UX-07).
   const search = useOnboardingSearch({ enabled: tmdbConfigured, kind: "MOVIE" });
   const [changing, setChanging] = useState(false);
-  const [isSaving, startSave] = useTransition();
-  const [pendingKey, setPendingKey] = useState<string | null>(null);
 
   const choose = (result: TmdbCatalogResult) => {
-    const previous = favorite?.titleId ? { titleId: favorite.titleId, createdByFlow: favorite.createdByFlow } : null;
-    const optimistic: FlowTitle = {
+    onPick({
       tmdbId: result.tmdbId,
       kind: result.kind,
       name: result.name,
@@ -40,35 +34,9 @@ export const FavoriteStep = ({ favorite, onFavorite, tmdbConfigured, headingRef 
       posterPath: result.posterPath,
       titleId: null,
       createdByFlow: true,
-    };
-    setPendingKey(`${result.kind}:${result.tmdbId}`);
-    onFavorite(optimistic, null);
+    });
     setChanging(false);
     search.clear();
-    startSave(async () => {
-      const outcome = await answerOr(() => pickAllTimeFavorite(
-        {
-          tmdbId: result.tmdbId,
-          kind: result.kind,
-          name: result.name,
-          originalName: result.originalName,
-          year: result.year,
-          posterPath: result.posterPath,
-        },
-        previous,
-      ), (error) => ({ ok: false as const, error }));
-      setPendingKey(null);
-      if (!outcome.ok) {
-        onFavorite(favorite, null);
-        showActionError({
-          title: TOAST_COPY.couldNotSave,
-          description: outcome.error,
-          poster: toastPoster(result.posterPath),
-        });
-        return;
-      }
-      onFavorite({ ...optimistic, titleId: outcome.titleId, createdByFlow: outcome.created }, outcome.ambient);
-    });
   };
 
   const showSearch = !favorite || changing;
@@ -78,28 +46,24 @@ export const FavoriteStep = ({ favorite, onFavorite, tmdbConfigured, headingRef 
       <StepHeader
         headingRef={headingRef}
         eyebrow="De todos los tiempos"
-        title={
-          <>
-            Tu película <span className="text-accent">favorita</span>
-          </>
-        }
-        lede="La que recomiendas sin pensarlo. Hoy la usará como brújula: «porque le diste 5★ a…»."
+        title="Tu película favorita"
+        lede="La que recomiendas sin pensarlo. Inicio la usará como brújula: «porque le diste 5★ a…»."
       />
 
       {favorite ? (
         <section
           key={`${favorite.kind}:${favorite.tmdbId}`}
           aria-label="Tu favorita"
-          className="favorite-hero relative mx-auto flex w-full max-w-sm items-end gap-4 rounded-3xl border border-white/10 bg-white/[0.05] p-4 backdrop-blur-xl"
+          className="favorite-hero relative mx-auto flex w-full max-w-sm items-end gap-4 vidrio-panel p-4"
         >
           <div className="relative w-28 shrink-0 overflow-hidden rounded-poster shadow-[0_18px_40px_rgba(0,0,0,0.55)]">
             <PosterImage name={favorite.name} posterPath={favorite.posterPath} priority sizes="112px" />
-            <span className="visto-stamp" aria-hidden="true" style={{ fontSize: 16, padding: "4px 9px", borderWidth: 2 }}>
-              Visto
+            <span className="year-check" aria-hidden="true">
+              <CheckIcon />
             </span>
           </div>
           <div className="min-w-0 flex-1 space-y-1.5 pb-1">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-fog">Tu favorita</p>
+            <p className="text-sm text-fog">Tu favorita</p>
             <h2 className="font-serif text-xl leading-tight text-paper">{favorite.name}</h2>
             <p className="text-sm text-fog">
               {[favorite.year, TITLE_KIND_LABEL[favorite.kind]].filter(Boolean).join(" · ")}
@@ -111,13 +75,13 @@ export const FavoriteStep = ({ favorite, onFavorite, tmdbConfigured, headingRef 
                 </span>
               ))}
             </p>
-            <p className="text-xs text-mist" aria-live="polite">
-              {isSaving && pendingKey ? "Guardando…" : "Guardada en Favoritas."}
+            <p className="text-sm text-fog" aria-live="polite">
+              {isSaving ? "Guardando…" : "Guardada en Favoritas."}
             </p>
             <button
               type="button"
               onClick={() => setChanging((value) => !value)}
-              className={cn("text-xs font-medium text-accent underline-offset-2 hover:underline", focusRing)}
+              className={buttonClass({ variant: "secondary", className: "press-scale mt-1" })}
             >
               {changing ? "Dejarla así" : "Cambiarla"}
             </button>
@@ -137,13 +101,13 @@ export const FavoriteStep = ({ favorite, onFavorite, tmdbConfigured, headingRef 
               autoFocus={!favorite}
             />
           ) : (
-            <p className="rounded-2xl border border-line bg-surface/60 px-4 py-3 text-sm text-fog">
+            <p className="vidrio-panel px-4 py-3 text-sm text-fog">
               La búsqueda no está disponible ahora. Puedes saltar este paso y añadirla después desde Buscar.
             </p>
           )}
 
           {search.error ? (
-            <p role="alert" className="text-sm text-danger">
+            <p role="alert" className="vidrio-aviso">
               {search.error}
             </p>
           ) : null}
@@ -160,17 +124,18 @@ export const FavoriteStep = ({ favorite, onFavorite, tmdbConfigured, headingRef 
                     posterPath={result.posterPath}
                     year={result.year}
                     caption={[result.year, result.kind === "SERIES" ? "Serie" : null].filter(Boolean).join(" · ") || null}
-                    state={pendingKey === key ? "pending" : "none"}
+                    state="none"
+                    disabled={search.isSearching}
                     onClick={() => choose(result)}
                     ariaLabel={`Elegir ${result.name}${result.year ? ` (${result.year})` : ""} como tu favorita`}
                   />
                 );
               })}
             </ul>
-          ) : search.hasSearched && !search.isSearching ? (
-            <p className="text-sm text-mist">Nada con ese nombre. Prueba con el título original.</p>
+          ) : search.hasSearched && !search.isSearching && !search.error ? (
+            <p className="text-sm text-fog">Nada con ese nombre. Prueba con el título original.</p>
           ) : search.isSearching ? (
-            <p className="text-sm text-mist" aria-live="polite">
+            <p className="text-sm text-fog" aria-live="polite">
               Buscando…
             </p>
           ) : null}

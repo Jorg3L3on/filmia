@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { PosterImage } from "@/components/PosterImage";
 import { SharePage } from "@/components/share/SharePage";
 import { getSharedList, shareMetadataBase } from "@/lib/share";
+import { sharedListAppHref } from "@/lib/share-app-href";
 import { posterFrame } from "@/lib/ui";
 
 export const dynamic = "force-dynamic";
@@ -34,15 +35,16 @@ export const generateMetadata = async ({ params }: ShareListProps): Promise<Meta
 
 /** Public, read-only list (FIL-I15-4): name, description and posters in the owner's order. */
 export default async function ShareListPage({ params }: ShareListProps) {
-  const list = await getSharedList((await params).token);
+  const { token } = await params;
+  const [list, appHref] = await Promise.all([getSharedList(token), sharedListAppHref(token)]);
   if (!list) {
     notFound();
   }
 
   return (
-    <SharePage>
+    <SharePage appHref={appHref}>
       <header className="space-y-2 text-center">
-        <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-fog">
+        <p className="text-sm text-fog">
           Lista · {countLabel(list.total)}
         </p>
         <h1 className="font-serif text-[2.25rem] leading-[1.05] tracking-[-0.02em] text-paper sm:text-5xl">
@@ -63,8 +65,8 @@ export default async function ShareListPage({ params }: ShareListProps) {
                 priority={index < 6}
                 sizes="(max-width: 640px) 31vw, 160px"
               />
-              <p className="line-clamp-2 text-[13px] leading-snug text-paper">{title.name}</p>
-              {title.year ? <p className="text-[11px] text-fog">{title.year}</p> : null}
+              <p className="line-clamp-2 text-sm leading-snug text-paper">{title.name}</p>
+              {title.year ? <p className="text-sm text-fog">{title.year}</p> : null}
             </li>
           ))}
         </ol>

@@ -5,29 +5,24 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { logoutUser } from "@/app/actions/auth";
 import { joinWithInvite } from "@/app/actions/list-sharing";
-import { answerOr } from "@/lib/action-answer";
+import { actionErrorMessage, answerOr } from "@/lib/action-answer";
 import { cn } from "@/lib/cn";
-import { focusRing } from "@/lib/ui";
+import { buttonClass, cardClass, focusRing } from "@/lib/ui";
 
-const primary = cn(
-  "press-scale inline-flex h-12 w-full items-center justify-center rounded-full bg-accent px-6 text-base font-semibold text-ink transition hover:bg-accent-hover disabled:opacity-70",
-  focusRing,
-);
-const secondary = cn(
-  "inline-flex h-11 w-full items-center justify-center rounded-full border border-white/15 bg-white/[0.06] px-6 text-sm font-semibold text-paper transition hover:bg-white/10",
-  focusRing,
-);
+const primary = buttonClass({ size: "lg", className: "w-full" });
+const secondary = buttonClass({ variant: "secondary", size: "lg", className: "w-full" });
+const panel = cn(cardClass, "w-full max-w-sm px-5 py-6");
 
 type State = "idle" | "pending" | "unavailable" | "error";
 
 /** «Solicitud enviada» (FIL-I41-16): after the request, and on every later visit to the link. */
 export const JoinPendingCard = () => (
-  <div className="w-full max-w-sm space-y-4 rounded-3xl border border-white/20 bg-white/[0.06] px-5 py-6 shadow-[0_0_60px_-20px_var(--color-accent)]">
+  <div className={cn(panel, "space-y-4")}>
     <div className="space-y-1">
-      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-fog">En espera</p>
+      <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[#c3cad0]">En espera</p>
       <h2 className="font-serif text-xl text-paper">Solicitud enviada</h2>
-      <p className="text-pretty text-sm text-fog">
-        Te avisamos cuando te acepten. Mientras, la verás en Listas como pendiente.
+      <p className="text-pretty text-sm text-[#c3cad0]">
+        Aparece en Listas como pendiente. Cuando te acepten, la lista se abre ahí mismo.
       </p>
     </div>
     <Link href="/listas" className={primary}>
@@ -69,7 +64,7 @@ export const JoinListActions = ({
         <Link href={`/registro?callbackUrl=${callback}`} className={secondary}>
           Crear cuenta
         </Link>
-        <p className="text-xs text-fog">Con correo o con Google.</p>
+        <p className="text-sm text-[#c3cad0]">Con correo o con Google.</p>
       </div>
     );
   }
@@ -80,7 +75,7 @@ export const JoinListActions = ({
 
   if (state === "unavailable") {
     return (
-      <div className="w-full max-w-sm space-y-2 rounded-3xl border border-white/10 bg-white/[0.04] px-5 py-6">
+      <div className={cn(panel, "space-y-2")}>
         <h2 className="font-serif text-xl text-paper">Este enlace ya no sirve</h2>
         <p className="text-sm text-fog">Pídele un enlace nuevo a {ownerFirstName}.</p>
       </div>
@@ -107,8 +102,8 @@ export const JoinListActions = ({
           default:
             setState("unavailable");
         }
-      } catch {
-        setMessage("No se pudo enviar. Inténtalo de nuevo.");
+      } catch (error) {
+        setMessage(actionErrorMessage(error, "No se pudo enviar. Inténtalo de nuevo."));
       }
     });
   };
@@ -123,12 +118,12 @@ export const JoinListActions = ({
           {message}
         </p>
       ) : null}
-      <p className="text-xs text-fog">
+      <p className="text-sm text-[#c3cad0]">
         Entras como <span className="text-paper">{signedInAs}</span> ·{" "}
         <button
           type="button"
           onClick={() => startTransition(() => answerOr(() => logoutUser(callbackPath), setMessage))}
-          className={cn("underline-offset-4 hover:text-paper hover:underline", focusRing)}
+          className={cn("vidrio-toque relative font-semibold text-paper underline underline-offset-4", focusRing)}
         >
           No soy yo
         </button>

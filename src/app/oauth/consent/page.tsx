@@ -38,7 +38,7 @@ const READS: { icon: ReactNode; label: string }[] = [
         <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5Z" />
       </svg>
     ),
-    label: "Lo de Hoy y tus recomendaciones",
+    label: "Lo de Inicio y tus recomendaciones",
   },
   {
     icon: (
@@ -78,7 +78,7 @@ export default async function ConsentPage({ searchParams }: ConsentPageProps) {
 
   if (!check.ok) {
     return (
-      <AuthScreen title="No se puede conectar" eyebrow="CONECTAR UNA APP">
+      <AuthScreen title="No se puede conectar" eyebrow="Conectar una app">
         <p className="text-center text-[15px] leading-relaxed text-fog">{check.message}</p>
         <p className="text-center text-sm text-mist">Vuelve a la app e inténtalo de nuevo.</p>
       </AuthScreen>
@@ -90,38 +90,38 @@ export default async function ConsentPage({ searchParams }: ConsentPageProps) {
   const initial = Array.from(client.clientName)[0]?.toUpperCase() ?? "?";
 
   return (
-    <AuthScreen title={`¿Conectar ${client.clientName}?`} eyebrow="CONECTAR UNA APP">
-      <div className="flex items-center gap-3 rounded-2xl border border-line bg-well/60 p-3.5">
+    <AuthScreen title={`¿Conectar ${client.clientName}?`} eyebrow="Conectar una app">
+      <div className="flex items-center gap-3 rounded-2xl border border-white/15 bg-white/[0.05] p-3.5">
         {/* Initial, never the client's logo_uri: third-party images are outside img-src. */}
         <span
           aria-hidden="true"
-          className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-chrome font-serif text-xl text-paper"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white/12 font-serif text-xl text-paper"
         >
           {initial}
         </span>
         <div className="min-w-0 flex-1 space-y-1">
           <p className="truncate text-[15px] font-medium text-paper">{client.clientName}</p>
           {trust.verified ? (
-            <span className="inline-block rounded-full bg-success-well px-2 py-0.5 text-[11px] font-medium text-success">
+            <span className="inline-block rounded-full bg-[#d9ead0]/15 px-2.5 py-0.5 text-sm font-medium text-[#d9ead0]">
               Verificado
             </span>
           ) : (
-            <span className="inline-block rounded-full border border-line px-2 py-0.5 text-[11px] text-mist">
+            <span className="inline-block rounded-full border border-white/25 px-2.5 py-0.5 text-sm text-fog">
               No verificado
             </span>
           )}
-          <p className="break-all text-xs text-mist">
-            Regresa a <span className="text-fog">{trust.redirectHost}</span>
+          <p className="break-all text-sm text-fog">
+            Regresa a <span className="text-paper">{trust.redirectHost}</span>
           </p>
         </div>
       </div>
 
       <div className="space-y-2.5">
-        <p className="text-xs font-medium uppercase tracking-wide text-fog">Podrá ver</p>
+        <p className="text-sm font-medium text-fog">Podrá ver</p>
         <ul className="space-y-2.5">
           {READS.map((item) => (
             <li key={item.label} className="flex items-start gap-3 text-[15px] leading-snug text-paper">
-              <span className="mt-px flex size-7 shrink-0 items-center justify-center rounded-lg bg-chrome [&_svg]:size-4">
+              <span className="mt-px flex size-7 shrink-0 items-center justify-center rounded-full bg-white/12 [&_svg]:size-4">
                 {item.icon}
               </span>
               <span className="pt-0.5">{item.label}</span>
@@ -132,8 +132,8 @@ export default async function ConsentPage({ searchParams }: ConsentPageProps) {
 
       <ConsentForm request={raw} clientName={client.clientName} />
 
-      <p className="text-center text-xs leading-relaxed text-mist">
-        Entraste como <span className="text-fog">{user.email}</span>. Puedes desconectarla cuando quieras en
+      <p className="text-center text-sm leading-relaxed text-fog">
+        Entraste como <span className="text-paper">{user.email}</span>. Puedes desconectarla cuando quieras en
         Perfil → Conexiones; si cambias tu contraseña, se desconecta sola.
       </p>
     </AuthScreen>

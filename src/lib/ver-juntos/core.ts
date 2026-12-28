@@ -12,6 +12,8 @@ export const DECK_SIZE = 24;
 export const NEXT_ROUND_SIZE = 20;
 
 export type Voter = "host" | "guest";
+/** Key a person's votes are saved under: «host» or «guest» in a room for two, the member id in a group. */
+export type VoterKey = string;
 export type CardSource = "ambos" | "plataformas";
 export type RoomState = "esperando-invitado" | "votando" | "esperando-al-otro" | "resultado";
 
@@ -84,6 +86,8 @@ export type OpenRoom = {
   id: string;
   /** The other person's name; «Tu invitado» for a guest without an account, `null` while nobody joined. */
   partner: string | null;
+  /** People in a group room; `null` in a room for two. */
+  group: number | null;
   state: RoomState;
   round: number;
   expiresAt: string;
@@ -102,6 +106,19 @@ export const ROOM_STATE_LABEL: Record<RoomState, string> = {
   "esperando-al-otro": "Esperando a la otra persona",
   resultado: "Resultado listo",
 };
+
+/** The step of a room as its row says it; a group waits for more than one person. */
+export const roomStateLabel = (room: Pick<OpenRoom, "state" | "group">): string =>
+  room.group === null
+    ? ROOM_STATE_LABEL[room.state]
+    : room.state === "esperando-invitado"
+      ? "Esperando a que entren"
+      : room.state === "esperando-al-otro"
+        ? "Esperando al grupo"
+        : ROOM_STATE_LABEL[room.state];
+
+/** «Grupo · 6 personas». */
+export const groupLabel = (people: number) => `Grupo · ${people} ${people === 1 ? "persona" : "personas"}`;
 
 /** The empty screens of the skeleton, in the order a pair walks them. */
 export const SCREENS = [
@@ -137,8 +154,8 @@ export const SAMPLE_CARDS: RoomCard[] = [
 
 /** FIL-IDEA46 · sample rows for the empty room screens; ids carry the idea key so they never collide. */
 export const SAMPLE_OPEN_ROOMS: OpenRoom[] = [
-  { id: "fil-idea46-sala-1", partner: null, state: "esperando-invitado", round: 1, expiresAt: "2026-12-20T12:00:00.000Z" },
-  { id: "fil-idea46-sala-2", partner: GUEST_NAME, state: "votando", round: 1, expiresAt: "2026-12-20T12:00:00.000Z" },
+  { id: "fil-idea46-sala-1", partner: null, group: null, state: "esperando-invitado", round: 1, expiresAt: "2026-12-20T12:00:00.000Z" },
+  { id: "fil-idea46-sala-2", partner: GUEST_NAME, group: null, state: "votando", round: 1, expiresAt: "2026-12-20T12:00:00.000Z" },
 ];
 
 export const SAMPLE_PROGRESS: RoomProgress = { total: 24, mine: 9, theirs: 14, joined: true };
