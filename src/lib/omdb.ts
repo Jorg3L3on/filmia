@@ -52,9 +52,6 @@ const parseAwards = (value: string | undefined) => {
   return trimmed && trimmed !== "N/A" ? trimmed : null;
 };
 
-export const fetchImdbRating = async (imdbId: string): Promise<number | null> =>
-  (await fetchImdbScore(imdbId)).rating;
-
 export const fetchImdbScore = async (imdbId: string): Promise<ImdbScore> => {
   const apiKey = getOmdbApiKey();
   if (!apiKey || !imdbId) {

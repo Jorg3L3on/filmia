@@ -22,6 +22,7 @@ import {
   useRestante,
   type Gente,
 } from "@/components/juegos/a-poco-existe/piezas";
+import { useBorrador } from "@/components/juegos/sala/useBorrador";
 import {
   APE_PLOT_MAX,
   APE_TITLE_MAX,
@@ -60,18 +61,21 @@ const Ficha = ({ card }: { card: ApeCardFace }) => (
 );
 
 const Escribir = ({
+  paso,
   numero,
   total,
   left,
   send,
 }: {
+  /** This person, this round, this film: what is half written comes back to it after a reload. */
+  paso: string;
   numero: number;
   total: number;
   left: number | null;
   send: Send;
 }) => {
-  const [title, setTitle] = useState("");
-  const [plot, setPlot] = useState("");
+  const [title, setTitle] = useBorrador(`${paso}:titulo`, APE_TITLE_MAX);
+  const [plot, setPlot] = useBorrador(`${paso}:trama`, APE_PLOT_MAX);
   const [sent, setSent] = useState(false);
   const gone = useRef(false);
   const retry = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -353,6 +357,7 @@ export const APocoExisteTelefono = ({
         {view.phase === "write" && mine < view.perSeat ? (
           <Escribir
             key={mine}
+            paso={`ape:${me.id}:${view.deadline ?? ""}:${mine}`}
             numero={mine + 1}
             total={view.perSeat}
             left={left}

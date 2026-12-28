@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { catalog, db, type CatalogRow, type TitleKind } from "@/db";
 import { catalogIdFor } from "@/lib/catalog-core";
 
-export { catalogIdFor, flattenTitle, flattenTitles } from "@/lib/catalog-core";
+export { catalogIdFor, flattenTitle } from "@/lib/catalog-core";
 export type { FlattenedTitle, RowWithCatalog } from "@/lib/catalog-core";
 
 /** Relational `with` fragment for queries that need the flat `Title` shape. */

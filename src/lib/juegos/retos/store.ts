@@ -255,8 +255,6 @@ const retosWithScores = (where: ReturnType<typeof and>) =>
     .leftJoin(toPartida, eq(toPartida.id, juegoRetos.toPartidaId))
     .where(where);
 
-export type RetoListRow = Awaited<ReturnType<typeof retosWithScores>>[number];
-
 const namesOf = async (ids: readonly string[]) => {
   const unique = [...new Set(ids)];
   if (unique.length === 0) return new Map<string, string>();

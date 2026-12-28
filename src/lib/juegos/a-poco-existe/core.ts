@@ -788,18 +788,3 @@ export function view(state: ApeState, viewer: ApeViewer): ApeView | null {
   const me = state.seats.find((seat) => seat.id === viewer.seatId);
   return me ? seatView(state, base, { ...me }) : null;
 }
-
-/** Everything the room needs to run this game, in one object. */
-export const aPocoExiste = {
-  id: APE_GAME_ID,
-  name: "¿A poco existe?",
-  minSeats: APE_MIN_SEATS,
-  maxSeats: APE_MAX_SEATS,
-  start,
-  apply,
-  advance,
-  view,
-  skip,
-  isOver,
-  isAction: isApeAction,
-} as const;

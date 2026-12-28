@@ -5,8 +5,6 @@ import {
   cinemaChipFor,
   groupByWeek,
   hasLatinLetters,
-  isGone,
-  isPremiereWeek,
   judgeCinemaCandidate,
   keepOrder,
   mergeRelease,
@@ -117,18 +115,6 @@ describe("cine calendar", () => {
   it("derives the status from the MX date", () => {
     assert.equal(releaseStatusOn("2026-10-17", "2026-10-17"), "now");
     assert.equal(releaseStatusOn("2026-10-22", "2026-10-17"), "upcoming");
-  });
-
-  it("ages rows out after three days unseen", () => {
-    const now = new Date("2026-10-17T10:00:00Z");
-    assert.equal(isGone(new Date("2026-10-15T10:00:00Z"), now), false);
-    assert.equal(isGone(new Date("2026-10-14T10:00:00Z"), now), true);
-  });
-
-  it("tags the first week as a premiere", () => {
-    assert.equal(isPremiereWeek("2026-10-16", "2026-10-17"), true);
-    assert.equal(isPremiereWeek("2026-10-09", "2026-10-17"), false);
-    assert.equal(isPremiereWeek("2026-10-22", "2026-10-17"), false);
   });
 
   it("says «Hoy» on the premiere day and «Estreno» for three days after (FIL-I23-4)", () => {

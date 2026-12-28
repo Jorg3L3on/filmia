@@ -5,7 +5,6 @@ import {
   AMBIENT_FALLBACK_RGB,
   formatAmbientRgb,
   normalizePosterAmbientPath,
-  parseAmbientRgb,
   type AmbientRgb,
 } from "@/lib/poster-ambient";
 
@@ -75,18 +74,8 @@ const resolveAmbient = async (posterPath: string): Promise<AmbientRgb> => {
   return request;
 };
 
-export const usePosterAmbientColor = (
-  posterPath: string | null | undefined,
-  seedRgb: string | null = null,
-) => {
+export const usePosterAmbientColor = (posterPath: string | null | undefined) => {
   const path = normalizePosterAmbientPath(posterPath);
-  // Esta noche ships the sampled color with the card: correct glow on first paint.
-  if (path && !cache.has(path)) {
-    const seeded = parseAmbientRgb(seedRgb);
-    if (seeded) {
-      cache.set(path, seeded);
-    }
-  }
   const [tick, setTick] = useState(0);
   const rgb = useMemo(() => {
     void tick;

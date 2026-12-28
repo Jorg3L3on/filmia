@@ -191,8 +191,6 @@ export const pendingRequestThroughInvite = async (token: string, userId: string)
   return head ?? null;
 };
 
-export type InvitePreview = NonNullable<Awaited<ReturnType<typeof getInvitePreview>>>;
-
 // ── Joining ──────────────────────────────────────────────────────────────
 
 export type JoinOutcome =
@@ -440,16 +438,6 @@ export const getPendingRequests = async (listId: string) =>
     .innerJoin(users, eq(users.id, listJoinRequests.userId))
     .where(and(eq(listJoinRequests.listId, listId), eq(listJoinRequests.status, "PENDING")))
     .orderBy(asc(listJoinRequests.createdAt));
-
-/** Pending requests on every list the user owns (the badge on Listas). */
-export const countPendingRequestsForOwner = async (ownerId: string) => {
-  const [row] = await db
-    .select({ total: count() })
-    .from(listJoinRequests)
-    .innerJoin(lists, eq(lists.id, listJoinRequests.listId))
-    .where(and(eq(lists.userId, ownerId), eq(listJoinRequests.status, "PENDING")));
-  return row?.total ?? 0;
-};
 
 /** True when the person is on the list (FIL-39). */
 export const setMemberRole = async (listId: string, memberId: string, role: ListRole): Promise<boolean> => {

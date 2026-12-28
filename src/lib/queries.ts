@@ -61,9 +61,6 @@ export const titleWithRelations = WITH_CATALOG;
 /** Film-level columns live on `Catalog`; the personal ones stay on `Title`. */
 const joinCatalog = () => db.select({ title: titles, catalog }).from(titles).innerJoin(catalog, eq(titles.catalogId, catalog.id));
 
-/** @deprecated Use TitleWithRelations — kept for gradual migration of type imports */
-export const titleInclude = titleWithRelations;
-
 type TitleFilters = {
   q?: string;
   kind?: TitleKind | "ALL";
@@ -336,26 +333,6 @@ export const loadWatchlist = async (userId: string) => {
 
 export const getWatchlist = cache(async () => loadWatchlist(await requireUserId()));
 
-export const getWatchlistCount = cache(async () => {
-  const userId = await requireUserId();
-
-  const watchlist = await db.query.lists.findFirst({
-    where: and(eq(lists.userId, userId), eq(lists.slug, WATCHLIST_SLUG)),
-    columns: { id: true },
-  });
-
-  if (!watchlist) {
-    return 0;
-  }
-
-  const countRows = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(listItems)
-    .where(eq(listItems.listId, watchlist.id));
-
-  return countRows[0]?.count ?? 0;
-});
-
 export const isTitleInWatchlist = cache(async (titleId: string) => {
   const userId = await requireUserId();
 
@@ -421,17 +398,6 @@ export const getListItemCount = cache(async (listId: string) => {
     .where(eq(listItems.listId, listId));
 
   return row?.count ?? 0;
-});
-
-export const getTitleOptions = cache(async () => {
-  const userId = await requireUserId();
-
-  return db
-    .select({ id: titles.id, name: catalog.name, year: catalog.year, posterPath: catalog.posterPath })
-    .from(titles)
-    .innerJoin(catalog, eq(titles.catalogId, catalog.id))
-    .where(eq(titles.userId, userId))
-    .orderBy(asc(catalog.name));
 });
 
 /** Titles not already on the list — SQL exclusion instead of load-all + filter. */

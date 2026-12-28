@@ -22,7 +22,6 @@ import {
   yearTopError,
   YEAR_TOP_MAX,
   yearTopCountLabel,
-  yearTopHeading,
   YEAR_TOP_ADD_NUDGE,
   yourTopLabel,
   type YearTopPick,
@@ -280,8 +279,7 @@ describe("copy for a list without a limit (FIL-I89)", () => {
     assert.equal(yearTopCountLabel(0), "0 películas");
   });
 
-  it("titles the list «Lo mejor de 2026» and nudges to add another", () => {
-    assert.equal(yearTopHeading(2026), "Lo mejor de 2026");
+  it("nudges to add another", () => {
     assert.equal(YEAR_TOP_ADD_NUDGE, "¿Viste otra buena? Súmala");
   });
 });

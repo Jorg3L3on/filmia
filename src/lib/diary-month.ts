@@ -1,5 +1,4 @@
 import { mxToday } from "@/lib/cine-core";
-import { shiftMonthParam } from "@/lib/dates";
 
 /** The month it is in Mexico: the last one the diary goes to (FIL-148). */
 export const currentDiaryMonth = (now = new Date()) => mxToday(now).slice(0, 7);
@@ -8,12 +7,6 @@ export const currentDiaryMonth = (now = new Date()) => mxToday(now).slice(0, 7);
 export const clampDiaryMonth = (month: string, now = new Date()) => {
   const current = currentDiaryMonth(now);
   return month > current ? current : month;
-};
-
-/** The month after, or null when it has not arrived. */
-export const nextDiaryMonth = (month: string, now = new Date()) => {
-  const next = shiftMonthParam(month, 1);
-  return next > currentDiaryMonth(now) ? null : next;
 };
 
 export type DiaryEmptyCopy = { title: string; description: string; action: "filtros" | "buscar" };

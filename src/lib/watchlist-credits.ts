@@ -1,5 +1,5 @@
 import type { TitleKind } from "@/db";
-import type { TonightPerson, TonightReason } from "@/lib/tonight/types";
+import type { TonightPerson } from "@/lib/tonight/types";
 
 /** TMDB sends some names in their native script (Kurosawa's cast in kana, Kossakovsky in Cyrillic). */
 export const isLatinName = (name: string) => /^[\p{Script=Latin}\p{M}\s.'’\-]+$/u.test(name.trim());
@@ -64,22 +64,4 @@ export const formatCredits = (people: readonly TonightPerson[], kind: TitleKind)
     pieces.push(`Con ${joinNames(parts.cast)}`);
   }
   return pieces.join(" · ");
-};
-
-/**
- * Hoy's «Dirigida por X» pill: the person behind a `taste_person` reason, from
- * the id the ranker stored on it — never parsed from the text. Picks cached
- * before reasons carried ids fall back to the card's only lead; else null.
- */
-export const reasonPerson = (
-  reason: Pick<TonightReason, "kind" | "personId"> | null | undefined,
-  leads: readonly TonightPerson[],
-): TonightPerson | null => {
-  if (reason?.kind !== "taste_person") {
-    return null;
-  }
-  if (reason.personId != null) {
-    return leads.find((lead) => lead.id === reason.personId) ?? null;
-  }
-  return leads.length === 1 ? leads[0]! : null;
 };

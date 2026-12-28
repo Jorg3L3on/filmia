@@ -1,0 +1,42 @@
+/* «Comparte tu top» (FIL-154): the sheet that shows the image before it is sent.
+   Imported by the pages that carry the button: listas/[id] and cine. */
+
+/* As tall as the phone allows with the title, the years and the buttons in view. */
+.top-hoja-imagen {
+  height: clamp(232px, calc(100dvh - 372px - env(safe-area-inset-bottom)), 540px);
+  aspect-ratio: 9 / 16;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.2),
+    0 22px 44px -22px rgb(0 0 0 / 0.85);
+}
+
+.top-hoja-imagen img {
+  animation: top-hoja-llega var(--duration-enter) var(--ease-out) backwards;
+}
+
+.top-hoja-anios {
+  scrollbar-width: none;
+}
+
+.top-hoja-anios::-webkit-scrollbar {
+  display: none;
+}
+
+.top-hoja-anio:has(:focus-visible) {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+@keyframes top-hoja-llega {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .top-hoja-imagen img {
+    animation-duration: 120ms;
+  }
+}

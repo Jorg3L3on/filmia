@@ -7,7 +7,6 @@ import {
   parseSearchKind,
   parseSearchMode,
   clearSearchCache,
-  createDebounced,
   normalizeSearchQuery,
   readSearchCache,
   searchCacheKey,
@@ -63,33 +62,6 @@ describe("buildSearchHref", () => {
   it("marks the person mode with tipo=persona", () => {
     assert.equal(buildSearchHref("fincher", { mode: "person" }), "/buscar?q=fincher&tipo=persona");
     assert.equal(buildSearchHref("fincher", { mode: "titles" }), "/buscar?q=fincher");
-  });
-});
-
-describe("createDebounced", () => {
-  it("runs the last call after the wait", async () => {
-    const seen: string[] = [];
-    const debounce = createDebounced((value: string) => {
-      seen.push(value);
-    }, 20);
-
-    debounce.run("a");
-    debounce.run("ab");
-    debounce.run("abc");
-    await new Promise((resolve) => setTimeout(resolve, 40));
-    assert.deepEqual(seen, ["abc"]);
-  });
-
-  it("cancel prevents a pending run", async () => {
-    const seen: string[] = [];
-    const debounce = createDebounced((value: string) => {
-      seen.push(value);
-    }, 20);
-
-    debounce.run("nope");
-    debounce.cancel();
-    await new Promise((resolve) => setTimeout(resolve, 40));
-    assert.deepEqual(seen, []);
   });
 });
 

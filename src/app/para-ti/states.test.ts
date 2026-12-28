@@ -6,14 +6,13 @@ import ParaTiError from "./error";
 import Loading from "./loading";
 
 describe("Para ti states (FIL-I60-4)", () => {
-  it("the loading screen is the page as blocks: the switches, the deck and the field to ask (FIL-128)", () => {
+  it("the loading screen is the page with empty covers: the title and «Se me antoja…» already work", () => {
     const html = renderToStaticMarkup(createElement(Loading));
     assert.match(html, /aria-busy="true"/);
     assert.match(html, /aria-label="Cargando Para ti"/);
-    assert.match(html, /data-skeleton="mazo"/);
-    assert.match(html, /data-skeleton="pedir"/);
-    // The deck sits in the box the page sizes it from, so nothing jumps when the page lands.
-    assert.match(html, /class="pt-mazo"/);
+    assert.match(html, /<h1[^>]*>Para ti<\/h1>/);
+    assert.match(html, /href="\/para-ti\/antojo"/);
+    assert.equal(html.match(/data-skeleton="fila"/g)?.length, 3);
   });
 
   it("the error boundary says it failed and offers a retry", () => {

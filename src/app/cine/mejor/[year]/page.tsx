@@ -54,7 +54,7 @@ const BestOfYearBody = async ({ year }: { year: number }) => {
         <div data-cambia className="space-y-6">
         {data.top.length > 0 ? <SeenOfTop seen={seen} total={data.top.length} /> : null}
         <BestOfYearList hrefTemplate={YEAR_PAGE} year={year} top={data.top} watchedIds={data.watchedIds} pending={data.pending} pendingDay={data.pendingDay} attribution={false} />
-        <YourTopCard year={year} top={data.yours} watched={data.watched} past={data.past} topHref={data.top.length > 0 ? `#top-${year}` : null} />
+        <YourTopCard year={year} top={data.yours} tops={data.tops} watched={data.watched} past={data.past} topHref={data.top.length > 0 ? `#top-${year}` : null} />
         {data.top.length > 0 ? <ImdbAttribution /> : null}
         </div>
       </CambioProvider>

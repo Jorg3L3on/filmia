@@ -51,5 +51,3 @@ export const JUEGOS_DE_SALA: readonly Juego[] = [
     },
   },
 ];
-
-export const juegoDeSala = (id: string | null | undefined) => JUEGOS_DE_SALA.find((juego) => juego.id === id);

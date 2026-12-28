@@ -9,9 +9,6 @@ export type CinemaReleaseSource = "tmdb" | "imcine";
 
 export const CINE_TIME_ZONE = "America/Mexico_City";
 
-/** TMDB `release_dates` types: 1 premiere (festival), 2 limited, 3 theatrical, 4 digital… */
-export const RELEASE_TYPE_PREMIERE = 1;
-export const RELEASE_TYPE_LIMITED = 2;
 export const RELEASE_TYPE_THEATRICAL = 3;
 
 /** Below this TMDB popularity a film is noise — unless it is Spanish-language or Mexican. */
@@ -22,8 +19,6 @@ export const RERELEASE_GAP_DAYS = 365;
 export const MIN_FEATURE_MINUTES = 40;
 /** A row the TMDB lists stop returning for this long turns `gone`. */
 export const GONE_AFTER_DAYS = 3;
-/** «Estreno» tag on a poster for its first week in theaters. */
-export const PREMIERE_TAG_DAYS = 7;
 /** «Ya en casa»: a film counts as having left theaters this long after its MX release. */
 export const HOME_AFTER_DAYS = 42;
 /** «Ya en casa» looks back this far for films that were in theaters. */
@@ -130,14 +125,6 @@ export const mergeRelease = (
         popularity: incoming.source === "imcine" ? Math.max(existing?.popularity ?? 0, incoming.popularity) : incoming.popularity,
       };
   return { ...merged, status: releaseStatusOn(merged.mxReleaseDate, today) };
-};
-
-export const isGone = (lastSeenAt: Date, now = new Date()) =>
-  now.getTime() - lastSeenAt.getTime() >= GONE_AFTER_DAYS * DAY_MS;
-
-export const isPremiereWeek = (mxReleaseDate: string, today: string) => {
-  const age = daysBetween(mxReleaseDate, today);
-  return age >= 0 && age < PREMIERE_TAG_DAYS;
 };
 
 /** «Estreno» stays on a poster this many days after its premiere day («Hoy»). */

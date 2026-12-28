@@ -10,7 +10,6 @@ import {
   parsePlatform,
   parseRating,
 } from "@/lib/form-data";
-import { ensureDefaultLists } from "@/lib/lists";
 import { reorderListItems } from "@/lib/list-order";
 import { parseQueuePlace, type QueuePlace } from "@/lib/queue-place";
 import { refreshAfterSave } from "@/lib/refresh-after-save";
@@ -40,16 +39,6 @@ import {
 // Not exported: every export of a "use server" file is callable with any arguments.
 const ensureWatchlist = ensureWatchlistFor;
 
-export const ensureCurrentUserWatchlist = async () => {
-  const userId = await requireUserId();
-  return ensureWatchlist(userId);
-};
-
-export const ensureCurrentUserDefaultLists = async () => {
-  const userId = await requireUserId();
-  return ensureDefaultLists(userId);
-};
-
 export const addToWatchlist = async (titleId: string, queueNote?: string) => {
   const userId = await requireUserId();
   await addToWatchlistFor(userId, titleId, queueNote);
@@ -57,17 +46,6 @@ export const addToWatchlist = async (titleId: string, queueNote?: string) => {
 
 export const addToWatchlistById = async (titleId: string) => {
   await addToWatchlist(titleId);
-};
-
-export const addToWatchlistFromForm = async (formData: FormData) => {
-  const titleId = String(formData.get("titleId") ?? "").trim();
-  const queueNote = String(formData.get("queueNote") ?? "").trim();
-
-  if (!titleId) {
-    throw new Error("Elige un título para agregar.");
-  }
-
-  await addToWatchlist(titleId, queueNote || undefined);
 };
 
 /** `undo` puts the title back as it was: hand it to `restoreToWatchlist`. */
@@ -121,13 +99,6 @@ export const undoMoveFromWatchlist = async (
 
 export const removeFromWatchlistById = async (titleId: string) => {
   await removeFromWatchlist(titleId);
-};
-
-export const markWatchlistItemWatched = async (
-  titleId: string,
-  formData?: FormData,
-) => {
-  await markTitleWatched(titleId, formData);
 };
 
 export const markTitleWatched = async (

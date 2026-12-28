@@ -58,9 +58,6 @@ export type LigaEvent =
 export const eventPoints = (event: LigaEvent) =>
   event.kind === "diaria" ? dailyPoints(event) : event.kind === "duelo" ? dueloPoints(event.outcome) : event.lines * LIGA_POINTS.bingoLinea;
 
-/** The Mexico City week (its Monday, `YYYY-MM-DD`) an event belongs to. */
-export const eventWeek = (event: LigaEvent) => (event.kind === "bingo" ? event.week : weekKeyOf(event.at));
-
 /** `[from, to)` instants of a week, from its Monday. */
 export const weekRange = (week: string) => ({ from: mxDayStart(week), to: mxDayStart(addDays(week, 7)) });
 

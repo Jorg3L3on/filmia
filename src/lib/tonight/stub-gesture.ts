@@ -29,6 +29,3 @@ export const resolveStubRelease = (
   }
   return "spring-back";
 };
-
-/** `pointercancel` (scroll took over, the finger left the screen) never opens the sheet. */
-export const resolveStubCancel = (): "reset" => "reset";

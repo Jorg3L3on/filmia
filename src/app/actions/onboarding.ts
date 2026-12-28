@@ -292,11 +292,6 @@ export const getOnboardingSuggestions = async (
   );
 };
 
-export const getOnboardingLibraryForUser = async () => {
-  const userId = await requireUserId();
-  return getOnboardingLibrary(userId);
-};
-
 /**
  * Titles just added to Quiero ver are enriched after the response (`after()`), but Hoy needs
  * providers and runtime to rank them. Fill the gaps inline, bounded, before computing.

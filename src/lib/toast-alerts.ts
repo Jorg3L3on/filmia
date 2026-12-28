@@ -69,8 +69,6 @@ export const addedToLists = (count: number) =>
 /** The film or series is what was added: feminine, even when the list name is not. */
 export const addedToNamedList = (name: string) => `Añadida a ${name}`;
 
-export const removedFromNamedList = (name: string) => `Quitada de ${name}`;
-
 /** Poster for a film or series toast. No path → the host draws the variant icon. */
 export const toastPoster = (posterPath: string | null | undefined) =>
   tmdbPosterUrl(posterPath, "w185") ?? undefined;

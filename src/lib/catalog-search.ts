@@ -76,23 +76,6 @@ export const storedTitleMatches = (film: StoredTitleQuery, query: string) => {
   return year == null && film.year != null && String(film.year).includes(trimmed);
 };
 
-/** Exact title before a prefix before a loose substring, for a short result list. */
-export const storedTitleRank = (film: StoredTitleQuery, query: string) => {
-  const { text } = splitCatalogSearch(query);
-  const needle = text.toLowerCase();
-  if (!needle) {
-    return 2;
-  }
-  const fields = titleFields(film).map((value) => value.toLowerCase());
-  if (fields.some((value) => value === needle)) {
-    return 0;
-  }
-  if (fields.some((value) => value.startsWith(needle))) {
-    return 1;
-  }
-  return 2;
-};
-
 export const toSearchResult = (hit: StoredCatalogHit): TmdbCatalogResult => ({
   tmdbId: hit.tmdbId,
   kind: hit.kind,

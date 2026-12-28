@@ -92,4 +92,3 @@ export const toastContrastSamples = (): ContrastSample[] => [
 ];
 
 export const TOAST_SUBTITLE = "#e7eaee";
-export const TOAST_TITLE = "#f0f2f4";

@@ -14,9 +14,10 @@ import { NO_DETAILS, titleKeyOf, type PideDeps, type PideDetails, type PideTitle
 import { streamingPlatformsOf, whereToWatch, type TmdbHit } from "@/lib/pide/match";
 import { parseParaTiPrefs } from "@/lib/pide/prefs";
 import type { PideContext, PideLibrary } from "@/lib/pide/request";
+import type { PideFacts } from "@/lib/pide/wants";
 import { isLegacyAmbient } from "@/lib/poster-ambient";
 import { matchWatchProviderPlatform, parseStoredStreamingPlatforms } from "@/lib/streaming-platforms";
-import { getTmdbRelated, searchTmdbTitles } from "@/lib/tmdb";
+import { getTmdbDetails, getTmdbRelated, searchTmdbTitles } from "@/lib/tmdb";
 import { persistWatchProviders } from "@/lib/watch-providers-cache";
 import { fetchMxWatchProviders } from "@/lib/watch-providers-fetch";
 import { parseStoredWatchProviders, type WatchProvidersMxData } from "@/lib/watch-providers";
@@ -106,6 +107,25 @@ const searchHits = async (query: string, kind: TitleKind): Promise<TmdbHit[]> =>
     popularity: hit.popularity,
   }));
 
+const genreIdsOf = (genres: unknown) => (Array.isArray(genres) ? genres : []).flatMap((genre: { id?: unknown } | null) => (typeof genre?.id === "number" ? [genre.id] : []));
+
+/** A title that is only being measured waits this long; past it, it is shown as Claude proposed it. */
+const FACTS_WAIT_MS = 4000;
+
+/**
+ * Runtime and genres to compare with the request (FIL-157): the shared row when it has them, else
+ * TMDB's details, the same cached lookup that fills the row afterwards. A title that does not fit
+ * leaves no row behind.
+ */
+export const loadPideFacts = async (title: Pick<PideTitle, "tmdbId" | "kind">): Promise<PideFacts | null> => {
+  const row = await findCatalogByTmdb(title.tmdbId, title.kind);
+  const known: PideFacts = { runtimeMinutes: row?.runtimeMinutes ?? null, genreIds: genreIdsOf(row?.tmdbGenres) };
+  if (known.runtimeMinutes != null && known.genreIds.length > 0) return known;
+  const details = await withTimeout(getTmdbDetails(title.tmdbId, title.kind).catch(() => null), FACTS_WAIT_MS, null);
+  if (!details) return row ? known : null;
+  return { runtimeMinutes: known.runtimeMinutes ?? details.runtimeMinutes ?? null, genreIds: known.genreIds.length > 0 ? known.genreIds : genreIdsOf(details.genres) };
+};
+
 /**
  * The outside calls of one request. Availability is remembered per title so the rows written
  * after the answer carry it (the ficha and «Abrir en …» read it).
@@ -123,6 +143,7 @@ export const livePideDeps = (sets: Awaited<ReturnType<typeof loadPideSets>>, ask
     excluded: sets.excluded,
     saved: sets.saved,
     platforms: sets.platforms,
+    facts: loadPideFacts,
   };
   return { deps, seenProviders };
 };

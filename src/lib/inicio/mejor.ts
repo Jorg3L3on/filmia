@@ -40,8 +40,6 @@ export const mejorTitle = (year: number) => `Lo mejor de ${year}`;
 /** Where a top that does not exist yet is started. */
 export const mejorEditHref = (year: number) => `/cine/mejor/${year}`;
 
-export const mejorCount = (count: number) => `${Math.min(count, YEAR_TOP_SIZE)} de ${YEAR_TOP_SIZE}`;
-
 /** The first free place and how many are left: null once the ten are taken. */
 export const mejorLibre = (count: number) => {
   const left = YEAR_TOP_SIZE - count;

@@ -29,14 +29,6 @@ export type TriviaCandidate = {
 export const TRIVIA_KINDS = ["director", "year", "cast", "runtime", "rating"] as const;
 export type TriviaKind = (typeof TRIVIA_KINDS)[number];
 
-export const TRIVIA_CHIPS: Record<TriviaKind, string> = {
-  director: "Dirección",
-  year: "Año",
-  cast: "Reparto",
-  runtime: "Duración",
-  rating: "Nota",
-};
-
 export type TriviaOption = { label: string; catalogId: string | null; posterPath: string | null };
 
 /** A stored question: the server's copy, with the right answer. */

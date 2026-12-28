@@ -75,6 +75,12 @@ export const ParaTiDeck = ({ slides, activeId, onActive, onHold, deckKey }: Prop
   const touching = useRef(false);
   const settleTimer = useRef<number | null>(null);
   const focusAfterSettle = useRef(false);
+  /** The card in the middle, as last drawn: where the deck stays when its size changes. */
+  const at = useRef(0);
+  /** From the first move until the deck rests (FIL-160). */
+  const moving = useRef(false);
+  /** Where a tap, an arrow or an order is taking the deck; the person's own hand cancels it. */
+  const aim = useRef<number | null>(null);
   /** The id this deck last said is in the middle: a change that is not ours is an order to go there. */
   const reported = useRef<string | null>(activeId);
   const lastIds = useRef("");
@@ -98,18 +104,40 @@ export const ParaTiDeck = ({ slides, activeId, onActive, onHold, deckKey }: Prop
     [slides, home],
   );
 
-  const step = () => slotRefs.current[0]?.offsetWidth ?? 0;
+  /** One card's width, with its fractions: rounded, the error would add up card after card. */
+  const step = useCallback(() => (slotRefs.current[0] ? Number.parseFloat(getComputedStyle(slotRefs.current[0]).width) || 0 : 0), []);
   /** The scroll that puts `slot` in the middle of the row, measured, so padding never skews it. */
-  const scrollFor = (slot: number) => {
-    const first = slotRefs.current[0];
+  const scrollFor = useCallback(
+    (slot: number) => {
+      const first = slotRefs.current[0];
+      const rail = railRef.current;
+      return first && rail ? first.offsetLeft + (slot + 0.5) * step() - rail.clientWidth / 2 : 0;
+    },
+    [step],
+  );
+
+  /**
+   * The cards are sized from the height the words under them leave, and a two-line title leaves
+   * less (FIL-160). While the deck moves its size is held, so the count of cards passed is right;
+   * at rest it takes its new size with the same card in the middle.
+   */
+  const holdSize = useCallback(() => {
+    if (moving.current) return;
+    moving.current = true;
+    const width = step();
+    if (width > 0) railRef.current?.parentElement?.style.setProperty("--slot", `${width}px`);
+  }, [step]);
+  const recenter = useCallback(() => {
     const rail = railRef.current;
-    return first && rail ? first.offsetLeft + (slot + 0.5) * first.offsetWidth - rail.clientWidth / 2 : 0;
-  };
+    if (!rail) return;
+    const left = scrollFor(at.current);
+    if (Math.abs(rail.scrollLeft - left) > 1) rail.scrollLeft = left;
+  }, [scrollFor]);
 
   const paint = useCallback(() => {
     const rail = railRef.current;
     const first = slotRefs.current[0];
-    const width = first?.offsetWidth ?? 0;
+    const width = step();
     if (!rail || !first || width === 0) return null;
     const pos = (rail.scrollLeft + rail.clientWidth / 2 - first.offsetLeft) / width - 0.5;
     slotRefs.current.forEach((element, slot) => {
@@ -126,9 +154,10 @@ export const ParaTiDeck = ({ slides, activeId, onActive, onHold, deckKey }: Prop
       }
     });
     const nearest = Math.max(0, Math.min(count - 1, Math.round(pos)));
+    at.current = nearest;
     setCenter((current) => (current === nearest ? current : nearest));
     return nearest;
-  }, [reduce, count]);
+  }, [step, reduce, count]);
 
   const report = useCallback(
     (slot: number) => {
@@ -142,14 +171,22 @@ export const ParaTiDeck = ({ slides, activeId, onActive, onHold, deckKey }: Prop
   );
 
   const settle = useCallback(() => {
-    const nearest = paint();
+    let nearest = paint();
     if (nearest == null) return;
+    if (!touching.current && moving.current) {
+      nearest = at.current = Math.min(aim.current ?? nearest, count - 1);
+      aim.current = null;
+      moving.current = false;
+      railRef.current?.parentElement?.style.removeProperty("--slot");
+      recenter();
+      paint();
+    }
     report(nearest);
     if (focusAfterSettle.current) {
       focusAfterSettle.current = false;
       (slotRefs.current[nearest]?.querySelector<HTMLElement>("[data-deck-focus]") ?? slotRefs.current[nearest])?.focus({ preventScroll: true });
     }
-  }, [paint, report]);
+  }, [paint, recenter, report, count]);
 
   const scheduleSettle = useCallback(() => {
     if (settleTimer.current !== null) window.clearTimeout(settleTimer.current);
@@ -158,6 +195,17 @@ export const ParaTiDeck = ({ slides, activeId, onActive, onHold, deckKey }: Prop
       if (!touching.current) settle();
     }, 140);
   }, [settle]);
+
+  const glide = useCallback(
+    (slot: number) => {
+      holdSize();
+      aim.current = slot;
+      railRef.current?.scrollTo({ left: scrollFor(slot), behavior: reduce ? "auto" : "smooth" });
+      // Already there, no scroll will say it ended.
+      scheduleSettle();
+    },
+    [holdSize, scrollFor, reduce, scheduleSettle],
+  );
 
   // The deck changed (a card joined or left, another conversation) or someone else chose the card:
   // put the wanted one in the middle. Without an order, the card that was there stays there.
@@ -175,9 +223,11 @@ export const ParaTiDeck = ({ slides, activeId, onActive, onHold, deckKey }: Prop
     const target = wanted >= 0 ? wanted : Math.min(center, count - 1);
     reported.current = slides[target]!.id;
     if (wanted < 0) onActive(slides[target]!.id);
-    const left = scrollFor(target);
-    if (!first && sameDeck && !listChanged && !reduce) rail.scrollTo({ left, behavior: "smooth" });
-    else rail.scrollLeft = left;
+    if (!first && sameDeck && !listChanged && !reduce) glide(target);
+    else {
+      aim.current = null;
+      rail.scrollLeft = scrollFor(target);
+    }
     paint();
     // `center`, `slides` and `onActive` are read as they are now: only a new list or a new order runs this.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -188,33 +238,44 @@ export const ParaTiDeck = ({ slides, activeId, onActive, onHold, deckKey }: Prop
     if (!rail) return;
     const down = () => {
       touching.current = true;
+      aim.current = null;
+    };
+    const wheel = () => {
+      aim.current = null;
     };
     const up = () => {
       touching.current = false;
       scheduleSettle();
     };
-    const resize = () => {
-      rail.scrollLeft = scrollFor(Math.round((rail.scrollLeft - scrollFor(0)) / Math.max(step(), 1)));
+    // Turning the phone, or words that take another line, change the cards' size at rest.
+    const observer = new ResizeObserver(() => {
+      if (moving.current || touching.current) return;
+      recenter();
       paint();
-    };
+    });
+    observer.observe(rail);
+    if (rail.firstElementChild) observer.observe(rail.firstElementChild);
     rail.addEventListener("touchstart", down, { passive: true });
     rail.addEventListener("touchend", up, { passive: true });
     rail.addEventListener("touchcancel", up, { passive: true });
     rail.addEventListener("scrollend", settle);
-    window.addEventListener("resize", resize);
+    // A card that joined mid-move took the pending rest with it.
+    if (moving.current) scheduleSettle();
+    rail.addEventListener("wheel", wheel, { passive: true });
     return () => {
       rail.removeEventListener("touchstart", down);
       rail.removeEventListener("touchend", up);
       rail.removeEventListener("touchcancel", up);
       rail.removeEventListener("scrollend", settle);
-      window.removeEventListener("resize", resize);
+      rail.removeEventListener("wheel", wheel);
+      observer.disconnect();
       if (settleTimer.current !== null) window.clearTimeout(settleTimer.current);
     };
-  }, [paint, settle, scheduleSettle]);
+  }, [paint, recenter, settle, scheduleSettle]);
 
   const goTo = (slot: number) => {
     if (slot < 0 || slot >= count) return;
-    railRef.current?.scrollTo({ left: scrollFor(slot), behavior: reduce ? "auto" : "smooth" });
+    glide(slot);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -276,6 +337,7 @@ export const ParaTiDeck = ({ slides, activeId, onActive, onHold, deckKey }: Prop
         aria-label="Lo que Claude te propone. Usa las flechas para pasar de carta; Inicio y Fin van a la primera y a la última."
         onScroll={() => {
           endHold();
+          holdSize();
           // The card under the middle names itself at once, as on Inicio.
           const nearest = paint();
           if (nearest != null) report(nearest);

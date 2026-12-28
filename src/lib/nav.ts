@@ -63,12 +63,6 @@ export const isCurrentPath = (href: string, pathname: string) => {
   return path === href || path.startsWith(`${href}/`);
 };
 
-/** Tu diario (calendario / historial) lives under Perfil since Hoy took the home tab. */
-export const isDiaryPath = (pathname: string) => {
-  const path = pathOnly(pathname);
-  return path === "/diario" || path.startsWith("/diario/");
-};
-
 /** Quiero ver is pinned inside Listas (FIL-34): its page lights the Listas tab. */
 export const isWatchlistPath = (pathname: string) => {
   const path = pathOnly(pathname);

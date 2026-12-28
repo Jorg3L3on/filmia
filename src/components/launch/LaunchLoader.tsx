@@ -36,7 +36,7 @@ const hoyState = (): "wait" | Reveal => {
   if (act.querySelector(".diario-que-ver-deck .coverflow-cinematic-stage")) {
     return "hoy";
   }
-  // TonightSala paints HoyDeckSkeleton until its clock is set on the client.
+  // Hoy paints HoyDeckSkeleton until its clock is set on the client.
   return act.querySelector('.diario-que-ver-body[aria-hidden="true"]') ? "wait" : "plain";
 };
 

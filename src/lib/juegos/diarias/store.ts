@@ -1,6 +1,6 @@
 import { and, eq, gte } from "drizzle-orm";
 import { circleOf } from "@/lib/juegos/circle";
-import { catalog, db, juegoRondas } from "@/db";
+import { db, juegoRondas } from "@/db";
 import { addDays, mxToday } from "@/lib/cine-core";
 import { DIARIA_LENS, DIARIA_NO_REPEAT_DAYS, diariaSeed, type DiariaId } from "@/lib/juegos/diarias/core";
 import { dayStreak } from "@/lib/juegos/mayor/core";
@@ -168,14 +168,4 @@ export const loadDiariaTable = async (userId: string, juego: DiariaId, day: stri
     streak: dayStreak(days, mxToday(now)),
     notYet: Math.max(0, accounts - rows.length),
   };
-};
-
-/** The columns a daily reads of a well-known film. */
-export const FILM_COLUMNS = {
-  id: catalog.id,
-  tmdbId: catalog.tmdbId,
-  name: catalog.name,
-  year: catalog.year,
-  posterPath: catalog.posterPath,
-  imdbVotes: catalog.imdbVotes,
 };

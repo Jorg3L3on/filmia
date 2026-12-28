@@ -101,17 +101,3 @@ export const streamingPlatformsOf = (data: WatchProvidersMxData | null, mine: re
   }
   return [...found.filter((platform) => mine.includes(platform)), ...found.filter((platform) => !mine.includes(platform))];
 };
-
-/** How far down Claude's list a title on the person's own platforms may come up to the front. */
-export const FRONT_REACH = 6;
-
-/**
- * The order the page shows: Claude's, except that «Creo que es esta» is the best of Claude's first
- * picks they can play now on their own platforms, when one is near the top. Rentals stay in the list.
- */
-export const frontFirst = <T extends { rank: number; where: Pick<Where, "tier"> }>(titles: readonly T[]): T[] => {
-  const ordered = [...titles].sort((a, b) => a.rank - b.rank);
-  const at = ordered.slice(0, FRONT_REACH).findIndex((title) => title.where.tier === "mine");
-  if (at <= 0) return ordered;
-  return [ordered[at]!, ...ordered.slice(0, at), ...ordered.slice(at + 1)];
-};

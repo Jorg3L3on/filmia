@@ -86,5 +86,3 @@ export const hydrateMissingTitleOverviews = async <T extends TitleExtrasRow>(
 
   return titleRows;
 };
-
-export const titleNeedsOverviewHydration = titleNeedsTmdbExtras;

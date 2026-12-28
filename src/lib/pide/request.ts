@@ -1,4 +1,5 @@
 import type { PortraitInput } from "@/lib/gusto/portrait-request";
+import { readWants } from "@/lib/pide/wants";
 
 /**
  * FIL-I66-1 · what Claude is asked when someone uses Para ti, pure. Claude proposes from
@@ -17,7 +18,7 @@ export const PIDE_PROPOSALS = 16;
 export const PIDE_CANDIDATES = 3;
 export const PIDE_ALIKE = 8;
 /** Changes when the rules Claude follows change: an answer kept under the old rules is not reused. */
-export const PIDE_RULES_VERSION = 2;
+export const PIDE_RULES_VERSION = 3;
 export const PIDE_TEXT_MAX = 300;
 /** Refining keeps the last few requests and everything already shown. */
 export const PIDE_HISTORY_MAX = 6;
@@ -49,6 +50,8 @@ export type PideContext = {
   scope?: PideScope;
   /** Titles Claude proposed that are not on the person's platforms (a retry with `scope: "mine"` is told so). */
   elsewhere?: string[];
+  /** Titles Claude proposed that are too long or of another genre (a retry is told so, FIL-157). */
+  unfit?: string[];
 };
 
 const SYSTEM = `Eres quien recomienda en Filmia, una app mexicana para decidir qué ver. Una persona te dice qué se le antoja (o nada: entonces sorpréndela con algo que le vaya a gustar) y tú propones títulos con todo lo que sabes de cine y series, de cualquier país y época. Recomiendas como un amigo cinéfilo que conoce bien su gusto, no como un algoritmo de lo más popular.
@@ -73,6 +76,9 @@ Reglas:
 - Puede verlo en sus plataformas o rentarlo; si dos opciones son igual de buenas, prefiere la que está en sus plataformas. «recientes» llegó hace poco a sus plataformas: úsalo si encaja.
 - Si «donde» dice solo sus plataformas: propón únicamente títulos que, hasta donde sabes, están hoy en el catálogo de México de las plataformas de su historial («plataformas»), nada de renta ni de otros servicios. «fuera_de_sus_plataformas» son títulos que propusiste y no están ahí: no los repitas y busca en otra parte de esos catálogos.
 - Respeta el tipo pedido (película, serie o ambos).
+- Respeta la duración que pide. «duracion_maxima_min» es el tope en minutos para una película: ninguna puede pasarse, ni por poco; si no estás seguro de cuánto dura, no la pongas. En una serie, corta es una miniserie o de capítulos breves. Si habla de duración sin que venga el tope («que no sea eterna»), síguelo igual.
+- Respeta el género que pide. Si viene «generos_pedidos», cada título tiene que ser ante todo de ese género: una comedia es una película hecha para reír, no un drama o un western con toques de humor.
+- «no_cumplen» son títulos que propusiste y son más largos o de otro género que lo pedido: no los repitas y busca otros que sí cumplan.
 - why: una línea en español de México, en segunda persona, máximo 120 caracteres, concreta y sin spoilers; si puedes, ancla en algo de su historial («Si te atrapó Zodiac…»). Nada genérico como «una gran película». Es solo el texto que verá la persona: sin corchetes, llaves ni comillas de formato.
 - La persona ve cada título en cuanto lo escribes, así que la lista es final desde el primero: nunca te corrijas dentro de ella. Si dudas de un título, no lo escribas; cada why recomienda su propio título, nunca lo descarta ni habla de otro lugar de la lista.
 - title: el nombre con que se conoce en México; original_title: el título original exacto; year: año de estreno (primera temporada en series).
@@ -119,8 +125,9 @@ export const libraryBlock = (library: PideLibrary) =>
   });
 
 /** The turn: what they ask now, with the visit so far. */
-export const requestBlock = (context: PideContext) =>
-  JSON.stringify({
+export const requestBlock = (context: PideContext) => {
+  const wants = readWants(context.text, context.history);
+  return JSON.stringify({
     pide_ahora: context.text.trim().slice(0, PIDE_TEXT_MAX) || "Nada en especial: sorpréndeme con algo que me vaya a gustar.",
     tipo: KIND_WORDS[context.kind],
     pidio_antes: context.history.slice(-PIDE_HISTORY_MAX),
@@ -129,7 +136,12 @@ export const requestBlock = (context: PideContext) =>
     recientes: context.recent,
     // Only said when «Mis plataformas» is on: an older request reads exactly as before.
     ...(context.scope === "mine" ? { donde: "solo sus plataformas", fuera_de_sus_plataformas: context.elsewhere ?? [] } : {}),
+    // Only what they said (FIL-157): a request without length or genre reads exactly as before.
+    ...(wants.maxMinutes != null ? { duracion_maxima_min: wants.maxMinutes } : {}),
+    ...(wants.genres.length > 0 ? { generos_pedidos: wants.genres.join(wants.anyGenre ? " o " : " y ") } : {}),
+    ...(context.unfit && context.unfit.length > 0 ? { no_cumplen: context.unfit } : {}),
   });
+};
 
 export const buildPideParams = (library: PideLibrary, context: PideContext) => ({
   model: PIDE_MODEL,

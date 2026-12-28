@@ -1,6 +1,6 @@
 import { createId } from "@paralleldrive/cuid2";
 import { and, eq, inArray, isNotNull, or } from "drizzle-orm";
-import { catalog, db, juegoPartidas, juegoRetos, titles, users } from "@/db";
+import { catalog, db, juegoRetos, titles, users } from "@/db";
 import { createPartida, readPartida, recordAnswer, type PartidaRow } from "@/lib/juegos/partidas";
 import { firstNameOf } from "@/lib/juegos/retos/core";
 import {
@@ -206,13 +206,6 @@ export const answerGustos = async (userId: string, partidaId: string, index: num
   const fresh = (await readGustos(userId, partidaId))!;
   if (!stored) return { ok: false, error: "Ese par ya lo contestaste.", view: await viewOf(fresh, false) };
   return { ok: true, correct, ra: pair.ra, rb: pair.rb, view: await viewOf(fresh, false) };
-};
-
-/** The other side's answers, for the closing screen («Ana adivinándote a ti»). */
-export const gustosAnswersOf = async (partidaId: string | null) => {
-  if (!partidaId) return [];
-  const partida = await db.query.juegoPartidas.findFirst({ where: eq(juegoPartidas.id, partidaId) });
-  return partida ? answersOf(partida) : [];
 };
 
 /** Perfil «Usar mis notas en juegos». Turning it off cancels every open duel that uses those notes. */

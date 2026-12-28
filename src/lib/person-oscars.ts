@@ -29,9 +29,6 @@ export type FoundMovie = { tmdbId: number; title: string | null; posterPath: str
  */
 export const OSCAR_FIND_MAX = 12;
 
-/** Rows shown before «Ver los N». */
-export const OSCAR_ROWS_COLLAPSED = 4;
-
 export const oscarRow = (win: OscarWin, found: FoundMovie | null, index: number, keyPrefix?: string): PersonOscarRow => ({
   key: `${keyPrefix ? `${keyPrefix}:` : ""}${win.ceremony}:${win.category}:${index}`,
   year: win.year,
@@ -95,18 +92,6 @@ export const oscarsHeader = ({ wins, nominations }: PersonOscars) => ({
 /** Nominations only: «8 nominaciones al Óscar». */
 export const oscarNominationsLine = (nominations: number) =>
   `${nominations} ${nominationsWord(nominations)} al Óscar`;
-
-/** The rows on screen and the «Ver los N» button (null when nothing is hidden). */
-export const visibleOscarRows = (rows: PersonOscarRow[], expanded: boolean) => {
-  const hidden = rows.length > OSCAR_ROWS_COLLAPSED && !expanded;
-  return {
-    rows: hidden ? rows.slice(0, OSCAR_ROWS_COLLAPSED) : rows,
-    more: hidden ? `Ver los ${rows.length}` : null,
-  };
-};
-
-/** Line 2: «2020 · Mejor fotografía»; a win without a film already names the award in line 1. */
-export const oscarRowMeta = (row: PersonOscarRow) => (row.title ? `${row.year} · ${row.categoryEs}` : String(row.year));
 
 /** One ticket on the person view's axis (FIL-I45-4): a win or a nomination that did not win. */
 export type OscarTicket = { row: PersonOscarRow; won: boolean };

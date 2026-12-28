@@ -8,7 +8,7 @@ import { PIDE_TEXT_MAX } from "@/lib/pide/request";
 import { buttonClass, focusRing } from "@/lib/ui";
 
 /**
- * Para ti's one place to ask (FIL-128): a glass field under the deck that opens a sheet. In a
+ * «Se me antoja», inside a conversation (FIL-128): a glass field under the deck that opens a sheet. In a
  * conversation the sheet offers both things the person may mean: «Afinar» keeps the conversation
  * and adds to it, «Pedido nuevo» starts another and leaves this one where it is.
  */
@@ -30,7 +30,7 @@ type Props = {
   open: boolean;
   onOpen: (mode?: ComposerMode) => void;
   onClose: () => void;
-  /** The conversation that can be refined: its short name. Null on «Hoy». */
+  /** The conversation that can be refined: its short name. */
   refining: string | null;
   mode: ComposerMode;
   onMode: (mode: ComposerMode) => void;
@@ -126,7 +126,7 @@ const Form = ({
       </div>
       <div className="pt-sheet-block">
         <p className="pt-sheet-label">Qué buscar</p>
-        <div className="pt-filtros is-sheet">{switches}</div>
+        {switches}
       </div>
       <button type="submit" className={buttonClass({ size: "lg", className: "w-full press-scale" })} disabled={afinar && !words} data-para-ti="enviar">
         {afinar ? "Afinar" : words ? "Pedir" : "Sorpréndeme"}

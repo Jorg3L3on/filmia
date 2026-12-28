@@ -41,25 +41,6 @@ export const answerNever = async (type: string, value: string, answer: NeverAnsw
   return { ok: true };
 };
 
-/** Several entries at once (Bienvenida «¿Qué no ves nunca?»): each one confirmed by the person. */
-export const confirmNeverEntries = async (entries: ReadonlyArray<{ type: string; value: string }>): Promise<GustoActionResult> => {
-  const userId = await requireUserId();
-  if (!Array.isArray(entries) || entries.length > 20) {
-    return { ok: false, error: "No entendimos ese cambio." };
-  }
-  const valid = entries.flatMap((item) => {
-    const entry = validEntry(item?.type, item?.value);
-    return entry ? [entry] : [];
-  });
-  if (valid.length === 0) return { ok: true };
-  const now = new Date();
-  await updateNeverList(userId, (list) =>
-    valid.reduce((acc, entry) => upsertEntry(acc, { ...entry, source: "person", state: "confirmed" }, now), list),
-  );
-  refresh(userId);
-  return { ok: true };
-};
-
 /** «No es cierto» on a line of «Lo tuyo» or «Quieres explorar»: it is never shown again. */
 export const correctGusto = async (section: string, key: string): Promise<GustoActionResult> => {
   const userId = await requireUserId();

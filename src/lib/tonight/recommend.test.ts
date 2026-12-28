@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { TonightCard, TonightDecks } from "@/lib/tonight-store";
-import { moodById } from "./budget";
 import { filterRecommendations } from "./recommend";
 
 const card = (id: string, runtimeMinutes: number | null, ...genres: string[]) =>
@@ -34,7 +33,7 @@ describe("filterRecommendations with genres (FIL-I31-2)", () => {
   });
 
   it("`genres` is any-match on whole names and applies with the time limit", () => {
-    const emocionarme = moodById("emocionarme")?.genres ?? [];
+    const emocionarme = ["Drama", "Romance"];
     assert.deepEqual(ids(filterRecommendations(decks, { genres: [...emocionarme] })), ["b", "c"]);
     assert.deepEqual(ids(filterRecommendations(decks, { genres: [...emocionarme], maxRuntimeMin: 90 })), ["c"]);
   });

@@ -4,7 +4,6 @@ import { parseTmdbGenres, type TmdbGenre } from "@/lib/tmdb-details";
 export const DIARY_PICKS_LIMIT = 5;
 export const DIARY_CATEGORY_LIMIT = 4;
 export const DIARY_CATEGORY_PARAM = "categoria";
-export const DIARY_MODE_PARAM = "mode";
 
 export type DiaryMode = "picks" | "historial";
 

@@ -3,7 +3,6 @@ import { after, before, it } from "node:test";
 import { eq } from "drizzle-orm";
 import { catalog, db } from "@/db";
 import { closeLocalPg } from "@/db/local-pg";
-import { loadWeekArrivals } from "@/lib/recien-llego/admin-arrivals";
 import { describeWithDb } from "@/lib/test-support/local-db";
 import { seeder } from "@/lib/test-support/seed";
 import {
@@ -70,22 +69,5 @@ describeWithDb("daily availability check: what goes first (FIL-I75-4)", () => {
 
   it("checks more titles per run than before", () => {
     assert.ok(WATCH_PROVIDERS_REFRESH_BATCH > 150);
-  });
-
-  it("counts the arrivals noticed in the last seven days for /admin", async () => {
-    // Its own «now», far from every other suite's rows.
-    const weekNow = new Date("2033-07-01T18:00:00Z");
-    const arrived = async (key: string, days: number) => {
-      const { catalogId } = await seed.film({ name: `Llegada semana ${key}`, platforms: ["MUBI"], year: 2033 });
-      await db
-        .update(catalog)
-        .set({ availableSince: new Date(weekNow.getTime() - days * DAY) })
-        .where(eq(catalog.id, catalogId));
-    };
-    await arrived("hoy", 0);
-    await arrived("seis", 6);
-    await arrived("ocho", 8);
-    await arrived("futura", -1);
-    assert.equal(await loadWeekArrivals(weekNow), 2);
   });
 });
