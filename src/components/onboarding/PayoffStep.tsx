@@ -127,7 +127,7 @@ const PayoffCardView = ({ payload }: { payload: Extract<PayoffPayload, { kind: "
   const { card } = payload;
   const meta = [card.year, card.kind === "SERIES" ? TITLE_KIND_LABEL.SERIES : null, ...card.genres].filter(Boolean).join(" · ");
   const runtime = formatRuntimeShort(card.runtimeMinutes);
-  const style = { "--que-ver-glow": card.posterAmbient ?? "var(--accent-rgb)" } as CSSProperties;
+  const style = { "--que-ver-glow": card.posterAmbient ?? "104 124 114" } as CSSProperties;
   return (
     <section className="payoff-card payoff-card-in mx-auto max-w-sm space-y-4 vidrio-panel p-4" style={style} aria-label="Tu elección de esta noche">
       <div className="flex items-end gap-4">

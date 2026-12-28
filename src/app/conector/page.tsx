@@ -140,16 +140,15 @@ export default function ConnectorGuidePage() {
 
       <Section id="revocar" title="Cómo desconectar">
         <p className="text-sm leading-relaxed text-fog">
-          En{" "}
-          <Link href="/perfil/conexiones" className={cn("inline-flex min-h-11 items-center gap-0.5 font-semibold text-paper", focusRing)}>
-            Perfil, Conexiones
-            <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="m9 5 7 7-7 7" />
-            </svg>
-          </Link>{" "}
-          ves qué apps están conectadas, qué hizo cada una y puedes desconectarlas o revocar tokens. Cambiar tu contraseña
-          desconecta todas.
+          En Perfil, Conexiones ves qué apps están conectadas, qué hizo cada una y puedes desconectarlas o revocar tokens.
+          Cambiar tu contraseña desconecta todas.
         </p>
+        <Link href="/perfil/conexiones" className={cn("inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-paper", focusRing)}>
+          Ver mis conexiones
+          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m9 5 7 7-7 7" />
+          </svg>
+        </Link>
       </Section>
     </main>
   );
