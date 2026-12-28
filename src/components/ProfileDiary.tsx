@@ -56,7 +56,7 @@ export const ProfileDiary = async () => {
           href={logTodayHref(today)}
           aria-label="Registrar algo visto hoy"
           className={cn(
-            "press-scale relative inline-flex h-9 items-center gap-1.5 rounded-full border border-chrome bg-well px-3 text-[13px] font-medium text-paper transition-colors duration-[var(--duration-hover)] hover:border-accent/50 hover:text-accent",
+            "press-scale relative inline-flex h-9 items-center gap-1.5 rounded-full border border-chrome bg-well px-3 text-[13px] font-medium text-paper transition-colors duration-[var(--duration-hover)] hover:border-accent/50 hover:text-white",
             "after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']",
             focusRing,
           )}

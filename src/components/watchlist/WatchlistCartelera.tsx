@@ -65,7 +65,7 @@ export const WatchlistCartelera = ({
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const serverIds = useMemo(() => fichas.map((ficha) => ficha.id), [fichas]);
   const byId = useMemo(() => new Map(fichas.map((ficha) => [ficha.id, ficha])), [fichas]);
-  const { value: order, error, isPending, run } = useStickyOptimistic(serverIds, sameOrderedIds);
+  const { value: order, isPending, run } = useStickyOptimistic(serverIds, sameOrderedIds);
 
   const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(() => new Set());
   // Reorder mode lives in the page's provider when the compact header owns the button (FIL-I21-7).
@@ -253,22 +253,15 @@ export const WatchlistCartelera = ({
         </div>
       )}
 
-      {error ? (
-        <div role="alert" className="space-y-2 rounded-2xl border border-danger-line bg-danger-well px-4 py-3">
-          <p className="text-sm text-danger">{error}</p>
-          <p className="text-xs text-fog">El orden o la baja no se guardó. Inténtalo de nuevo.</p>
-        </div>
-      ) : null}
-
       <WatchlistSheets
         markTarget={markTarget}
         menuTarget={menuTarget}
         noteTarget={noteTarget}
         onCloseMark={() => setMarkTarget(null)}
-        onWatchedSaved={(ficha, rating) => {
+        onWatchedSaved={(ficha, rating, place) => {
           setMarkTarget(null);
           closeExpanded();
-          actions.onWatchedSaved(ficha, rating);
+          actions.onWatchedSaved(ficha, rating, place);
         }}
         onWatchedError={actions.onWatchedError}
         onCloseMenu={() => setMenuTarget(null)}
@@ -278,9 +271,13 @@ export const WatchlistCartelera = ({
         onNotTonight={actions.notTonight}
         onRemove={actions.remove}
         onCloseNote={() => setNoteTarget(null)}
-        onSaveNote={(ficha, note) => {
-          setNoteTarget(null);
-          actions.saveNote(ficha, note);
+        onSaveNote={async (ficha, note) => {
+          const failed = await actions.saveNote(ficha, note);
+          if (failed == null) {
+            // Only this ficha's sheet: the person may have closed it and opened another meanwhile.
+            setNoteTarget((current) => (current?.id === ficha.id ? null : current));
+          }
+          return failed;
         }}
       />
     </div>

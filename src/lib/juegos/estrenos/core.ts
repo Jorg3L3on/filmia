@@ -81,6 +81,15 @@ export const closestOf = <T extends { guess: number }>(forecasts: readonly T[], 
 export const mayRevealOthers = (input: { mine: number | null; releaseDate: string; today: string }) =>
   !isForecastOpen(input.releaseDate, input.today);
 
+/** How many forecasts wait behind the curtain, without counting one's own as somebody else's. */
+export const votesLine = (votes: number, voted: boolean) => {
+  const others = votes - (voted ? 1 : 0);
+  if (others <= 0) return voted ? "Hasta ahora solo has votado tú." : "Nadie ha votado todavía.";
+  return others === 1
+    ? `1 persona${voted ? " más" : ""} ya votó: lo ves el día del estreno.`
+    : `${others} personas${voted ? " más" : ""} ya votaron: los ves el día del estreno.`;
+};
+
 export type EstrenoPhase = "abierta" | "cerrada" | "pendiente" | "resuelta";
 
 /** Where a release stands on `today`: open, closed (released), waiting for its rating, resolved. */

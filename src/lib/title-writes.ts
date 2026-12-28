@@ -5,6 +5,7 @@ import { isValidIsoDate, isoDateToUtcNoon, toDateInput } from "@/lib/dates";
 import { DomainError } from "@/lib/domain-error";
 import { catalogIdOfOwnTitle, catalogIdOfTitle } from "@/lib/list-items";
 import { ensureDefaultLists, ensureSeriesStatusList, SERIES_STATUS_LIST_SLUGS, WATCHLIST_SLUG } from "@/lib/lists";
+import type { QueuePlace } from "@/lib/queue-place";
 import { refreshAfterSharedWrite } from "@/lib/refresh-after-save";
 import { VISTE_RATING } from "@/lib/piezas/core";
 import { seriesStatusListTransition } from "@/lib/series-status-lists";
@@ -79,8 +80,12 @@ export type MarkWatchedInput = {
   platform?: Platform | null;
 };
 
-/** Marks a title watched on a day and takes it out of Quiero ver. */
-export const markWatchedFor = async (userId: string, titleId: string, input: MarkWatchedInput) => {
+/** Marks a title watched on a day and takes it out of Quiero ver. Answers where it stood there, for «Deshacer». */
+export const markWatchedFor = async (
+  userId: string,
+  titleId: string,
+  input: MarkWatchedInput,
+): Promise<QueuePlace | null> => {
   const title = await db.query.titles.findFirst({
     where: and(eq(titles.id, titleId), eq(titles.userId, userId)),
     columns: { id: true },
@@ -103,19 +108,23 @@ export const markWatchedFor = async (userId: string, titleId: string, input: Mar
     })
     .where(eq(titles.id, titleId));
 
+  let place: QueuePlace | null = null;
   if (!watchlist) {
     await updateTitle;
   } else {
-    await db.batch([
+    const [, removed] = await db.batch([
       updateTitle,
       db
         .delete(listItems)
-        .where(and(eq(listItems.listId, watchlist.id), eq(listItems.catalogId, catalogIdOfTitle(titleId)))),
+        .where(and(eq(listItems.listId, watchlist.id), eq(listItems.catalogId, catalogIdOfTitle(titleId))))
+        .returning({ position: listItems.position, queueNote: listItems.queueNote }),
     ]);
+    place = removed[0] ?? null;
   }
 
   refreshAfterSharedWrite();
   scheduleTonightRecompute(userId);
+  return place;
 };
 
 /**

@@ -3,33 +3,45 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createGroupRoomAction, createRoomAction } from "@/app/actions/ver-juntos";
+import { Button } from "@/components/Button";
+import { answerOr } from "@/lib/action-answer";
+
+type Kind = "dos" | "grupo";
 
 /** «Crear sala»: makes the room and takes you to its screen (FIL-I83-2), where the link is. */
 export function CreateRoom() {
   const router = useRouter();
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [making, setMaking] = useState<Kind | null>(null);
   const [pending, start] = useTransition();
 
-  const create = (group = false) =>
+  const create = (kind: Kind) => {
+    setError(null);
+    setMaking(kind);
     start(async () => {
-      setError(false);
-      try {
-        const made = await (group ? createGroupRoomAction() : createRoomAction());
-        router.push(made.roomPath);
-      } catch {
-        setError(true);
-      }
+      const made = await answerOr<{ roomPath: string } | { message: string }>(
+        () => (kind === "grupo" ? createGroupRoomAction() : createRoomAction()),
+        (message) => ({ message }),
+      );
+      if ("roomPath" in made) router.push(made.roomPath);
+      else setError(made.message);
     });
+  };
+  const label = (kind: Kind, idle: string) => (pending && making === kind ? "Creando…" : idle);
 
   return (
-    <div className="flex flex-col gap-2">
-      <button type="button" onClick={() => create()} disabled={pending} className="rounded-full border px-4 py-3 text-sm" data-sala="crear">
-        {pending ? "Creando…" : "Crear sala"}
-      </button>
-      <button type="button" onClick={() => create(true)} disabled={pending} className="rounded-full border px-4 py-3 text-sm" data-sala="crear-grupo">
-        Sala para grupo (hasta 6)
-      </button>
-      {error ? <p role="alert" className="text-sm">No pudimos crear la sala. Inténtalo de nuevo.</p> : null}
+    <div className="flex flex-col gap-3">
+      <Button size="lg" onClick={() => create("dos")} disabled={pending} data-sala="crear">
+        {label("dos", "Crear sala para dos")}
+      </Button>
+      <Button size="lg" variant="secondary" onClick={() => create("grupo")} disabled={pending} data-sala="crear-grupo">
+        {label("grupo", "Sala para grupo (hasta 6)")}
+      </Button>
+      {error ? (
+        <p role="alert" className="text-sm text-paper">
+          No pudimos crear la sala. {error}
+        </p>
+      ) : null}
     </div>
   );
 }

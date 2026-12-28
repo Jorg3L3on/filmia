@@ -3,102 +3,77 @@
 import { useState } from "react";
 import { savePronosticoAction } from "@/app/actions/estrenos";
 import { PosterImage } from "@/components/PosterImage";
-import { RetoAvatar } from "@/components/juegos/RetosUi";
+import { AvatarDe, ElencoDe } from "@/components/juegos/monstruitos/Avatar";
+import { answerOr } from "@/lib/action-answer";
 import { cn } from "@/lib/cn";
-import { DEFAULT_GUESS, MAX_GUESS, MIN_GUESS, tenths } from "@/lib/juegos/estrenos/core";
+import { DEFAULT_GUESS, MAX_GUESS, MIN_GUESS, tenths, votesLine } from "@/lib/juegos/estrenos/core";
 import type { EstrenoCard, EstrenoForecast } from "@/lib/juegos/estrenos/store";
-import { showActionError } from "@/lib/toast-alerts";
-import { buttonClass, focusRing } from "@/lib/ui";
+import { focusRing } from "@/lib/ui";
 
 /** Quiniela de estrenos (FIL-I55-1, board G-2-estrenos): one card per release. */
 
 const Forecasts = ({ items, highlight }: { items: EstrenoForecast[]; highlight: boolean }) => (
-  <ul className="mt-3 flex flex-wrap gap-x-3.5 gap-y-2" aria-label="Pronósticos de los demás">
+  <ul className="ex-estreno-gente" aria-label="Pronósticos de los demás">
     {items.map((item) => (
-      <li key={item.userId} className="flex items-center gap-1.5 text-[13px] text-fog">
-        <RetoAvatar initial={item.initial} seed={item.name} size="sm" />
-        <span className="sr-only">{item.name}:</span>
-        <b className={cn("tabular-nums", highlight && item.winner ? "text-success" : "text-paper")}>{tenths(item.guess)}</b>
+      <li key={item.userId}>
+        <AvatarDe nombre={item.name} />
+        <span>{item.name}</span>
+        <b className="ex-num" data-tono={highlight && item.winner ? "bien" : undefined}>
+          {tenths(item.guess)}
+        </b>
       </li>
     ))}
   </ul>
 );
 
-const Stepper = ({ value, onChange, disabled }: { value: number; onChange: (value: number) => void; disabled: boolean }) => {
-  const stepClass = cn(
-    "flex size-11 items-center justify-center rounded-full border border-line bg-chrome text-2xl leading-none text-paper disabled:opacity-40",
-    focusRing,
-  );
-  return (
-    <div className="flex items-center gap-2.5">
-      <button type="button" className={stepClass} aria-label="Bajar una décima" disabled={disabled || value <= MIN_GUESS} onClick={() => onChange(value - 1)}>
-        −
-      </button>
-      <output className="w-16 text-center font-serif text-[2.25rem] font-semibold leading-none tabular-nums text-paper" aria-live="polite">
-        {tenths(value)}
-      </output>
-      <button type="button" className={stepClass} aria-label="Subir una décima" disabled={disabled || value >= MAX_GUESS} onClick={() => onChange(value + 1)}>
-        +
-      </button>
-    </div>
-  );
-};
+const Stepper = ({ value, onChange, disabled }: { value: number; onChange: (value: number) => void; disabled: boolean }) => (
+  <div className="ex-pasador">
+    <button type="button" className={cn("ex-vidrio", focusRing)} aria-label="Bajar una décima" disabled={disabled || value <= MIN_GUESS} onClick={() => onChange(value - 1)}>
+      −
+    </button>
+    <output className="ex-sf ex-num" aria-live="polite">
+      {tenths(value)}
+    </output>
+    <button type="button" className={cn("ex-vidrio", focusRing)} aria-label="Subir una décima" disabled={disabled || value >= MAX_GUESS} onClick={() => onChange(value + 1)}>
+      +
+    </button>
+  </div>
+);
 
 const Card = ({ initial }: { initial: EstrenoCard }) => {
   const [card, setCard] = useState(initial);
   const [value, setValue] = useState(initial.mine ?? DEFAULT_GUESS);
   const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const open = card.phase === "abierta";
   const dirty = card.mine == null || card.mine !== value;
 
   const save = async () => {
     setPending(true);
-    try {
-      const outcome = await savePronosticoAction(card.catalogId, value);
-      if (!outcome.ok) {
-        showActionError({ title: "No se guardó", description: outcome.error });
-        return;
-      }
-      setCard(outcome.card);
-    } catch {
-      showActionError({ title: "Sin conexión", description: "Revisa tu conexión y vuelve a intentarlo." });
-    } finally {
-      setPending(false);
-    }
+    setError(null);
+    const outcome = await answerOr<Awaited<ReturnType<typeof savePronosticoAction>>>(
+      () => savePronosticoAction(card.catalogId, value),
+      (message) => ({ ok: false, error: message }),
+    );
+    setPending(false);
+    if (outcome.ok) setCard(outcome.card);
+    else setError(outcome.error);
   };
 
   const others = card.others;
-  const hiddenLine =
-    card.votes === 0 ? "Nadie ha votado todavía." : card.votes === 1 ? "1 persona ya votó: lo ves el día del estreno." : `${card.votes} personas ya votaron: los ves el día del estreno.`;
 
   return (
-    <li
-      className={cn(
-        "rounded-[1.4rem] border bg-surface p-3.5",
-        card.phase === "resuelta" ? "border-success/40" : open && card.mine == null ? "border-star/50" : "border-line",
-      )}
-      data-estreno={card.catalogId}
-      data-phase={card.phase}
-    >
-      <div className="flex items-start gap-3">
-        <span className="relative h-[4.5rem] w-12 shrink-0 overflow-hidden rounded-lg">
-          <PosterImage name={card.name} posterPath={card.posterPath} sizes="48px" tmdbSize="w185" ratio="fill" />
+    <li className="ex-panel" data-estreno={card.catalogId} data-phase={card.phase}>
+      <div className="ex-estreno-cabeza">
+        <span className="ex-poster">
+          <PosterImage name={card.name} posterPath={card.posterPath} sizes="60px" tmdbSize="w185" ratio="fill" />
         </span>
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <div className="flex items-start justify-between gap-2">
-            <b className="line-clamp-2 text-base font-semibold leading-snug text-paper">{card.name}</b>
-            <span
-              className={cn(
-                "shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold",
-                card.phase === "resuelta" ? "border-success/50 bg-success/15 text-success" : open ? "border-star/50 bg-star/10 text-star" : "border-line bg-chrome text-fog",
-              )}
-            >
-              {card.chip}
-            </span>
-          </div>
+        <div className="min-w-0 flex-1">
+          <b>{card.name}</b>
+          <span className="ex-estado is-libre">{card.chip}</span>
           {card.phase === "resuelta" && card.actual != null ? (
-            <p className="text-sm text-fog">
-              Quedó en <b className="text-paper">{tenths(card.actual)}</b>.{" "}
+            <p>
+              Quedó en <b>{tenths(card.actual)}</b>.{" "}
               {card.mine == null
                 ? `No votaste. Más cerca: ${card.winners.join(", ") || "nadie"}.`
                 : card.iWon
@@ -108,7 +83,7 @@ const Card = ({ initial }: { initial: EstrenoCard }) => {
                   : `Tú dijiste ${tenths(card.mine)}. Más cerca: ${card.winners.join(", ")}.`}
             </p>
           ) : !open ? (
-            <p className="text-sm text-fog">
+            <p>
               {card.mine == null ? "No votaste en esta." : `Tu pronóstico: ${tenths(card.mine)}.`}{" "}
               {card.phase === "pendiente" ? "IMDb aún no tiene su nota; se revisa cada día." : null}
             </p>
@@ -117,25 +92,37 @@ const Card = ({ initial }: { initial: EstrenoCard }) => {
       </div>
 
       {open ? (
-        <div className="mt-3 flex items-center justify-between gap-3">
-          <Stepper value={value} onChange={setValue} disabled={pending} />
-          <button
-            type="button"
-            onClick={save}
-            disabled={pending || !dirty}
-            className={buttonClass({ variant: dirty ? "primary" : "secondary", size: "md", pending })}
-            data-estrenos="guardar"
-          >
-            {card.mine == null ? "Guardar" : dirty ? "Cambiar" : "Guardado"}
-          </button>
+        <div className="ex-estreno-voto">
+          <Stepper
+            value={value}
+            onChange={(next) => {
+              setValue(next);
+              setError(null);
+            }}
+            disabled={pending}
+          />
+          {dirty || pending ? (
+            <button type="button" onClick={save} disabled={pending} className={cn("ex-cristal ex-boton is-chico", focusRing)} data-estrenos="guardar">
+              {pending ? "Guardando…" : card.mine == null ? "Guardar" : "Cambiar"}
+            </button>
+          ) : (
+            <span className="ex-estado" role="status" data-estrenos="guardado">
+              Guardado
+            </span>
+          )}
         </div>
+      ) : null}
+      {error ? (
+        <p role="alert" className="ex-aviso mt-3">
+          {error}
+        </p>
       ) : null}
 
       {card.revealed ? (
         others.length > 0 ? <Forecasts items={others} highlight={card.phase === "resuelta"} /> : null
       ) : (
-        <p className="mt-3 text-[13px] text-fog" data-estrenos="ocultos">
-          {hiddenLine}
+        <p className="ex-nota" data-estrenos="ocultos">
+          {votesLine(card.votes, card.mine != null)}
         </p>
       )}
     </li>
@@ -143,9 +130,12 @@ const Card = ({ initial }: { initial: EstrenoCard }) => {
 };
 
 export const EstrenosGame = ({ cards }: { cards: EstrenoCard[] }) => (
-  <ul className="flex flex-col gap-2.5">
-    {cards.map((card) => (
-      <Card key={card.catalogId} initial={card} />
-    ))}
-  </ul>
+  <>
+    <ElencoDe nombres={cards.flatMap((card) => card.others.map((other) => other.name))} />
+    <ul className="ex-estrenos">
+      {cards.map((card) => (
+        <Card key={card.catalogId} initial={card} />
+      ))}
+    </ul>
+  </>
 );

@@ -3,7 +3,9 @@
 import { useTransition } from "react";
 import { logoutUser } from "@/app/actions/auth";
 import { SignOutIcon } from "@/components/profile/ProfileRows";
+import { answerOr } from "@/lib/action-answer";
 import { cn } from "@/lib/cn";
+import { showActionError, TOAST_COPY } from "@/lib/toast-alerts";
 import { focusRing } from "@/lib/ui";
 
 /**
@@ -15,7 +17,7 @@ export const LogoutButton = () => {
 
   const handleLogout = () => {
     startTransition(async () => {
-      await logoutUser();
+      await answerOr(logoutUser, (error) => showActionError({ title: TOAST_COPY.couldNotLeave, description: error }));
     });
   };
 

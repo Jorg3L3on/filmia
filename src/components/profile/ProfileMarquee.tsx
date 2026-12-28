@@ -20,7 +20,7 @@ export const ProfileMarquee = ({ name, email, posterPath }: ProfileMarqueeProps)
         <div className="perfil-glow" />
         {poster ? <div className="perfil-poster-wash" style={{ backgroundImage: `url(${poster})` }} /> : null}
       </div>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-accent">Perfil</p>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-fog">Perfil</p>
       <div className="mt-1.5 flex items-center gap-3 sm:items-start sm:gap-3.5">
         <span className="perfil-initial" aria-hidden="true" data-perfil-initial>
           {initial}

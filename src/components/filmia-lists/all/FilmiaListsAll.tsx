@@ -34,7 +34,7 @@ export const FilmiaListsAll = ({
             scroll={false}
             className={cn(
               "rounded-full border px-4 py-1.5 text-sm transition-colors",
-              active ? "border-accent bg-accent text-ink" : "border-white/15 text-fog hover:border-white/30 hover:text-paper",
+              active ? "border-white bg-white text-[#14181d]" : "border-white/15 text-fog hover:border-white/30 hover:text-paper",
               focusRing,
             )}
           >

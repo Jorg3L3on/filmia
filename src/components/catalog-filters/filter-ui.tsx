@@ -3,31 +3,27 @@ import type { CatalogOrderIconName } from "@/lib/catalog-filters";
 import { cn } from "@/lib/cn";
 import { PLATFORM_LABEL } from "@/lib/labels";
 import type { Platform } from "@/db";
-import { auraPillClass, focusRing } from "@/lib/ui";
+import { focusRing } from "@/lib/ui";
 import type { ReactNode } from "react";
 
 export const catalogBarChipClass = (selected: boolean) =>
   cn(
-    "relative inline-flex shrink-0 items-center rounded-full px-3 py-1.5 text-xs font-medium tab-transition press-scale",
+    "vidrio press-scale tab-transition inline-flex min-h-11 shrink-0 items-center px-4 text-sm font-medium",
     focusRing,
-    selected
-      ? cn(auraPillClass, "text-paper")
-      : "border border-white/8 bg-white/[0.04] text-fog hover:bg-white/10 hover:text-paper",
+    selected && "vidrio-elegido",
   );
 
 /** Neutral glass pill for bar buttons (Filtros, Orden). */
 export const catalogBarButtonClass = cn(
-  "press-scale inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 text-sm font-medium text-paper/95 shadow-panel backdrop-blur-xl backdrop-saturate-150 transition-[background-color,border-color] duration-[var(--duration-hover)] hover:border-white/30 hover:bg-white/15",
+  "vidrio press-scale inline-flex h-11 shrink-0 items-center gap-2 px-4 text-sm font-medium",
   focusRing,
 );
 
 export const catalogSheetChipClass = (selected: boolean) =>
   cn(
-    "inline-flex items-center gap-2 rounded-full border px-3 py-2 text-sm font-medium transition",
+    "vidrio inline-flex min-h-11 items-center gap-2 px-4 text-sm font-medium",
     focusRing,
-    selected
-      ? "border-accent/50 bg-accent/12 text-paper shadow-glow"
-      : "border-white/10 bg-white/[0.04] text-fog hover:border-white/20 hover:text-paper",
+    selected && "vidrio-elegido",
   );
 
 export const CatalogSheetSection = ({
@@ -41,7 +37,7 @@ export const CatalogSheetSection = ({
 }) => (
   <div className="space-y-3">
     <div className="space-y-1">
-      <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-mist">
+      <p className="text-xs font-medium uppercase tracking-[0.18em] text-fog">
         {title}
       </p>
       {hint ? <p className="text-sm text-fog">{hint}</p> : null}

@@ -10,11 +10,11 @@ import { cn } from "@/lib/cn";
 import { formatWatchedDate, toDateInput } from "@/lib/dates";
 import { PLATFORM_LABEL, slugify } from "@/lib/labels";
 import { reviewShareText } from "@/lib/share-card";
+import { reviewMax } from "@/lib/text-limits";
 import { actionErrorMessage } from "@/lib/use-optimistic-action";
 import { buttonClass, fieldClass, focusRing } from "@/lib/ui";
 
 const RATINGS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
-const LINE_MAX = 280;
 
 type TuFuncionProps = {
   titleId: string;
@@ -45,7 +45,7 @@ export const TuFuncion = ({
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [draftRating, setDraftRating] = useState<number | null>(null);
-  const [draftLine, setDraftLine] = useState("");
+  const [draftLine, setDraftLine] = useState(review ?? "");
   const [error, setError] = useState<string | null>(null);
   const line = review?.trim() ?? "";
   const date = new Date(watchedAt);
@@ -60,7 +60,9 @@ export const TuFuncion = ({
         const formData = new FormData();
         formData.set("watchedAt", toDateInput(watchedAt));
         formData.set("rating", String(draftRating));
-        formData.set("review", draftLine.trim());
+        if (draftLine !== (review ?? "")) {
+          formData.set("review", draftLine.trim());
+        }
         await markTitleWatched(titleId, formData);
       } catch (caught) {
         setError(actionErrorMessage(caught, "No se pudo guardar."));
@@ -111,7 +113,7 @@ export const TuFuncion = ({
                 className={cn(
                   "size-10 rounded-full border text-sm font-semibold motion-safe:transition-colors",
                   draftRating === value
-                    ? "border-accent bg-accent text-ink"
+                    ? "border-white bg-white text-[#14181d]"
                     : "border-paper/20 text-paper hover:border-paper/50",
                   focusRing,
                 )}
@@ -120,14 +122,14 @@ export const TuFuncion = ({
               </button>
             ))}
           </div>
-          <input
-            type="text"
+          <textarea
             value={draftLine}
-            maxLength={LINE_MAX}
+            maxLength={reviewMax(review)}
+            rows={2}
             onChange={(event) => setDraftLine(event.target.value)}
             placeholder="Tu línea sobre la película"
             aria-label="Tu línea"
-            className={fieldClass}
+            className={cn(fieldClass, "max-h-60 resize-none [field-sizing:content]")}
           />
           <Button type="button" onClick={saveQuick} disabled={draftRating == null || pending}>
             {pending ? "Guardando…" : "Guardar"}

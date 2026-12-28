@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { ImagenFilas } from "@/components/quinielas/imagen-filas";
 import { loadOgMark, OG_COLORS } from "@/components/share/og";
 import { AWARDS } from "@/lib/quinielas/awards";
 import { loadBallot } from "@/lib/quinielas/ballot-load";
@@ -32,7 +33,17 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cer
     loadOgMark(),
   ]);
   const night = nightSummary(categories, votes, winners);
-  const rowSize = categories.length > 20 ? 27 : 31;
+  const rows = categories.map((category, index) => {
+    const state = night.marks[index];
+    const winner = winners[category.id];
+    return {
+      id: category.id,
+      label: category.short,
+      value: winner ? (category.nominees.find((nominee) => nominee.id === winner.nomineeId)?.name ?? "") : "por anunciar",
+      dim: !winner,
+      dot: state === "y" ? OK : state === "n" ? NO : "rgba(240,242,244,0.12)",
+    };
+  });
 
   return new ImageResponse(
     (
@@ -67,40 +78,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cer
             <div style={{ display: "flex", fontSize: 32, color: OG_COLORS.fog }}>faltan {night.remaining} categorías</div>
           )}
         </div>
-        <div style={{ display: "flex", flexDirection: "column", marginTop: 36, flex: 1 }}>
-          {categories.map((category, index) => {
-            const state = night.marks[index];
-            const winner = winners[category.id];
-            const name = winner ? (category.nominees.find((nominee) => nominee.id === winner.nomineeId)?.name ?? "") : "";
-            return (
-              <div
-                key={category.id}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  borderTop: "1px solid rgba(240,242,244,0.12)",
-                  padding: "9px 0",
-                  fontSize: rowSize,
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    width: 22,
-                    height: 22,
-                    borderRadius: 11,
-                    marginRight: 18,
-                    backgroundColor: state === "y" ? OK : state === "n" ? NO : "rgba(240,242,244,0.12)",
-                  }}
-                />
-                <div style={{ display: "flex", width: 310, color: OG_COLORS.fog, fontSize: rowSize - 4 }}>{category.short}</div>
-                <div style={{ display: "flex", flex: 1, color: state === "p" ? OG_COLORS.fog : OG_COLORS.paper, fontWeight: 600 }}>
-                  {state === "p" ? "por anunciar" : name.length > 34 ? `${name.slice(0, 33)}…` : name}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <ImagenFilas rows={rows} />
         <div style={{ display: "flex", justifyContent: "center", fontSize: 34, color: OG_COLORS.fog }}>
           ¿Y tú cuántas le atinaste? Juega en Filmia
         </div>

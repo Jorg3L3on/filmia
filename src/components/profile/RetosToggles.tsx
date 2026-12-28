@@ -60,7 +60,7 @@ export const RetosPushToggle = ({ initial }: { initial: boolean }) => {
   return (
     <ProfileRow
       icon={<JuegosIcon />}
-      iconClassName="bg-accent/15 text-accent"
+      iconClassName="bg-white/[0.12] text-white"
       label="Te retaron"
       hint="Uno al día como máximo"
       value={<Switch on={on} disabled={isPending} onClick={toggle} label="Avisarme cuando alguien me rete" />}

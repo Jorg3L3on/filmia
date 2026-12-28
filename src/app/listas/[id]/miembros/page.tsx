@@ -60,7 +60,7 @@ export default async function ListMembersPage({ params }: { params: Promise<{ id
             {requests.length === 1 ? "1 persona quiere" : `${requests.length} personas quieren`} unirse. Entran con el rol
             del link que usaron.
           </p>
-          <ul className="divide-y divide-white/[0.06] rounded-3xl border border-accent/25 bg-accent/[0.05]">
+          <ul className="divide-y divide-white/[0.06] rounded-3xl border border-white/20 bg-white/[0.06]">
             {requests.map((request) => (
               <li key={request.id} className="flex flex-wrap items-center gap-3 px-3 py-3">
                 <PersonAvatar person={{ id: request.userId, name: request.name }} size={36} />

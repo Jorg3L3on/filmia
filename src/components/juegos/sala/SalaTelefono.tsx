@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { ElegirMonstruito } from "@/components/juegos/monstruitos/ElegirMonstruito";
 import { Elenco, Monstruito, butaca as tonoDe } from "@/components/juegos/monstruitos/Monstruito";
 import { BarraReloj, CifraReloj, Espera, butacaDe } from "@/components/juegos/sala/Piezas";
 import { piezasDe } from "@/components/juegos/sala/juegos";
-import { useSala } from "@/components/juegos/sala/useSala";
+import { useAviso, useSala } from "@/components/juegos/sala/useSala";
+import { useTeclado } from "@/components/juegos/sala/useTeclado";
 import "@/components/juegos/juegos.css";
 import "@/components/juegos/cristal.css";
 import "@/components/juegos/grupo/grupo.css";
@@ -16,20 +17,6 @@ import { NOMBRE_MAXIMO, numero, SALA_CRITTERS, type Foto, type Orden } from "@/l
 
 const NOMBRE_GUARDADO = "filmia:sala:nombre";
 
-/** What is left of the screen once the keyboard is up, so a field and its button stay in view. */
-const useTeclado = () => {
-  const [medida, setMedida] = useState<{ alto: number; teclado: boolean } | null>(null);
-  useEffect(() => {
-    const vista = window.visualViewport;
-    if (!vista) return;
-    const mide = () => setMedida({ alto: vista.height, teclado: vista.height < window.innerHeight * 0.75 });
-    mide();
-    vista.addEventListener("resize", mide);
-    return () => vista.removeEventListener("resize", mide);
-  }, []);
-  return medida;
-};
-
 /**
  * One person's phone in a game room (FIL-107): the door, the wait and the game. Nobody needs an
  * account; the seat stays with this browser, so a reload comes back to it.
@@ -38,9 +25,9 @@ export const SalaTelefono = ({ clave }: { clave: string }) => {
   const sala = useSala(clave, "telefono");
   const teclado = useTeclado();
   const [ocupado, setOcupado] = useState(false);
-  const [aviso, setAviso] = useState<string | null>(null);
   const [saliendo, setSaliendo] = useState(false);
   const { foto } = sala;
+  const [aviso, setAviso] = useAviso(foto);
 
   const manda = async (orden: Orden) => {
     if (ocupado) return;
@@ -85,7 +72,7 @@ export const SalaTelefono = ({ clave }: { clave: string }) => {
   if (!foto) return marco(null, null);
 
   const yo = butacaDe(foto.butacas, foto.yo);
-  if (!yo) return <Entrada foto={foto} entrar={sala.entrar} marco={marco} />;
+  if (!yo) return <Entrada foto={foto} sacada={sala.sacada} entrar={sala.entrar} marco={marco} />;
 
   const tono = tonoDe(yo.seat);
   const vista = foto.fase === "juego" ? (foto.vista as VistaBase | null) : null;
@@ -211,12 +198,12 @@ const guardado = () => {
 };
 
 /** The door: a name, a monstruito and «Entrar». */
-const Entrada = ({ foto, entrar, marco }: { foto: Foto; entrar: (nombre: string, critter: number) => Promise<{ ok: true } | { ok: false; error: string }>; marco: (cabeza: ReactNode, cuerpo: ReactNode) => ReactNode }) => {
+const Entrada = ({ foto, sacada, entrar, marco }: { foto: Foto; /** Whoever runs the room took this phone out. */ sacada: boolean; entrar: (nombre: string, critter: number) => Promise<{ ok: true } | { ok: false; error: string }>; marco: (cabeza: ReactNode, cuerpo: ReactNode) => ReactNode }) => {
   const [nombre, setNombre] = useState(guardado);
   const [pedido, setPedido] = useState<number | null>(null);
   const [eligiendo, setEligiendo] = useState(false);
   const [ocupado, setOcupado] = useState(false);
-  const [aviso, setAviso] = useState<string | null>(null);
+  const [aviso, setAviso] = useAviso(foto);
 
   const tomados = new Map(foto.butacas.map((cada: Butaca) => [cada.critter, cada.nombre]));
   const lugares = new Set(foto.butacas.map((cada) => cada.seat));
@@ -261,7 +248,7 @@ const Entrada = ({ foto, entrar, marco }: { foto: Foto; entrar: (nombre: string,
 
   return marco(
     cabeza,
-    <form onSubmit={envia} className="cr-entra" style={{ display: "contents" }}>
+    <form onSubmit={envia} className="cr-entra" data-entrada="" style={{ display: "contents" }}>
       <h2 className="jg-sf">¿Cómo te llamas?</h2>
       <input
         className="sl-ta cr-campo"
@@ -283,6 +270,8 @@ const Entrada = ({ foto, entrar, marco }: { foto: Foto; entrar: (nombre: string,
         <p className="sl-error" role="alert">
           {aviso}
         </p>
+      ) : sacada ? (
+        <p role="status">Te sacaron de la sala. Puedes volver a entrar.</p>
       ) : foto.fase === "juego" ? (
         <p className="sl-sobra">Ya empezaron: entras en la siguiente partida.</p>
       ) : null}
@@ -293,7 +282,7 @@ const Entrada = ({ foto, entrar, marco }: { foto: Foto; entrar: (nombre: string,
         </button>
       </div>
       <button type="submit" className="cr-bt cr-ancho" disabled={ocupado || nombre.trim().length === 0}>
-        Entrar
+        {ocupado ? "Entrando…" : "Entrar"}
       </button>
       {eligiendo ? (
         <ElegirMonstruito

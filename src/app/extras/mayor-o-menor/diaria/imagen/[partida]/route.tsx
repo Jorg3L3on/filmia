@@ -7,8 +7,8 @@ import { requireUserId } from "@/lib/session";
 export const dynamic = "force-dynamic";
 
 const STORY = { width: 1080, height: 1920 };
-const OK = "#3dd68c";
-const NO = "#ff6b7a";
+const OK = "#d9ead0";
+const NO = "#f4d0c1";
 
 /**
  * «Compartir resultado» of the daily (FIL-I52-4): the person's own finished daily as a 9:16 PNG
@@ -44,7 +44,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ par
           Filmia
         </div>
         <div style={{ display: "flex", flexDirection: "column", marginTop: 120 }}>
-          <div style={{ display: "flex", fontSize: 32, letterSpacing: 4, color: OG_COLORS.accent, textTransform: "uppercase" }}>
+          <div style={{ display: "flex", fontSize: 32, letterSpacing: 4, color: OG_COLORS.fog, textTransform: "uppercase" }}>
             La diaria · {MAYOR_LENSES[result.lens].short}
           </div>
           <div style={{ display: "flex", fontSize: 92, fontWeight: 700, color: OG_COLORS.paper, marginTop: 10 }}>Mayor o menor</div>

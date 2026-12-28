@@ -7,6 +7,7 @@ import { MarkWatchedSheet } from "@/components/MarkWatchedSheet";
 import { WatchedBadge } from "@/components/WatchedBadge";
 import { ShareButton, ShareIcon } from "@/components/share/ShareButton";
 import type { Platform } from "@/db/enums";
+import { actionErrorMessage } from "@/lib/action-answer";
 import { formatWatchedDate, toDateInput } from "@/lib/dates";
 import { showDiaryRemovedToast } from "@/lib/diary-undo";
 import { slugify } from "@/lib/labels";
@@ -90,7 +91,7 @@ export const FichaWatchedSection = ({
     });
     void clear.catch((caught) => {
       setHidden(false);
-      const message = caught instanceof Error ? caught.message : "No se pudo quitar.";
+      const message = actionErrorMessage(caught, "No se pudo quitar.");
       showActionError({
         title: TOAST_COPY.couldNotRemove,
         description: message,

@@ -31,8 +31,8 @@ export const Encabezado = ({
       <Ic name="atras" size={24} />
     </Link>
     <h1>
-      {titulo}
-      {detalle ? <span> {detalle}</span> : null}
+      <span className="jg-cabeza-titulo">{titulo}</span>
+      {detalle ? <span className="jg-cabeza-detalle"> {detalle}</span> : null}
     </h1>
     {derecha ? <div className="jg-cabeza-derecha">{derecha}</div> : null}
     {sonido ? <BotonSonido /> : null}

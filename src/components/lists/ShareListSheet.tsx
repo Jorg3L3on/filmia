@@ -4,6 +4,7 @@ import { useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { createInvite } from "@/app/actions/list-sharing";
 import { Sheet, SheetHandle } from "@/components/Sheet";
 import type { ListInviteKind, ListRole } from "@/db/enums";
+import { actionErrorMessage } from "@/lib/action-answer";
 import { cn } from "@/lib/cn";
 import {
   GROUP_MAX_USES_DEFAULT,
@@ -19,7 +20,7 @@ import { focusRing } from "@/lib/ui";
 const optionClass = (selected: boolean) =>
   cn(
     "press-scale flex w-full flex-col items-start rounded-2xl border px-4 py-3 text-left transition",
-    selected ? "border-accent bg-accent/10" : "border-white/10 bg-white/[0.04] hover:bg-white/[0.07]",
+    selected ? "border-white/70 bg-white/[0.14]" : "border-white/10 bg-white/[0.04] hover:bg-white/[0.07]",
     focusRing,
   );
 
@@ -124,7 +125,7 @@ export const ShareListSheet = ({
     groupLink.current = null;
     showActionError({
       title: TOAST_COPY.couldNotCreateLink,
-      description: caught instanceof Error && caught.message ? caught.message : "No se pudo crear el enlace.",
+      description: actionErrorMessage(caught, "No se pudo crear el enlace."),
     });
   };
 

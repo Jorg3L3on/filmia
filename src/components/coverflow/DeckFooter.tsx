@@ -50,7 +50,7 @@ export const DeckFooter = ({
         <h2 className="truncate px-6 font-serif text-xl text-paper">
           <Link
             href={`/titulos/${activeTitle.id}`}
-            className="hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             {activeTitle.name}
           </Link>
@@ -98,7 +98,7 @@ export const DeckFooter = ({
           <h2 className="deck-footer-title font-serif text-[1.55rem] font-semibold leading-tight tracking-normal text-paper sm:text-3xl md:text-4xl">
             <Link
               href={`/titulos/${activeTitle.id}`}
-              className="hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               {activeTitle.name}
             </Link>
@@ -125,7 +125,7 @@ export const DeckFooter = ({
         <h2 className="font-serif text-2xl text-paper sm:text-3xl">
           <Link
             href={`/titulos/${activeTitle.id}`}
-            className="hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             {activeTitle.name}
           </Link>

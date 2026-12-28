@@ -1,13 +1,14 @@
 import { notFound } from "next/navigation";
 import { NavLabel } from "@/components/NavOriginTracker";
+import { Marco } from "@/components/quinielas/Marco";
 import { QuinielaBallot } from "@/components/quinielas/QuinielaBallot";
 import { QuinielaNight } from "@/components/quinielas/QuinielaNight";
 import { QuinielaSoon } from "@/components/quinielas/QuinielaSoon";
-import { loadBallot } from "@/lib/quinielas/ballot-load";
-import { getCeremony } from "@/lib/quinielas/ceremonies";
+import { loadBallot, loadCategories } from "@/lib/quinielas/ballot-load";
+import { getCeremony, quinielaToday } from "@/lib/quinielas/ceremonies";
 import { ceremonyInfo } from "@/lib/quinielas/hub-core";
 import { loadNight } from "@/lib/quinielas/night-load";
-import { formatClose } from "@/lib/quinielas/view";
+import { ballotPosters, formatClose } from "@/lib/quinielas/view";
 import { requireUserId } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +25,7 @@ export const generateMetadata = async ({ params }: Pick<CeremonyPageProps, "para
 
 /**
  * One ceremony's quiniela: the ballot while it is open (FIL-I51-2); once the ceremony starts, the
- * live night and then the result (FIL-I51-4); before the admin opens it, «Abre con las nominaciones».
+ * live night and then the result (FIL-I51-4); before the admin opens it, the wait and its nominees.
  */
 export default async function CeremonyPage({ params, searchParams }: CeremonyPageProps) {
   const userId = await requireUserId();
@@ -39,11 +40,14 @@ export default async function CeremonyPage({ params, searchParams }: CeremonyPag
   const closesLabel = season.closesAt ? formatClose(season.closesAt) : "";
   const night = season.phase === "cerrada" && categories.length > 0 ? await loadNight(userId, file.id, categories, votes) : null;
 
+  const closed = season.phase === "pronto" || categories.length === 0;
+  const nominees = closed ? ((await loadCategories(file.id)) ?? []) : categories;
+
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-2.5rem-env(safe-area-inset-top))] w-full max-w-md flex-col sm:min-h-0">
+    <Marco fondo={ballotPosters(nominees, 1)[0]} alta={season.phase === "abierta"}>
       <NavLabel label={ceremony.title} />
-      {season.phase === "pronto" || categories.length === 0 ? (
-        <QuinielaSoon ceremony={ceremony} nominationsOn={file.nominationsOn} />
+      {closed ? (
+        <QuinielaSoon ceremony={ceremony} dates={file} today={quinielaToday()} categories={nominees} />
       ) : season.phase === "abierta" ? (
         <QuinielaBallot
           key={asked ?? "inicio"}
@@ -56,6 +60,6 @@ export default async function CeremonyPage({ params, searchParams }: CeremonyPag
       ) : night ? (
         <QuinielaNight ceremony={ceremony} night={night.night} groups={night.groups} />
       ) : null}
-    </div>
+    </Marco>
   );
 }

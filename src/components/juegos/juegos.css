@@ -8,10 +8,10 @@
   --p: 1px;
   --jg-fondo: #0e1114;
   --jg-panel: #14181d;
-  --jg-oro: #f0c14a;
-  --jg-oro-claro: #ffd874;
-  --jg-bien: #7be8b5;
-  --jg-mal: #ff9da7;
+  --jg-oro: #e2c47e;
+  --jg-oro-claro: #f0dcae;
+  --jg-bien: #d9ead0;
+  --jg-mal: #f4d0c1;
   --jg-suave: #c4cad1;
   --jg-claro: #dfe3e7;
   color: #f0f2f4;
@@ -48,7 +48,7 @@
   outline-offset: 3px;
 }
 
-/* Buttons: light for the main one, glass for the rest. */
+/* Buttons: clear glass with a rim of light, the main one a little fuller, as in Extras and Cine (FIL-142). */
 .jg-cristal,
 .jg-vidrio {
   position: relative;
@@ -73,15 +73,32 @@
 }
 
 .jg-cristal {
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.97), rgb(255 255 255 / 0.84));
-  color: #14181d;
+  background: linear-gradient(180deg, rgb(112 117 124 / 0.72), rgb(70 75 82 / 0.68));
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.28);
 }
 
 .jg-vidrio {
-  background: linear-gradient(180deg, rgb(30 34 40 / 0.62), rgb(20 23 28 / 0.5));
+  background: linear-gradient(180deg, rgb(48 53 60 / 0.6), rgb(26 30 35 / 0.5));
   color: #fff;
 }
 
+@media (hover: hover) {
+  .jg-cristal:not(:disabled):hover {
+    background: linear-gradient(180deg, rgb(132 137 144 / 0.78), rgb(90 95 102 / 0.72));
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .jg-cristal,
+  .jg-vidrio {
+    background: #39424c;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.jg-cristal::before,
 .jg-vidrio::before {
   content: "";
   position: absolute;
@@ -143,19 +160,19 @@
 
 /* The ladder heats up as the turn climbs (FIL-I97). */
 .jg-bo:is([data-calor="3"], [data-calor="4"]) {
-  --bo: #ffac4d;
-  --bo-claro: #ffc98a;
+  --bo: #ead39a;
+  --bo-claro: #f3e4bf;
 }
 
 .jg-bo:is([data-calor="5"], [data-calor="6"]) {
-  --bo: #ff7a45;
-  --bo-claro: #ffb394;
+  --bo: #f3e2b5;
+  --bo-claro: #f8efd6;
 }
 
 .jg-bo[data-tono="ahora"] {
-  background: color-mix(in srgb, var(--bo, #f0c14a) 20%, transparent);
+  background: color-mix(in srgb, var(--bo, #e2c47e) 20%, transparent);
   color: var(--bo-claro, var(--jg-oro-claro));
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--bo, #f0c14a) 80%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--bo, #e2c47e) 80%, transparent);
 }
 
 .jg-bo[data-tono="sigue"] {
@@ -170,20 +187,20 @@
 }
 
 .jg-bo[data-tono="vale"] {
-  background: rgb(240 193 74 / 0.18);
+  background: rgb(226 196 126 / 0.18);
   color: var(--jg-oro-claro);
 }
 
 .jg-bo[data-tono="perdido"] {
-  background: rgb(255 107 122 / 0.24);
-  color: #ffa3ad;
+  background: rgb(244 208 193 / 0.24);
+  color: var(--jg-mal);
   text-decoration: line-through;
   transform: rotate(-9deg) translateY(calc(var(--p) * 5));
 }
 
 /* A golden question: the rung is solid gold whatever its turn. */
 .jg-bo[data-oro="true"]:not([data-tono="perdido"]) {
-  background: linear-gradient(140deg, #fff3c4, #f0c14a 42%, #c58f24 78%, #ffe08a);
+  background: linear-gradient(140deg, #fbf1d6, #e2c47e 42%, #b7975a 78%, #f3e2b5);
   color: #2b1c00;
   box-shadow: none;
 }
@@ -223,7 +240,7 @@
   box-shadow:
     0 0 0 1px rgb(255 255 255 / 0.2),
     0 calc(var(--p) * 24) calc(var(--p) * 50) calc(var(--p) * -10) #000,
-    0 0 calc(var(--calor) * calc(var(--p) * 16)) calc(var(--calor) * calc(var(--p) * 4)) rgb(255 122 69 / min(var(--calor), 0.25 + var(--calor) * 0.1));
+    0 0 calc(var(--calor) * calc(var(--p) * 16)) calc(var(--calor) * calc(var(--p) * 4)) rgb(255 255 255 / min(var(--calor), 0.25 + var(--calor) * 0.1));
   transition: box-shadow 0.5s;
 }
 
@@ -247,7 +264,7 @@
 }
 
 .jg-medidor[data-urgente="true"] .jg-medidor-arco {
-  stroke: #ff6b7a;
+  stroke: var(--jg-mal);
 }
 
 .jg-medidor b {
@@ -257,7 +274,7 @@
 }
 
 .jg-medidor[data-tono="perdido"] b {
-  color: #ff8d99;
+  color: var(--jg-mal);
   text-decoration: line-through;
 }
 
@@ -356,11 +373,11 @@
 }
 
 .jg-medidor--bote[data-urgente="true"] em {
-  color: #ff8d99;
+  color: var(--jg-mal);
 }
 
 .jg-medidor--bote[data-tono="perdido"] span {
-  color: #ff9da7;
+  color: var(--jg-mal);
 }
 
 .jg-medidor--bote[data-tono="ganado"] span {
@@ -384,7 +401,7 @@
 .jg-anillo {
   position: absolute;
   inset: 0;
-  border: calc(var(--p) * 5) solid #5fe0a4;
+  border: calc(var(--p) * 5) solid var(--jg-bien);
   border-radius: 50%;
   opacity: 0;
 }
@@ -414,12 +431,12 @@
 .jg-tira li {
   height: var(--alto);
   border-radius: 7px;
-  background: #3dd68c;
+  background: var(--jg-bien);
 }
 
 .jg-tira li[data-ok="false"] {
   margin-top: calc(var(--alto) + 10px);
-  background: #ff6b7a;
+  background: var(--jg-mal);
 }
 
 .jg-tira li[data-ok="falta"] {
@@ -449,11 +466,17 @@
   transform: scale(1.3);
 }
 
-/* A big number drawn as a neon outline. */
+/* The palest poster still leaves the text on it readable. */
+.jg-lavado::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(11 14 18 / 0.48);
+}
+
+/* A result's big number: white, nothing glows. */
 .jg-neon {
-  color: rgb(255 122 69 / 0.16);
-  -webkit-text-stroke: max(1.4px, calc(var(--p) * 2)) #ff7a45;
-  text-shadow: 0 0 calc(var(--p) * 30) rgb(255 122 69 / 0.4);
+  color: #fff;
   line-height: 0.8;
 }
 
@@ -486,10 +509,11 @@
 }
 
 .jg-interruptor:checked::before {
-  background: #3dd68c;
+  background: rgb(255 255 255 / 0.92);
 }
 
 .jg-interruptor:checked::after {
+  background: #14181d;
   left: 32px;
 }
 
@@ -498,7 +522,8 @@
   display: flex;
   padding: calc(var(--p) * 3);
   border-radius: calc(var(--p) * 25);
-  background: #1a1f25;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.04));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.26);
 }
 
 .jg-opciones button {
@@ -514,7 +539,7 @@
 }
 
 .jg-opciones button[aria-checked="true"] {
-  background: #f0f2f4;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.97), rgb(255 255 255 / 0.84));
   color: #14181d;
 }
 

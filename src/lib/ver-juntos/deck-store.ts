@@ -1,5 +1,5 @@
 import { createId } from "@paralleldrive/cuid2";
-import { and, desc, eq, inArray, isNotNull, lt, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, lt, notExists, sql } from "drizzle-orm";
 import { catalog, db, listItems, lists, titles, tonightRecos, users, verJuntosCards, verJuntosRooms, verJuntosVotes } from "@/db";
 import { loadUserAffinity } from "@/lib/affinity-store";
 import { streamingPlatformsOf } from "@/lib/cine";
@@ -180,7 +180,8 @@ export const buildDeck = async (roomId: string, round = 1): Promise<RoomCard[]> 
   if (!room) {
     throw new Error("ver-juntos: the room does not exist");
   }
-  if (!room.joinedAt && round !== 1) {
+  // A group never fills `joinedAt`: its people are in VerJuntosMember.
+  if (room.capacity <= 2 && !room.joinedAt && round !== 1) {
     throw new Error("ver-juntos: a next round needs both people in the room");
   }
   const earlier = await db.select({ catalogId: verJuntosCards.catalogId }).from(verJuntosCards).where(eq(verJuntosCards.roomId, roomId));
@@ -209,13 +210,14 @@ export const rebuildDeckOnJoin = async (roomId: string): Promise<boolean> => {
   if (!room || room.round !== 1) return false;
   const cards = await db.select({ id: verJuntosCards.id }).from(verJuntosCards).where(and(eq(verJuntosCards.roomId, roomId), eq(verJuntosCards.round, 1)));
   if (cards.length > 0) {
-    const [hostVote] = await db
-      .select({ cardId: verJuntosVotes.cardId })
-      .from(verJuntosVotes)
-      .where(and(eq(verJuntosVotes.voter, "host"), inArray(verJuntosVotes.cardId, cards.map((card) => card.id))))
-      .limit(1);
-    if (hostVote) return false;
-    await db.delete(verJuntosCards).where(and(eq(verJuntosCards.roomId, roomId), eq(verJuntosCards.round, 1)));
+    // One statement asks and deletes, so a vote saved at that very moment keeps its cards (FIL-141).
+    const cardIds = cards.map((card) => card.id);
+    const votedOn = db.select({ cardId: verJuntosVotes.cardId }).from(verJuntosVotes).where(inArray(verJuntosVotes.cardId, cardIds));
+    const removed = await db
+      .delete(verJuntosCards)
+      .where(and(inArray(verJuntosCards.id, cardIds), notExists(votedOn)))
+      .returning({ id: verJuntosCards.id });
+    if (removed.length === 0) return false;
   }
   await buildDeck(roomId, 1);
   return true;

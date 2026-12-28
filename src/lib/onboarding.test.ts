@@ -186,7 +186,7 @@ describe("hour drum", () => {
   });
 
   it("derives copy, moon height and the weekend default", () => {
-    assert.equal(bedtimeCopy("23:30"), "Hoy te sugerirá lo que acabe antes de las 23:30.");
+    assert.equal(bedtimeCopy("23:30"), "Inicio te sugerirá lo que acabe antes de las 23:30.");
     assert.equal(moonElevation(0), 0);
     assert.equal(moonElevation(28), 1);
     assert.equal(suggestWeekendFrom("23:30"), "01:00");
@@ -237,6 +237,14 @@ describe("tu primera noche", () => {
     assert.equal(result.overflowMinutes, 0);
     assert.equal(result.night, true);
     assert.equal(result.platform, "NETFLIX");
+  });
+
+  it("past your hour says nothing about how much it runs over (12-14)", () => {
+    const late = pickPayoffCard(decks([card("a", 42, null)]), new Date("2026-10-07T00:44:00"));
+    assert.equal(late?.pastBedtime, true);
+    assert.equal(late?.endsAt, "01:26");
+    const early = pickPayoffCard(decks([card("a", 100, null)]), new Date("2026-10-06T21:00:00"));
+    assert.equal(early?.pastBedtime, false);
   });
 
   it("explains an empty deck", () => {

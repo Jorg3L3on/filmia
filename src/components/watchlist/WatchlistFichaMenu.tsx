@@ -36,7 +36,7 @@ const Pill = ({ children, tone = "accent" }: { children: ReactNode; tone?: "acce
   <span
     className={cn(
       "inline-flex size-9 shrink-0 items-center justify-center rounded-full ring-1",
-      tone === "accent" && "bg-accent/15 text-accent ring-accent/25",
+      tone === "accent" && "bg-white/[0.12] text-white ring-white/25",
       tone === "warn" && "bg-[#f0b35a]/12 text-[#f0b35a] ring-[#f0b35a]/30",
       tone === "danger" && "bg-danger-well text-danger ring-danger-line",
     )}

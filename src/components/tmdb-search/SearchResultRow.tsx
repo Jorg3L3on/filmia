@@ -243,7 +243,7 @@ const LibraryPill = ({ status, label }: { status: Exclude<SearchRowStatus, null>
   <span
     className={cn(
       "mt-0.5 inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium",
-      status === "watchlist" ? "bg-accent/15 text-accent-hover" : "bg-success-well text-success",
+      status === "watchlist" ? "bg-white/[0.12] text-white" : "bg-success-well text-success",
     )}
   >
     <svg viewBox="0 0 24 24" className="size-3" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

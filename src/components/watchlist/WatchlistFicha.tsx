@@ -150,7 +150,7 @@ const WatchlistFichaImpl = ({
         "transition-[border-color,box-shadow] duration-[var(--duration-hover)]",
         expanded &&
           "border-accent/45 shadow-[0_24px_60px_-24px_rgb(0_0_0/0.85),0_0_0_1px_rgb(var(--accent-rgb)/0.15)]",
-        desktop && selected && !expanded && "border-accent/40 bg-accent/[0.06]",
+        desktop && selected && !expanded && "border-white/40 bg-white/[0.07]",
         stamped && "is-seen",
         swipe.swiping && "is-swiping",
       )}
@@ -227,7 +227,7 @@ const WatchlistFichaImpl = ({
           </div>
           <div className="min-w-0 flex-1 space-y-1 pt-0.5">
             {lead ? (
-              <span className="block text-[11px] font-semibold uppercase tracking-[0.22em] text-accent">{lead}</span>
+              <span className="block text-[11px] font-semibold uppercase tracking-[0.22em] text-fog">{lead}</span>
             ) : null}
             <span className="ficha-title line-clamp-2 block font-medium text-paper">
               <span className="sr-only">{rank}. </span>

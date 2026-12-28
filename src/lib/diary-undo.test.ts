@@ -176,7 +176,7 @@ describe("Quitar del diario undo", { concurrency: 1 }, () => {
     assert.match(actions, /watchedAt\?: string \| null/);
     assert.doesNotMatch(actions, /ConfirmSubmit/);
     const sheet = await readFile("src/components/MarkWatchedSheet.tsx", "utf8");
-    assert.match(sheet, /onSaved\?\.\(watchedAt, value\)/);
+    assert.match(sheet, /onSaved\?\.\(watchedAt, value, \{ review: [^}]*, place \}\)/);
     const caller = await readFile("src/app/titulos/[id]/title-sections.tsx", "utf8");
     assert.match(caller, /watchedAt=\{title\.watchedAt \? toDateInput\(title\.watchedAt\) : null\}/);
   });

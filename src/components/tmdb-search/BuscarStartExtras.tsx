@@ -89,7 +89,7 @@ export const DecadeExplorer = ({ titles }: { titles: DecadeTitle[] }) => {
               onClick={() => setPicked(item.decade)}
               className={cn(
                 "press-scale flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm",
-                active ? "border-accent/60 bg-accent/15 text-paper" : "border-line bg-surface/70 text-fog hover:text-paper",
+                active ? "border-white/70 bg-white/[0.16] text-white" : "border-line bg-surface/70 text-fog hover:text-paper",
                 focusRing,
               )}
             >

@@ -13,6 +13,7 @@ import {
   getGroupByToken,
   getGroupForMember,
   groupBallots,
+  groupSize,
   groupStandings,
   groupToken,
   joinGroup,
@@ -21,6 +22,7 @@ import {
   ownerGroupLink,
   regenerateGroupLink,
 } from "@/lib/quinielas/groups";
+import { personHue } from "@/lib/person-avatar";
 import { castVote, setClosesAt, setWinner } from "@/lib/quinielas/store";
 
 process.env.AUTH_SECRET ||= "test-only-quiniela-groups-secret";
@@ -75,8 +77,10 @@ describeWithDb("Quiniela groups on a local database (FIL-I51-3, one per ceremony
   });
 
   it("a second account joins with the link and both are in the table", async () => {
+    assert.equal(await groupSize(groupId), 1);
     assert.deepEqual(await joinGroup(token, luis), { ok: true, groupId });
     assert.deepEqual(await joinGroup(token, luis), { ok: true, groupId });
+    assert.equal(await groupSize(groupId), 2);
     await castVote({ userId: ana, ceremonyId: CEREMONY, categoryId: "actriz", nomineeId: "nm1297015", now: open });
     await castVote({ userId: luis, ceremonyId: CEREMONY, categoryId: "actriz", nomineeId: "nm4291409", now: open });
     await castVote({ userId: luis, ceremonyId: CEREMONY, categoryId: "actor", nomineeId: "nm0614165", now: open });
@@ -93,14 +97,14 @@ describeWithDb("Quiniela groups on a local database (FIL-I51-3, one per ceremony
   it("the table carries no email", async () => {
     const table = await groupStandings((await getGroupForMember(groupId, ana))!, ana);
     assert.ok(!JSON.stringify(table).includes("@"));
-    assert.deepEqual(Object.keys(table[0]!).sort(), ["hits", "isOwner", "isYou", "name", "voted"]);
+    assert.deepEqual(Object.keys(table[0]!).sort(), ["hits", "hue", "isOwner", "isYou", "name", "voted"]);
   });
 
   it("members see everyone's ballot, «Tú» first, while voting is still open (FIL-I51-13)", async () => {
     const forLuis = await groupBallots((await getGroupForMember(groupId, luis))!, luis);
     assert.deepEqual(forLuis.members, [
-      { name: "Luis", isYou: true },
-      { name: "Ana", isYou: false },
+      { name: "Luis", isYou: true, hue: personHue(luis) },
+      { name: "Ana", isYou: false, hue: personHue(ana) },
     ]);
     assert.deepEqual(forLuis.ballots, [{ actriz: "nm4291409", actor: "nm0614165" }, { actriz: "nm1297015" }]);
     const json = JSON.stringify(forLuis);

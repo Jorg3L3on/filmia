@@ -1,43 +1,29 @@
 import type { RoomProgress } from "@/lib/ver-juntos/core";
 
 const Bar = ({ label, value, total, who }: { label: string; value: number; total: number; who: string }) => {
-  const percent = total > 0 ? Math.round((Math.min(value, total) / total) * 100) : 0;
+  const shown = Math.min(value, total);
   return (
-    <div className="flex flex-col gap-1" data-avance={who}>
-      <div className="flex items-baseline justify-between text-xs">
-        <span className="font-medium">{label}</span>
-        <span className="tabular-nums opacity-70">
-          {Math.min(value, total)} de {total}
+    <div className="flex flex-col gap-1.5" data-avance={who}>
+      <div className="flex items-baseline justify-between gap-3 text-sm">
+        <span className="min-w-0 truncate font-semibold text-paper">{label}</span>
+        <span className="shrink-0 tabular-nums text-[#c3cad0]">
+          {shown} de {total}
         </span>
       </div>
-      <div
-        role="progressbar"
-        aria-label={`Avance: ${label}`}
-        aria-valuemin={0}
-        aria-valuemax={total}
-        aria-valuenow={Math.min(value, total)}
-        className="h-2 w-full overflow-hidden rounded-full bg-current/15"
-      >
-        <div className="h-full rounded-full bg-current transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${percent}%` }} />
+      <div role="progressbar" aria-label={`Avance: ${label}`} aria-valuemin={0} aria-valuemax={total} aria-valuenow={shown} className="vj-riel">
+        <span style={{ width: `${total > 0 ? Math.round((shown / total) * 100) : 0}%` }} />
       </div>
     </div>
   );
 };
 
-/**
- * FIL-I83-4 · how far each person is while swiping: counts only, never the other one's answers.
- * `mine` may come from the deck on the client so it moves with each vote.
- */
-export function Progress({ progress }: { progress: RoomProgress }) {
+/** FIL-I83-4 · how far each of the two is: counts only, never the other one's answers. */
+export function Progress({ progress, partner }: { progress: RoomProgress; partner: string | null }) {
   return (
-    <section aria-label="Avance de los dos" className="flex flex-col gap-2 rounded-2xl border p-3" data-sala-avance>
+    <section aria-label="Avance de los dos" className="vj-panel flex flex-col gap-3 p-4" data-sala-avance>
       <Bar label="Tú" value={progress.mine} total={progress.total} who="mio" />
-      {progress.joined ? (
-        <Bar label="La otra persona" value={progress.theirs} total={progress.total} who="otro" />
-      ) : (
-        <p className="text-xs opacity-70">La otra persona aún no entra. Su avance aparece aquí cuando abra tu enlace.</p>
-      )}
-      <p className="text-[11px] opacity-60">Solo ves cuántas lleva, nunca qué respondió.</p>
+      <Bar label={partner ?? "La otra persona"} value={progress.theirs} total={progress.total} who="otro" />
+      <p className="text-sm text-[#c3cad0]">Solo ves cuántas lleva, nunca qué respondió.</p>
     </section>
   );
 }

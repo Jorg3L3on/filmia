@@ -255,9 +255,9 @@ const run = () => {
   );
 
   assert(
-    layout.includes('interactiveWidget: "overlays-content"') &&
+    layout.includes('interactiveWidget: "resizes-visual"') &&
       layout.includes("100dvh"),
-    "layout viewport must set interactiveWidget overlays-content + body 100dvh (JOR-218)",
+    "layout viewport must set interactiveWidget resizes-visual (FIL-139: the keyboard reports its size) + body 100dvh (JOR-218)",
   );
 
   assert(

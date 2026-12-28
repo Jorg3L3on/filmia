@@ -45,7 +45,7 @@ export const hhmmToSlot = (hhmm: string): number => {
 export const moonElevation = (slot: number) => clampSlot(slot) / (BEDTIME_SLOTS - 1);
 
 export const bedtimeCopy = (hhmm: string) =>
-  `Hoy te sugerirá lo que acabe antes de las ${hhmm}.`;
+  `Inicio te sugerirá lo que acabe antes de las ${hhmm}.`;
 
 /** Weekend default: 90 minutes later than the weekday hour, capped at 03:00. */
 export const suggestWeekendFrom = (weekday: string) =>

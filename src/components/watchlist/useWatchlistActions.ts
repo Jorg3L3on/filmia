@@ -12,9 +12,11 @@ import type { FichaView } from "@/components/watchlist/types";
 import { flyPosterToProfile, pulseNav } from "@/lib/fly-to-nav";
 import { tmdbPosterUrl } from "@/lib/tmdb-images";
 import { reportPickFailure, startWatchedUndo } from "@/lib/alert-retry";
+import { actionErrorMessage } from "@/lib/action-answer";
 import { isGone } from "@/lib/action-gone";
+import type { QueuePlace } from "@/lib/queue-place";
 import { showToast } from "@/lib/toast";
-import { retryAfterRevert, showActionError, TOAST_COPY, toastPoster } from "@/lib/toast-alerts";
+import { showActionError, TOAST_COPY, toastPoster } from "@/lib/toast-alerts";
 import { NOT_TONIGHT_DAYS } from "@/lib/tonight/score";
 import { swapAdjacentIds } from "@/lib/use-optimistic-action";
 import { showDiaryToast } from "@/lib/quick-rate-toast";
@@ -55,18 +57,30 @@ export const useWatchlistActions = ({
   setNote,
   later,
 }: UseWatchlistActionsArgs) => {
+  /** The row moves at once; the toast waits for the save and says what really happened, where the eye is. */
+  const save = async (action: () => Promise<unknown>, failed: string, done?: { title: string; ficha: FichaView }) => {
+    const poster = toastPoster(done?.ficha.posterPath);
+    try {
+      await action();
+    } catch (caught) {
+      showActionError({ title: failed, description: actionErrorMessage(caught), poster });
+      throw caught;
+    }
+    if (done) {
+      showToast({ title: done.title, description: done.ficha.name, poster });
+    }
+  };
+
   const remove = (ficha: FichaView) => {
     hide(ficha.id);
-    showToast({
-      title: TOAST_COPY.removedWatchlist,
-      description: ficha.name,
-      poster: toastPoster(ficha.posterPath),
-    });
     run(
       order.filter((id) => id !== ficha.id),
       async () => {
         try {
-          await removeFromWatchlist(ficha.id);
+          await save(() => removeFromWatchlist(ficha.id), TOAST_COPY.couldNotRemove, {
+            title: TOAST_COPY.removedWatchlist,
+            ficha,
+          });
         } catch (caught) {
           restore(ficha.id);
           throw caught;
@@ -76,7 +90,7 @@ export const useWatchlistActions = ({
   };
 
   /** `MarkWatchedSheet` already saved: stamp, fly to Perfil, offer Deshacer. */
-  const onWatchedSaved = (ficha: FichaView, rating: number | null) => {
+  const onWatchedSaved = (ficha: FichaView, rating: number | null, place: QueuePlace | null) => {
     setStampedId(ficha.id);
     later(() => {
       setStampedId(null);
@@ -92,7 +106,7 @@ export const useWatchlistActions = ({
           startWatchedUndo({
             apply: () => restore(ficha.id),
             revert: () => hide(ficha.id),
-            undo: () => undoMarkWatched(ficha.id),
+            undo: () => undoMarkWatched(ficha.id, place),
             poster,
             description: ficha.name,
           });
@@ -110,15 +124,18 @@ export const useWatchlistActions = ({
     const until = new Date(Date.now() + NOT_TONIGHT_DAYS * 24 * 60 * 60 * 1000);
     const poster = toastPoster(ficha.posterPath);
     setSnoozedUntil(ficha.id, until);
-    showToast({
-      title: TOAST_COPY.notTonight,
-      description: `${ficha.name} vuelve a Hoy en dos semanas.`,
-      poster,
-    });
-    void markNotTonight(ficha.id, "quiero-ver").catch(() => {
-      setSnoozedUntil(ficha.id, null);
-      reportPickFailure(poster);
-    });
+    void markNotTonight(ficha.id, "quiero-ver").then(
+      () =>
+        showToast({
+          title: TOAST_COPY.notTonight,
+          description: `${ficha.name} vuelve a Inicio en dos semanas.`,
+          poster,
+        }),
+      () => {
+        setSnoozedUntil(ficha.id, null);
+        reportPickFailure(poster);
+      },
+    );
   };
 
   const tonight = (ficha: FichaView) => {
@@ -128,16 +145,20 @@ export const useWatchlistActions = ({
       return;
     }
     setPinnedId(ficha.id);
-    showToast({
-      title: TOAST_COPY.reservedTonight,
-      description: `${ficha.name} aparece primera en Hoy.`,
-      poster,
-    });
-    pulseNav("today");
-    void pinTonight(ficha.id).catch(() => {
-      setPinnedId(null);
-      reportPickFailure(poster);
-    });
+    void pinTonight(ficha.id).then(
+      () => {
+        showToast({
+          title: TOAST_COPY.reservedTonight,
+          description: `${ficha.name} aparece primera en Inicio.`,
+          poster,
+        });
+        pulseNav("today");
+      },
+      () => {
+        setPinnedId(null);
+        reportPickFailure(poster);
+      },
+    );
   };
 
   const moveToTop = (ficha: FichaView) => {
@@ -145,61 +166,42 @@ export const useWatchlistActions = ({
       return;
     }
     const nextVisible = [ficha.id, ...visibleIds.filter((id) => id !== ficha.id)];
-    showToast({
-      title: TOAST_COPY.movedFirst,
-      description: ficha.name,
-      poster: toastPoster(ficha.posterPath),
-    });
-    run([...nextVisible, ...hiddenInOrder], () => moveWatchlistItemToTop(ficha.id));
+    run([...nextVisible, ...hiddenInOrder], () =>
+      save(() => moveWatchlistItemToTop(ficha.id), TOAST_COPY.couldNotSave, { title: TOAST_COPY.movedFirst, ficha }),
+    );
   };
 
-  const saveNote = (ficha: FichaView, note: string) => {
+  /** The note's sheet stays open, with what was written, until this answers. A message means it was not saved. */
+  const saveNote = async (ficha: FichaView, note: string): Promise<string | null> => {
     const next = note.trim() || null;
-    setNote(ficha.id, next);
     const formData = new FormData();
     formData.set("queueNote", next ?? "");
     const poster = toastPoster(ficha.posterPath);
-    showToast({
-      title: next ? TOAST_COPY.noteSaved : TOAST_COPY.noteRemoved,
-      description: ficha.name,
-      poster,
-    });
-    void updateWatchlistNote(ficha.id, formData).then((result) => {
-      if (!isGone(result)) return;
-      setNote(ficha.id, ficha.queueNote);
-      showToast({ title: result.error, description: ficha.name, poster, variant: "info" });
-    }, () => {
-      setNote(ficha.id, ficha.queueNote);
-      showActionError({
-        title: TOAST_COPY.couldNotSave,
-        description: "No se pudo guardar la nota.",
-        poster,
-        retry: () =>
-          retryAfterRevert(
-            () => setNote(ficha.id, next),
-            () => setNote(ficha.id, ficha.queueNote),
-            async () => {
-              await updateWatchlistNote(ficha.id, formData);
-              showToast({
-                title: next ? TOAST_COPY.noteSaved : TOAST_COPY.noteRemoved,
-                description: ficha.name,
-                poster,
-              });
-            },
-          ),
-      });
-    });
+    try {
+      const result = await updateWatchlistNote(ficha.id, formData);
+      if (isGone(result)) {
+        showToast({ title: result.error, description: ficha.name, poster, variant: "info" });
+        return null;
+      }
+    } catch (caught) {
+      return actionErrorMessage(caught, "No se pudo guardar la nota.");
+    }
+    setNote(ficha.id, next);
+    showToast({ title: next ? TOAST_COPY.noteSaved : TOAST_COPY.noteRemoved, description: ficha.name, poster });
+    return null;
   };
 
   const move = (titleId: string, direction: "up" | "down") => {
     const nextVisible = swapAdjacentIds(visibleIds, titleId, direction);
     const index = visibleIds.indexOf(titleId);
     const neighbor = visibleIds[direction === "up" ? index - 1 : index + 1];
-    run([...nextVisible, ...hiddenInOrder], () => moveListItem(listId, titleId, direction, neighbor));
+    run([...nextVisible, ...hiddenInOrder], () =>
+      save(() => moveListItem(listId, titleId, direction, neighbor), TOAST_COPY.couldNotSave),
+    );
   };
 
   const reorder = (nextVisible: string[]) => {
-    run([...nextVisible, ...hiddenInOrder], () => reorderList(listId, nextVisible));
+    run([...nextVisible, ...hiddenInOrder], () => save(() => reorderList(listId, nextVisible), TOAST_COPY.couldNotSave));
   };
 
   return { remove, onWatchedSaved, onWatchedError, notTonight, tonight, moveToTop, saveNote, move, reorder };

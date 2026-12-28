@@ -12,6 +12,11 @@ describe("the state of a daily on the portada (FIL-104)", () => {
     assert.equal(estadoDe(null), "new");
   });
 
+  it("a day without a round is never offered as new (09-6)", () => {
+    assert.equal(estadoDe(null, true), "none");
+    assert.deepEqual(ordenarDiarias([{ id: 0, state: "none" as const }, { id: 1, state: "new" as const }]).map((item) => item.id), [1, 0]);
+  });
+
   it("one answer makes it half played, and the end makes it played", () => {
     assert.equal(estadoDe(linea(1)), "half");
     assert.equal(estadoDe(mayor([false])), "half");

@@ -16,7 +16,7 @@ export const ClosestPanel = ({ view }: { view: UniversoView }) => {
   const noBridges = universo.bridges.length === 0 && universo.islands.length > 1;
   return (
     <section aria-labelledby="universo-closest" className="rounded-3xl border border-accent/50 bg-surface px-4 py-4">
-      <h3 id="universo-closest" className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
+      <h3 id="universo-closest" className="text-[11px] font-semibold uppercase tracking-[0.14em] text-fog">
         {noBridges ? `${ISLAND_WORD(universo.islands.length)}, ningún puente` : "Más cerca de cerrarse"}
       </h3>
       <p className="mt-1.5 text-[14px] leading-snug text-paper/90">

@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { NavLabel } from "@/components/NavOriginTracker";
-import { Encabezado } from "@/components/juegos/piezas/Encabezado";
-import { Squares } from "@/components/juegos/Piezas";
+import { ElencoDe } from "@/components/juegos/monstruitos/Avatar";
+import { Tira } from "@/components/juegos/piezas/Piezas";
+import { PaginaExtras } from "@/components/juegos/portada/PaginaExtras";
+import "@/components/juegos/juegos.css";
 import { RetoPicker } from "@/components/juegos/RetoPicker";
 import { cn } from "@/lib/cn";
 import { MAYOR_LENSES, parseMayorLens } from "@/lib/juegos/mayor/core";
@@ -39,23 +40,23 @@ export default async function RetarPage({ searchParams }: { searchParams: Promis
     const readiness = await gustosReadiness(userId);
     if (!readiness.notas || readiness.missing) {
       return (
-        <div className="tanda-screen mx-auto flex w-full max-w-md flex-1 flex-col gap-5">
-          <NavLabel label="Retar a alguien" />
-          <Encabezado titulo="Retar a alguien" detalle={RETO_JUEGOS.gustos.name} volver={DUELOS_PATH} volverLabel="Volver a Duelos" />
-          <div className="rounded-2xl border border-line bg-surface px-4 py-4 text-[15px] leading-snug text-fog" data-retos="gustos-falta">
-            {!readiness.notas ? (
-              <>
-                <p>
-                  Este duelo usa tus notas: quien juegue contigo verá, de dos en dos y después de contestar, qué calificación le pusiste a cada película.
-                </p>
-                <Link href="/perfil#tu-filmia" className={cn("mt-3 inline-block font-semibold text-accent", focusRing)}>
-                  Encender «Usar mis notas en juegos»
-                </Link>
-              </>
-            ) : (
-              <p>{readiness.missing} Hacen falta 14 películas con nota tuya para armar siete pares.</p>
-            )}
-          </div>
+        <div className="tanda-screen">
+          <PaginaExtras tinte="duelos" titulo="Retar a alguien" rotulo={RETO_JUEGOS.gustos.name} volver={DUELOS_PATH} volverLabel="Volver a Duelos">
+            <div className="ex-panel is-texto flex flex-col gap-4" data-retos="gustos-falta">
+              {!readiness.notas ? (
+                <>
+                  <p>
+                    Este duelo usa tus notas: quien juegue contigo verá, de dos en dos y después de contestar, qué calificación le pusiste a cada película.
+                  </p>
+                  <Link href="/perfil#tu-filmia" className={cn("ex-cristal ex-boton is-libre", focusRing)}>
+                    Encender «Usar mis notas en juegos»
+                  </Link>
+                </>
+              ) : (
+                <p>{readiness.missing} Hacen falta 14 películas con nota tuya para armar siete pares.</p>
+              )}
+            </div>
+          </PaginaExtras>
         </div>
       );
     }
@@ -64,28 +65,35 @@ export default async function RetarPage({ searchParams }: { searchParams: Promis
   const people = await listRetables(userId, new Date(), juego === "gustos" ? gustosEligible : undefined);
 
   return (
-    <div className="tanda-screen mx-auto flex w-full max-w-md flex-1 flex-col gap-5">
-      <NavLabel label="Retar a alguien" />
-      <Encabezado titulo="Retar a alguien" detalle={juego === "mayor" ? `Mayor o menor · ${MAYOR_LENSES[lens].short}` : RETO_JUEGOS[juego].name} volver={DUELOS_PATH} volverLabel="Volver a Duelos" />
-      {sendable ? (
-        <div className="flex items-center gap-3.5 rounded-[1.4rem] border border-line bg-surface p-4" data-retos="racha">
-          <span className="font-serif text-[2.5rem] font-semibold leading-none text-star tabular-nums">{sendable.score}</span>
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <b className="text-[15px] font-semibold text-paper">Tu racha a vencer</b>
-            <Squares answers={sendable.answers} small />
-            <span className="text-xs text-fog">Va a jugar los mismos pares que tú, en el mismo orden.</span>
+    <div className="tanda-screen">
+      <PaginaExtras
+        tinte="duelos"
+        titulo="Retar a alguien"
+        rotulo={juego === "mayor" ? `Mayor o menor · ${MAYOR_LENSES[lens].short}` : RETO_JUEGOS[juego].name}
+        volver={DUELOS_PATH}
+        volverLabel="Volver a Duelos"
+      >
+        <ElencoDe nombres={people.map((person) => person.name)} />
+        {sendable ? (
+          <div className="ex-panel is-texto flex items-center gap-4" data-retos="racha">
+            <span className="ex-sf ex-num ex-racha">{sendable.score}</span>
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <b className="font-semibold text-white">Tu racha a vencer</b>
+              <Tira results={sendable.answers} label={`${sendable.score} aciertos seguidos`} />
+              <span className="ex-nota">Va a jugar los mismos pares que tú, en el mismo orden.</span>
+            </div>
           </div>
-        </div>
-      ) : (
-        <p className="text-[15px] leading-snug text-fog">
-          {juego === "mayor"
-            ? "Juegas una racha nueva y, cuando falles, le llega a quien elijas: los mismos pares, en el mismo orden."
-            : juego === "trivia"
-              ? "Contestas cinco preguntas y le llegan las mismas a quien elijas."
-              : "Adivinas cuál de siete pares le gustó más a esa persona; después le toca adivinar los tuyos."}
-        </p>
-      )}
-      <RetoPicker juego={juego} people={people} partidaId={sendable?.partida.id ?? null} lens={lens} />
+        ) : (
+          <p className="ex-lema">
+            {juego === "mayor"
+              ? "Juegas una racha nueva y, cuando falles, le llega a quien elijas: los mismos pares, en el mismo orden."
+              : juego === "trivia"
+                ? "Contestas cinco preguntas y le llegan las mismas a quien elijas."
+                : "Adivinas cuál de siete pares le gustó más a esa persona; después le toca adivinar los tuyos."}
+          </p>
+        )}
+        <RetoPicker juego={juego} people={people} partidaId={sendable?.partida.id ?? null} lens={lens} />
+      </PaginaExtras>
     </div>
   );
 }

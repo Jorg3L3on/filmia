@@ -2,13 +2,16 @@ import type { ReactNode } from "react";
 import { Elenco, Monstruito } from "@/components/juegos/monstruitos/Monstruito";
 import { critterDe } from "@/components/juegos/monstruitos/quien";
 import { Encabezado, Juego } from "@/components/juegos/piezas/Encabezado";
-import { Confeti, Tira } from "@/components/juegos/piezas/Piezas";
+import { Tira } from "@/components/juegos/piezas/Piezas";
+import { ConfetiUnaVez } from "@/components/juegos/ConfetiUnaVez";
 import { cn } from "@/lib/cn";
 
 export type Lado = {
   name: string;
-  /** «—» while that side has not played. */
-  score: string;
+  /** «—» while that side has not played; null draws no number at all (a cancelled duel). */
+  score: string | null;
+  /** «de 7», small under the number. */
+  de?: string;
   marks: readonly boolean[];
 };
 
@@ -22,6 +25,7 @@ export const Marcador = ({
   yo,
   rival,
   gana,
+  festejo,
   children,
   acciones,
   ...data
@@ -34,7 +38,9 @@ export const Marcador = ({
   yo: Lado;
   rival: Lado;
   gana: "yo" | "rival" | null;
-  /** The detail under the scores; the strips of both sides when there is none. */
+  /** The duel's name for the confetti, which falls once and not again each time the result is opened. */
+  festejo: string;
+  /** The detail under the scores; the strips of both sides when there is none, nothing with `false`. */
   children?: ReactNode;
   acciones?: ReactNode;
   [data: `data-${string}`]: string;
@@ -48,7 +54,7 @@ export const Marcador = ({
   return (
     <Juego className="jg-final-duelo" {...data}>
       <Elenco critters={[0, critter]} />
-      {gana === "yo" ? <Confeti count={26} /> : null}
+      {gana === "yo" ? <ConfetiUnaVez clave={festejo} count={26} /> : null}
       <Encabezado titulo={juego} detalle={detalle} volver={volver} volverLabel={volverLabel} />
       <main className="jg-final-duelo-cuerpo">
         <section>
@@ -57,9 +63,12 @@ export const Marcador = ({
             {sides.map(({ lado, side, critter: face, seat }) => (
               <li key={lado} data-lado={lado} data-gana={gana === lado ? "true" : undefined} data-pierde={gana && gana !== lado ? "true" : undefined}>
                 <Monstruito critter={face} seat={seat} gesto={gana === lado ? "ok" : gana ? "no" : "n"} className={cn(gana === lado && "jg-estampa")} />
-                <b className="jg-sf jg-num" data-retos={lado === "yo" ? "mi-marcador" : "su-marcador"}>
-                  {side.score}
-                </b>
+                {side.score == null ? null : (
+                  <b className="jg-sf jg-num" data-retos={lado === "yo" ? "mi-marcador" : "su-marcador"}>
+                    {side.score}
+                    {side.de ? <small> {side.de}</small> : null}
+                  </b>
+                )}
                 <span>{side.name}</span>
               </li>
             ))}

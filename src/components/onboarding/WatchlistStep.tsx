@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState, useTransition, type RefObject } from "react";
-import { addWatchlistPick, getOnboardingSuggestions, removeWatchlistPick } from "@/app/actions/onboarding";
+import { useEffect, useEffectEvent, useState, type RefObject } from "react";
+import { getOnboardingSuggestions } from "@/app/actions/onboarding";
 import { ShimmerBlock } from "@/components/PageSkeletons";
 import { PlatformLogo } from "@/components/PlatformLogo";
 import { OnboardingSearchField } from "@/components/onboarding/OnboardingSearchField";
@@ -10,15 +10,15 @@ import { StepHeader } from "@/components/onboarding/StepHeader";
 import { flowTitleKey, type FlowTitle } from "@/components/onboarding/types";
 import { useOnboardingSearch } from "@/components/onboarding/useOnboardingSearch";
 import type { Platform } from "@/db/enums";
+import { answerOr } from "@/lib/action-answer";
 import type { SuggestionItem } from "@/lib/onboarding/load";
 import { MIN_ONBOARDING_TITLES, quickPickRemaining } from "@/lib/onboarding/steps";
 import { PLATFORM_SERVICE_LABEL } from "@/lib/labels";
-import { showToast } from "@/lib/toast";
-import { showActionError, TOAST_COPY, toastPoster } from "@/lib/toast-alerts";
+import { buttonClass } from "@/lib/ui";
 
 type WatchlistStepProps = {
   /**
-   * «quiero-ver» is the regular step; «tres» is the detour before Hoy (FIL-I11): same one-tap
+   * «quiero-ver» is the regular step; «tres» is the detour before Inicio (FIL-I11): same one-tap
    * grid, but it counts every title in the account toward three and always has suggestions.
    */
   variant?: "quiero-ver" | "tres";
@@ -30,7 +30,9 @@ type WatchlistStepProps = {
   /** Everything already in the library (watched or queued): never suggest it again. */
   libraryTmdbIds: number[];
   queue: FlowTitle[];
-  onQueue: (update: (current: FlowTitle[]) => FlowTitle[]) => void;
+  /** Titles whose last tap is still being saved (`flowTitleKey`). */
+  saving: ReadonlySet<string>;
+  onToggle: (title: FlowTitle) => void;
   suggestions: SuggestionItem[] | null;
   onSuggestions: (items: SuggestionItem[]) => void;
   tmdbConfigured: boolean;
@@ -54,108 +56,69 @@ export const WatchlistStep = ({
   platforms,
   libraryTmdbIds,
   queue,
-  onQueue,
+  saving,
+  onToggle,
   suggestions,
   onSuggestions,
   tmdbConfigured,
   headingRef,
 }: WatchlistStepProps) => {
   const search = useOnboardingSearch({ enabled: tmdbConfigured });
-  const [isLoading, startLoad] = useTransition();
-  const [, startSave] = useTransition();
-  const [pending, setPending] = useState<Set<string>>(new Set());
+  const [loadFailed, setLoadFailed] = useState(false);
   const isQuickPick = variant === "tres";
   const showSuggestions = platforms.length > 0 || isQuickPick;
   const excludeKey = [...new Set([...libraryTmdbIds, ...queue.map((title) => title.tmdbId)])].join(",");
 
+  const askSuggestions = () => {
+    const exclude = excludeKey ? excludeKey.split(",").map(Number) : [];
+    return answerOr<SuggestionItem[] | null>(
+      () => getOnboardingSuggestions(exclude, { popularFallback: isQuickPick }),
+      () => null,
+    );
+  };
+  const settleSuggestions = (items: SuggestionItem[] | null) => {
+    // Not saved as an empty list: that would say there is nothing to suggest, for good.
+    if (items) {
+      onSuggestions(items);
+    } else {
+      setLoadFailed(true);
+    }
+  };
+  const askOnArrival = useEffectEvent(askSuggestions);
+  const settleOnArrival = useEffectEvent(settleSuggestions);
+
+  // Once per visit; the queue only seeds the exclusion.
   useEffect(() => {
     if (suggestions || !tmdbConfigured || !showSuggestions) {
       return;
     }
-    const exclude = excludeKey ? excludeKey.split(",").map(Number) : [];
-    startLoad(async () => {
-      const items = await getOnboardingSuggestions(exclude, { popularFallback: isQuickPick }).catch(() => []);
-      onSuggestions(items);
+    let gone = false;
+    void askOnArrival().then((items) => {
+      if (!gone) {
+        settleOnArrival(items);
+      }
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- load once per visit; the queue only seeds the exclusion
+    return () => {
+      gone = true;
+    };
   }, [suggestions, tmdbConfigured, showSuggestions]);
 
-  const queued = new Map(queue.map((title) => [flowTitleKey(title), title]));
+  const queued = new Set(queue.map(flowTitleKey));
 
-  const toggle = (candidate: Candidate) => {
-    const key = flowTitleKey(candidate);
-    const existing = queued.get(key);
-    const nextPending = new Set(pending);
-    nextPending.add(key);
-    setPending(nextPending);
-
-    if (existing) {
-      onQueue((current) => current.filter((title) => flowTitleKey(title) !== key));
-      startSave(async () => {
-        if (existing.titleId) {
-          const removed = await removeWatchlistPick(existing.titleId, existing.createdByFlow)
-            .then(() => true)
-            .catch(() => false);
-          if (removed) {
-            showToast({ title: TOAST_COPY.removedWatchlist, poster: toastPoster(existing.posterPath) });
-          } else {
-            onQueue((current) => [...current, existing]);
-            showActionError({
-              title: TOAST_COPY.couldNotRemove,
-              poster: toastPoster(existing.posterPath),
-            });
-          }
-        }
-        setPending((current) => {
-          const copy = new Set(current);
-          copy.delete(key);
-          return copy;
-        });
-      });
-      return;
-    }
-
-    const optimistic: FlowTitle = { ...candidate, titleId: null, createdByFlow: true, platform: candidate.platform ?? null };
-    onQueue((current) => [...current, optimistic]);
-    startSave(async () => {
-      const outcome = await addWatchlistPick({
-        tmdbId: candidate.tmdbId,
-        kind: candidate.kind,
-        name: candidate.name,
-        originalName: candidate.originalName,
-        year: candidate.year,
-        posterPath: candidate.posterPath,
-      });
-      setPending((current) => {
-        const copy = new Set(current);
-        copy.delete(key);
-        return copy;
-      });
-      if (!outcome.ok) {
-        onQueue((current) => current.filter((title) => flowTitleKey(title) !== key));
-        showActionError({
-          title: TOAST_COPY.couldNotSave,
-          description: outcome.error,
-          poster: toastPoster(candidate.posterPath),
-        });
-        return;
-      }
-      showToast({ title: TOAST_COPY.addedWatchlist, poster: toastPoster(candidate.posterPath) });
-      onQueue((current) =>
-        current.map((title) =>
-          flowTitleKey(title) === key ? { ...title, titleId: outcome.titleId, createdByFlow: outcome.created } : title,
-        ),
-      );
+  const toggle = (candidate: Candidate) =>
+    onToggle({
+      tmdbId: candidate.tmdbId,
+      kind: candidate.kind,
+      name: candidate.name,
+      originalName: candidate.originalName,
+      year: candidate.year,
+      posterPath: candidate.posterPath,
+      titleId: null,
+      createdByFlow: true,
+      platform: candidate.platform ?? null,
     });
-  };
 
-  const tileState = (candidate: Candidate) => {
-    const key = flowTitleKey(candidate);
-    if (pending.has(key)) {
-      return "pending" as const;
-    }
-    return queued.has(key) ? ("selected" as const) : ("none" as const);
-  };
+  const tileState = (candidate: Candidate) => (queued.has(flowTitleKey(candidate)) ? "selected" : "none") as "selected" | "none";
 
   const label = (candidate: Candidate) =>
     queued.has(flowTitleKey(candidate))
@@ -163,12 +126,13 @@ export const WatchlistStep = ({
       : `Añadir ${candidate.name}${candidate.year ? ` (${candidate.year})` : ""} a Quiero ver`;
 
   const remaining = quickPickRemaining(accountTitleCount);
+  const isLoading = !suggestions && !loadFailed && tmdbConfigured;
   const suggestionsHeading =
     platforms.length > 0
-      ? isLoading || !suggestions
+      ? isLoading
         ? "Buscando en tus plataformas…"
         : "Populares en tus plataformas"
-      : isLoading || !suggestions
+      : isLoading
         ? "Buscando lo más visto…"
         : "Lo más visto ahora";
 
@@ -178,22 +142,14 @@ export const WatchlistStep = ({
         <StepHeader
           headingRef={headingRef}
           eyebrow={detoured ? "Solo falta esto para entrar" : "Antes de entrar"}
-          title={
-            <>
-              Elige <span className="text-accent">3</span> para empezar
-            </>
-          }
-          lede="Hoy elige tu noche entre lo que guardas. Toca tres que quieras ver y ya tiene de dónde escoger."
+          title="Elige 3 para empezar"
+          lede="Inicio elige tu noche entre lo que guardas. Toca tres que quieras ver y ya tiene de dónde escoger."
         />
       ) : (
         <StepHeader
           headingRef={headingRef}
           eyebrow="Quiero ver"
-          title={
-            <>
-              ¿Qué quieres <span className="text-accent">ver</span>?
-            </>
-          }
+          title="¿Qué quieres ver?"
           lede={
             platforms.length > 0
               ? "Lo que está incluido en tus plataformas ahora mismo. Toca para guardar en Quiero ver."
@@ -206,12 +162,12 @@ export const WatchlistStep = ({
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-3">
             <p className="queue-counter text-sm font-semibold text-paper" aria-live="polite" aria-atomic="true">
-              <span key={Math.min(accountTitleCount, MIN_ONBOARDING_TITLES)} className="queue-counter-num inline-block text-accent">
+              <span key={Math.min(accountTitleCount, MIN_ONBOARDING_TITLES)} className="queue-counter-num inline-block">
                 {Math.min(accountTitleCount, MIN_ONBOARDING_TITLES)}
               </span>{" "}
               de {MIN_ONBOARDING_TITLES}
             </p>
-            <p className="text-xs text-mist">
+            <p className="text-sm text-fog">
               {remaining > 0 ? `Te ${remaining === 1 ? "falta 1" : `faltan ${remaining}`}` : "Listo, ya puedes entrar."}
             </p>
           </div>
@@ -222,14 +178,14 @@ export const WatchlistStep = ({
           </div>
         </div>
       ) : (
-        <div className="flex items-center justify-between gap-3">
+        <div className="space-y-0.5">
           <p className="queue-counter text-sm font-semibold text-paper" aria-live="polite" aria-atomic="true">
-            <span key={queue.length} className="queue-counter-num inline-block text-accent">
+            <span key={queue.length} className="queue-counter-num inline-block">
               {queue.length}
             </span>{" "}
             en Quiero ver
           </p>
-          <p className="text-xs text-mist">Con 3 o más, Hoy tiene de dónde elegir.</p>
+          <p className="text-sm text-fog">Con 3 o más, Inicio tiene de dónde elegir.</p>
         </div>
       )}
 
@@ -245,7 +201,7 @@ export const WatchlistStep = ({
 
       {search.results.length > 0 ? (
         <section className="space-y-2">
-          <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-fog">Resultados</h2>
+          <h2 className="text-sm font-semibold text-fog">Resultados</h2>
           <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
             {search.results.slice(0, 8).map((result, index) => (
               <PosterPickTile
@@ -256,20 +212,46 @@ export const WatchlistStep = ({
                 year={result.year}
                 caption={[result.year, result.kind === "SERIES" ? "Serie" : null].filter(Boolean).join(" · ") || null}
                 state={tileState(result)}
+                saving={saving.has(flowTitleKey(result))}
+                disabled={search.isSearching}
                 onClick={() => toggle(result)}
                 ariaLabel={label(result)}
               />
             ))}
           </ul>
         </section>
-      ) : search.hasSearched && !search.isSearching ? (
-        <p className="text-sm text-mist">Nada con ese nombre.</p>
+      ) : search.error ? (
+        <p role="alert" className="vidrio-aviso">
+          {search.error}
+        </p>
+      ) : search.isSearching ? (
+        <p className="text-sm text-fog" aria-live="polite">
+          Buscando…
+        </p>
+      ) : search.hasSearched ? (
+        <p className="text-sm text-fog">Nada con ese nombre.</p>
       ) : null}
 
       {showSuggestions ? (
         <section className="space-y-2">
-          <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-fog">{suggestionsHeading}</h2>
-          {!suggestions ? (
+          <h2 className="text-sm font-semibold text-fog">{suggestionsHeading}</h2>
+          {!suggestions && loadFailed ? (
+            <div className="vidrio-panel flex flex-col items-start gap-3 p-4">
+              <p role="alert" className="text-sm text-paper">
+                No pudimos traer sugerencias. Revisa tu señal.
+              </p>
+              <button
+                type="button"
+                className={buttonClass({ variant: "secondary", className: "press-scale" })}
+                onClick={() => {
+                  setLoadFailed(false);
+                  void askSuggestions().then(settleSuggestions);
+                }}
+              >
+                Reintentar
+              </button>
+            </div>
+          ) : isLoading ? (
             <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4" aria-hidden="true">
               {Array.from({ length: 6 }, (_, index) => (
                 <li key={index}>
@@ -277,7 +259,7 @@ export const WatchlistStep = ({
                 </li>
               ))}
             </ul>
-          ) : suggestions.length > 0 ? (
+          ) : suggestions && suggestions.length > 0 ? (
             <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4" aria-label={suggestionsHeading}>
               {suggestions.map((item, index) => (
                 <PosterPickTile
@@ -289,6 +271,7 @@ export const WatchlistStep = ({
                   year={item.year}
                   caption={[item.year, item.kind === "SERIES" ? "Serie" : null].filter(Boolean).join(" · ") || null}
                   state={tileState(item)}
+                  saving={saving.has(flowTitleKey(item))}
                   badge={
                     item.platform ? (
                       <span title={PLATFORM_SERVICE_LABEL[item.platform]}>
@@ -302,7 +285,7 @@ export const WatchlistStep = ({
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-mist">No encontramos sugerencias ahora. Usa el buscador.</p>
+            <p className="text-sm text-fog">No encontramos sugerencias ahora. Usa el buscador.</p>
           )}
         </section>
       ) : null}

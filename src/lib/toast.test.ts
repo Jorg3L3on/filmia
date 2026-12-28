@@ -21,6 +21,19 @@ const clearToasts = () => {
 };
 
 describe("showToast", () => {
+  it("keeps one toast per film, with the last thing that happened to it", () => {
+    clearToasts();
+    showToast({ title: "Añadida a Quiero ver", description: "Duna", poster: "/duna.jpg" });
+    showToast({ title: "Añadida a Quiero ver", description: "Ran", poster: "/ran.jpg" });
+    showToast({ title: "Quitada de Quiero ver", description: "Duna", poster: "/duna.jpg" });
+    showToast({ title: "No se guardó", description: "Duna", poster: "/duna.jpg", variant: "error" });
+    assert.deepEqual(
+      getToasts().map((item) => `${item.title} · ${item.description}`),
+      ["Quitada de Quiero ver · Duna", "Añadida a Quiero ver · Ran", "No se guardó · Duna"],
+    );
+    clearToasts();
+  });
+
   it("keeps the latest toasts and can dismiss them", () => {
     for (const item of getToasts()) {
       dismissToast(item.id);

@@ -82,6 +82,44 @@ export const GROUP_MAX_WATCHING = 6;
 
 type Scored = GroupPick;
 
+/** TMDB's genres in Spanish, with their article: «la aventura», «el drama». */
+const GENRE_NOUN: Record<string, string> = {
+  acción: "la acción",
+  "acción y aventura": "la acción y la aventura",
+  "action & adventure": "la acción y la aventura",
+  animación: "la animación",
+  aventura: "la aventura",
+  bélica: "el cine bélico",
+  "ciencia ficción": "la ciencia ficción",
+  comedia: "la comedia",
+  crimen: "el crimen",
+  documental: "los documentales",
+  drama: "el drama",
+  familia: "el cine familiar",
+  fantasía: "la fantasía",
+  historia: "el cine histórico",
+  kids: "lo infantil",
+  misterio: "el misterio",
+  música: "la música",
+  "película de tv": "las películas para televisión",
+  reality: "los realities",
+  romance: "el romance",
+  "sci-fi & fantasy": "la ciencia ficción y la fantasía",
+  soap: "las telenovelas",
+  suspense: "el suspenso",
+  suspenso: "el suspenso",
+  terror: "el terror",
+  "war & politics": "la guerra y la política",
+  western: "el western",
+};
+
+/** «gustan la aventura y el drama», «gusta el terror»; a genre we do not know goes as «género X». */
+export const likedGenres = (genres: readonly string[]): string => {
+  const nouns = genres.map((genre) => GENRE_NOUN[genre] ?? `el género ${genre}`);
+  const plural = nouns.length > 1 || /^(los|las) | y (la|el) /.test(nouns[0] ?? "");
+  return `${plural ? "gustan" : "gusta"} ${joinEs(nouns)}`;
+};
+
 const reasonsFor = (
   candidate: GroupCandidate,
   members: readonly GroupMember[],
@@ -166,7 +204,7 @@ const reasonsFor = (
   for (const [key, ids] of genres) {
     reasons.push({
       memberIds: ids,
-      text: `${who(ids)} ${pronoun(ids)} gusta ${joinEs(key.split("|"))}`,
+      text: `${who(ids)} ${pronoun(ids)} ${likedGenres(key.split("|"))}`,
     });
   }
   // The shared reasons first: they are the point of watching together.

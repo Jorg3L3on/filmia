@@ -281,6 +281,14 @@ export const APocoExisteTelefono = ({
   const tocar: Send = (action) => {
     if (Date.now() - shown.current >= GUARD_MS) send(action);
   };
+  /** The vote just tapped: marked at once, also on a slow signal. */
+  const [tocado, setTocado] = useState<{ screen: string; vote: "exists" | "invented" } | null>(null);
+  const votar = (card: number, vote: "exists" | "invented") => {
+    if (Date.now() - shown.current < GUARD_MS) return;
+    setTocado({ screen, vote });
+    void Promise.resolve(send({ type: "vote", card, vote })).then(() => setTocado((antes) => (antes?.vote === vote ? null : antes)));
+  };
+  const elegido = tocado?.screen === screen ? tocado.vote : view.phase === "vote" && !view.own ? view.vote : null;
   const mine = view.phase === "write" ? view.mine.length : 0;
   const myRow =
     view.phase === "scores" || view.phase === "end"
@@ -384,9 +392,9 @@ export const APocoExisteTelefono = ({
               <button
                 type="button"
                 className="cr-toca"
-                aria-pressed={view.vote === "exists"}
+                aria-pressed={elegido === "exists"}
                 onClick={() =>
-                  tocar({ type: "vote", card: view.card.n - 1, vote: "exists" })
+                  votar(view.card.n - 1, "exists")
                 }
               >
                 Sí existe
@@ -394,13 +402,9 @@ export const APocoExisteTelefono = ({
               <button
                 type="button"
                 className="cr-toca"
-                aria-pressed={view.vote === "invented"}
+                aria-pressed={elegido === "invented"}
                 onClick={() =>
-                  tocar({
-                    type: "vote",
-                    card: view.card.n - 1,
-                    vote: "invented",
-                  })
+                  votar(view.card.n - 1, "invented")
                 }
               >
                 Puro invento

@@ -12,12 +12,15 @@ import { RETO_MAX_OPEN_TO_SAME, RETO_MS } from "@/lib/juegos/retos/core";
 import { openMayorRetoSide, retoFromFreeMayor } from "@/lib/juegos/retos/mayor";
 import {
   connectedUserIds,
+  createReto,
+  discardUnsentReto,
   listMyRetos,
   listLeToca,
   listRetables,
   listTeToca,
   loadHeadToHead,
   readReto,
+  sendReto,
   RetoError,
   settleRetoPartida,
 } from "@/lib/juegos/retos/store";
@@ -162,13 +165,39 @@ describeWithDb("Retos (FIL-I53-1)", () => {
     assert.equal(free.full, false);
   });
 
+  it("duels started and never finished do not count as sent, have their own cap, and only their owner discards them (FIL-142)", async () => {
+    const day = new Date(t0.getTime() + 20 * RETO_MS);
+    const half = async () => {
+      const reto = await createReto({ fromUserId: ana, toUserId: beto, juego: "trivia", lens: "", seed: "t-retos", content: {}, sent: false, now: day });
+      retoIds.push(reto.id);
+      return reto.id;
+    };
+    const row = async () => (await listRetables(ana, day)).find((person) => person.userId === beto)!;
+    const halves: string[] = [];
+    for (let index = 0; index < RETO_MAX_OPEN_TO_SAME; index += 1) halves.push(await half());
+    assert.deepEqual([(await row()).full, (await row()).unsent], [false, RETO_MAX_OPEN_TO_SAME]);
+    await assert.rejects(half(), (error: unknown) => error instanceof RetoError && error.code === "cap" && /a medias/.test(error.message));
+    // One already played still goes out.
+    const streak = await retoFromFreeMayor({ userId: ana, partidaId: await finishedStreak(ana, 2, day), toUserId: beto, now: day });
+    retoIds.push(streak.id);
+
+    assert.equal(await discardUnsentReto(beto, halves[0]!), false, "not theirs");
+    assert.equal(await discardUnsentReto(ana, streak.id), false, "already sent");
+    assert.equal(await discardUnsentReto(ana, halves[0]!), true);
+    assert.equal(await discardUnsentReto(ana, halves[0]!), false, "a second tap finds nothing");
+    assert.ok(!(await readReto(halves[0]!)));
+    assert.ok(await sendReto(halves[1]!, day));
+    assert.equal(await discardUnsentReto(ana, halves[1]!), false, "sent meanwhile");
+    await half();
+  });
+
   it("the list of people never carries an email", async () => {
     const people = await listRetables(ana, t0);
     const emails = (await db.select({ email: users.email }).from(users)).map((row) => row.email);
     const json = JSON.stringify(people);
     for (const email of emails) assert.ok(!json.includes(email), "an email travelled in the list");
     assert.ok(!json.includes("@"));
-    for (const person of people) assert.deepEqual(Object.keys(person).sort(), ["full", "initial", "line", "name", "userId"]);
+    for (const person of people) assert.deepEqual(Object.keys(person).sort(), ["full", "initial", "line", "name", "unsent", "userId"]);
     assert.ok(!people.some((person) => person.userId === ana), "the person is not in their own list");
     const betoRow = people.find((person) => person.userId === beto)!;
     assert.equal(betoRow.name, "Beto");

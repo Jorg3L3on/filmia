@@ -1,6 +1,6 @@
 "use server";
 
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import { getCeremony } from "@/lib/quinielas/ceremonies";
 import {
   createGroup,
@@ -12,6 +12,7 @@ import {
 } from "@/lib/quinielas/groups";
 import { ceremonyPath } from "@/lib/quinielas/hub-core";
 import { castVote, type CastVoteResult } from "@/lib/quinielas/store";
+import { refreshAfterSave } from "@/lib/refresh-after-save";
 import { requireUserId } from "@/lib/session";
 
 const isShortString = (value: unknown, max: number): value is string => typeof value === "string" && value.length <= max;
@@ -47,6 +48,7 @@ export const createGroupAction = async (_state: GroupActionState, formData: Form
   } catch (error) {
     return { error: error instanceof Error ? error.message : "No se pudo crear el grupo." };
   }
+  refreshAfterSave();
   redirect(`/extras/quinielas/grupo/${groupId}?nuevo=1`);
 };
 
@@ -60,7 +62,8 @@ export const joinGroupAction = async (token: unknown): Promise<GroupActionState>
   if (!result.ok) {
     return { error: result.reason === "lleno" ? "Este grupo ya está lleno." : "Este enlace ya no sirve." };
   }
-  redirect(`/extras/quinielas/grupo/${result.groupId}`);
+  refreshAfterSave();
+  redirect(`/extras/quinielas/grupo/${result.groupId}`, RedirectType.replace);
 };
 
 /** «Nuevo enlace»: the path of the new link, or null when the caller does not own the group. */
@@ -75,7 +78,9 @@ export const leaveGroupAction = async (groupId: unknown): Promise<GroupActionSta
   if (!group || !(await leaveGroup(group.id, userId))) {
     return { error: "No se pudo salir del grupo." };
   }
-  redirect(`${ceremonyPath(group.ceremonyId)}/grupos`);
+  refreshAfterSave();
+  // Replaces the group's page: going back must not open a group one left.
+  redirect(`${ceremonyPath(group.ceremonyId)}/grupos`, RedirectType.replace);
 };
 
 export const deleteGroupAction = async (groupId: unknown): Promise<GroupActionState> => {
@@ -84,5 +89,6 @@ export const deleteGroupAction = async (groupId: unknown): Promise<GroupActionSt
   if (!ceremonyId) {
     return { error: "No se pudo borrar el grupo." };
   }
-  redirect(`${ceremonyPath(ceremonyId)}/grupos`);
+  refreshAfterSave();
+  redirect(`${ceremonyPath(ceremonyId)}/grupos`, RedirectType.replace);
 };

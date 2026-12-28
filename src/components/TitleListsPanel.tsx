@@ -48,12 +48,15 @@ export const TitleListsPanel = ({
       : [...optimisticIds, listId];
     const adding = !memberIds.has(listId);
     const list = lists.find((item) => item.id === listId);
-    showToast({
-      title: adding ? TOAST_COPY.addedList : TOAST_COPY.removedList,
-      description: list?.name,
-      poster,
-    });
-    run(next, () => toggleTitleInList(listId, titleId), listId);
+    const save = async () => {
+      await toggleTitleInList(listId, titleId);
+      showToast({
+        title: adding ? TOAST_COPY.addedList : TOAST_COPY.removedList,
+        description: list?.name,
+        poster,
+      });
+    };
+    run(next, save, listId);
   };
 
   return (
@@ -219,7 +222,7 @@ export const ListChipGroup = ({
                   size === "md" ? "min-h-9 px-3.5 py-1.5" : "px-3 py-1.5",
                   focusRing,
                   included
-                    ? "border-accent bg-accent text-ink"
+                    ? "border-white bg-white text-[#14181d]"
                     : "border-chrome text-fog hover:border-line-hover hover:text-paper",
                 )}
               >

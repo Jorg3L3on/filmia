@@ -47,7 +47,7 @@ export const DirectorSuggestion = ({
     onClick={() => onOpen(director)}
     className={cn(
       glassPanelClass,
-      "person-card-in press-scale flex w-full min-w-0 items-center gap-3 rounded-2xl px-3 py-2.5 text-left hover:border-accent/40",
+      "person-card-in press-scale flex w-full min-w-0 items-center gap-3 rounded-2xl px-3 py-2.5 text-left hover:border-white/40",
       focusRing,
     )}
   >
@@ -95,7 +95,7 @@ export const PersonPicker = ({
             type="button"
             onClick={() => onOpen(person)}
             className={cn(
-              "group card-physics press-scale flex w-full min-w-0 items-center gap-3 rounded-2xl border border-line bg-surface px-3 py-2.5 text-left hover:border-accent/40",
+              "group card-physics press-scale flex w-full min-w-0 items-center gap-3 rounded-2xl border border-line bg-surface px-3 py-2.5 text-left hover:border-white/40",
               focusRing,
             )}
           >

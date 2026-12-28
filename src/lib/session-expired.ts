@@ -1,4 +1,4 @@
-import { watchNavigationFailures } from "@/lib/connection-watch";
+import { goWhenOnline, watchNavigationFailures } from "@/lib/connection-watch";
 import { keepSavesAlive, watchPageLeaving } from "@/lib/saves-in-flight";
 import { dismissToastsShownSince, setToastGate, showToast } from "@/lib/toast";
 import {
@@ -29,6 +29,9 @@ export const loginHrefFor = (path: string) =>
 const currentPath = () =>
   typeof window === "undefined" ? "/" : `${window.location.pathname}${window.location.search}`;
 
+/** Never to the browser's error page: without a connection it says so and stays (12-7). */
+let leave: (path: string) => void = (path) => window.location.assign(path);
+
 /** One persistent «Sesión vencida» toast with «Entrar»; the optimistic success toasts go away. */
 export const announceSessionExpired = (now: number = Date.now(), path: string = currentPath()) => {
   expiredAt = now;
@@ -42,7 +45,7 @@ export const announceSessionExpired = (now: number = Date.now(), path: string = 
     action: {
       label: TOAST_COPY.signIn,
       onClick: () => {
-        window.location.assign(loginHrefFor(path));
+        leave(loginHrefFor(path));
       },
     },
   });
@@ -74,9 +77,12 @@ export const installSessionWatch = () => {
   installed = true;
   watchPageLeaving(window);
   // A failed navigation says «Conexión perdida» (UX-17); «Reintentar» loads the page it wanted.
+  const plain = window.fetch.bind(window);
+  const go = goWhenOnline(plain, (path) => window.location.assign(path));
+  leave = (path) => void go(path);
   const original = watchNavigationFailures(
-    keepSavesAlive(window.fetch.bind(window)),
-    (path) => window.location.assign(path),
+    keepSavesAlive(plain),
+    leave,
     () => window.location.href,
   );
   window.fetch = async (...args: Parameters<typeof fetch>) => {

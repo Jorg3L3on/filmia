@@ -71,7 +71,7 @@ export const TonightFooter = ({ title, className }: TonightFooterProps) => {
     <div className={cn("tonight-footer mx-auto flex w-full max-w-xl flex-col items-center gap-2 text-center", className)}>
       <div key={title.id} className="tonight-title-in space-y-1 px-2">
         {tonight?.pinned ? (
-          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-accent">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-fog">
             Tu elección de esta noche
           </p>
         ) : recommended ? (
@@ -93,7 +93,7 @@ export const TonightFooter = ({ title, className }: TonightFooterProps) => {
             <button
               type="button"
               onClick={() => sala?.onOpenReco(title)}
-              className={cn("text-inherit hover:text-accent", focusRing)}
+              className={cn("text-inherit hover:text-white", focusRing)}
             >
               {title.name}
             </button>
@@ -101,7 +101,7 @@ export const TonightFooter = ({ title, className }: TonightFooterProps) => {
             <Link
               href={`/titulos/${title.id}`}
               onClick={() => sala?.onOpened(title)}
-              className={cn("hover:text-accent", focusRing)}
+              className={cn("hover:text-white", focusRing)}
             >
               {title.name}
             </Link>

@@ -11,7 +11,7 @@ const chipClass = (active: boolean) =>
     "rounded-full border px-3 py-1.5 text-xs font-medium uppercase tracking-wide press-scale transition-[transform,background-color,border-color,filter,color] duration-[var(--duration-hover)] ease-[var(--ease-out)]",
     focusRing,
     active
-      ? "border-accent bg-accent text-ink"
+      ? "border-white bg-white text-[#14181d]"
       : "border-chrome text-fog hover:border-line-hover hover:text-paper",
   );
 

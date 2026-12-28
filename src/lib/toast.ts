@@ -294,6 +294,16 @@ export const showToast = (input: ToastPayload) => {
       writeAt(index, next);
       return existing.id;
     }
+    // One toast per film: «Quitada» takes the place of «Añadida», so two that contradict each
+    // other, each with its own «Deshacer», are never up together.
+    const filmIndex = payload.poster
+      ? items.findIndex((item) => item.variant !== "error" && !item.key && item.poster === payload.poster)
+      : -1;
+    const film = items[filmIndex];
+    if (film) {
+      writeAt(filmIndex, materialize(film.id, payload, 1, film.held));
+      return film.id;
+    }
   }
 
   if (!makeRoom(variant)) {
@@ -357,6 +367,16 @@ export const updateToast = (key: string, patch: ToastPatch) => {
 export const dismissToastsShownSince = (since: number, keep: (item: ToastItem) => boolean = () => false) => {
   const gone = items.filter((item) => (shownAt.get(item.id) ?? 0) >= since && !keep(item));
   for (const item of gone) {
+    dismissToast(item.id);
+  }
+};
+
+/**
+ * Take back the plain errors: what failed just worked, so «Sin conexión» is no longer true
+ * (FIL-142). One with a `key` belongs to whoever placed it and stays.
+ */
+export const dismissErrorToasts = () => {
+  for (const item of items.filter((item) => item.variant === "error" && !item.key)) {
     dismissToast(item.id);
   }
 };

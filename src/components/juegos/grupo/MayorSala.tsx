@@ -3,8 +3,10 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { GrupoTable } from "@/components/juegos/grupo/GrupoTable";
 import { Cartel, lugarDe } from "@/components/juegos/grupo/GrupoTurno";
+import { useForma, useMano } from "@/components/juegos/grupo/forma";
 import { Ic } from "@/components/juegos/piezas/Ic";
 import { FinalPantalla, FinalTelefono } from "@/components/juegos/sala/Final";
+import { useAviso } from "@/components/juegos/sala/useSala";
 import { Espera, butacaDe, puntos } from "@/components/juegos/sala/Piezas";
 import "@/components/juegos/grupo/grupo.css";
 import "@/components/juegos/grupo/mayor-sala.css";
@@ -38,12 +40,14 @@ const nada = () => {};
 
 /** The screen everybody looks at: the table, without a single button. */
 export const MayorPantalla = ({ vista, butacas, ahora }: PropsPantalla<Vista>) => {
+  const mano = useMano();
+  const forma = useForma();
   if (vista.paso === "final") return <FinalPantalla tabla={vista.tabla} butacas={butacas} />;
   // The question's clock started on the server: the table's own clock picks it up where it is.
   const corrido = vista.estado.phase === "ask" && vista.tiempo ? Math.max(0, vista.tiempo.total - (vista.tiempo.hasta - ahora())) : 0;
   return (
     <div className="ms-mesa sl-propio">
-      <GrupoTable state={vista.estado} dispatch={nada} forma="tele" sala={{ corrido }} />
+      <GrupoTable state={vista.estado} dispatch={nada} forma={mano ? (forma === "tele" ? "acostado" : forma) : "tele"} sala={{ corrido }} />
     </div>
   );
 };
@@ -77,7 +81,7 @@ const dicho = (g: GrupoState) => {
 const Jugada = ({ vista, yo, ahora, enviar }: PropsTelefono<Vista, Accion> & { vista: Mesa }): ReactNode => {
   const g = vista.estado;
   const aterrizo = useLlego(g.phase === "reveal" ? vista.revela : null, ahora);
-  const [aviso, setAviso] = useState<string | null>(null);
+  const [aviso, setAviso] = useAviso(vista);
   const [ocupado, setOcupado] = useState(false);
   /** «Reto»: choosing the rival, for this step only. */
   const [retoEn, setRetoEn] = useState<number | null>(null);

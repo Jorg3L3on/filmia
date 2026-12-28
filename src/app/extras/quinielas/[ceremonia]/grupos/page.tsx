@@ -1,21 +1,51 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Trazo } from "@/components/juegos/portada/Trazos";
 import { NavLabel } from "@/components/NavOriginTracker";
-import { BackDisc } from "@/components/PageHeader";
+import { Abanico, Avance, Cabeza, Caras, Marco } from "@/components/quinielas/Marco";
 import { QuinielaGroupCreate } from "@/components/quinielas/QuinielaGroupControls";
-import { cn } from "@/lib/cn";
 import { personFirstName } from "@/lib/person-avatar";
 import { getCeremony } from "@/lib/quinielas/ceremonies";
-import { listMyGroups } from "@/lib/quinielas/groups";
+import { groupStandings, listMyGroups, type GroupStanding, type GroupSummary } from "@/lib/quinielas/groups";
 import { ceremonyInfo, ceremonyPath } from "@/lib/quinielas/hub-core";
+import { getSeason, getWinners } from "@/lib/quinielas/store";
+import { ballotPosters, toBallotCategories } from "@/lib/quinielas/view";
 import { requireUser } from "@/lib/session";
-import { focusRing } from "@/lib/ui";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Retar a alguien" } as const;
+export const metadata = { title: "Tus grupos" } as const;
 
-/** «Retar a alguien» (FIL-I51-3): your groups for this ceremony and a new one. No public table. */
+/** One group: who is in it and how it goes for you. */
+const Grupo = ({ group, standings, total, announced }: { group: GroupSummary; standings: GroupStanding[]; total: number; announced: number }) => {
+  const you = standings.find((member) => member.isYou);
+  const best = Math.max(0, ...standings.map((member) => member.hits));
+  const alone = standings.length < 2;
+  const how = alone
+    ? "Solo estás tú. Invita a alguien."
+    : announced === 0
+      ? `${standings.length} personas. Llevas ${you?.voted ?? 0} de ${total}.`
+      : you && you.hits === best && best > 0
+        ? `Vas ganando con ${you.hits} ${you.hits === 1 ? "acierto" : "aciertos"}.`
+        : `Llevas ${you?.hits ?? 0} de ${announced}. Quien va ganando, ${best}.`;
+  return (
+    <li>
+      <Link href={`/extras/quinielas/grupo/${group.id}`} className="ex-tarjeta qn-grupo ex-toca" data-quiniela-group={group.id}>
+        <div>
+          <h3 className="ex-sf">{group.name}</h3>
+          <p className="qn-grupo-gente ex-num">
+            <Caras people={standings} />
+            <span>{how}</span>
+          </p>
+          {announced === 0 ? <Avance value={you?.voted ?? 0} total={total} /> : null}
+        </div>
+        <Trazo name="sig" size={20} />
+      </Link>
+    </li>
+  );
+};
+
+/** Your groups for this ceremony (FIL-I51-3, FIL-137) and a new one. No public table. */
 export default async function GruposPage({ params }: { params: Promise<{ ceremonia: string }> }) {
   const user = await requireUser();
   const file = getCeremony((await params).ceremonia);
@@ -23,47 +53,32 @@ export default async function GruposPage({ params }: { params: Promise<{ ceremon
     notFound();
   }
   const ceremony = ceremonyInfo(file);
-  const groups = await listMyGroups(user.id, file.id);
+  const [groups, season, winners] = await Promise.all([listMyGroups(user.id, file.id), getSeason(file.id), getWinners(file.id)]);
+  const tables = await Promise.all(groups.map(async (group) => ({ group, standings: await groupStandings(group, user.id) })));
+  const posters = ballotPosters(toBallotCategories(file));
+  const base = ceremonyPath(file.id);
+  const open = season.phase !== "pronto";
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-6">
-      <NavLabel label="Retar a alguien" />
-      <div className="flex items-center gap-3">
-        <BackDisc href={`${ceremonyPath(file.id)}/boleta`} label="Volver a tu boleta" />
-        <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-star">{ceremony.title}</p>
-          <h1 className="mt-1 font-serif text-[1.9rem] font-semibold leading-none text-paper">Retar a alguien</h1>
-        </div>
-      </div>
-      <p className="text-sm text-fog">
-        Haz un grupo para esta entrega y manda el enlace. Solo entra quien lo tenga; en el grupo todos ven la boleta y
-        los aciertos de los demás.
-      </p>
+    <Marco fondo={posters[0]}>
+      <NavLabel label="Tus grupos" />
+      <Cabeza
+        href={open ? `${base}/boleta` : base}
+        volver={open ? "Volver a tu boleta" : `Volver a ${ceremony.awardName}`}
+        titulo={groups.length > 0 ? "Tus grupos" : "Reta a alguien"}
+        sub={`${ceremony.awardName} ${ceremony.year}`}
+      />
       {groups.length > 0 ? (
-        <section aria-labelledby="tus-grupos" className="flex flex-col gap-2">
-          <h2 id="tus-grupos" className="font-serif text-xl text-paper">
-            Tus grupos
-          </h2>
-          <ul className="flex flex-col gap-2">
-            {groups.map((group) => (
-              <li key={group.id}>
-                <Link
-                  href={`/extras/quinielas/grupo/${group.id}`}
-                  className={cn("flex min-h-14 flex-col justify-center rounded-2xl border border-chrome bg-surface px-4 py-2.5 hover:border-star/50", focusRing)}
-                >
-                  <span className="font-semibold text-paper">{group.name}</span>
-                  <span className="text-xs text-fog">{group.ownerId === user.id ? "Lo creaste tú" : `De ${group.ownerName}`}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-      <section aria-labelledby="nuevo-grupo" className="flex flex-col gap-3 rounded-2xl border border-chrome bg-surface p-4">
-        <h2 id="nuevo-grupo" className="font-serif text-xl text-paper">
-          {groups.length > 0 ? "Otro grupo" : "Nuevo grupo"}
-        </h2>
-        <QuinielaGroupCreate ceremonyId={file.id} ownerFirstName={personFirstName(user.name)} />
-      </section>
-    </div>
+        <ul className="flex flex-col gap-3" aria-label="Tus grupos">
+          {tables.map(({ group, standings }) => (
+            <Grupo key={group.id} group={group} standings={standings} total={file.categories.length} announced={Object.keys(winners).length} />
+          ))}
+        </ul>
+      ) : (
+        <p className="qn-dice">Haz un grupo y manda el enlace. Todos ven las boletas y quién atina más.</p>
+      )}
+      <QuinielaGroupCreate ceremonyId={file.id} ownerFirstName={personFirstName(user.name)} another={groups.length > 0} />
+      {/* Under the form: the phone's keyboard covers the lower half while one types the name. */}
+      {groups.length === 0 ? <Abanico posters={posters} /> : null}
+    </Marco>
   );
 }

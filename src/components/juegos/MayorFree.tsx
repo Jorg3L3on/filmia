@@ -9,6 +9,7 @@ import { Opciones } from "@/components/juegos/piezas/Piezas";
 import { useSuena } from "@/components/juegos/piezas/Sonido";
 import { MAYOR_LENSES, MAYOR_TIMER_DEFAULT, MAYOR_TIMER_OPTIONS, type MayorLensId, type MayorTimer } from "@/lib/juegos/mayor/core";
 import type { MayorView } from "@/lib/juegos/mayor/store";
+import { dismissErrorToasts } from "@/lib/toast";
 import { showActionError } from "@/lib/toast-alerts";
 
 const TIMER_CHOICES = MAYOR_TIMER_OPTIONS.map((seconds) => ({ value: String(seconds), label: seconds === 0 ? "Sin tiempo" : `${seconds} s` }));
@@ -53,6 +54,7 @@ export const MayorFree = ({
         showActionError({ title: "No se pudo empezar", description: outcome.error });
         return;
       }
+      dismissErrorToasts();
       setView(outcome.view);
     } catch {
       showActionError({ title: "Sin conexión", description: "Revisa tu conexión y vuelve a intentarlo." });
@@ -80,7 +82,7 @@ export const MayorFree = ({
             {seconds === 0 ? "Sin reloj: juega a tu ritmo." : "Si se acaba el tiempo, la racha termina."}
           </p>
           <button type="button" onClick={start} disabled={starting} className="jg-cristal jg-press" data-mayor="empezar">
-            Empezar
+            {starting ? "Empezando…" : "Empezar"}
           </button>
         </section>
       </main>

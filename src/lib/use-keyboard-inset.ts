@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
+import { clearKeyboard, writeKeyboard } from "@/lib/keyboard-inset";
 
 /**
- * Mirror the iOS keyboard height into `--keyboard-inset` on <html> while `enabled`.
- * Same math as Sheet.tsx; lets a sticky action bar ride above the keyboard.
+ * Mirror the phone's keyboard into `--keyboard-inset` on <html> while `enabled`.
+ * Lets a sticky action bar ride above the keyboard.
  */
 export const useKeyboardInset = (enabled: boolean) => {
   useEffect(() => {
@@ -14,11 +15,9 @@ export const useKeyboardInset = (enabled: boolean) => {
     const root = document.documentElement;
     const viewport = window.visualViewport;
     const sync = () => {
-      if (!viewport) {
-        return;
+      if (viewport) {
+        writeKeyboard(root, window);
       }
-      const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
-      root.style.setProperty("--keyboard-inset", `${Math.round(inset)}px`);
     };
     sync();
     viewport?.addEventListener("resize", sync);
@@ -26,7 +25,7 @@ export const useKeyboardInset = (enabled: boolean) => {
     return () => {
       viewport?.removeEventListener("resize", sync);
       viewport?.removeEventListener("scroll", sync);
-      root.style.removeProperty("--keyboard-inset");
+      clearKeyboard(root);
     };
   }, [enabled]);
 };

@@ -212,7 +212,7 @@ export const ToastBench = () => {
   return (
     <div className="space-y-10">
       <header className="space-y-2">
-        <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-accent">FIL-I27</p>
+        <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-fog">FIL-I27</p>
         <h1 className="font-serif text-3xl text-paper">Banco de alertas · Cristal sala</h1>
         <p className="max-w-2xl text-sm text-fog">
           Cinco tipos por tres posiciones. Solo existe en desarrollo; en producción esta ruta no está.
@@ -388,7 +388,7 @@ export const ToastBench = () => {
 
       {SHEETS.map((item) => (
         <Sheet key={item.id} open={sheet === item.id} onClose={() => setSheet(null)} label={item.title}>
-          <SheetHandle />
+          <SheetHandle className="mt-3" />
           <h2 className="font-serif text-2xl text-paper">{item.title}</h2>
           <p className="mt-2 text-sm text-fog">Una ficha de ejemplo. El botón de abajo tiene que quedar libre.</p>
           <div className="mt-6">

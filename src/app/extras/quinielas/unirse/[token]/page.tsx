@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { NavLabel } from "@/components/NavOriginTracker";
+import { PersonAvatar } from "@/components/lists/PersonAvatar";
+import { Abanico, Marco } from "@/components/quinielas/Marco";
 import { QuinielaGroupJoin } from "@/components/quinielas/QuinielaGroupControls";
 import { getCeremony } from "@/lib/quinielas/ceremonies";
-import { getGroupByToken, isGroupMember } from "@/lib/quinielas/groups";
+import { getGroupByToken, groupSize, isGroupMember } from "@/lib/quinielas/groups";
 import { ceremonyInfo } from "@/lib/quinielas/hub-core";
+import { ballotPosters, toBallotCategories } from "@/lib/quinielas/view";
 import { requireUserId } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -27,19 +30,26 @@ export default async function UnirsePage({ params }: { params: Promise<{ token: 
     redirect(`/extras/quinielas/grupo/${group.id}`);
   }
   const ceremony = ceremonyInfo(file);
+  const [people, posters] = [await groupSize(group.id), ballotPosters(toBallotCategories(file))];
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col items-center gap-5 pt-10 text-center" data-quiniela-join>
+    <Marco fondo={posters[0]}>
       <NavLabel label={ceremony.title} />
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-star">{ceremony.title}</p>
-      <div className="space-y-2">
-        <p className="text-sm text-fog">{group.ownerName} te reta en</p>
-        <h1 className="font-serif text-[2.1rem] leading-[1.05] text-paper">{group.name}</h1>
-      </div>
-      <p className="text-sm text-fog">
-        Elige quién gana cada categoría y la noche de la ceremonia ve quién atinó más. Al entrar, el grupo verá tu boleta y
-        tú la de los demás.
-      </p>
-      <QuinielaGroupJoin token={token} />
-    </div>
+      <section className="ex-tarjeta" data-quiniela-join>
+        <Abanico posters={posters} />
+        <div className="qn-reto">
+          <PersonAvatar person={{ id: group.ownerId, name: group.ownerName }} size={44} />
+          <p className="qn-dice">
+            {group.ownerName} te reta en la {ceremony.title.charAt(0).toLowerCase()}
+            {ceremony.title.slice(1)}
+          </p>
+          <h1 className="ex-sf">{group.name}</h1>
+          <p className="qn-dice">
+            Di quién gana cada categoría y vean quién atina más. {people > 1 ? `Ya son ${people}; ` : ""}
+            {people > 1 ? "al" : "Al"} entrar, todos ven tu boleta y tú la de los demás.
+          </p>
+          <QuinielaGroupJoin token={token} />
+        </div>
+      </section>
+    </Marco>
   );
 }

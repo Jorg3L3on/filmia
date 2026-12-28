@@ -5,7 +5,7 @@ import { after, before, it } from "node:test";
 import { asc, eq, inArray } from "drizzle-orm";
 import { catalog, db, titles } from "@/db";
 import { bingoCardOf } from "@/lib/juegos/bingo/core";
-import { loadBingo, suggestForSquare } from "@/lib/juegos/bingo/store";
+import { alreadyOut, loadBingo, suggestForSquare } from "@/lib/juegos/bingo/store";
 import { describeWithDb } from "@/lib/test-support/local-db";
 import { seeder } from "@/lib/test-support/seed";
 
@@ -88,5 +88,17 @@ describeWithDb("Bingo del mes (FIL-I55-2)", () => {
       view.table.map((row) => row.name),
       view.table.some((row) => row.me) ? ["Tú"] : [],
     );
+  });
+
+  it("a film that is not out yet is never suggested (FIL-142)", () => {
+    const today = "2026-12-28";
+    const film = (year: number | null, mxReleaseDate: string | null, imdbVotes: number | null = null) => alreadyOut({ year, mxReleaseDate, imdbVotes }, today);
+    assert.equal(film(1994, null), true);
+    assert.equal(film(2026, "2026-12-28"), true);
+    assert.equal(film(2026, "2026-12-29", 500), false);
+    assert.equal(film(2027, null, 500), false);
+    assert.equal(film(2026, null, 0), false, "this year's, with no date and nobody who saw it");
+    assert.equal(film(2026, null, 40), true);
+    assert.equal(film(null, null, 40), false);
   });
 });

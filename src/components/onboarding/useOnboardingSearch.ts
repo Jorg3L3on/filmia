@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { searchTmdbDiscover } from "@/app/actions/metadata";
+import { answerOr } from "@/lib/action-answer";
 import type { TmdbCatalogResult } from "@/lib/tmdb";
 import {
   SEARCH_DEBOUNCE_MS,
@@ -9,6 +10,9 @@ import {
   readSearchCache,
   writeSearchCache,
 } from "@/lib/search-session";
+
+/** What a search that never arrived brings: nothing, and its error. */
+const NO_RESULTS = { results: [], director: null, page: 1, totalPages: 0, total: 0 };
 
 type Options = {
   enabled: boolean;
@@ -23,7 +27,8 @@ export const useOnboardingSearch = ({ enabled, year = null, kind = null }: Optio
   const [results, setResults] = useState<TmdbCatalogResult[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
-  const [isSearching, startSearch] = useTransition();
+  /** From the first letter to the answer. Plain state: a slow search never holds a step change. */
+  const [isSearching, setIsSearching] = useState(false);
   const requestId = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -43,6 +48,8 @@ export const useOnboardingSearch = ({ enabled, year = null, kind = null }: Optio
       }
       const cached = readSearchCache(trimmed);
       if (cached) {
+        requestId.current += 1;
+        setIsSearching(false);
         setResults(filter(cached.results));
         setError(cached.error);
         setHasSearched(true);
@@ -50,16 +57,20 @@ export const useOnboardingSearch = ({ enabled, year = null, kind = null }: Optio
       }
       const id = requestId.current + 1;
       requestId.current = id;
-      startSearch(async () => {
-        const { results: hits, error: searchError } = await searchTmdbDiscover(trimmed);
+      setIsSearching(true);
+      void (async () => {
+        const { results: hits, error: searchError } = await answerOr(() => searchTmdbDiscover(trimmed), (error) => ({ ...NO_RESULTS, error }));
         if (id !== requestId.current) {
           return;
         }
-        writeSearchCache(trimmed, { results: hits, error: searchError ?? null });
+        if (!searchError) {
+          writeSearchCache(trimmed, { results: hits, error: null });
+        }
         setResults(filter(hits));
         setError(searchError ?? null);
         setHasSearched(true);
-      });
+        setIsSearching(false);
+      })();
     },
     [enabled, filter],
   );
@@ -75,8 +86,12 @@ export const useOnboardingSearch = ({ enabled, year = null, kind = null }: Optio
       setResults([]);
       setHasSearched(false);
       setError(null);
+      setIsSearching(false);
       return;
     }
+    // Older results stay in sight while the new ones come, but they can no longer be tapped.
+    requestId.current += 1;
+    setIsSearching(enabled);
     timer.current = setTimeout(() => run(value), SEARCH_DEBOUNCE_MS);
   };
 

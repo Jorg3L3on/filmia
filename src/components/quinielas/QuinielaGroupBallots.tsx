@@ -1,23 +1,64 @@
-import { cn } from "@/lib/cn";
+import { Trazo } from "@/components/juegos/portada/Trazos";
+import { PosterImage } from "@/components/PosterImage";
+import { Caras } from "@/components/quinielas/Marco";
 import type { GroupBallots } from "@/lib/quinielas/groups";
-import type { BallotCategory } from "@/lib/quinielas/view";
+import { groupPicks, joinNames, type BallotCategory } from "@/lib/quinielas/view";
 
-const Mark = ({ hit }: { hit: boolean }) => (
-  <span
-    className={cn("grid size-4 shrink-0 place-items-center rounded-full text-ink", hit ? "bg-success" : "bg-danger")}
-    role="img"
-    aria-label={hit ? "acertó" : "falló"}
-  >
-    <svg viewBox="0 0 24 24" className="size-2.5" fill="none" stroke="currentColor" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {hit ? <path d="M5 12.5l4.5 4.5L19 7.5" /> : <path d="M6 6l12 12M18 6L6 18" />}
-    </svg>
-  </span>
-);
+/** Categories shown before «Ver las demás». */
+const A_LA_VISTA = 6;
+
+type VotosProps = {
+  category: BallotCategory;
+  group: GroupBallots;
+  winnerId: string | undefined;
+};
+
+const Voto = ({ category, group, winnerId }: VotosProps) => {
+  const picks = groupPicks(category, group.ballots);
+  const winner = winnerId ? category.nominees.find((nominee) => nominee.id === winnerId) : null;
+  return (
+    <li className="ex-tarjeta is-lisa qn-voto" data-ballot-category={category.id}>
+      <h3>{category.label}</h3>
+      {winner ? (
+        <p>
+          Ganó {winner.name}
+          {picks.some((pick) => pick.nominee.id === winnerId) ? "." : ". Nadie le atinó."}
+        </p>
+      ) : null}
+      {picks.length > 0 ? (
+        <ul>
+          {picks.map(({ nominee, voters }) => {
+            const people = voters.map((index) => group.members[index]!);
+            const hit = nominee.id === winnerId;
+            return (
+              <li key={nominee.id}>
+                <span className="ex-poster">
+                  <PosterImage name={nominee.name} posterPath={nominee.posterPath} ratio="fill" sizes="52px" tmdbSize="w185" />
+                </span>
+                <div>
+                  <b>{nominee.name}</b>
+                  <Caras people={people} />
+                  <span className="is-quien">{joinNames(people.map((person) => (person.isYou ? "Tú" : person.name)))}</span>
+                  {winnerId ? (
+                    <span data-tono={hit ? "bien" : "mal"} className="inline-flex items-center gap-1">
+                      <Trazo name={hit ? "ok" : "x"} size={15} />
+                      {hit ? "Acierto" : "Fallo"}
+                    </span>
+                  ) : null}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+    </li>
+  );
+};
 
 /**
- * «Las boletas» (FIL-I51-13): how each member voted in every category. Being in the group means
- * sharing your ballot with it (Jorge), so it shows at any time; once a category has a winner, each
- * pick is marked as a hit or a miss.
+ * «Las boletas» (FIL-I51-13, FIL-137): in each category, the posters the group chose and who chose
+ * them. Being in the group means sharing your ballot with it (Jorge), so it shows at any time; once a
+ * category has a winner, each pick is a hit or a miss. The ones nobody voted yet are one line.
  */
 export const QuinielaGroupBallots = ({
   categories,
@@ -28,36 +69,35 @@ export const QuinielaGroupBallots = ({
   group: GroupBallots;
   /** categoryId → winning nomineeId, for the categories announced so far. */
   winners: Readonly<Record<string, string>>;
-}) => (
-  <ol className="flex flex-col gap-2.5" aria-label="Las boletas del grupo" data-quiniela-group-ballots>
-    {categories.map((category) => {
-      const winnerId = winners[category.id];
-      const winner = winnerId ? category.nominees.find((nominee) => nominee.id === winnerId) : null;
-      return (
-        <li key={category.id} className="rounded-2xl border border-chrome bg-surface p-3" data-ballot-category={category.id}>
-          <div className="flex items-baseline justify-between gap-3">
-            <h3 className="text-[11px] font-semibold uppercase tracking-[0.1em] text-fog">{category.short}</h3>
-            {winner ? <span className="truncate text-xs text-star">Ganó {winner.name}</span> : null}
-          </div>
-          <ul className="mt-2 flex flex-col gap-1.5">
-            {group.members.map((member, index) => {
-              const pickId = group.ballots[index]?.[category.id];
-              const pick = pickId ? category.nominees.find((nominee) => nominee.id === pickId) : null;
-              return (
-                <li key={index} className="flex items-center gap-2 text-sm">
-                  <span className={cn("w-16 shrink-0 truncate", member.isYou ? "font-semibold text-paper" : "text-fog")}>
-                    {member.isYou ? "Tú" : member.name}
-                  </span>
-                  <span className={cn("min-w-0 flex-1 truncate", pick ? "text-paper" : "text-faint")}>
-                    {pick ? pick.name : "Sin voto"}
-                  </span>
-                  {winnerId && pick ? <Mark hit={pickId === winnerId} /> : null}
-                </li>
-              );
-            })}
-          </ul>
-        </li>
-      );
-    })}
-  </ol>
-);
+}) => {
+  const voted = categories.filter((category) => winners[category.id] || group.ballots.some((ballot) => ballot[category.id]));
+  const empty = categories.length - voted.length;
+  const draw = (category: BallotCategory) => <Voto key={category.id} category={category} group={group} winnerId={winners[category.id]} />;
+  const rest = voted.slice(A_LA_VISTA);
+  return (
+    <div className="qn-votos" data-quiniela-group-ballots>
+      {voted.length > 0 ? (
+        <ol className="qn-votos" aria-label="Las boletas del grupo">
+          {voted.slice(0, A_LA_VISTA).map(draw)}
+        </ol>
+      ) : null}
+      {rest.length > 0 ? (
+        <details className="qn-mas">
+          <summary className="ex-vidrio ex-boton ex-toca">{rest.length === 1 ? "Ver 1 categoría más" : `Ver ${rest.length} categorías más`}</summary>
+          <ol className="qn-votos" aria-label="Más boletas del grupo">
+            {rest.map(draw)}
+          </ol>
+        </details>
+      ) : null}
+      {empty > 0 ? (
+        <p className="qn-nota" data-quiniela-empty>
+          {voted.length === 0
+            ? "Nadie ha votado todavía. Aquí verán qué eligió cada quien."
+            : empty === 1
+              ? "Falta 1 categoría sin votos del grupo."
+              : `Faltan ${empty} categorías sin votos del grupo.`}
+        </p>
+      ) : null}
+    </div>
+  );
+};

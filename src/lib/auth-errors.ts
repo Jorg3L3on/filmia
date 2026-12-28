@@ -3,7 +3,7 @@ import { GOOGLE_SIGN_IN_ERRORS } from "@/lib/google-oauth";
 const CREDENTIALS_SIGNIN = "CredentialsSignin";
 
 const GOOGLE_MESSAGES: Record<(typeof GOOGLE_SIGN_IN_ERRORS)[number], string> = {
-  disabled: "El acceso con Google no está configurado en esta instancia.",
+  disabled: "Entrar con Google no está disponible por ahora. Usa tu correo.",
   denied: "Cancelaste el acceso con Google.",
   state: "La sesión con Google caducó. Vuelve a intentarlo.",
   token: "No se pudo verificar tu cuenta de Google. Reintenta en unos segundos.",
