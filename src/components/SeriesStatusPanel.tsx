@@ -15,12 +15,8 @@ import { seriesStatusListSlug } from "@/lib/series-status-lists";
 import { showToast } from "@/lib/toast";
 import { TOAST_COPY, toastPoster } from "@/lib/toast-alerts";
 import { useStickyOptimistic } from "@/lib/use-optimistic-action";
-import {
-  eyebrowClass,
-  fieldClass,
-  focusRing,
-  wellClass,
-} from "@/lib/ui";
+import { sectionTitleClass } from "@/components/ficha/section-title";
+import { eyebrowClass, fieldClass, focusRing } from "@/lib/ui";
 
 type SeriesStatusPanelProps = {
   titleId: string;
@@ -39,8 +35,6 @@ const statusListName = (status: SeriesStatus | null) => {
   const slug = seriesStatusListSlug(status);
   return SERIES_STATUS_LISTS.find((list) => list.slug === slug)?.name;
 };
-
-const fieldLabel = "text-[11px] font-medium uppercase tracking-[0.18em] text-fog";
 
 const sameSeriesState = (left: SeriesState, right: SeriesState) =>
   left.status === right.status && left.season === right.season;
@@ -61,11 +55,21 @@ export const SeriesStatusPanel = ({
     seriesSeason != null ? String(seriesSeason) : "",
   );
   const [seasonError, setSeasonError] = useState<string | null>(null);
-  const seasonHint = formatSeriesSeason(value.season);
+
+  /** The number went blank with the status: when that save fails, it comes back too. */
+  const clearing = async (save: Promise<unknown>, draft: string) => {
+    try {
+      await save;
+    } catch (caught) {
+      setSeasonDraft(draft);
+      throw caught;
+    }
+  };
 
   const handleStatus = (status: SeriesStatus) => {
     const nextStatus = value.status === status ? null : status;
     const listName = statusListName(nextStatus);
+    const draft = seasonDraft;
     if (nextStatus == null) {
       setSeasonDraft("");
     }
@@ -75,7 +79,7 @@ export const SeriesStatusPanel = ({
         season: nextStatus == null ? null : value.season,
       },
       async () => {
-        await setSeriesStatus(titleId, nextStatus == null ? "NONE" : nextStatus);
+        await clearing(setSeriesStatus(titleId, nextStatus == null ? "NONE" : nextStatus), draft);
         showToast({
           title: nextStatus ? TOAST_COPY.seriesStatusUpdated : TOAST_COPY.seriesStatusCleared,
           description: listName ? `También en ${listName}` : undefined,
@@ -87,9 +91,10 @@ export const SeriesStatusPanel = ({
   };
 
   const handleClear = () => {
+    const draft = seasonDraft;
     setSeasonDraft("");
     const save = async () => {
-      await setSeriesStatus(titleId, "NONE");
+      await clearing(setSeriesStatus(titleId, "NONE"), draft);
       showToast({ title: TOAST_COPY.seriesStatusCleared, poster });
     };
     run({ status: null, season: null }, save, "status");
@@ -109,21 +114,24 @@ export const SeriesStatusPanel = ({
 
     const save = async () => {
       await setSeriesSeason(titleId, formData);
-      showToast({ title: TOAST_COPY.seriesStatusUpdated, description: season == null ? undefined : `Temporada ${season}`, poster });
+      showToast({
+        title: season == null ? "Temporada quitada" : "Temporada guardada",
+        description: formatSeriesSeason(season) ?? undefined,
+        poster,
+      });
     };
     run({ ...value, season }, save, "season");
   };
 
   return (
-    <section className={`${wellClass} space-y-4 p-5`} aria-label="Estado de la serie">
+    <section className="ficha-panel space-y-4" aria-label="Estado de la serie">
       <header className="space-y-1">
         <p className={eyebrowClass}>Serie</p>
-        <h2 className="font-serif text-xl text-paper">
+        <h2 className={sectionTitleClass}>
           {value.status ? SERIES_STATUS_LABEL[value.status] : "¿En qué vas?"}
         </h2>
         <p className="text-sm text-fog">
-          Sin checklist de episodios. Solo viendo, terminada o abandonada
-          {seasonHint ? ` · ${seasonHint}` : ""}.
+          Di si la estás viendo, si la terminaste o si la dejaste.{value.season != null ? ` Vas en la temporada ${value.season}.` : ""}
         </p>
       </header>
 
@@ -148,11 +156,9 @@ export const SeriesStatusPanel = ({
                   : `Marcar como ${SERIES_STATUS_LABEL[status]}`
               }
               className={cn(
-                "rounded-full border px-3 py-1.5 text-xs font-medium uppercase tracking-wide transition",
+                "vidrio vidrio-toque press-scale min-h-9 px-3.5 text-sm font-medium",
                 focusRing,
-                isCurrent
-                  ? "border-white bg-white text-[#14181d]"
-                  : "border-chrome text-fog hover:border-line-hover hover:text-paper",
+                isCurrent && "vidrio-elegido",
               )}
             >
               {SERIES_STATUS_LABEL[status]}
@@ -163,7 +169,7 @@ export const SeriesStatusPanel = ({
 
       <form onSubmit={handleSeason} className="flex flex-wrap items-end gap-3">
         <label className="block max-w-[9rem] space-y-1.5">
-          <span className={fieldLabel}>Temporada actual</span>
+          <span className="block text-sm text-fog">Temporada actual</span>
           <input
             type="number"
             name="seriesSeason"
@@ -188,7 +194,7 @@ export const SeriesStatusPanel = ({
       {value.status ? (
         <Button
           type="button"
-          variant="ghost"
+          variant="secondary"
           onClick={handleClear}
           disabled={isSaving("status")}
           aria-label="Quitar estado de la serie"
@@ -198,7 +204,7 @@ export const SeriesStatusPanel = ({
       ) : null}
 
       {error || seasonError ? (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="vidrio-aviso">
           {error ?? seasonError}
         </p>
       ) : null}

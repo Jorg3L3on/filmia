@@ -3569,6 +3569,11 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
     margin-top: 0;
   }
 
+  /* The fixed back and share buttons live in the head: the glass panels scroll under them (FIL-145). */
+  .ficha-head {
+    z-index: 1;
+  }
+
   /* FIL-I44-7: the actions come before the synopsis, so «Ver esta noche» and the four-action
      group land above the dock instead of under it (the synopsis opens with «Más» below). */
   .ficha-body-a {
@@ -3586,48 +3591,11 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   }
 }
 
-/* Short phones (375×667): even first, a long title pushes the actions under the dock. There
-   they keep their place after the synopsis and stick above the dock while the page is at the
-   top, with a veil over the text behind them (the pattern of FIL-I24-2).
-   Only the head with the poster (FIL-129): the photo head names its own areas («info», «body»),
-   so these left its body in an implicit column that squeezed the title column to zero width. It
-   keeps the order of every other phone and gives up some photo instead (see «is-photo» below). */
+/* Short phones (375×667) without a photo: the actions keep their place under the title, like on every
+   other phone, and the poster gives up height so they land above the dock (FIL-145). */
 @media (max-width: 639px) and (max-height: 760px) {
-  /* The body's children join the head's grid, so the sticky actions can rise over the whole
-     head instead of only inside the body. */
-  /* Doubled class: the base .ficha-head rule comes later in this file. */
-  .ficha-head.ficha-head:not(:has(.ficha-backdrop-a.is-photo)) {
-    grid-template-areas: "poster" "info" "synopsis" "actions";
-  }
-
-  .ficha-head:not(:has(.ficha-backdrop-a.is-photo)) .ficha-body-a {
-    display: contents;
-  }
-
-  .ficha-head:not(:has(.ficha-backdrop-a.is-photo)) .ficha-body-a > * {
-    grid-area: synopsis;
-    width: 100%;
-    max-width: 34rem;
-  }
-
-  .ficha-head:not(:has(.ficha-backdrop-a.is-photo)) .ficha-body-a > :is(.ficha-actions-a, .ficha-actions-skeleton) {
-    grid-area: actions;
-    order: 0;
-  }
-
-  .ficha-head:not(:has(.ficha-backdrop-a.is-photo)) .ficha-body-a > .ficha-actions-a {
-    position: sticky;
-    bottom: calc(max(0.75rem, env(safe-area-inset-bottom)) + 4.75rem);
-    z-index: 2;
-  }
-
-  .ficha-head:not(:has(.ficha-backdrop-a.is-photo)) .ficha-body-a > .ficha-actions-a::before {
-    content: "";
-    position: absolute;
-    inset: -28px -16px -12px;
-    z-index: -1;
-    pointer-events: none;
-    background: linear-gradient(180deg, transparent, rgb(14 17 20 / 0.9) 30%);
+  .ficha-head:not(:has(.ficha-backdrop-a.is-photo)) .ficha-poster-a > * {
+    width: 30vw;
   }
 }
 
@@ -5343,52 +5311,17 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   mask-image: linear-gradient(#000 60%, transparent);
 }
 
-.ficha-action-group {
-  border: 1px solid var(--glass-border);
-  border-radius: 1.375rem;
-  background-color: var(--glass-fill-solid);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.08),
-    inset 0 0 6px -3px rgb(255 255 255 / 0.3),
-    var(--glass-shadow-panel);
+/* FIL-I91-2: one glass circle per ficha action, icon only (Cine's disc, 48 px for the thumb). */
+.ficha-circle.cine-disco {
+  width: 3rem;
+  height: 3rem;
 }
 
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .ficha-action-group {
-    background-color: var(--glass-fill);
-    -webkit-backdrop-filter: blur(28px) saturate(120%);
-    backdrop-filter: blur(28px) saturate(120%);
-  }
-}
-
-/* FIL-I91-2: one glass circle per ficha action, icon only. */
-.ficha-circle {
-  border: 1px solid var(--glass-border);
-  background-color: var(--glass-fill-solid);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.14),
-    inset 0 0 6px -3px rgb(255 255 255 / 0.3),
-    var(--glass-shadow-panel);
-}
-
-.ficha-circle[aria-pressed="true"],
-.ficha-circle[aria-expanded="true"] {
-  border-color: rgb(255 255 255 / 0.28);
-}
-
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .ficha-circle {
-    background-color: var(--glass-fill);
-    -webkit-backdrop-filter: blur(28px) saturate(120%);
-    backdrop-filter: blur(28px) saturate(120%);
-  }
-}
-
-/* FIL-I92-1: an active action turns its glass circle white (no orange). After the @supports rule. */
-.ficha-circle.is-on {
-  background-color: var(--paper);
-  border-color: transparent;
-  color: var(--ink);
+/* FIL-I92-1: an active action turns its glass circle white (no orange). */
+.ficha-circle.is-on,
+.ficha-circle.is-on:hover {
+  color: #14181d;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.96), rgb(255 255 255 / 0.84));
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -5422,7 +5355,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 
 .person-initials {
   background:
-    radial-gradient(120% 90% at 30% 20%, color-mix(in oklab, var(--accent) 34%, transparent), transparent 70%),
+    radial-gradient(120% 90% at 30% 20%, rgb(255 255 255 / 0.16), transparent 70%),
     linear-gradient(160deg, color-mix(in oklab, var(--paper) 14%, var(--well)), var(--well));
 }
 
@@ -5586,6 +5519,9 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   --accent-hover: rgb(255 255 255 / 0.78);
   --accent-rgb: 255 255 255;
   --accent-tint: #ffffff;
+  /* Grey text over the film's colour: 4.5 to 1 on every tone (FIL-145). */
+  --fog: #b6bec5;
+  --mist: #b6bec5;
   position: relative;
   isolation: isolate;
 }

@@ -2,7 +2,9 @@
 
 import { and, eq } from "drizzle-orm";
 import { db, titles, type SeriesStatus } from "@/db";
+import { FUTURE_DATE_ERROR, isFutureDiaryDate } from "@/lib/diary-date";
 import {
+  parseOptionalDate,
   parseOptionalReview,
   parseRating,
   parseSeriesSeason,
@@ -102,6 +104,9 @@ export const addTitleFromTmdb = async (
   input: AddTitleFromTmdbInput,
 ): Promise<AddTitleFromTmdbResult> => {
   const userId = await requireUserId();
+  if (input.destination === "watched" && isFutureDiaryDate(parseOptionalDate(input.watchedAt ?? null))) {
+    return { ok: false, error: FUTURE_DATE_ERROR };
+  }
   const result = await upsertTitleFromTmdbForUser(userId, input);
 
   if (result.ok) {

@@ -40,6 +40,7 @@ import {
 import { getCinemaRelease } from "@/lib/cine";
 import { isPrerelease, mxToday } from "@/lib/cine-core";
 import { getWatchProvidersForTitle } from "@/lib/watch-providers-cache";
+import { ownTitleIds, sagaPartIds } from "@/lib/ficha-vista-sigue-store";
 import { getFichaSaga } from "@/lib/saga/store";
 import { SagaPillSlot, SagaSection } from "@/components/ficha/saga/SagaSection";
 import {
@@ -158,6 +159,11 @@ const TitlePreview = async ({
     getRelatedTitles("", parseStoredTmdbGenres(full.tmdbGenres).map((genre) => genre.id)),
   );
 
+  // The saga's section already shows its parts (FIL-145).
+  const shownTitleIdsPromise = sagaPromise
+    .then((found) => ownTitleIds(userId, sagaPartIds(found)))
+    .catch(() => new Set<string>());
+
   return (
     <article className="ficha-page space-y-8" style={fichaTintStyle(title.posterAmbient)}>
       <FichaVisit
@@ -218,7 +224,7 @@ const TitlePreview = async ({
       <SagaSection sagaPromise={sagaPromise} userIdPromise={Promise.resolve(userId)} />
 
       <Suspense fallback={null}>
-        <TitleRelatedBlock relatedPromise={relatedPromise} />
+        <TitleRelatedBlock relatedPromise={relatedPromise} shownPromise={shownTitleIdsPromise} />
       </Suspense>
     </article>
   );

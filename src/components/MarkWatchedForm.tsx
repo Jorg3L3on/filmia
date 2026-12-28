@@ -137,6 +137,7 @@ export const MarkWatchedForm = ({
             type="date"
             name="watchedAt"
             defaultValue={defaultDate}
+            max={todayDateInput()}
             required
             aria-label="Fecha en que la viste"
             className={cn(fieldClass, "date-field", isCompact && "px-2 py-1 text-xs")}

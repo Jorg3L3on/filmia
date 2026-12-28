@@ -95,15 +95,15 @@ const RatingSheetFields = ({
             maxLength={noteMax}
             rows={3}
             placeholder="Escribe una nota corta (opcional)"
-            className={cn(fieldClass, "resize-none bg-canvas")}
+            className={cn(fieldClass, "resize-none")}
           />
-          <span className="block text-right text-[11px] text-mist" aria-live="polite">
+          <span className="block text-right text-sm text-mist" aria-live="polite">
             {note.length}/{noteMax}
           </span>
         </label>
 
         {error ? (
-          <p role="alert" className="text-sm text-danger">
+          <p role="alert" className="vidrio-aviso">
             {error}
           </p>
         ) : null}
@@ -113,7 +113,8 @@ const RatingSheetFields = ({
           onClick={handleSave}
           pending={pending}
           pendingLabel="Guardando…"
-          className="w-full py-3"
+          size="lg"
+          className="w-full"
         >
           Guardar
         </Button>

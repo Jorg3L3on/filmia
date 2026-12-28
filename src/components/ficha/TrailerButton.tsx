@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 import { useBackToClose } from "@/lib/use-back-to-close";
 import { isRemoteImage } from "@/lib/tmdb-images";
 import { trailerEmbedUrl } from "@/lib/tmdb-trailer";
-import { focusRing } from "@/lib/ui";
+import { focusRing, glassIconClass } from "@/lib/ui";
 
 /** What the ficha needs to open a trailer: the YouTube key and the backdrop that holds the frame. */
 export type FichaTrailer = {
@@ -21,7 +21,7 @@ type TrailerButtonProps = {
 };
 
 /**
- * «▶ Tráiler» (FIL-I15-2), the white button of the ficha's actions (FIL-I92-1): a black, full-screen modal <dialog> with a 16:9
+ * «▶ Tráiler» (FIL-I15-2), the main button of the ficha's actions (FIL-I92-1): a black, full-screen modal <dialog> with a 16:9
  * youtube-nocookie embed. The iframe only exists while the dialog is open, so
  * nothing loads or plays inline in the ficha and closing stops the video. The
  * backdrop holds the frame until the player has loaded.
@@ -71,7 +71,7 @@ export const TrailerButton = ({ trailerKey, titleName, backdropSrc }: TrailerBut
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         className={cn(
-          "press-scale relative flex h-[3.25rem] w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-paper px-6 text-base font-semibold text-ink sm:w-auto sm:min-w-[11rem] sm:px-9",
+          "cine-cristal press-scale h-[3.25rem] w-full sm:w-auto sm:min-w-[11rem]",
           focusRing,
         )}
       >
@@ -136,8 +136,8 @@ export const TrailerButton = ({ trailerKey, titleName, backdropSrc }: TrailerBut
           ref={closeRef}
           aria-label="Cerrar tráiler"
           className={cn(
-            "absolute right-[max(0.75rem,env(safe-area-inset-right))] top-[max(0.75rem,env(safe-area-inset-top))] inline-flex size-11 items-center justify-center rounded-full bg-white/12 text-paper backdrop-blur transition hover:bg-white/20",
-            focusRing,
+            "absolute right-[max(0.75rem,env(safe-area-inset-right))] top-[max(0.75rem,env(safe-area-inset-top))] size-11",
+            glassIconClass,
           )}
         >
           <CloseGlyph />

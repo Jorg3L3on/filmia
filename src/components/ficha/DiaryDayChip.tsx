@@ -8,7 +8,7 @@ export const DiaryDayChip = ({ log }: { log: DiaryLog }) => (
   <Link
     href={diaryMonthHref(log.date)}
     className={cn(
-      "relative inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-success/35 bg-success-well/85 px-3 text-[13px] font-medium text-success backdrop-blur-md",
+      "vidrio inline-flex h-11 shrink-0 items-center gap-1.5 px-3.5 text-sm font-medium backdrop-blur-md",
       focusRing,
     )}
   >

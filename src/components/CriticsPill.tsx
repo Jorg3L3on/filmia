@@ -20,7 +20,7 @@ type CriticsPillProps = {
 
 // Each segment links out; the ::after stretches the 28 px row to a 44 px touch target.
 const segment = cn(
-  "relative inline-flex h-7 items-center gap-1 px-2.5 text-xs font-semibold text-paper after:absolute after:inset-x-0 after:-inset-y-2 motion-safe:transition-transform motion-safe:active:scale-[0.97]",
+  "relative inline-flex h-7 items-center gap-1 px-2.5 text-sm font-semibold text-paper after:absolute after:inset-x-0 after:-inset-y-2 motion-safe:transition-transform motion-safe:active:scale-[0.97]",
   focusRing,
 );
 
@@ -81,7 +81,7 @@ export const CriticsPill = ({ name, imdbRating, imdbHref, rtScore, metascore }: 
       >
         <span
           className={cn(
-            "inline-flex size-[18px] items-center justify-center rounded-[4px] text-[10px] font-bold tabular-nums",
+            "inline-flex size-[18px] items-center justify-center rounded-[4px] text-[11px] font-bold tabular-nums",
             METACRITIC_SWATCH[metacriticTier(metascore)],
           )}
         >
@@ -96,7 +96,7 @@ export const CriticsPill = ({ name, imdbRating, imdbHref, rtScore, metascore }: 
   }
 
   return (
-    <span className="liquid-glass liquid-glass-pill relative inline-flex h-7 items-center rounded-full" role="group" aria-label="Calificaciones">
+    <span className="vidrio inline-flex h-7 items-center backdrop-blur-md" role="group" aria-label="Calificaciones">
       {parts.flatMap((part, index) => (index === 0 ? [part] : [<Divider key={`d${index}`} />, part]))}
     </span>
   );

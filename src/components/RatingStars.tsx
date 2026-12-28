@@ -101,7 +101,7 @@ const StarShape = ({
 }) => (
   <svg
     viewBox="0 0 24 24"
-    className={cn("text-star drop-shadow-[0_0_10px_rgba(240,193,74,0.35)]", className)}
+    className={cn("text-star", className)}
     aria-hidden="true"
   >
     <defs>

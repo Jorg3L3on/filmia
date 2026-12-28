@@ -29,6 +29,7 @@ import { LosTuyos } from "@/components/ficha/vista/LosTuyos";
 import { losTuyosOf } from "@/lib/ficha/los-tuyos";
 import LoQueSigue from "@/components/ficha/vista/LoQueSigue";
 import SiTeGusto from "@/components/ficha/vista/SiTeGusto";
+import { loadGusto, loadSigue, ownTitleIds, sagaPartIds } from "@/lib/ficha-vista-sigue-store";
 import { VistaSection } from "@/components/ficha/vista/VistaSection";
 import { TuFuncion } from "@/components/ficha/vista/TuFuncion";
 import { hasCritica, TuVsCritica } from "@/components/ficha/vista/TuVsCritica";
@@ -213,6 +214,21 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
 
   // A watched film puts what is yours first and what is always the same last (FIL-I95).
   const yaLaViste = isYaLaViste(title);
+  // One film, one card (FIL-145): the saga's parts live in its section, so the blocks after it skip
+  // them, and each block skips what the one before it already shows.
+  const sagaIdsPromise = sagaPromise.then(sagaPartIds, () => sagaPartIds(null));
+  const siguePromise = yaLaViste
+    ? loadSigue({ tmdbId: title.tmdbId, sagaPromise, peoplePromise, userIdPromise: requireUserId() })
+    : Promise.resolve(null);
+  const shownPromise = Promise.all([sagaIdsPromise, siguePromise]).then(
+    ([sagaIds, sigue]) => new Set([...sagaIds, ...(sigue ? [sigue.entry.tmdbId] : [])]),
+  );
+  const gustoPromise = yaLaViste
+    ? loadGusto({ tmdbId: title.tmdbId, shownPromise, userIdPromise: requireUserId() })
+    : Promise.resolve([]);
+  const shownTitleIdsPromise = Promise.all([requireUserId(), shownPromise, gustoPromise])
+    .then(([userId, shown, gusto]) => ownTitleIds(userId, [...shown, ...gusto.map((film) => film.tmdbId)]))
+    .catch(() => new Set<string>());
   const synopsis = (
     <Suspense fallback={null}>
       <TitleSynopsisBlock storedOverview={title.overview} extrasPromise={extrasPromise} />
@@ -324,17 +340,12 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
             ),
             "lo-que-sigue": (
               <Suspense fallback={null}>
-                <LoQueSigue
-                  tmdbId={title.tmdbId}
-                  sagaPromise={sagaPromise}
-                  peoplePromise={peoplePromise}
-                  userIdPromise={requireUserId()}
-                />
+                <LoQueSigue siguePromise={siguePromise} userIdPromise={requireUserId()} />
               </Suspense>
             ),
             "si-te-gusto": (
               <Suspense fallback={null}>
-                <SiTeGusto tmdbId={title.tmdbId} userIdPromise={requireUserId()} />
+                <SiTeGusto gustoPromise={gustoPromise} />
               </Suspense>
             ),
           }}
@@ -357,7 +368,8 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
         />
       ) : null}
 
-      {title.watchedAt ? (
+      {/* A watched film has its entry in «Tu función»: here only series (FIL-145). */}
+      {title.watchedAt && !yaLaViste ? (
         <FichaWatchedSection
           titleId={title.id}
           titleName={title.name}
@@ -375,7 +387,7 @@ const TitleDetail = async ({ params, searchParams }: TitlePageProps) => {
       <SagaSection sagaPromise={sagaPromise} userIdPromise={requireUserId()} />
 
       <Suspense fallback={null}>
-        <TitleRelatedBlock relatedPromise={relatedPromise} />
+        <TitleRelatedBlock relatedPromise={relatedPromise} shownPromise={shownTitleIdsPromise} />
       </Suspense>
 
       {yaLaViste ? (
