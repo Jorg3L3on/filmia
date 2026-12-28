@@ -1,7 +1,14 @@
 import { DECK_SIZE } from "@/lib/ver-juntos/core";
 
 /** FIL-I83-4 · the notices of the swipe screen: each one says what happened and what to do. */
-export type Notice = { kind: "preparando" | "sin-titulos" | "pocos-titulos" | "sin-conexion" | "no-guardado" | "sin-sala"; title: string; body: string };
+export type Notice = { kind: "preparando" | "sin-titulos" | "pocos-titulos" | "sin-conexion" | "no-guardado" | "sin-sala" | "cambiaron"; title: string; body: string };
+
+/** FIL-141 · the answer was for a card that is no longer there. */
+export const CARDS_CHANGED: Notice = {
+  kind: "cambiaron",
+  title: "Las tarjetas cambiaron",
+  body: "Alguien entró o empezó otra ronda. Tu última respuesta no contó; sigue con esta.",
+};
 
 /** How long an empty deck counts as «being prepared» before it means there were not enough titles. */
 export const PREPARING_MS = 60_000;

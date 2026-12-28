@@ -14,3 +14,15 @@ export const takeRoomChanged = () => {
   changed = false;
   return was;
 };
+
+/**
+ * FIL-141 · an answer reached a card that is no longer in play. The deck that replaces it says so above
+ * its buttons (a toast would cover them), once.
+ */
+let cardsChanged = false;
+
+export const noteCardsChanged = (value: boolean) => {
+  cardsChanged = value;
+};
+
+export const cardsJustChanged = () => cardsChanged;

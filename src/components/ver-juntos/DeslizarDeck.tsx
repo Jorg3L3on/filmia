@@ -4,12 +4,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { undoVote, voteCard } from "@/app/actions/ver-juntos";
 import { NoticeBox } from "@/app/ver-juntos/deslizar/NoticeBox";
-import { voteFailureNotice, type Notice } from "@/app/ver-juntos/deslizar/notices";
+import { CARDS_CHANGED, voteFailureNotice, type Notice } from "@/app/ver-juntos/deslizar/notices";
 import { Button } from "@/components/Button";
 import { PosterImage } from "@/components/PosterImage";
-import { markRoomChanged } from "@/components/ver-juntos/room-changed";
+import { cardsJustChanged, markRoomChanged, noteCardsChanged } from "@/components/ver-juntos/room-changed";
 import { cn } from "@/lib/cn";
-import { showToast } from "@/lib/toast";
 import { SWIPE_THRESHOLD, swipeVerdict, type RoomCard } from "@/lib/ver-juntos/core";
 import { focusRing, glassIconClass } from "@/lib/ui";
 
@@ -45,7 +44,7 @@ export function DeslizarDeck({ roomId, cards, initialVoted, doneHref, doneLabel,
   const [voted, setVoted] = useState<string[]>(initialVoted);
   const [dx, setDx] = useState(0);
   const [leaving, setLeaving] = useState<{ id: string; yes: boolean } | null>(null);
-  const [error, setError] = useState<Notice | null>(null);
+  const [error, setError] = useState<Notice | null>(() => (cardsJustChanged() ? CARDS_CHANGED : null));
   const [dragging, setDragging] = useState(false);
   /** Answers still on their way: the result waits for them. */
   const [saving, setSaving] = useState(0);
@@ -57,6 +56,7 @@ export function DeslizarDeck({ roomId, cards, initialVoted, doneHref, doneLabel,
   /** Cards whose vote failed while they were still leaving: they must not count as answered. */
   const failed = useRef(new Set<string>());
 
+  useEffect(() => noteCardsChanged(false), []);
   useEffect(
     () => () => {
       if (timer.current !== null) window.clearTimeout(timer.current);
@@ -83,7 +83,10 @@ export function DeslizarDeck({ roomId, cards, initialVoted, doneHref, doneLabel,
       if (!answer.ok) {
         // The cards changed or the room closed: ask for what there is now instead of insisting.
         bringBack(cardId);
-        if (answer.reason === "tarjeta") showToast({ title: "Las tarjetas cambiaron", description: "Alguien entró o empezó otra ronda. Responde esta otra vez.", variant: "info" });
+        if (answer.reason === "tarjeta") {
+          noteCardsChanged(true);
+          setError(CARDS_CHANGED);
+        }
         router.refresh();
       }
     } catch {
