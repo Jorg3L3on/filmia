@@ -9,7 +9,7 @@ import { loadMcpConnections } from "@/lib/mcp/connections";
 import { getMcpResourceUrl, isMcpEnabled, MCP_SERVICE_DOCUMENTATION_PATH } from "@/lib/mcp-oauth/config";
 import { requireUserId } from "@/lib/session";
 import { cn } from "@/lib/cn";
-import { focusRing, glassRowClass } from "@/lib/ui";
+import { buttonClass, focusRing, glassRowClass } from "@/lib/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -54,16 +54,16 @@ const ConnectionsBody = async () => {
           <CopyField value={url} label="URL" />
           <a
             href={MCP_SERVICE_DOCUMENTATION_PATH}
-            className={cn("-my-1 flex min-h-11 items-center text-sm text-accent hover:text-accent-hover", focusRing)}
+            className={buttonClass({ variant: "secondary", size: "md", className: "w-full press-scale" })}
           >
-            Guía completa del conector →
+            Guía completa del conector
           </a>
         </div>
       </ProfileSection>
 
       <ProfileSection id="apps" title="Apps conectadas" aside={clients.length ? String(clients.length) : undefined}>
         {clients.length === 0 ? (
-          <p className="text-sm text-mist">Ninguna todavía. Conecta una con la URL de arriba.</p>
+          <p className="text-sm text-fog">Ninguna todavía. Conecta una con la URL de arriba.</p>
         ) : (
           <ul className="space-y-3">
             {clients.map((client) => (
@@ -86,7 +86,7 @@ const ConnectionsBody = async () => {
       </ProfileSection>
 
       <ProfileSection id="tokens" title="Tokens personales" aside={personal.length ? String(personal.length) : undefined}>
-        <p className="text-sm text-mist">Para apps como Cursor, que no piden tu cuenta.</p>
+        <p className="text-sm text-fog">Para apps como Cursor, que no piden tu cuenta.</p>
         {personal.length > 0 ? (
           <ul className="space-y-3">
             {personal.map((token) => (
@@ -121,11 +121,11 @@ const ConnectionsBody = async () => {
                 >
                   <span>
                     {guide.name}
-                    <span className="ml-2 text-xs text-mist">
+                    <span className="block text-sm text-fog">
                       {guideAuthLabel(guide)}
                     </span>
                   </span>
-                  <span aria-hidden="true" className="text-faint transition-transform group-open:rotate-90">
+                  <span aria-hidden="true" className="text-fog transition-transform group-open:rotate-90">
                     ›
                   </span>
                 </summary>
@@ -135,7 +135,7 @@ const ConnectionsBody = async () => {
                   ))}
                 </ol>
                 {guide.snippet ? (
-                  <pre className="mx-4 mb-4 overflow-x-auto rounded-xl bg-well p-3 font-mono text-xs text-paper">
+                  <pre className="mx-4 mb-4 overflow-x-auto rounded-xl bg-black/30 p-3 font-mono text-sm text-paper">
                     {fillGuide(guide.snippet, url)}
                   </pre>
                 ) : null}

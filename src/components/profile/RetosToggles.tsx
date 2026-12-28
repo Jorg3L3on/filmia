@@ -4,34 +4,8 @@ import { useState, useTransition } from "react";
 import { setJuegosNotas, setRetosPush } from "@/app/actions/retos";
 import { JuegosIcon } from "@/components/juegos/JuegosIcon";
 import { ProfileRow } from "@/components/profile/ProfileRows";
-import { cn } from "@/lib/cn";
+import { ProfileSwitch } from "@/components/profile/ProfileSwitch";
 import { showActionError } from "@/lib/toast-alerts";
-import { focusRing } from "@/lib/ui";
-
-const Switch = ({ on, label, disabled, onClick }: { on: boolean; label: string; disabled: boolean; onClick: () => void }) => (
-  <button
-    type="button"
-    role="switch"
-    aria-checked={on}
-    aria-label={label}
-    disabled={disabled}
-    onClick={onClick}
-    className={cn(
-      "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-[background-color] duration-[var(--duration-hover)] ease-[var(--ease-out)] disabled:opacity-50",
-      "after:absolute after:-inset-2 after:content-['']",
-      on ? "bg-accent" : "bg-chrome",
-      focusRing,
-    )}
-  >
-    <span
-      aria-hidden="true"
-      className={cn(
-        "inline-block size-6 rounded-full bg-paper shadow transition-transform duration-[var(--duration-hover)] ease-[var(--ease-out)]",
-        on ? "translate-x-[1.375rem]" : "translate-x-0.5",
-      )}
-    />
-  </button>
-);
 
 const useSwitch = (initial: boolean, save: (next: boolean) => Promise<void>) => {
   const [on, setOn] = useState(initial);
@@ -60,10 +34,9 @@ export const RetosPushToggle = ({ initial }: { initial: boolean }) => {
   return (
     <ProfileRow
       icon={<JuegosIcon />}
-      iconClassName="bg-white/[0.12] text-white"
       label="Te retaron"
       hint="Uno al día como máximo"
-      value={<Switch on={on} disabled={isPending} onClick={toggle} label="Avisarme cuando alguien me rete" />}
+      control={<ProfileSwitch on={on} disabled={isPending} onClick={toggle} label="Avisarme cuando alguien me rete" />}
     />
   );
 };
@@ -77,10 +50,9 @@ export const JuegosNotasToggle = ({ initial }: { initial: boolean }) => {
   return (
     <ProfileRow
       icon={<JuegosIcon />}
-      iconClassName="bg-affinity/15 text-affinity"
       label="Usar mis notas en juegos"
       hint={on ? "En Duelo de gustos, al contestar" : "Apagado: nadie las ve"}
-      value={<Switch on={on} disabled={isPending} onClick={toggle} label="Permitir que Duelo de gustos use mis notas" />}
+      control={<ProfileSwitch on={on} disabled={isPending} onClick={toggle} label="Permitir que Duelo de gustos use mis notas" />}
     />
   );
 };

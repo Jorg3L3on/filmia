@@ -139,6 +139,15 @@ export const buildNodes = (
   return nodes;
 };
 
+/** The same films with the people in `names` (id → name) called that way. */
+export const withPersonNames = (films: readonly UniversoFilm[], names: ReadonlyMap<number, string>): UniversoFilm[] =>
+  names.size === 0
+    ? [...films]
+    : films.map((film) => ({
+        ...film,
+        people: film.people.map((person) => (names.has(person.id) ? { ...person, name: names.get(person.id)! } : person)),
+      }));
+
 /** Films joined by anyone they share (union-find); the biggest island first. */
 export const buildIslands = (films: readonly UniversoFilm[], nodes: readonly UniversoNode[]): Island[] => {
   const parent = new Map(films.map((film) => [film.catalogId, film.catalogId]));

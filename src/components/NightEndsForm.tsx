@@ -13,7 +13,7 @@ type NightEndsFormProps = {
 };
 
 /**
- * Perfil «Hora de dormir»: the clock Hoy uses to say «acaba 23:19» or «se pasa 14 min».
+ * Perfil «Hora de dormir»: the clock Inicio uses to say «acaba 23:19» or «se pasa 14 min».
  * Each row opens the Bienvenida's moon + hour drum in a sheet; changes save as you scroll.
  */
 export const NightEndsForm = ({ value }: NightEndsFormProps) => {
@@ -42,7 +42,6 @@ export const NightEndsForm = ({ value }: NightEndsFormProps) => {
         />
         <ProfileRow
           icon={<WeekendMoonIcon />}
-          iconClassName="bg-white/[0.12] text-white"
           label="Viernes y sábado"
           value={<span className="font-serif text-xl text-paper tabular-nums">{nightEnds.weekend}</span>}
           onClick={() => open("weekend")}
@@ -50,7 +49,7 @@ export const NightEndsForm = ({ value }: NightEndsFormProps) => {
         />
       </ProfileGroup>
       {/* One line (FIL-I25-2); the «madrugadas» rule lives in the sheet, where the hour is picked. */}
-      <p className="text-[13px] text-mist">Así Hoy sabe si una película termina a tiempo.</p>
+      <p className="text-sm text-fog">Así Inicio sabe si una película termina a tiempo.</p>
 
       <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} labelledBy={titleId} align="bottom">
         <div className="flex flex-col px-5 pt-3">
@@ -70,7 +69,7 @@ export const NightEndsForm = ({ value }: NightEndsFormProps) => {
               }}
             />
           </div>
-          <p className="min-h-5 pt-3 text-center text-xs text-mist" aria-live="polite">
+          <p className="min-h-5 pt-3 text-center text-sm text-fog" aria-live="polite">
             {nightEndsStatusCopy(status)}
           </p>
           <Button size="lg" className="mt-3 w-full press-scale" onClick={() => setSheetOpen(false)}>

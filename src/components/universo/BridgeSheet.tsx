@@ -24,8 +24,8 @@ export const BridgeSheet = ({ bridge, onClose }: { bridge: BridgeReveal | null; 
     <Sheet open={Boolean(bridge)} onClose={onClose} labelledBy={headingId} overlayLabel="Cerrar" align="bottom" dragDismiss portal>
       {bridge ? (
         <div className="flex flex-col gap-4 px-5 pb-5 pt-3 text-center">
-          <SheetHandle />
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-affinity">Nuevo puente</p>
+          <SheetHandle className="self-center" />
+          <p className="text-sm font-medium text-fog">Nuevo puente</p>
           <BridgeArt bridge={bridge} />
           <div className="space-y-1.5">
             <h2 id={headingId} className="font-serif text-2xl leading-tight text-paper">
@@ -57,7 +57,7 @@ const BridgeArt = ({ bridge }: { bridge: BridgeReveal }) => {
   return (
     <div className="flex flex-col items-center gap-3">
       <div aria-hidden="true" className="relative flex items-center justify-center pt-1">
-        <span className="absolute inset-x-10 top-1/2 border-t-2 border-dotted border-affinity/70" />
+        <span className="absolute inset-x-10 top-1/2 border-t-2 border-dotted border-white/50" />
         {shown.map((film, index) => (
           <div key={`${film.tmdbId}-${index}`} className={`relative ${overlap}`} style={{ transform: `rotate(${tilts[index]}deg)`, zIndex: index === 1 && shown.length === 3 ? 0 : 1 }}>
             <div className="stagger-in w-[98px] overflow-hidden rounded-[10px] shadow-[0_18px_36px_-16px_rgb(0_0_0/0.9)] ring-1 ring-white/12" style={staggerStyle(index, 180)}>
@@ -69,12 +69,12 @@ const BridgeArt = ({ bridge }: { bridge: BridgeReveal }) => {
           <TmdbPersonAvatar personId={bridge.person.id} name={bridge.personName} profilePath={bridge.person.profilePath} size={80} ring />
         </span>
         {more > 0 ? (
-          <span className="absolute -right-1 bottom-1 z-10 rounded-full bg-chrome px-2 py-0.5 text-[12px] font-semibold tabular-nums text-paper ring-1 ring-affinity/60">
+          <span className="absolute -right-1 bottom-1 z-10 rounded-full bg-paper px-2 py-0.5 text-sm font-semibold tabular-nums text-[#14181d]">
             +{more}
           </span>
         ) : null}
       </div>
-      <ul aria-label="Películas del puente" className="flex max-w-full flex-wrap justify-center gap-x-3 gap-y-1 text-[12px] leading-snug text-fog">
+      <ul aria-label="Películas del puente" className="flex max-w-full flex-wrap justify-center gap-x-3 gap-y-1 text-sm leading-snug text-fog">
         {shown.map((film, index) => (
           <li key={`${film.tmdbId}-${index}`} className="max-w-[9.5rem]">
             <span className="text-paper/90">{film.name}</span>
@@ -89,9 +89,9 @@ const BridgeArt = ({ bridge }: { bridge: BridgeReveal }) => {
 const BridgeProgress = ({ seen, total }: { seen: number; total: number }) => (
   <div className="mx-auto w-full max-w-[16rem] space-y-1.5">
     <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
-      <div className="h-full rounded-full bg-affinity" style={{ width: `${Math.max(4, Math.round((seen / total) * 100))}%` }} />
+      <div className="h-full rounded-full bg-paper" style={{ width: `${Math.max(4, Math.round((seen / total) * 100))}%` }} />
     </div>
-    <p className="text-[12px] tabular-nums text-fog">
+    <p className="text-sm tabular-nums text-fog">
       Llevas {seen} de sus {total}
     </p>
   </div>

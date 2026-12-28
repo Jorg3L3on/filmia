@@ -1,6 +1,6 @@
 "use server";
 
-import { addCorrection, isValidCorrection } from "@/lib/gusto/corrections";
+import { addCorrection, isValidCorrection, removeCorrection } from "@/lib/gusto/corrections";
 import { removeEntry, upsertEntry, validEntry } from "@/lib/gusto/never-list";
 import { updateCorrections, updateNeverList } from "@/lib/gusto/store";
 import { refreshAfterSave } from "@/lib/refresh-after-save";
@@ -67,6 +67,17 @@ export const correctGusto = async (section: string, key: string): Promise<GustoA
     return { ok: false, error: "No entendimos ese cambio." };
   }
   await updateCorrections(userId, (list) => addCorrection(list, section, key, new Date()));
+  refreshAfterSave();
+  return { ok: true };
+};
+
+/** «Deshacer» of «No es cierto»: the line comes back. */
+export const undoCorrectGusto = async (section: string, key: string): Promise<GustoActionResult> => {
+  const userId = await requireUserId();
+  if (!isValidCorrection(section, key)) {
+    return { ok: false, error: "No entendimos ese cambio." };
+  }
+  await updateCorrections(userId, (list) => removeCorrection(list, section, key));
   refreshAfterSave();
   return { ok: true };
 };

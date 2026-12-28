@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useId, useState, useTransition } from "react";
-import { answerNever, correctGusto, type NeverAnswer } from "@/app/actions/gusto";
+import { answerNever, correctGusto, undoCorrectGusto, type NeverAnswer } from "@/app/actions/gusto";
 import { Sheet, SheetHandle } from "@/components/Sheet";
 import { cn } from "@/lib/cn";
 import { COMMON_ENTRIES, entryKey, entryLabel, type NeverEntry } from "@/lib/gusto/never-list";
 import type { GustoLine, GustoView, NeverLine } from "@/lib/gusto/rules-portrait";
 import { showToast } from "@/lib/toast";
-import { focusRing } from "@/lib/ui";
+import { TOAST_COPY } from "@/lib/toast-alerts";
+import { buttonClass, focusRing, glassRowClass } from "@/lib/ui";
 
 /**
  * «Tu gusto» (FIL-I64-2): what Filmia understands of the person, in three groups, each line with
@@ -21,10 +22,10 @@ export type LanguageOption = { code: string; label: string };
 
 type Props = { view: GustoView; languages: readonly LanguageOption[]; /** Under 20 titles: only «Casi nunca» (the person can still add). */ few?: boolean };
 
-const actionClass = cn(
-  "press-scale inline-flex min-h-11 items-center rounded-full px-1 text-[13px] font-medium text-fog underline-offset-4 hover:text-paper hover:underline",
-  focusRing,
-);
+const actionClass = buttonClass({ variant: "secondary", size: "sm", className: "press-scale" });
+
+/** What can be picked in «Agregar»; one already chosen is white, like every chosen thing. */
+const optionClass = (chosen = false) => cn("vidrio press-scale inline-flex min-h-11 items-center gap-2 px-4 text-sm font-medium", chosen && "vidrio-elegido", focusRing);
 
 export const GustoScreen = ({ view, languages, few = false }: Props) => {
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
@@ -35,19 +36,36 @@ export const GustoScreen = ({ view, languages, few = false }: Props) => {
   const failed = () =>
     showToast({ title: "No se guardó", description: "Revisa tu conexión e inténtalo otra vez.", variant: "error" });
 
+  const hide = (id: string) => setHidden((current) => new Set(current).add(id));
+  const show = (id: string) =>
+    setHidden((current) => {
+      const next = new Set(current);
+      next.delete(id);
+      return next;
+    });
+
+  const undoCorrect = async (section: "tuyo" | "explorar", line: GustoLine) => {
+    const id = `${section}/${line.key}`;
+    show(id);
+    const undone = await undoCorrectGusto(section, line.key).catch(() => null);
+    if (undone?.ok) return;
+    hide(id);
+    showToast({ title: TOAST_COPY.couldNotUndo, description: TOAST_COPY.retryHint, variant: "error" });
+  };
+
   const correct = (section: "tuyo" | "explorar", line: GustoLine) => {
-    setHidden((current) => new Set(current).add(`${section}/${line.key}`));
+    hide(`${section}/${line.key}`);
     startTransition(async () => {
       try {
         const result = await correctGusto(section, line.key);
         if (!result.ok) throw new Error(result.error);
-        showToast({ title: "Corregido", description: `Filmia ya no dirá «${line.name}».` });
-      } catch {
-        setHidden((current) => {
-          const next = new Set(current);
-          next.delete(`${section}/${line.key}`);
-          return next;
+        showToast({
+          title: "Corregido",
+          description: `Filmia ya no dirá «${line.name}».`,
+          action: { label: "Deshacer", onClick: () => undoCorrect(section, line) },
         });
+      } catch {
+        show(`${section}/${line.key}`);
         failed();
       }
     });
@@ -64,7 +82,7 @@ export const GustoScreen = ({ view, languages, few = false }: Props) => {
           title: choice === "confirm" ? "Nunca más" : choice === "reject" ? "Anotado" : "Quitado",
           description:
             choice === "confirm"
-              ? `Para ti y Hoy ya no te mostrarán ${line.name.toLowerCase()}.`
+              ? `Para ti e Inicio ya no te mostrarán ${line.name.toLowerCase()}.`
               : choice === "reject"
                 ? `Filmia ya no dará por hecho que no ves ${line.name.toLowerCase()}.`
                 : `${line.name} vuelve a aparecer.`,
@@ -79,15 +97,23 @@ export const GustoScreen = ({ view, languages, few = false }: Props) => {
   const add = (entry: Pick<NeverEntry, "type" | "value">, name: string) => {
     const key = entryKey(entry);
     const line: NeverLine = { entry, key, name, evidence: "Lo pediste tú.", state: "confirmed", source: "person" };
+    const before = states[key];
     setAdded((current) => (current.some((item) => item.key === key) ? current : [...current, line]));
     setStates((current) => ({ ...current, [key]: "confirmed" }));
     startTransition(async () => {
       try {
         const result = await answerNever(entry.type, entry.value, "confirm");
         if (!result.ok) throw new Error(result.error);
-        showToast({ title: "Nunca más", description: `Para ti y Hoy ya no te mostrarán ${name.toLowerCase()}.` });
+        showToast({ title: "Nunca más", description: `Para ti e Inicio ya no te mostrarán ${name.toLowerCase()}.` });
       } catch {
         setAdded((current) => current.filter((item) => item.key !== key));
+        // Back to what it was: a proposal of Filmia's must not stay as «Nunca se muestra».
+        setStates((current) => {
+          const next = { ...current };
+          if (before) next[key] = before;
+          else delete next[key];
+          return next;
+        });
         failed();
       }
     });
@@ -137,7 +163,7 @@ export const GustoScreen = ({ view, languages, few = false }: Props) => {
               <>
                 <button
                   type="button"
-                  className={cn(actionClass, "text-paper")}
+                  className={actionClass}
                   aria-label={`Nunca me muestres: ${line.name}`}
                   onClick={() => answer(line, "confirm")}
                 >
@@ -194,7 +220,7 @@ const Section = ({
       {items.length === 0 ? (
         <p className="text-[14px] leading-snug text-fog">{empty}</p>
       ) : (
-        <ul className="divide-y divide-line/80 rounded-2xl border border-line">{shown}</ul>
+        <ul className={cn(glassRowClass, "divide-y divide-white/10")}>{shown}</ul>
       )}
       {items.length > COLLAPSE_AFTER ? (
         <button type="button" className={actionClass} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
@@ -219,11 +245,19 @@ const LineRow = ({
   <li className="space-y-1 px-4 py-3">
     <p className="text-[15px] font-semibold leading-snug text-paper">
       {name}
-      {badge ? <span className="ml-2 align-middle text-[11px] font-medium uppercase tracking-[0.12em] text-mist">{badge}</span> : null}
+      {badge ? <span className="ml-2 text-sm font-normal text-fog">{badge}</span> : null}
     </p>
-    <p className="text-[13px] leading-snug text-fog">{evidence}</p>
-    <div className="-ml-1 flex flex-wrap gap-x-4">{children}</div>
+    <p className="text-sm leading-snug text-fog">{evidence}</p>
+    <div className="flex flex-wrap gap-2 pt-1.5">{children}</div>
   </li>
+);
+
+/** Beside something that is already on the list: a tick, and the words for who cannot see it. */
+const Chosen = () => (
+  <>
+    <span aria-hidden="true">✓</span>
+    <span className="sr-only">, ya está en tu lista</span>
+  </>
 );
 
 const AddNever = ({
@@ -247,7 +281,7 @@ const AddNever = ({
     <>
       <button
         type="button"
-        className={cn("para-ti-option", focusRing)}
+        className={actionClass}
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-label="Agregar algo que nunca quieres ver"
@@ -269,11 +303,12 @@ const AddNever = ({
                     <button
                       key={language.code}
                       type="button"
-                      className={cn("para-ti-option", focusRing)}
+                      className={optionClass(present.has(entryKey(entry)))}
                       disabled={present.has(entryKey(entry))}
                       onClick={() => choose(entry, name)}
                     >
                       {language.label}
+                      {present.has(entryKey(entry)) ? <Chosen /> : null}
                     </button>
                   );
                 })
@@ -284,16 +319,17 @@ const AddNever = ({
                       <button
                         key={entryKey(entry)}
                         type="button"
-                        className={cn("para-ti-option", focusRing)}
+                        className={optionClass(present.has(entryKey(entry)))}
                         disabled={present.has(entryKey(entry))}
                         onClick={() => choose(entry, name)}
                       >
                         {name}
+                        {present.has(entryKey(entry)) ? <Chosen /> : null}
                       </button>
                     );
                   }),
                   languages.length > 0 ? (
-                    <button key="lang" type="button" className={cn("para-ti-option", focusRing)} onClick={() => setPickLanguage(true)}>
+                    <button key="lang" type="button" className={optionClass()} onClick={() => setPickLanguage(true)}>
                       Cine en otro idioma…
                     </button>
                   ) : null,
@@ -312,7 +348,7 @@ const AddNever = ({
 
 /** Under GUSTO_MIN_TITLES: what the screen says instead of three thin groups. */
 export const GustoTooLittle = ({ size }: { size: number }) => (
-  <div className="space-y-3 rounded-2xl border border-line px-5 py-6">
+  <div className="space-y-3 rounded-2xl border border-white/15 bg-white/[0.05] px-5 py-6">
     <h2 className="font-serif text-[1.375rem] leading-tight text-paper">Todavía te conozco poco</h2>
     <p className="text-[14px] leading-snug text-fog">
       {size === 0
@@ -321,10 +357,10 @@ export const GustoTooLittle = ({ size }: { size: number }) => (
       Con 20 empiezo a notar lo tuyo.
     </p>
     <div className="flex flex-wrap gap-2">
-      <Link href="/buscar" className={cn("para-ti-option", focusRing)}>
+      <Link href="/buscar" className={optionClass()}>
         Buscar algo que viste
       </Link>
-      <Link href="/extras" className={cn("para-ti-option", focusRing)}>
+      <Link href="/extras" className={optionClass()}>
         Jugar en Extras
       </Link>
     </div>
