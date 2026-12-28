@@ -229,7 +229,7 @@ describe("pide · a whole request", () => {
     );
     assert.equal(outcome?.titles[0]!.name, "La sospecha");
     assert.equal(outcome?.titles[0]!.why, "Por Prisoners");
-    assert.deepEqual(outcome?.stats, { proposed: 6, notFound: 1, notInMexico: 1, excluded: 1, calls: 1, found: 0 });
+    assert.deepEqual(outcome?.stats, { proposed: 6, notFound: 1, notInMexico: 1, excluded: 1, calls: 1, found: 0, unfit: 0 });
     assert.equal(asked.length, 1);
   });
 
@@ -373,7 +373,7 @@ describe("pide · FIL-128 · looking for one title", () => {
     );
     // Two titles on their platforms would ask Claude again; the one they wanted is the answer.
     assert.equal(asked.length, 1);
-    assert.deepEqual(outcome?.stats, { proposed: 2, notFound: 0, notInMexico: 0, excluded: 0, calls: 1, found: 1 });
+    assert.deepEqual(outcome?.stats, { proposed: 2, notFound: 0, notInMexico: 0, excluded: 0, calls: 1, found: 1, unfit: 0 });
   });
 
   it("comes even when Mexico does not offer it, and whatever kind the switches ask for", async () => {
@@ -396,5 +396,53 @@ describe("pide · FIL-128 · looking for one title", () => {
     const { deps } = fakeDeps([search([["Zodiac", 2007, true], ["Prisoners", 2013, false], ["Sicario", 2015, false], ["Incendies", 2010, false]])]);
     const outcome = await runPide(library, context({ text: "" }), deps);
     assert.deepEqual(outcome?.titles.map((title) => [title.key, title.match ?? false]), [["M146233", false], ["M273481", false], ["M46738", false]]);
+  });
+});
+
+describe("pide · FIL-157 · what they ask for is what arrives", () => {
+  /** Runtime and TMDB genres of the test titles: La sospecha is long, Sicario short, Incendios a drama with some comedy. */
+  const facts: Record<string, { runtimeMinutes: number | null; genreIds: number[] }> = {
+    M146233: { runtimeMinutes: 153, genreIds: [35] },
+    M273481: { runtimeMinutes: 90, genreIds: [35, 28] },
+    M46738: { runtimeMinutes: 80, genreIds: [37, 18, 35] },
+    M11423: { runtimeMinutes: 85, genreIds: [80, 35] },
+    M1949: { runtimeMinutes: 157, genreIds: [80, 18] },
+  };
+  const measure: PideDeps["facts"] = async (title) => facts[`M${title.tmdbId}`] ?? null;
+
+  it("tells Claude the length and the genre, only when they were said", () => {
+    const sent = JSON.parse(buildPideParams(library, context({ text: "una comedia corta para hoy" })).messages[0]!.content) as Record<string, unknown>;
+    assert.equal(sent.duracion_maxima_min, 90);
+    assert.equal(sent.generos_pedidos, "comedia");
+    const plain = JSON.parse(buildPideParams(library, context({ text: "sorpréndeme" })).messages[0]!.content) as Record<string, unknown>;
+    assert.deepEqual(Object.keys(plain), ["pide_ahora", "tipo", "pidio_antes", "ya_mostrados", "no_disponibles_en_mexico", "recientes"]);
+    assert.match(buildPideParams(library, context()).system[0]!.text, /duracion_maxima_min/);
+  });
+
+  it("a long one and one of another genre never reach the page, and Claude is asked again knowing which", async () => {
+    const { deps, asked } = fakeDeps([answer([["Prisoners", 2013], ["Sicario", 2015], ["Incendies", 2010]]), answer([["Memories of Murder", 2003]])], { facts: measure });
+    const seen: string[] = [];
+    const outcome = await runPide(library, context({ text: "una comedia corta para hoy" }), deps, (title) => seen.push(title.key));
+    assert.deepEqual(seen, ["M273481", "M11423"]);
+    assert.deepEqual(outcome?.titles.map((title) => title.key), seen);
+    assert.equal(outcome?.stats.unfit, 2);
+    assert.equal(asked.length, 2);
+    assert.deepEqual((JSON.parse(asked[1]!) as { no_cumplen: string[] }).no_cumplen.sort(), ["Incendies (2010)", "Prisoners (2013)"]);
+  });
+
+  it("the title they are looking for comes however long it is, and so does what is like it", async () => {
+    const { deps } = fakeDeps([search([["Zodiac", 2007, true], ["Prisoners", 2013, false]])], { facts: measure });
+    const outcome = await runPide(library, context({ text: "una comedia corta donde un asesino manda cartas" }), deps);
+    assert.deepEqual(outcome?.titles.map((title) => title.key), ["M1949", "M146233"]);
+    assert.equal(outcome?.stats.unfit, 0);
+  });
+
+  it("a title whose runtime and genres cannot be read is not lost", async () => {
+    const { deps } = fakeDeps([answer([["Prisoners", 2013], ["Sicario", 2015], ["Incendies", 2010]])], {
+      facts: async () => {
+        throw new Error("tmdb down");
+      },
+    });
+    assert.equal((await runPide(library, context({ text: "una comedia corta" }), deps))?.titles.length, 3);
   });
 });

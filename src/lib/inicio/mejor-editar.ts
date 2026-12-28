@@ -81,6 +81,9 @@ export type Celda = { name: string; rank: number; nueva: boolean; vista: boolean
 export const etiquetaCelda = ({ name, rank, nueva, vista }: Celda) =>
   rank > 0 ? (nueva ? `Quitar ${name} de tu top` : `${name}, ya es tu número ${rank}`) : `Agregar ${name}${vista ? "" : " y marcarla como vista"}`;
 
+/** What a screen reader hears after a tap on the bookmark of a poster (FIL-158). */
+export const avisoQuieroVer = (name: string, on: boolean) => (on ? `${name} está en tu Quiero ver` : `${name} ya no está en tu Quiero ver`);
+
 /** The line under a poster: its place, else your rating, else «Vista», else the year. */
 export const metaCelda = ({ rank, rating, vista, year }: { rank: number; rating: number | null; vista: boolean; year: number | null }) =>
   rank > 0 ? `Tu número ${rank}` : rating != null ? `Tu nota, ${rating}` : vista ? "Vista" : year != null ? String(year) : "";

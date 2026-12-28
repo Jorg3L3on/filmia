@@ -377,12 +377,6 @@
   }
 }
 
-/* The platforms' badge stands out of the poster's top edge and the row clips there: more room above, taken back below. */
-.pt-deck .inicio-rail {
-  top: -0.75rem;
-  padding-top: 1.5rem;
-}
-
 /* The closing card holds buttons: it does not bob like a poster. */
 .pt-deck .inicio-slot.is-center .inicio-slot-float.is-quieta {
   animation: none;
