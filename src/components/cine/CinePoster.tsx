@@ -113,7 +113,7 @@ const DirectorCredit = ({ directors }: { directors: CineFilm["directors"] }) => 
   return (
     <div aria-hidden="true" className="mt-1.5 flex min-w-0 items-center gap-1.5 text-sm leading-[1.286] text-[#c4cad1]">
       <TmdbPersonAvatar personId={first.id} name={first.name} profilePath={first.profilePath} size={24} className="cine-aro" />
-      <span className="line-clamp-2 min-w-0 [overflow-wrap:anywhere]">
+      <span className="min-w-0 [overflow-wrap:anywhere]">
         De {shortDirectorName(first.name)}
         {more > 0 ? <span className="whitespace-nowrap"> +{more}</span> : null}
       </span>

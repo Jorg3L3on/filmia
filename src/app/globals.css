@@ -9803,7 +9803,8 @@ li:first-child > .lm-fila,
   flex: none;
   display: block;
   width: 236px;
-  height: 272px;
+  /* Room for a name of three lines under the posters, also with large letters. */
+  height: calc(260px + 1.75rem);
   overflow: hidden;
   border-radius: 22px;
   border: 1px solid rgb(255 255 255 / 0.12);

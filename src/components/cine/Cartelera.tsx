@@ -152,7 +152,7 @@ export const Cartelera = ({ films: initial, total, today, header }: { films: Cin
                   <span className="relative min-w-0 flex-1">
                     <span className="line-clamp-2 font-serif text-[23px] font-semibold leading-[1.08] tracking-[-0.02em]">{item.name}</span>
                     {item.directors.length > 0 ? (
-                      <span className="mt-1.5 line-clamp-2 text-sm leading-[1.214] text-[#dfe3e7]">De {directorsOf(item)}</span>
+                      <span className="mt-1.5 line-clamp-2 text-[min(0.875rem,4.4vw)] leading-[1.214] text-[#dfe3e7]">De {directorsOf(item)}</span>
                     ) : null}
                   </span>
                   <span className="cine-boleto-fecha">
