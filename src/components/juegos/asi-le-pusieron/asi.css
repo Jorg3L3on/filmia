@@ -433,3 +433,99 @@
   line-height: 1.2;
   border-radius: calc(var(--p) * 18);
 }
+
+/* A vote just tapped: white glass until the room answers. */
+.as-votos button[aria-pressed="true"] {
+  background: var(--cr-blanco);
+  box-shadow: var(--cr-blanco-sombra);
+  color: var(--cr-tinta);
+}
+
+/* --- The shared screen opened on a phone (FIL-142): one column that can be read --- */
+.sl[data-mano] :is(.as-marca, .as-pregunta, .as-peli, .as-lado, .as-abajo) {
+  position: static;
+}
+
+.sl[data-mano] .as-marca {
+  font-size: calc(var(--p) * 16);
+}
+
+.sl[data-mano] .as-marca b {
+  display: block;
+  font-size: calc(var(--p) * 22);
+}
+
+.sl[data-mano] .as-doble {
+  margin-left: calc(var(--p) * 8);
+}
+
+.sl[data-mano] .as-sobre {
+  font-size: calc(var(--p) * 14);
+}
+
+.sl[data-mano] .as-pregunta h1:is([data-largo], :not([data-largo])),
+.sl[data-mano] .as-lado h1[data-grande] {
+  font-size: calc(var(--p) * 44);
+  line-height: 1.02;
+  overflow-wrap: anywhere;
+}
+
+.sl[data-mano] :is(.as-pregunta h1:is([data-largo="3"], [data-largo="4"]), .as-lado h1[data-grande]:is([data-grande="3"], [data-grande="4"])) {
+  font-size: calc(var(--p) * 32);
+}
+
+.sl[data-mano] .as-lado h1 {
+  font-size: calc(var(--p) * 28);
+}
+
+.sl[data-mano] :is(.as-pide, .as-aqui) {
+  font-size: calc(var(--p) * 19);
+}
+
+.sl[data-mano] .as-peli {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--p) * 16);
+  width: 100%;
+}
+
+.sl[data-mano] .as-poster {
+  flex: none;
+  width: calc(var(--p) * 104);
+}
+
+.sl[data-mano] .as-peli p {
+  margin: 0;
+  font-size: calc(var(--p) * 16);
+}
+
+.sl[data-mano] .as-peli b {
+  font-size: calc(var(--p) * 22);
+}
+
+.sl[data-mano] .as-opciones {
+  flex: none;
+  --fila: 1;
+}
+
+.sl[data-mano] .as-opciones li {
+  flex: none;
+  flex-wrap: wrap;
+  gap: calc(var(--p) * 4) calc(var(--p) * 12);
+  max-height: none;
+  min-height: calc(var(--p) * 60);
+  padding: calc(var(--p) * 12) calc(var(--p) * 18);
+}
+
+.sl[data-mano] .as-opciones li b {
+  font-size: calc(var(--p) * 21);
+}
+
+.sl[data-mano] .as-opciones li small {
+  font-size: calc(var(--p) * 16);
+}
+
+.sl[data-mano] .as-opciones li .jg-mon {
+  width: calc(var(--p) * 42);
+  height: calc(var(--p) * 42);
+}

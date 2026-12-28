@@ -209,3 +209,37 @@
 .cr .ms-rivales .cr-bt {
   justify-content: space-between;
 }
+
+/* --- The shared screen opened on a phone (FIL-142) ----------------------------
+ * The table has its own board for a phone held up. What the shared screen adds (the code, the way
+ * out, the organizer's button) gets its own strips, and the wildcards stay on each person's phone. */
+.sl[data-mano] .ms-mesa :is(.jg-comodines, .jg-donde) {
+  display: none;
+}
+
+.sl[data-mano][data-forma="tel"]:has(.ms-mesa) {
+  --arriba: calc(var(--p) * 62);
+}
+
+.sl[data-mano][data-forma="tel"]:has(.sl-mando) {
+  --pie: calc(calc(var(--p) * 300) + env(safe-area-inset-bottom));
+}
+
+.sl[data-mano]:has(.sl-mando) .ms-mesa .jg-turno {
+  padding-bottom: calc(var(--p) * 88 + env(safe-area-inset-bottom));
+}
+
+.sl[data-mano]:has(.sl-mando) .ms-mesa :is(.jg-categoria-texto, .jg-robo-texto) {
+  bottom: calc(var(--p) * 104 + env(safe-area-inset-bottom));
+}
+
+.sl[data-mano] .ms-mesa :is(.jg-categoria-quien, .jg-robo-lejos) {
+  margin: calc(var(--p) * 18) 0 0;
+  transform: none !important;
+  font-size: calc(var(--p) * 20);
+  white-space: normal;
+}
+
+.sl[data-mano]:has(.sl-mando) .ms-mesa .jg-turno-lado {
+  visibility: visible;
+}

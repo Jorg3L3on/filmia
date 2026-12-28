@@ -5,6 +5,7 @@ import { Boletos, Trazo } from "@/components/juegos/portada/Trazos";
 import { PosterImage } from "@/components/PosterImage";
 import { cn } from "@/lib/cn";
 import { ahoraBoton, type Ahora, type AhoraBoton } from "@/lib/juegos/portada-ahora";
+import { MAYOR_PATH } from "@/lib/juegos/mayor/core";
 import type { DiariaPortada } from "@/lib/juegos/portada-diarias";
 import { expiresLine } from "@/lib/juegos/retos/core";
 
@@ -131,6 +132,25 @@ const Cerrado = ({ diarias, racha, countdown, boton }: { diarias: DiariaPortada[
   </section>
 );
 
+/** A day without rounds: it says so and offers the game that never needs one (FIL-142). */
+const SinRondas = ({ countdown }: { countdown: string }) => (
+  <section aria-labelledby="ex-hoy" className="ex-juego" data-extras="sin-rondas">
+    <div className="ex-cerrado">
+      <div className="ex-cerrado-cabeza">
+        <div>
+          <h2 id="ex-hoy" className="ex-sf">
+            Hoy no hay diarias
+          </h2>
+          <p className="ex-num">No hay suficientes películas conocidas para armarlas. Las de mañana llegan en {countdown}.</p>
+        </div>
+      </div>
+      <Link href={MAYOR_PATH} className="ex-cristal ex-boton ex-toca" data-extras="seguir">
+        Jugar racha libre
+      </Link>
+    </div>
+  </section>
+);
+
 /** The stub: the streak is always in sight, and before the first one the card asks for it instead of showing a zero. */
 const Talon = ({ racha }: { racha: Racha }) => (
   <div className="ex-talon" data-extras="talon">
@@ -181,6 +201,7 @@ export const TarjetaArriba = ({
   const boton = ahoraBoton(ahora);
   let juego: ReactNode = null;
   if (ahora.kind === "reto") juego = <Reto retos={ahora.retos} boton={boton!} posters={retoPosters} now={now} />;
+  else if (diarias.length === 0) juego = <SinRondas countdown={countdown} />;
   else if (ahora.kind === "cerrado") juego = <Cerrado diarias={diarias} racha={racha} countdown={countdown} boton={boton} />;
   else {
     const diaria = diarias.find((item) => item.id === ahora.diaria?.id);

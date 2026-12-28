@@ -3,9 +3,9 @@ import { weekBoxes, weekSummary, type WeekBoxState } from "./week";
 
 const BOX_CLASS: Record<WeekBoxState, string> = {
   played: "border-white bg-white text-[#14181d]",
-  missed: "border-line bg-transparent text-fog",
-  today: "border-accent bg-transparent text-paper ring-2 ring-accent/40 ring-offset-2 ring-offset-[var(--canvas)]",
-  later: "border-dashed border-white/20 bg-white/[0.02] text-fog/60",
+  missed: "border-white/20 bg-transparent",
+  today: "border-white bg-white/15",
+  later: "border-dashed border-white/20 bg-transparent",
 };
 
 const STATE_LABEL: Record<WeekBoxState, string> = {
@@ -22,12 +22,12 @@ const STATE_LABEL: Record<WeekBoxState, string> = {
 export const TandaWeek = ({ today, played, tomorrowEpoch }: { today: string; played: readonly string[]; tomorrowEpoch: string }) => {
   const boxes = weekBoxes(today, played);
   return (
-    <section className="rounded-2xl border border-line bg-surface p-4" aria-labelledby="tanda-semana" data-tanda="semana">
+    <section className="ex-panel is-texto" aria-labelledby="tanda-semana" data-tanda="semana">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="tanda-semana" className="text-base font-semibold text-paper">
+        <h2 id="tanda-semana" className="ex-sf ex-subtitulo text-white">
           Tu semana
         </h2>
-        <p className="text-xs text-fog">{weekSummary(boxes)}</p>
+        <p className="ex-nota">{weekSummary(boxes)}</p>
       </div>
       <ol className="mt-3 grid grid-cols-7 gap-1.5">
         {boxes.map((box) => {
@@ -40,7 +40,7 @@ export const TandaWeek = ({ today, played, tomorrowEpoch }: { today: string; pla
                 className={cn(
                   "flex aspect-square w-full max-w-11 items-center justify-center rounded-xl border text-sm font-semibold",
                   BOX_CLASS[state],
-                  box.state === "today" && "ring-2 ring-accent/40 ring-offset-2 ring-offset-[var(--canvas)]",
+                  box.state === "today" && "shadow-[0_0_0_3px_rgb(255_255_255/.3)]",
                 )}
               >
                 {filled ? (
@@ -49,16 +49,16 @@ export const TandaWeek = ({ today, played, tomorrowEpoch }: { today: string; pla
                   </svg>
                 ) : null}
               </span>
-              <span aria-hidden="true" className={cn("text-[10px] uppercase tracking-wide", box.state === "today" ? "font-semibold text-accent" : "text-fog")}>
+              <span aria-hidden="true" className={cn("text-sm", box.state === "today" ? "font-semibold text-white" : "")}>
                 {box.state === "today" ? "Hoy" : box.letter}
               </span>
             </li>
           );
         })}
       </ol>
-      <div className="mt-4 border-t border-line pt-3" data-tanda="manana">
-        <p className="whitespace-nowrap font-serif text-lg font-semibold text-paper">Mañana: {tomorrowEpoch}</p>
-        <p className="text-sm text-fog">Llegan cinco nuevas, de otra época.</p>
+      <div className="mt-4 border-t border-white/15 pt-3" data-tanda="manana">
+        <p className="ex-sf text-lg text-white">Mañana: {tomorrowEpoch}</p>
+        <p className="ex-nota">Llegan cinco nuevas, de otra época.</p>
       </div>
     </section>
   );

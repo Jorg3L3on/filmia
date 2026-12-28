@@ -371,6 +371,16 @@ export const dismissToastsShownSince = (since: number, keep: (item: ToastItem) =
   }
 };
 
+/**
+ * Take back the plain errors: what failed just worked, so «Sin conexión» is no longer true
+ * (FIL-142). One with a `key` belongs to whoever placed it and stays.
+ */
+export const dismissErrorToasts = () => {
+  for (const item of items.filter((item) => item.variant === "error" && !item.key)) {
+    dismissToast(item.id);
+  }
+};
+
 export const dismissToast = (id: number) => {
   const next = items.filter((item) => item.id !== id);
   if (next.length === items.length) {

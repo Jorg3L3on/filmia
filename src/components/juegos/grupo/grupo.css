@@ -314,7 +314,7 @@
 }
 
 .jg-pasos i[data-paso="ahora"] {
-  background: #ff7a45;
+  background: #fff;
 }
 
 [data-forma="tele"] .jg-donde .jg-redondo {
@@ -455,11 +455,11 @@
 }
 
 :is([data-estado="acierto"], [data-estado="guarda"]) .jg-linea--apuesta {
-  border-top-color: #5fe0a4;
+  border-top-color: var(--jg-bien);
 }
 
 [data-estado="fallo"] .jg-linea--apuesta {
-  border-top-color: #ff8d99;
+  border-top-color: var(--jg-mal);
 }
 
 :is([data-forma="tel"], [data-forma="acostado"]) .jg-linea {
@@ -503,7 +503,7 @@
   font-size: calc(var(--p) * 20);
   line-height: 1.3;
   font-weight: 600;
-  color: var(--jg-oro-claro);
+  color: #f0f2f4;
 }
 
 [data-forma="tel"] .jg-dato-etiqueta {
@@ -645,11 +645,11 @@
 }
 
 .jg-cae[data-tono="bien"] {
-  color: #5fe0a4;
+  color: var(--jg-bien);
 }
 
 .jg-cae[data-tono="mal"] {
-  color: #ff8d99;
+  color: var(--jg-mal);
 }
 
 .jg-diferencia {
@@ -898,19 +898,19 @@
 }
 
 .jg-sello[data-tono="oro"] {
-  background: linear-gradient(140deg, #fff3c4, #f0c14a 45%, #c58f24);
+  background: linear-gradient(140deg, #fbf1d6, #e2c47e 45%, #b7975a);
   color: #2b1c00;
   box-shadow: 0 calc(var(--p) * 8) calc(var(--p) * 24) rgb(0 0 0 / 0.5);
 }
 
 .jg-sello[data-tono="final"] {
-  color: var(--jg-oro-claro);
-  box-shadow: inset 0 0 0 1.5px rgb(240 193 74 / 0.7), 0 calc(var(--p) * 8) calc(var(--p) * 24) rgb(0 0 0 / 0.5);
+  color: #f0f2f4;
+  box-shadow: inset 0 0 0 1.5px rgb(226 196 126 / 0.7), 0 calc(var(--p) * 8) calc(var(--p) * 24) rgb(0 0 0 / 0.5);
 }
 
 .jg-sello[data-tono="reto"] {
-  background: #ff7a45;
-  color: #2a1206;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.97), rgb(255 255 255 / 0.84));
+  color: #14181d;
   box-shadow: 0 calc(var(--p) * 8) calc(var(--p) * 24) rgb(0 0 0 / 0.5);
 }
 
@@ -951,8 +951,8 @@
   bottom: 0;
   pointer-events: none;
   box-shadow:
-    inset 0 0 0 calc(var(--p) * 5) #f0c14a,
-    inset 0 0 calc(var(--p) * 90) rgb(240 193 74 / 0.4);
+    inset 0 0 0 calc(var(--p) * 5) #e2c47e,
+    inset 0 0 calc(var(--p) * 90) rgb(226 196 126 / 0.4);
 }
 
 [data-forma="tel"] .jg-dorada {
@@ -1032,15 +1032,15 @@
 }
 
 .jg-comodin[data-grupo="reto"]:not(:disabled) {
-  box-shadow: inset 0 0 0 1.5px rgb(255 122 69 / 0.9);
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.7);
 }
 
 .jg-comodin[data-grupo="reto"]:not(:disabled) .jg-ic {
-  color: #ff9466;
+  color: #f0f2f4;
 }
 
 .jg-comodin[data-grupo="cambio"]:not(:disabled) .jg-ic {
-  color: var(--jg-oro-claro);
+  color: #f0f2f4;
 }
 
 /* On a phone they sit at both sides of the bucket, over the turn bar. */
@@ -1198,7 +1198,7 @@ i.jg-reto-cara {
 
 /* The «función final» on the category card. */
 .jg-categoria-final {
-  color: var(--jg-oro-claro);
+  color: #f0f2f4;
 }
 
 .jg-categoria[data-final="true"] .jg-neon {
@@ -1225,7 +1225,7 @@ i.jg-reto-cara {
 
 .jg-turno-linea--oro {
   font-weight: 600;
-  color: var(--jg-oro-claro);
+  color: #f0f2f4;
 }
 
 .jg-turno b {
@@ -1522,7 +1522,7 @@ i.jg-reto-cara {
 .jg-categoria-donde {
   font-size: calc(var(--p) * 22);
   font-weight: 600;
-  color: #ffb08c;
+  color: var(--jg-claro);
 }
 
 .jg-categoria h1 {
@@ -2963,8 +2963,8 @@ i.jg-reto-cara {
 }
 
 .jg-antojo li button[data-on="true"] {
-  background: #3dd68c;
-  color: #05200f;
+  background: var(--jg-bien);
+  color: #14181d;
   opacity: 1;
 }
 
@@ -3445,7 +3445,7 @@ i.jg-reto-cara {
 }
 
 .jg-ajustes-salidas a {
-  color: #ffa3ad;
+  color: #f0f2f4;
 }
 
 .jg-ajustes > footer > p {
@@ -3499,12 +3499,12 @@ i.jg-reto-cara {
   height: calc(var(--p) * 48);
   border-radius: 50%;
   background: #232a32;
-  color: var(--jg-oro-claro);
+  color: #f0f2f4;
 }
 
 .jg-reglamento li[data-regla="rebote"] > i,
 .jg-reglamento li[data-regla="comodines"] > i {
-  color: #ff9466;
+  color: #f0f2f4;
 }
 
 .jg-reglamento li b {
@@ -3589,12 +3589,14 @@ i.jg-reto-cara {
   min-width: 0;
 }
 
-.jg-elegir h2 {
+.jg .jg-hoja.jg-elegir h2 {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: calc(var(--p) * 30);
+  /* Room for the tails of the j and the p, also inside a room, where titles are bigger and tighter. */
   line-height: calc(var(--p) * 38);
+  padding-bottom: calc(var(--p) * 4);
 }
 
 .jg-elegir-cabeza p {
@@ -3638,13 +3640,13 @@ i.jg-reto-cara {
 
 .jg-elegir li span {
   max-width: 100%;
-  height: calc(var(--p) * 15);
-  padding: 0 calc(var(--p) * 4);
+  height: calc(var(--p) * 18);
+  padding: 0 calc(var(--p) * 2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: calc(var(--p) * 12);
-  line-height: calc(var(--p) * 15);
+  font-size: calc(var(--p) * 14);
+  line-height: calc(var(--p) * 18);
   font-weight: 600;
   color: var(--jg-claro);
 }
@@ -3698,7 +3700,7 @@ i.jg-reto-cara {
   align-items: center;
   --arriba: calc(env(safe-area-inset-top) + min(env(safe-area-inset-top), calc(var(--p) * 6)));
   min-height: calc(var(--p) * 60 + var(--arriba));
-  padding: var(--arriba) calc(var(--p) * 10) 0;
+  padding: var(--arriba) calc(var(--p) * 16) 0;
   font-size: calc(var(--p) * 16);
   font-weight: 600;
 }
@@ -3708,6 +3710,10 @@ i.jg-reto-cara {
   place-items: center;
   width: 44px;
   height: 44px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.26), inset 0 0 0 1px rgb(255 255 255 / 0.12);
 }
 
 .jg-montaje > header h1 {
@@ -3833,7 +3839,7 @@ i.jg-reto-cara {
 }
 
 .jg-gente-barra .jg-quitar {
-  color: #ffa3ad;
+  color: var(--jg-mal);
 }
 
 .jg-gente .jg-campo {
@@ -3841,7 +3847,8 @@ i.jg-reto-cara {
 }
 
 .jg-gente .jg-campo input {
-  background: #1f252c;
+  background: rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.26), inset 0 0 0 1px rgb(255 255 255 / 0.12);
 }
 
 .jg-montaje > footer {
@@ -3860,8 +3867,9 @@ i.jg-reto-cara {
 
 .jg-montaje > footer .jg-cristal:disabled {
   opacity: 1;
-  background: #59616a;
-  color: #14181d;
+  background: rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.26), inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  color: #a5adb6;
 }
 
 .jg-montaje-tele {
@@ -3889,8 +3897,10 @@ i.jg-reto-cara {
   margin-bottom: calc(var(--p) * 10);
   padding: calc(var(--p) * 10) calc(var(--p) * 16);
   border-radius: calc(var(--p) * 16);
-  background: #4a1d26;
-  color: #ffd3d8;
+  background: rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.26), inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  color: var(--jg-mal);
+  font-weight: 600;
   font-size: calc(var(--p) * 15);
 }
 
@@ -3919,13 +3929,18 @@ i.jg-reto-cara {
   min-height: calc(var(--p) * 88);
   padding: calc(var(--p) * 10) calc(var(--p) * 14) calc(var(--p) * 10) calc(var(--p) * 16);
   border-radius: calc(var(--p) * 20);
-  background: #1a1f25;
+  background: rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.26), inset 0 0 0 1px rgb(255 255 255 / 0.12);
   text-align: left;
 }
 
 .jg-modos > button[aria-checked="true"] {
-  background: #2a313a;
-  box-shadow: inset 0 0 0 2px #fff;
+  background: #f0f2f4;
+  color: #14181d;
+}
+
+.jg-modos > button[aria-checked="true"] :is(b + span, .jg-modos-lado) {
+  color: #3d454e;
 }
 
 .jg-modos > button:disabled {
@@ -3952,10 +3967,10 @@ i.jg-reto-cara {
   flex-direction: column;
   align-items: flex-end;
   gap: calc(var(--p) * 5);
-  font-size: calc(var(--p) * 13);
-  line-height: calc(var(--p) * 16);
+  font-size: calc(var(--p) * 14);
+  line-height: calc(var(--p) * 17);
   font-weight: 600;
-  color: #ffb08c;
+  color: var(--jg-claro);
 }
 
 .jg-modos-lado > span:first-child {
@@ -3992,10 +4007,11 @@ i.jg-reto-cara {
   gap: calc(var(--p) * 4);
   height: calc(var(--p) * 62);
   border-radius: calc(var(--p) * 16);
-  background: #1a1f25;
-  font-size: calc(var(--p) * 12);
-  line-height: calc(var(--p) * 15);
-  letter-spacing: -0.02em;
+  background: rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.26), inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  font-size: calc(var(--p) * 14);
+  line-height: calc(var(--p) * 17);
+  letter-spacing: -0.03em;
   font-weight: 600;
   color: var(--jg-claro);
 }
@@ -4208,4 +4224,89 @@ i.jg-reto-cara {
 
 .jg-escalon-gente[data-filas="2"] .jg-mon {
   margin-bottom: calc(var(--cara) * -0.3);
+}
+
+/* --- Setting the table with the keyboard up, or with the phone on its side (FIL-142) --- */
+.jg-campo > p {
+  flex: 1 0 100%;
+  padding: calc(var(--p) * 8) calc(var(--p) * 6) 0;
+  color: var(--jg-mal);
+  font-size: calc(var(--p) * 15);
+  font-weight: 600;
+}
+
+.jg-gente .jg-campo {
+  flex-wrap: wrap;
+}
+
+/* What is left of the screen is for the field and the seats right above it. */
+.jg-sala[data-teclado] .jg-montaje > footer {
+  display: none;
+}
+
+@media (max-height: 500px) and (max-width: 959px) {
+  .jg-montaje {
+    max-width: 860px;
+  }
+
+  .jg-montaje > header {
+    min-height: calc(48px + var(--arriba));
+  }
+
+  /* The field first, next to the seats, and a foot that goes with the page. */
+  .jg-montaje > main {
+    padding-inline: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+
+  .jg-montaje .jg-gente {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 24px;
+  }
+
+  .jg-montaje .jg-gente > h1 {
+    font-size: 30px;
+  }
+
+  .jg-montaje .jg-gente > .jg-campo {
+    grid-area: 2 / 1;
+  }
+
+  .jg-montaje .jg-gente > .jg-gente-barra {
+    grid-area: 3 / 1;
+  }
+
+  .jg-montaje .jg-gente > .jg-pantalla {
+    display: none;
+  }
+
+  .jg-montaje .jg-gente > .jg-butacas {
+    grid-area: 1 / 2 / span 4;
+    margin-top: 4px;
+  }
+
+  .jg-montaje > footer {
+    position: static;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding-inline: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+
+  .jg-montaje > footer .jg-montaje-tele {
+    margin: 0;
+  }
+
+  .jg-montaje > footer .jg-cristal {
+    width: auto;
+    flex: 0 1 320px;
+    margin-left: auto;
+  }
+}
+
+/* «Nominaciones» at 14 px is wider than a quarter of a phone. */
+@media (max-width: 480px) {
+  .jg-categorias { grid-template-columns: repeat(3, minmax(0, 1fr)) }
 }

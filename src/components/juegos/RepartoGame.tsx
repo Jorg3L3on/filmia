@@ -1,17 +1,18 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { answerRepartoTry } from "@/app/actions/diarias";
 import { DiariaTitleSearch } from "@/components/juegos/DiariaTitleSearch";
 import { Encabezado, Juego, Lavado } from "@/components/juegos/piezas/Encabezado";
 import { Escalera, Fallos } from "@/components/juegos/piezas/Piezas";
 import { useSuena } from "@/components/juegos/piezas/Sonido";
+import { VerResultado } from "@/components/juegos/VerResultado";
 import { PosterImage } from "@/components/PosterImage";
 import type { TitleGuess } from "@/lib/juegos/diarias/core";
 import { REPARTO_CAST, REPARTO_TRIES, repartoAttempt, repartoPoints } from "@/lib/juegos/diarias/reparto";
 import type { RepartoView } from "@/lib/juegos/diarias/reparto-store";
 import { tmdbPosterUrl, tmdbProfileUrl } from "@/lib/tmdb-images";
+import { dismissErrorToasts } from "@/lib/toast";
 import { showActionError } from "@/lib/toast-alerts";
 
 /** The cast in a 3 × 2 grid, the least known first; the covered ones are dashed slots. */
@@ -52,7 +53,6 @@ export const RepartoCast = ({ view, fresh = false }: { view: RepartoView; fresh?
  * never from the film. When it ends, «Ver resultado» refreshes the page into the answer and the day table.
  */
 export const RepartoGame = ({ initialView }: { initialView: RepartoView }) => {
-  const router = useRouter();
   const son = useSuena();
   const [view, setView] = useState(initialView);
   const [pending, setPending] = useState(false);
@@ -69,6 +69,7 @@ export const RepartoGame = ({ initialView }: { initialView: RepartoView }) => {
           showActionError({ title: outcome.error });
           return;
         }
+        dismissErrorToasts();
         if (outcome.correct) son("acierto", { paso: Math.min(outcome.view.score, 6), k: 0 });
         else if (guess || outcome.view.finished) son("fallo", { k: 0 });
         else son("sigo", { racha: outcome.view.tries });
@@ -100,9 +101,7 @@ export const RepartoGame = ({ initialView }: { initialView: RepartoView }) => {
         <RepartoCast view={view} fresh={fresh} />
         <section className="jg-reparto-pie">
           {view.finished ? (
-            <button type="button" onClick={() => router.refresh()} className="jg-cristal jg-press" autoFocus>
-              Ver resultado
-            </button>
+            <VerResultado autoFocus />
           ) : (
             <>
               <Fallos names={view.misses} />

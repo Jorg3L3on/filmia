@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { answerTriviaQuestion, askTriviaQuestion } from "@/app/actions/retos";
 import { Elenco, Monstruito } from "@/components/juegos/monstruitos/Monstruito";
@@ -8,14 +7,19 @@ import { critterDe } from "@/components/juegos/monstruitos/quien";
 import { Encabezado, Juego } from "@/components/juegos/piezas/Encabezado";
 import { Boleto, Tira } from "@/components/juegos/piezas/Piezas";
 import { useSuena } from "@/components/juegos/piezas/Sonido";
+import { AbreResultado } from "@/components/juegos/VerResultado";
 import { PosterImage } from "@/components/PosterImage";
 import { cn } from "@/lib/cn";
 import { DUELOS_PATH } from "@/lib/juegos/retos/core";
 import type { TriviaAnswer, TriviaView } from "@/lib/juegos/retos/trivia";
 import { TRIVIA_MS, TRIVIA_SECONDS } from "@/lib/juegos/retos/trivia-core";
+import { dismissErrorToasts } from "@/lib/toast";
 import { showActionError } from "@/lib/toast-alerts";
 
 type Reveal = { choice: number; right: number; points: number; elapsedMs: number; rival: TriviaAnswer | null };
+
+/** The clock reached zero without a connection: how long until asking again. */
+const OFFLINE_RETRY_MS = 3000;
 
 const KEYS = ["A", "B", "C", "D"];
 const CIRCUMFERENCE = 2 * Math.PI * 45;
@@ -35,7 +39,6 @@ export const TriviaGame = ({
   /** The rival's answers to the questions already answered (never ahead). */
   rivalAnswers: TriviaAnswer[];
 }) => {
-  const router = useRouter();
   const son = useSuena();
   const beaten = useRef<number | null>(null);
   const [view, setView] = useState(initialView);
@@ -45,6 +48,8 @@ export const TriviaGame = ({
   const [msLeft, setMsLeft] = useState<number | null>(initialView.msLeft);
   const deadline = useRef<number | null>(null);
   const answering = useRef(false);
+  const retry = useRef<number | null>(null);
+  useEffect(() => () => window.clearTimeout(retry.current ?? undefined), []);
 
   // A question already handed over (a reload): its clock keeps the time the server says is left.
   useEffect(() => {
@@ -65,6 +70,7 @@ export const TriviaGame = ({
         } else showActionError({ title: "No se pudo contestar", description: outcome.error });
         return;
       }
+      dismissErrorToasts();
       deadline.current = null;
       setMsLeft(null);
       if (outcome.points > 0) son("acierto", { paso: Math.min(view.answered.filter((item) => item.points > 0).length + 1, 6), k: 0 });
@@ -74,11 +80,18 @@ export const TriviaGame = ({
       setView((current) => ({ ...outcome.view, question: current.question }));
     } catch {
       showActionError({ title: "Sin conexión", description: "Tu duelo sigue guardado. Vuelve a intentarlo." });
+      // The clock is at zero and will not ring again: ask until there is a connection.
+      if (choice === -1) retry.current = window.setTimeout(() => void answerRef.current(-1), OFFLINE_RETRY_MS);
     } finally {
       answering.current = false;
       setPending(false);
     }
   };
+
+  const answerRef = useRef(answer);
+  useEffect(() => {
+    answerRef.current = answer;
+  });
 
   // The visible clock: mirrors the server's time; at zero it sends «no answer».
   useEffect(() => {
@@ -105,6 +118,7 @@ export const TriviaGame = ({
     try {
       const next = await askTriviaQuestion(view.partidaId, view.index);
       if (!next) return;
+      dismissErrorToasts();
       setReveal(null);
       beaten.current = null;
       setView(next);
@@ -119,12 +133,6 @@ export const TriviaGame = ({
   };
 
   const finished = view.finished;
-  // The last answer stays on screen a moment, then the server-rendered result takes over.
-  useEffect(() => {
-    if (!finished) return;
-    const timer = window.setTimeout(() => router.refresh(), reveal ? 2400 : 0);
-    return () => window.clearTimeout(timer);
-  }, [finished, reveal, router]);
 
   const rivalScore = rivalSeen.reduce((sum, item) => sum + item.points, 0);
   const question = view.question;
@@ -231,10 +239,13 @@ export const TriviaGame = ({
 
         <footer className="jg-trivia-pie">
           {finished ? (
-            <p aria-live="polite">Contando tus puntos…</p>
+            // The last answer stays on screen a moment, then the server-rendered result takes over.
+            <p aria-live="polite">
+              <AbreResultado ms={reveal ? 2400 : 0}>Contando tus puntos…</AbreResultado>
+            </p>
           ) : !question || reveal ? (
             <button type="button" onClick={ask} disabled={pending} className="jg-cristal jg-press" data-trivia="siguiente">
-              {view.index === 0 && !reveal ? "Empezar" : reveal ? "Siguiente pregunta" : "Seguir"}
+              {pending ? "Abriendo…" : view.index === 0 && !reveal ? "Empezar" : reveal ? "Siguiente pregunta" : "Seguir"}
             </button>
           ) : null}
         </footer>

@@ -41,17 +41,27 @@
   color: #f0f2f4;
 }
 
+/* The detail («2 de 7», «n.º 42») never shrinks: a long name gives way instead (FIL-142). */
 .jg-cabeza h1 {
   flex: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 0.35em;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  margin-left: calc(var(--p) * 6);
   white-space: nowrap;
   font-size: calc(var(--p) * 17);
   font-weight: 600;
 }
 
-.jg-cabeza h1 span {
+.jg-cabeza-titulo {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.jg-cabeza-detalle {
+  flex: none;
   font-weight: 400;
   color: #dfe3e7;
 }
@@ -63,11 +73,15 @@
   width: max(44px, calc(var(--p) * 44));
   height: max(44px, calc(var(--p) * 44));
   border-radius: 50%;
+  background: linear-gradient(180deg, rgb(48 53 60 / 0.6), rgb(26 30 35 / 0.5));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.26), inset 0 1px 1px rgb(255 255 255 / 0.4), 0 8px 20px -8px rgb(0 0 0 / 0.5);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 
 @media (hover: hover) {
   .jg-cabeza-boton:hover {
-    background: rgb(255 255 255 / 0.12);
+    background: linear-gradient(180deg, rgb(112 117 124 / 0.72), rgb(70 75 82 / 0.68));
   }
 }
 
@@ -195,11 +209,11 @@
 }
 
 .jg-solo-pie[data-tono="bien"] h2 {
-  color: #5fe0a4;
+  color: var(--jg-bien);
 }
 
 .jg-solo-pie[data-tono="mal"] h2 {
-  color: #ff8d99;
+  color: var(--jg-mal);
 }
 
 [data-forma="tel"] .jg-solo-pie {
@@ -443,7 +457,7 @@
   font-size: calc(var(--p) * 16);
   font-style: normal;
   font-weight: 600;
-  color: var(--jg-oro-claro);
+  color: #f0f2f4;
 }
 
 /* On a wide screen it takes the place of the foot, so both numbers stay in sight. */
@@ -525,7 +539,7 @@
   place-content: center;
   justify-items: center;
   text-align: center;
-  background: radial-gradient(closest-side, rgb(255 122 69 / 0.2), transparent);
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.08), transparent);
 }
 
 .jg-libre-marca b {
@@ -614,8 +628,9 @@
   white-space: nowrap;
   padding: calc(var(--p) * 4) calc(var(--p) * 12);
   border-radius: 999px;
-  background: rgb(255 107 122 / 0.2);
-  color: #ffb9c1;
+  background: rgb(255 255 255 / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+  color: var(--jg-mal);
   font-size: calc(var(--p) * 14);
   font-weight: 600;
 }
@@ -634,8 +649,9 @@
   height: max(48px, calc(var(--p) * 58));
   padding: 0 calc(var(--p) * 20);
   border-radius: calc(var(--p) * 29);
-  background: #232a32;
-  color: var(--jg-suave);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.07));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2), inset 0 1px 0 rgb(255 255 255 / 0.3);
+  color: var(--jg-claro);
 }
 
 .jg-buscador > label:focus-within {
@@ -659,7 +675,7 @@
 }
 
 .jg-buscador input::placeholder {
-  color: #a5adb6;
+  color: var(--jg-suave);
 }
 
 .jg-buscador input::-webkit-search-cancel-button {
@@ -669,7 +685,8 @@
 .jg-buscador > ul {
   margin-top: calc(var(--p) * 8);
   border-radius: calc(var(--p) * 24);
-  background: #1a2027;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.05));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.24);
   overflow: hidden;
 }
 
@@ -926,7 +943,10 @@
   -webkit-line-clamp: 2;
   overflow: hidden;
   margin-top: calc(var(--p) * 8);
-  font-size: calc(var(--p) * 16);
+  overflow-wrap: anywhere;
+  hyphens: manual;
+  font-size: calc(var(--p) * 15);
+  letter-spacing: -0.03em;
   line-height: 1.22;
 }
 
@@ -960,7 +980,7 @@
 }
 
 [data-nueva="true"] > .jg-cara-foto {
-  box-shadow: 0 0 0 calc(var(--p) * 3) var(--jg-oro-claro);
+  box-shadow: 0 0 0 calc(var(--p) * 3) #fff;
 }
 
 .jg-reparto-pie {
@@ -1060,7 +1080,7 @@
 }
 
 .jg-vidas svg[data-viva] {
-  fill: #ff6b7a;
+  fill: var(--jg-mal);
   stroke: none;
 }
 
@@ -1183,7 +1203,7 @@
 }
 
 .jg-carta[data-nueva] > span {
-  outline: calc(var(--p) * 3) solid #5fe0a4;
+  outline: calc(var(--p) * 3) solid var(--jg-bien);
   outline-offset: calc(var(--p) * -3);
 }
 
@@ -1192,7 +1212,7 @@
 }
 
 .jg-carta[data-nueva][data-ok="false"] > span {
-  outline-color: #ff6b7a;
+  outline-color: var(--jg-mal);
 }
 
 .jg-carta[data-ok="false"] > b {
@@ -1355,8 +1375,8 @@
   height: calc(var(--p) * 54);
   padding: 0 calc(var(--p) * 16);
   border-radius: calc(var(--p) * 27);
-  background: #ff7a45;
-  color: #2a1206;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.97), rgb(255 255 255 / 0.84));
+  color: #14181d;
   font-size: calc(var(--p) * 18);
   font-weight: 600;
 }
@@ -1429,7 +1449,7 @@
 }
 
 .jg-trivia-reloj[data-urgente] .jg-medidor-arco {
-  stroke: #ff6b7a;
+  stroke: var(--jg-mal);
 }
 
 .jg-trivia-reloj b {
@@ -1516,8 +1536,8 @@
 }
 
 .jg-opciones-trivia button[data-tono="bien"] {
-  background: #3dd68c;
-  color: #05200f;
+  background: var(--jg-bien);
+  color: #14181d;
 }
 
 .jg-opciones-trivia button[data-tono="bien"] .jg-bo {
@@ -1703,7 +1723,7 @@
   font-size: calc(var(--p) * 16);
   font-style: normal;
   font-weight: 600;
-  color: var(--jg-oro-claro);
+  color: #f0f2f4;
 }
 
 .jg-tira--grande {
@@ -1808,7 +1828,7 @@
 }
 
 .jg-resultado-tabla li[data-yo] > span > b {
-  color: var(--jg-oro-claro);
+  color: #fff;
 }
 
 .jg-resultado-tabla li em {
@@ -1824,7 +1844,7 @@
 
 .jg-resultado-sigue a {
   font-weight: 600;
-  color: var(--jg-oro-claro);
+  color: #f0f2f4;
   white-space: nowrap;
 }
 
@@ -1945,8 +1965,8 @@
 /* --- How a duel ended --------------------------------------------------------------- */
 .jg-final-duelo {
   background:
-    radial-gradient(ellipse 70% 46% at 12% 24%, rgb(255 122 69 / 0.34), transparent),
-    radial-gradient(ellipse 70% 46% at 88% 24%, rgb(143 180 255 / 0.32), transparent),
+    radial-gradient(ellipse 70% 46% at 12% 24%, rgb(255 255 255 / 0.12), transparent),
+    radial-gradient(ellipse 70% 46% at 88% 24%, rgb(255 255 255 / 0.12), transparent),
     var(--jg-fondo);
 }
 
@@ -2004,25 +2024,89 @@
   white-space: nowrap;
 }
 
-.jg-final-duelo:has(td) .jg-final-duelo-lados {
+.jg-final-duelo-lados b small {
+  font-family: var(--font-sans, inherit);
+  font-size: calc(var(--p) * 19);
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--jg-claro);
+}
+
+/* The seven pairs of a Duelo de gustos: the film picked and the one it left. */
+.jg-final-pares {
+  padding: calc(var(--p) * 14) calc(var(--p) * 16);
+  border-radius: calc(var(--p) * 22);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.04));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.24);
+}
+
+.jg-final-pares h3 {
+  font-size: calc(var(--p) * 18);
+  font-weight: 600;
+}
+
+.jg-final-pares li {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--p) * 12);
+  padding: calc(var(--p) * 10) 0;
+}
+
+.jg-final-pares li + li {
+  border-top: 1px solid rgb(255 255 255 / 0.12);
+}
+
+.jg-final-pares li:last-child {
+  padding-bottom: 0;
+}
+
+.jg-final-pares i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: calc(var(--p) * 24);
+  height: calc(var(--p) * 24);
+  border-radius: 50%;
+  background: var(--jg-bien);
+  color: #14181d;
+}
+
+.jg-final-pares li[data-ok="false"] i {
+  background: var(--jg-mal);
+}
+
+.jg-final-pares i svg {
+  width: 64%;
+}
+
+.jg-final-pares li > span:not(.sr-only) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.jg-final-pares li b {
+  display: block;
+  font-size: calc(var(--p) * 17);
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+.jg-final-pares li b + span {
+  font-size: max(14px, calc(var(--p) * 15));
+  color: var(--jg-suave);
+}
+
+.jg-final-duelo:has(td, .jg-final-pares) .jg-final-duelo-lados {
   margin-top: calc(var(--p) * 18);
 }
 
-.jg-final-duelo:has(td) .jg-final-duelo-lados .jg-mon {
+.jg-final-duelo:has(td, .jg-final-pares) .jg-final-duelo-lados .jg-mon {
   width: calc(var(--p) * 104);
   height: calc(var(--p) * 104);
 }
 
-.jg-final-duelo:has(td) .jg-final-duelo-lados b {
+.jg-final-duelo:has(td, .jg-final-pares) .jg-final-duelo-lados b {
   font-size: calc(var(--p) * 58);
-}
-
-.jg-final-duelo-lados li[data-lado="yo"][data-gana] b {
-  color: #ff9a6e;
-}
-
-.jg-final-duelo-lados li[data-lado="rival"][data-gana] b {
-  color: #a9c4ff;
 }
 
 .jg-final-duelo-lados li[data-pierde] b {
@@ -2197,7 +2281,7 @@
 }
 
 .jg-aceptar p b {
-  color: var(--jg-oro-claro);
+  color: #fff;
   font-size: calc(var(--p) * 24);
 }
 
@@ -2226,13 +2310,13 @@
   }
 
   .jg-final-duelo-lados .jg-mon,
-  .jg-final-duelo:has(td) .jg-final-duelo-lados .jg-mon {
+  .jg-final-duelo:has(td, .jg-final-pares) .jg-final-duelo-lados .jg-mon {
     width: calc(var(--p) * 180);
     height: calc(var(--p) * 180);
   }
 
   .jg-final-duelo-lados b,
-  .jg-final-duelo:has(td) .jg-final-duelo-lados b {
+  .jg-final-duelo:has(td, .jg-final-pares) .jg-final-duelo-lados b {
     font-size: calc(var(--p) * 110);
   }
 
@@ -2246,10 +2330,18 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: calc(var(--p) * 24);
-  max-width: calc(var(--p) * 560);
+  gap: calc(var(--p) * 18);
+  width: calc(100% - 2 * var(--orilla));
+  max-width: calc(var(--p) * 520);
   margin: auto;
-  padding: 0 var(--orilla) calc(var(--p) * 60);
+  padding: calc(var(--p) * 22);
+  border-radius: calc(var(--p) * 26);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.04));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.24), 0 24px 50px -24px #000;
+}
+
+.jg-sin > :is(.jg-cristal, .jg-vidrio) {
+  width: 100%;
 }
 
 .jg-sin p {
@@ -2488,13 +2580,13 @@
   }
 
   .jg-final-duelo .jg-final-duelo-lados .jg-mon,
-  .jg-final-duelo:has(td) .jg-final-duelo-lados .jg-mon {
+  .jg-final-duelo:has(td, .jg-final-pares) .jg-final-duelo-lados .jg-mon {
     width: calc(var(--p) * 124);
     height: calc(var(--p) * 124);
   }
 
   .jg-final-duelo .jg-final-duelo-lados b,
-  .jg-final-duelo:has(td) .jg-final-duelo-lados b {
+  .jg-final-duelo:has(td, .jg-final-pares) .jg-final-duelo-lados b {
     font-size: calc(var(--p) * 70);
   }
 

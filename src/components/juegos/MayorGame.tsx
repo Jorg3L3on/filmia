@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { answerMayorStep, startMayorFree, timeoutMayorStep } from "@/app/actions/juegos";
 import { useForma } from "@/components/juegos/grupo/forma";
@@ -12,6 +11,7 @@ import { Encabezado } from "@/components/juegos/piezas/Encabezado";
 import { Ic } from "@/components/juegos/piezas/Ic";
 import { Cifra, Confeti, Medidor, NumeroQueCae, Tira } from "@/components/juegos/piezas/Piezas";
 import { useSuena } from "@/components/juegos/piezas/Sonido";
+import { AbreResultado } from "@/components/juegos/VerResultado";
 import { PosterImage } from "@/components/PosterImage";
 import { cn } from "@/lib/cn";
 import type { CaidaFase } from "@/lib/juegos/caida";
@@ -21,6 +21,7 @@ import type { MayorAnswerOutcome, MayorCard, MayorStep, MayorView } from "@/lib/
 import { RETAR_PATH, suddenDeathTrack } from "@/lib/juegos/retos/core";
 import { calla } from "@/lib/juegos/sonidos";
 import { usePrefersReducedMotion } from "@/lib/motion";
+import { dismissErrorToasts } from "@/lib/toast";
 import { showActionError } from "@/lib/toast-alerts";
 import "@/components/juegos/grupo/grupo.css";
 import "@/components/juegos/otros.css";
@@ -28,6 +29,8 @@ import "@/components/juegos/otros.css";
 /** How long the landed number stays before the next pair. */
 const HOLD_MS = 900;
 const HOLD_MISS_MS = 1500;
+/** The clock reached zero without a connection: how long until asking again. */
+const OFFLINE_RETRY_MS = 3000;
 
 type Reveal = { value: string; correct: boolean };
 type Phase = "idle" | "waiting" | "counting" | "revealed";
@@ -93,7 +96,6 @@ export const MayorGame = ({
   backHref?: string;
   backLabel?: string;
 }) => {
-  const router = useRouter();
   const reduced = usePrefersReducedMotion();
   const son = useSuena();
   const forma = useForma();
@@ -170,6 +172,7 @@ export const MayorGame = ({
       }
       return;
     }
+    dismissErrorToasts();
     settle(outcome, shown);
   };
 
@@ -204,7 +207,6 @@ export const MayorGame = ({
           // The last pair stays on screen; a daily or a reto then shows its result.
           setView(after);
           setPhase("idle");
-          if (after.mode !== "libre") timer.current = window.setTimeout(() => router.refresh(), 400);
           return;
         }
         setView(after);
@@ -226,10 +228,14 @@ export const MayorGame = ({
     try {
       outcome = await timeoutAction(view.partidaId, shown.index);
     } catch {
+      // The clock is at zero and will not ring again: ask until there is a connection.
       setPhase("idle");
-      showActionError({ title: "Sin conexión", description: "Tu partida sigue guardada. Vuelve a intentarlo." });
+      showActionError({ title: "Sin conexión", description: "Se acabó el tiempo. Seguimos en cuanto vuelva." });
+      if (retry.current) window.clearTimeout(retry.current);
+      retry.current = window.setTimeout(() => void timeUpRef.current(tries), OFFLINE_RETRY_MS);
       return;
     }
+    dismissErrorToasts();
     if (outcome.ok) {
       settle(outcome, shown);
       return;
@@ -257,6 +263,7 @@ export const MayorGame = ({
         showActionError({ title: "No se pudo empezar", description: outcome.error });
         return;
       }
+      dismissErrorToasts();
       setMarca(Math.max(marca, view.score));
       setView(outcome.view);
       setShown(outcome.view.step);
@@ -437,7 +444,7 @@ export const MayorGame = ({
         ) : (
           <section className="jg-solo-pie" data-tono={ok ? "bien" : no ? "mal" : undefined}>
             <h2 className="jg-sf" aria-live="polite">
-              {ended ? "Contando tus aciertos…" : dice}
+              {ended ? <AbreResultado ms={400}>Contando tus aciertos…</AbreResultado> : dice}
             </h2>
             {diaria ? (
               <>

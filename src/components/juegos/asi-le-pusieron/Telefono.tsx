@@ -7,6 +7,7 @@ import { POSTER } from "@/components/juegos/asi-le-pusieron/Pantalla";
 import { FinalTelefono } from "@/components/juegos/sala/Final";
 import { MarcadorTelefono } from "@/components/juegos/sala/Marcador";
 import { Espera, butacaDe, enLista, nombresDe } from "@/components/juegos/sala/Piezas";
+import { useAviso } from "@/components/juegos/sala/useSala";
 import "@/components/juegos/asi-le-pusieron/asi.css";
 import { INVENTO_MAXIMO, type Accion, type Vista } from "@/lib/juegos/asi-le-pusieron/core";
 import type { PropsTelefono } from "@/lib/juegos/sala/contrato";
@@ -29,11 +30,14 @@ export const AsiTelefono = (props: PropsTelefono<Vista, Accion>) => {
 };
 
 const Paso = ({ vista, yo, butacas, enviar }: PropsTelefono<Vista, Accion>): ReactNode => {
-  const [aviso, setAviso] = useState<string | null>(null);
+  const [aviso, setAviso] = useAviso(vista);
+  /** What was just tapped: marked at once, also on a slow signal. */
+  const [tocada, setTocada] = useState<string | null>(null);
 
   const manda = async (accion: Accion) => {
     const respuesta = await enviar(accion);
     setAviso(respuesta.ok ? null : respuesta.error);
+    setTocada(null);
   };
 
   if (!vista.juega) {
@@ -58,7 +62,10 @@ const Paso = ({ vista, yo, butacas, enviar }: PropsTelefono<Vista, Accion>): Rea
           <p>{vista.mia ? "Puedes cambiarla hasta que se acabe el tiempo." : "¿Cuál película es?"}</p>
           <div className="as-posters">
             {vista.opciones.map((peli) => (
-              <button key={peli.id} type="button" className="cr-toca" aria-pressed={vista.mia === peli.id} aria-label={`${peli.mx}${peli.anio ? `, ${peli.anio}` : ""}`} onClick={() => void manda({ t: "elige", ronda: vista.ronda, peli: peli.id })}>
+              <button key={peli.id} type="button" className="cr-toca" aria-pressed={(tocada ?? vista.mia) === peli.id} aria-label={`${peli.mx}${peli.anio ? `, ${peli.anio}` : ""}`} onClick={() => {
+                  setTocada(peli.id);
+                  void manda({ t: "elige", ronda: vista.ronda, peli: peli.id });
+                }}>
                 {peli.poster ? <img src={`${POSTER}${peli.poster}`} alt="" /> : <span>{peli.mx}</span>}
               </button>
             ))}
@@ -89,7 +96,10 @@ const Paso = ({ vista, yo, butacas, enviar }: PropsTelefono<Vista, Accion>): Rea
           <p>{vista.peli.mx}</p>
           <div className="as-votos" data-muchas={opciones.length > 5 ? "" : undefined}>
             {opciones.map((opcion) => (
-              <button key={opcion.id} type="button" className="cr-toca" onClick={() => void manda({ t: "vota", ronda: vista.ronda, opcion: opcion.id })}>
+              <button key={opcion.id} type="button" className="cr-toca" aria-pressed={tocada === opcion.id} disabled={tocada != null} onClick={() => {
+                  setTocada(opcion.id);
+                  void manda({ t: "vota", ronda: vista.ronda, opcion: opcion.id });
+                }}>
                 {opcion.texto}
               </button>
             ))}
@@ -158,7 +168,7 @@ const Inventa = ({ vista, manda, error }: { vista: Extract<Vista, { paso: "inven
         error
       )}
       <button type="submit" className="cr-bt cr-ancho" disabled={ocupado || texto.trim().length === 0}>
-        Mandar
+        {ocupado ? "Mandando…" : "Mandar"}
       </button>
       <p className="sl-sobra">Tu invento se mezcla con el título de verdad. Ganas un punto por cada persona que caiga.</p>
     </form>

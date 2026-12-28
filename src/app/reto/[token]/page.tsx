@@ -61,6 +61,7 @@ export default async function LinkRetoPage({ params }: LinkPageProps) {
       volverLabel={user ? "Ir a Filmia" : "Conocer Filmia"}
       yo={{ name: "Tú", score: String(view.score), marks: view.answers }}
       rival={{ name: view.fromName, score: String(view.fromScore), marks: [] }}
+      festejo={`enlace-${token.slice(0, 8)}`}
       gana={outcome === "to" ? "yo" : outcome === "from" ? "rival" : null}
       data-reto-enlace="resultado"
       data-desenlace={outcome}

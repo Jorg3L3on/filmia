@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { TIEMPOS } from "@/components/juegos/grupo/GrupoAjustes";
 import { EQUIPO } from "@/components/juegos/grupo/GrupoMarcador";
 import { useAncho } from "@/components/juegos/grupo/forma";
@@ -80,6 +80,7 @@ export const GrupoSetupScreen = ({
   starting,
   error,
   onStart,
+  onChange,
 }: {
   initial: Setup;
   /** The names came from the last partida. */
@@ -87,6 +88,8 @@ export const GrupoSetupScreen = ({
   starting: boolean;
   error: string | null;
   onStart: (setup: Setup) => void;
+  /** Every change to the table, to keep it on this phone while it is being set. */
+  onChange?: (setup: Partial<Setup>) => void;
 }) => {
   const ancho = useAncho();
   const [step, setStep] = useState<1 | 2>(1);
@@ -97,6 +100,7 @@ export const GrupoSetupScreen = ({
   const [selected, setSelected] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
   const [draft, setDraft] = useState("");
+  const [repetido, setRepetido] = useState(false);
   const [categories, setCategories] = useState<GrupoCategoryId[]>(initial.categories);
   const [length, setLength] = useState<GrupoLength>(initial.length);
   const [fame, setFame] = useState<GrupoFame>(initial.fame);
@@ -112,11 +116,13 @@ export const GrupoSetupScreen = ({
 
   const add = () => {
     const added = splitNames(draft, names).slice(0, GRUPO_MAX_PLAYERS - count);
-    setDraft("");
     if (added.length === 0) {
+      // Nothing was added and what they wrote stays: a repeated name only needs a letter more.
+      setRepetido(splitNames(draft).length > 0);
       input.current?.focus();
       return;
     }
+    setDraft("");
     const next = [...people];
     for (const name of added) next.push({ name, critter: freeCritter(next.map((person) => person.critter)) });
     setPeople(next);
@@ -150,6 +156,23 @@ export const GrupoSetupScreen = ({
   }, []);
   const teamsReady = GRUPO_TEAM_IDS.every((team) => teams.includes(team));
   const canStart = count > 0 && canStartMode(chosenMode, count) && (chosenMode !== "equipos" || teamsReady);
+
+  const guarda = useRef(onChange);
+  useEffect(() => {
+    guarda.current = onChange;
+  });
+  useEffect(() => {
+    guarda.current?.({
+      names: people.map((person) => person.name),
+      critters: people.map((person) => person.critter),
+      teams: people.length > 0 && people.every((person) => person.team) ? people.map((person) => person.team!) : undefined,
+      categories,
+      length,
+      fame,
+      timer,
+      mode: mode ?? undefined,
+    });
+  }, [people, categories, length, fame, timer, mode]);
 
   const switchTeam = (index: number) => setPeople(people.map((person, each) => ({ ...person, team: each === index ? (teams[each] === "naranja" ? "azul" : "naranja") : teams[each] })));
   const shuffleTeams = () => {
@@ -255,7 +278,12 @@ export const GrupoSetupScreen = ({
           ref={input}
           id="grupo-nombre"
           value={draft}
-          onChange={(event) => setDraft(event.target.value)}
+          aria-invalid={repetido || undefined}
+          aria-describedby={repetido ? "grupo-repetido" : undefined}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            setRepetido(false);
+          }}
           placeholder={full ? "Ya son 24" : count === 0 ? "Escribe el primer nombre" : "Nombre"}
           autoComplete="off"
           enterKeyHint="done"
@@ -264,6 +292,11 @@ export const GrupoSetupScreen = ({
         <button type="submit" className="jg-cristal jg-redondo jg-press" aria-label="Sentar" disabled={full || draft.trim() === ""}>
           <Ic name="plus" size={24} />
         </button>
+        {repetido ? (
+          <p id="grupo-repetido" role="alert">
+            Ya hay alguien con ese nombre. Usa otro.
+          </p>
+        ) : null}
       </form>
     </section>
   );

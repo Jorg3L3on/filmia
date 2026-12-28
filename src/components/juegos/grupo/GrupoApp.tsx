@@ -8,6 +8,7 @@ import { GrupoSetupScreen } from "@/components/juegos/grupo/GrupoSetup";
 import { GrupoAjustes } from "@/components/juegos/grupo/GrupoAjustes";
 import { GrupoTable } from "@/components/juegos/grupo/GrupoTable";
 import { useForma } from "@/components/juegos/grupo/forma";
+import { useCampoALaVista, useTeclado } from "@/components/juegos/sala/useTeclado";
 import "@/components/juegos/juegos.css";
 import "@/components/juegos/grupo/grupo.css";
 import {
@@ -62,7 +63,8 @@ const readGroup = (): { setup: GrupoSetup; remembered: boolean } => {
         teams: Array.isArray(raw.teams) && raw.teams.length === names.length && raw.teams.every(isGrupoTeam) ? raw.teams : undefined,
         critters: settleCritters(names.length, raw.critters),
       },
-      remembered: names.length > 0,
+      // Names kept while the table was being set may not have a mode yet: then the game suggests one.
+      remembered: names.length > 0 && isGrupoMode(raw.mode),
     };
   } catch {
     return { setup: DEFAULT_SETUP, remembered: false };
@@ -74,6 +76,14 @@ const readMemory = () => {
     return parseMemory(localStorage.getItem(GRUPO_MEMORY_KEY));
   } catch {
     return [];
+  }
+};
+
+const saveGroup = (setup: Partial<GrupoSetup>) => {
+  try {
+    localStorage.setItem(GRUPO_GROUP_KEY, JSON.stringify(setup));
+  } catch {
+    // Not remembering the group is fine.
   }
 };
 
@@ -104,6 +114,9 @@ export const GrupoApp = () => {
   /** «Cómo se juega», by itself before the first partida in this browser. */
   const [rules, setRules] = useState(false);
   const state = holder.state;
+  const medida = useTeclado();
+  useCampoALaVista(state ? null : medida);
+  const escribe = !state && medida?.teclado;
   /** The partida that ended before this page opened: its podium shows without the reveal. */
   const [endedBefore] = useState(() => (state?.phase === "end" ? state.id : null));
 
@@ -137,11 +150,7 @@ export const GrupoApp = () => {
         setError(outcome.error);
         return;
       }
-      try {
-        localStorage.setItem(GRUPO_GROUP_KEY, JSON.stringify(setup));
-      } catch {
-        // Not remembering the group is fine.
-      }
+      saveGroup(setup);
       setGroup({ setup, remembered: true });
       setGear(false);
       dispatch({ type: "load", state: outcome.state });
@@ -190,9 +199,15 @@ export const GrupoApp = () => {
   };
 
   return (
-    <div className="jg jg-sala" data-forma={state ? forma : "montaje"}>
+    <div
+      className="jg jg-sala"
+      data-forma={state ? forma : "montaje"}
+      data-teclado={escribe ? "" : undefined}
+      // The setup is the one screen where names are written: it takes what the keyboard leaves.
+      style={escribe ? { top: medida!.corrido, bottom: "auto", height: medida!.alto } : undefined}
+    >
       {!state ? (
-        <GrupoSetupScreen key={group.setup.names.join("|")} initial={group.setup} remembered={group.remembered} starting={starting} error={error} onStart={(setup) => void start(setup)} />
+        <GrupoSetupScreen key={group.setup.names.join("|")} initial={group.setup} remembered={group.remembered} starting={starting} error={error} onStart={(setup) => void start(setup)} onChange={saveGroup} />
       ) : state.phase === "end" ? (
         <>
           <GrupoPodium key={state.id} state={state} forma={forma} fresh={state.id !== endedBefore} onGear={() => setGear(true)} onAgain={again} onNewGroup={newGroup} starting={starting} />

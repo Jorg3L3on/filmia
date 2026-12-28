@@ -81,6 +81,10 @@ const Estado = ({ diaria }: { diaria: DiariaPortada }) =>
     <span className="ex-estado ex-num" style={{ "--va": `${Math.round((100 * diaria.done) / Math.max(1, diaria.steps))}%` } as CSSProperties} data-extras="estado">
       A medias, {diaria.done} de {diaria.steps}
     </span>
+  ) : diaria.state === "none" ? (
+    <span className="ex-estado" data-extras="estado">
+      Hoy descansa
+    </span>
   ) : (
     <span className="ex-estado" data-extras="estado">
       Nueva
@@ -101,7 +105,7 @@ export const Diarias = ({ diarias, titulo, countdown, day }: { diarias: DiariaPo
     <ul className="ex-diarias" data-n={diarias.length} style={{ "--n": Math.max(2, diarias.length) } as CSSProperties}>
       {diarias.map((diaria) => (
         <li key={diaria.id}>
-          <Link href={diaria.href} className={cn("ex-tarjeta ex-diaria ex-toca", diaria.state === "played" && "is-jugada")} data-tinte={diaria.id} data-juego={diaria.id}>
+          <Link href={diaria.href} className={cn("ex-tarjeta ex-diaria ex-toca", (diaria.state === "played" || diaria.state === "none") && "is-jugada")} data-tinte={diaria.id} data-juego={diaria.id}>
             <div className="ex-diaria-arte" aria-hidden="true">
               <Arte diaria={diaria} day={day} />
             </div>

@@ -871,7 +871,7 @@
   background: var(--cr-panel);
   box-shadow: var(--cr-filo);
   color: var(--cr-rotulo);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -900,7 +900,7 @@
 .ape-prueba-botones :is(button, a) {
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 16px;
   border: 0;
   border-radius: 999px;
@@ -933,7 +933,7 @@
   margin: 0 0 8px;
   padding-left: 6px;
   color: var(--cr-suave);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1048,7 +1048,7 @@
   margin-bottom: 8px;
   padding: 0;
   color: var(--cr-suave);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1112,4 +1112,137 @@
       opacity var(--duration-tab) var(--ease-out),
       color var(--duration-tab) var(--ease-out);
   }
+}
+
+/* While someone writes on one of the phones, the room's screen lets go: the field needs the space. */
+.ape-prueba[data-teclado] .ape-prueba-tele {
+  position: static;
+}
+
+/* --- The room's screen opened on a phone (FIL-142): one column that can be read --- */
+.sl[data-mano] .ape-caja {
+  container-type: normal;
+  display: block;
+  height: auto;
+  overflow: visible;
+}
+
+.sl[data-mano] .jg.ape-tele {
+  --p: inherit;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--p) * 16);
+  width: 100%;
+  max-width: none;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+}
+
+.sl[data-mano] .ape-tele-arriba,
+.sl[data-mano] .ape-tele-cuerpo {
+  position: static;
+}
+
+.sl[data-mano] .ape-tele-arriba {
+  flex-wrap: wrap;
+  gap: 0 calc(var(--p) * 12);
+  font-size: calc(var(--p) * 16);
+  line-height: calc(var(--p) * 22);
+}
+
+.sl[data-mano] .ape-tele-cuerpo {
+  flex-direction: column;
+  gap: calc(var(--p) * 14);
+}
+
+.sl[data-mano] .ape-tele-cuerpo > * {
+  flex: none;
+  width: 100%;
+}
+
+.sl[data-mano] .ape-cartel {
+  padding: calc(var(--p) * 22) calc(var(--p) * 20);
+  border-radius: calc(var(--p) * 26);
+}
+
+.sl[data-mano] .ape-cartel h1,
+.sl[data-mano] .ape-final-gana h1,
+.sl[data-mano] .ape-marcador h1,
+.sl[data-mano] .ape-reglas-texto h1 {
+  font-size: calc(var(--p) * 36);
+}
+
+.sl[data-mano] .ape-cartel p,
+.sl[data-mano] .ape-reglas-texto > p,
+.sl[data-mano] .ape-reglas-texto li,
+.sl[data-mano] .ape-final-gana p {
+  font-size: calc(var(--p) * 18);
+  line-height: calc(var(--p) * 25);
+}
+
+.sl[data-mano] .ape-reglas-texto {
+  padding: 0;
+}
+
+.sl[data-mano] .ape-veredicto {
+  flex-wrap: wrap;
+  gap: calc(var(--p) * 6) calc(var(--p) * 14);
+  min-height: calc(var(--p) * 72);
+  padding: calc(var(--p) * 14) calc(var(--p) * 18);
+}
+
+.sl[data-mano] .ape-veredicto strong {
+  font-size: calc(var(--p) * 30);
+}
+
+.sl[data-mano] .ape-veredicto .ape-ic {
+  width: calc(var(--p) * 32);
+  height: calc(var(--p) * 32);
+}
+
+.sl[data-mano] .ape-veredicto-dato {
+  margin-left: 0;
+  font-size: calc(var(--p) * 18);
+  line-height: calc(var(--p) * 24);
+  text-align: left;
+}
+
+.sl[data-mano] :is(.ape-voto-nombres, .ape-avance li, .ape-tabla li) {
+  font-size: calc(var(--p) * 18);
+  line-height: calc(var(--p) * 24);
+}
+
+.sl[data-mano] :is(.ape-voto-nota, .ape-callados, .ape-anterior-nota, .ape-marcador-pie, .ape-tabla-detalle, .ape-etq) {
+  font-size: calc(var(--p) * 16);
+  line-height: calc(var(--p) * 22);
+}
+
+.sl[data-mano] .ape-tabla li {
+  flex-wrap: wrap;
+  gap: calc(var(--p) * 2) calc(var(--p) * 10);
+  height: auto;
+  max-height: none;
+  min-height: calc(var(--p) * 54);
+  padding: calc(var(--p) * 6) calc(var(--p) * 18);
+}
+
+.sl[data-mano] .ape-tabla .jg-mon {
+  width: calc(var(--p) * 42);
+  height: calc(var(--p) * 42);
+}
+
+.sl[data-mano] .ape-tabla b {
+  margin-left: auto;
+  font-size: calc(var(--p) * 28);
+}
+
+.sl[data-mano] .ape-tabla-detalle {
+  order: 5;
+  flex: 1 0 100%;
+}
+
+.sl[data-mano] .ape-final-caras .jg-mon {
+  width: calc(var(--p) * 130);
+  height: calc(var(--p) * 130);
 }
