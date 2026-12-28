@@ -6,6 +6,7 @@ import {
   type ApiUsageDay,
   type QuotaTone,
 } from "@/lib/admin-stats";
+import { AdminFrame, adminCard } from "@/components/admin/AdminFrame";
 import { AiLimitsForm } from "@/components/admin/AiLimitsForm";
 import { AiSwitch } from "@/components/admin/AiSwitch";
 import { ArrivalsSection } from "@/components/admin/ArrivalsSection";
@@ -13,6 +14,7 @@ import { ExtrasUsage } from "@/components/admin/ExtrasUsage";
 import { DEFAULT_AI_LIMITS, type AiLimits } from "@/lib/ai/limits";
 import { cn } from "@/lib/cn";
 import { relativeTimeEs } from "@/lib/relative-time";
+import { buttonClass } from "@/lib/ui";
 import type { AiStatus } from "@/lib/ai/store";
 import type { ArrivalsReport } from "@/lib/recien-llego/admin-arrivals";
 import type { ExtrasUsageRow } from "@/lib/juegos/metrics";
@@ -28,11 +30,9 @@ const signupFormat = new Intl.DateTimeFormat("es-MX", {
   timeZone: "America/Mexico_City",
 });
 
-const TONE_TEXT: Record<QuotaTone, string> = { ok: "text-success", warn: "text-star", danger: "text-danger" };
-const TONE_BAR: Record<QuotaTone, string> = { ok: "bg-success", warn: "bg-star", danger: "bg-danger" };
+/** Near or over the day's limit reads as something wrong; under it, plain white. */
+const quotaTono = (tone: QuotaTone) => (tone === "ok" ? undefined : "mal");
 
-const sectionTitle = "text-[13px] font-semibold uppercase tracking-[0.06em] text-fog";
-const card = "flex flex-col gap-2.5 rounded-2xl border border-line bg-well p-4";
 
 const dayLabel = (day: string, index: number) =>
   index === 0 ? "Hoy" : dayFormat.format(new Date(`${day}T12:00:00Z`)).replace(".", "");
@@ -62,29 +62,27 @@ export function AdminPanel({
   extras?: { weeks: string[]; current: string; rows: ExtrasUsageRow[] } | null;
 }) {
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-7 pb-10">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1.5">
-          <p className="text-xs uppercase tracking-[0.08em] text-fog">Admin · solo tú</p>
-          <h1 className="font-serif text-[2.1rem] font-semibold leading-tight text-paper">Uso de Filmia</h1>
-        </div>
-        <div className="flex flex-col items-end gap-1">
-          <Link href="/admin/quinielas" className="text-sm text-star underline-offset-2 hover:underline">
-            Quinielas de premios →
-          </Link>
-          <Link href="/admin/listas-filmia" className="text-sm text-star underline-offset-2 hover:underline">
-            Listas de Filmia →
-          </Link>
-          <p className="text-sm text-fog">Hoy, {todayFormat.format(now).replace(".", "")} · días en UTC</p>
-        </div>
-      </header>
+    <AdminFrame
+      wide
+      back={{ href: "/perfil", label: "Volver a Perfil" }}
+      title="Uso de Filmia"
+      sub={`Hoy, ${todayFormat.format(now).replace(".", "")}. Los días van en hora UTC.`}
+    >
+      <nav aria-label="Más de Admin" className="flex flex-wrap gap-2.5">
+        <Link href="/admin/quinielas" className={buttonClass({ variant: "secondary" })}>
+          Quinielas de premios
+        </Link>
+        <Link href="/admin/listas-filmia" className={buttonClass({ variant: "secondary" })}>
+          Listas de Filmia
+        </Link>
+      </nav>
 
       <ApiUsageSection usage={usage} />
       {arrivals !== undefined ? <ArrivalsSection report={arrivals} /> : null}
       {extras !== undefined ? <ExtrasUsage usage={extras} /> : null}
       <AiSection status={ai} now={now} gusto={gusto ?? null} limits={limits ?? DEFAULT_AI_LIMITS} />
       <UsersSection users={users} now={now} />
-    </div>
+    </AdminFrame>
   );
 }
 
@@ -103,25 +101,25 @@ function AiSection({
   if (!status) return null;
   const { master, hasKey } = status;
   const state = !master.enabled
-    ? { label: "Apagada", note: "Filmia no envía nada a Claude. Todo usa su versión sin IA.", tone: "text-fog" }
+    ? { label: "Apagada", note: "Filmia no envía nada a Claude. Todo usa su versión sin IA.", tono: undefined }
     : master.pausedReason
-      ? { label: "Pausada por Anthropic", note: master.pausedReason, tone: "text-danger" }
+      ? { label: "Pausada por Anthropic", note: master.pausedReason, tono: "mal" }
       : !hasKey
-        ? { label: "Sin llave", note: "Falta ANTHROPIC_API_KEY en el entorno: no se envía nada.", tone: "text-star" }
-        : { label: "Encendida", note: "Los usos de abajo pueden llamar a Claude.", tone: "text-success" };
+        ? { label: "Sin llave", note: "Falta ANTHROPIC_API_KEY en el entorno: no se envía nada.", tono: "mal" }
+        : { label: "Encendida", note: "Los usos de abajo pueden llamar a Claude.", tono: "bien" };
   return (
-    <section aria-labelledby="admin-ai" className="flex flex-col gap-3">
-      <h2 id="admin-ai" className={sectionTitle}>
+    <section aria-labelledby="admin-ai" className="adm-parte">
+      <h2 id="admin-ai">
         Inteligencia artificial · Claude
       </h2>
-      <div className={card}>
+      <div className={adminCard}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <span className={cn("font-semibold", state.tone)}>{state.label}</span>
+          <span className="font-semibold" data-tono={state.tono}>{state.label}</span>
           <AiSwitch enabled={master.enabled && !master.pausedReason} />
         </div>
         <p className="text-sm text-fog">{state.note}</p>
         {gusto ? (
-          <div className="flex flex-col gap-1 border-t border-line pt-3">
+          <div className="flex flex-col gap-1 is-corte">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="font-semibold">Tu gusto · retratos</span>
               <span className="text-sm text-fog tabular-nums">
@@ -137,7 +135,7 @@ function AiSection({
             </p>
           </div>
         ) : null}
-        <div className="flex flex-col gap-2 border-t border-line pt-3">
+        <div className="flex flex-col gap-2 is-corte">
           <span className="font-semibold">Límites por noche</span>
           <AiLimitsForm limits={limits} />
         </div>
@@ -153,30 +151,30 @@ function ApiUsageSection({ usage }: { usage: ApiUsageDay[] | null }) {
   const share = Math.min(100, Math.round((omdb / OMDB_DAILY_LIMIT) * 100));
 
   return (
-    <section aria-labelledby="admin-apis" className="flex flex-col gap-3">
-      <h2 id="admin-apis" className={sectionTitle}>
+    <section aria-labelledby="admin-apis" className="adm-parte">
+      <h2 id="admin-apis">
         APIs hoy
       </h2>
       <div className="grid gap-3 md:grid-cols-3">
-        <div className={card}>
+        <div className={adminCard}>
           <div className="flex items-baseline justify-between">
             <span className="font-semibold text-paper">OMDb</span>
-            {today ? <span className={cn("text-sm font-semibold", TONE_TEXT[tone])}>{share} %</span> : null}
+            {today ? <span className="font-semibold" data-tono={quotaTono(tone)}>{share} %</span> : null}
           </div>
           {today ? (
             <>
-              <p className="text-[1.75rem] font-semibold tabular-nums text-paper">
+              <p className="adm-numero">
                 {numberFormat.format(omdb)}{" "}
-                <span className="text-base font-normal text-fog">/ {numberFormat.format(OMDB_DAILY_LIMIT)}</span>
+                <span>/ {numberFormat.format(OMDB_DAILY_LIMIT)}</span>
               </p>
               <div
                 role="img"
                 aria-label={`${omdb} de ${OMDB_DAILY_LIMIT} llamadas usadas`}
-                className="h-2 overflow-hidden rounded-full bg-line"
+                className="adm-barra"
               >
-                <div className={cn("h-full rounded-full", TONE_BAR[tone])} style={{ width: `${share}%` }} />
+                <span data-tono={quotaTono(tone)} style={{ width: `${share}%` }} />
               </div>
-              <p className={cn("text-[13px]", omdb >= OMDB_DAILY_LIMIT ? "text-danger" : "text-fog")}>
+              <p className={omdb >= OMDB_DAILY_LIMIT ? "vidrio-aviso" : "adm-nota"}>
                 {omdb >= OMDB_DAILY_LIMIT
                   ? "Límite alcanzado: OMDb responde 401 hasta medianoche UTC."
                   : `Quedan ${numberFormat.format(OMDB_DAILY_LIMIT - omdb)} · se reinicia a medianoche UTC`}
@@ -186,22 +184,22 @@ function ApiUsageSection({ usage }: { usage: ApiUsageDay[] | null }) {
             <MissingCounter />
           )}
         </div>
-        <div className={card}>
+        <div className={adminCard}>
           <div className="flex items-baseline justify-between">
             <span className="font-semibold text-paper">TMDB</span>
-            <span className="text-[13px] text-fog">sin límite diario</span>
+            <span className="adm-nota">sin límite diario</span>
           </div>
           {today ? (
-            <p className="text-[1.75rem] font-semibold tabular-nums text-paper">
-              {numberFormat.format(today.tmdb)} <span className="text-base font-normal text-fog">llamadas</span>
+            <p className="adm-numero">
+              {numberFormat.format(today.tmdb)} <span>llamadas</span>
             </p>
           ) : (
             <MissingCounter />
           )}
         </div>
-        <div className={cn(card, "gap-1")}>
+        <div className={cn(adminCard, "gap-1")}>
           <table className="w-full border-collapse text-sm tabular-nums">
-            <caption className="pb-1 text-left text-[13px] font-semibold text-fog">Últimos 7 días</caption>
+            <caption className="pb-1 text-left font-semibold text-paper">Últimos 7 días</caption>
             <thead>
               <tr className="text-right text-fog">
                 <th scope="col" className="py-1 text-left font-medium">
@@ -220,7 +218,7 @@ function ApiUsageSection({ usage }: { usage: ApiUsageDay[] | null }) {
                 usage.map((row, index) => (
                   <tr key={row.day} className="text-right text-paper">
                     <td className="py-1 text-left">{dayLabel(row.day, index)}</td>
-                    <td className={cn("py-1", row.omdb >= OMDB_DAILY_LIMIT * 0.7 && TONE_TEXT[quotaTone(row.omdb)])}>
+                    <td className="py-1" data-tono={quotaTono(quotaTone(row.omdb))}>
                       {numberFormat.format(row.omdb)}
                     </td>
                     <td className="py-1">{numberFormat.format(row.tmdb)}</td>
@@ -244,23 +242,23 @@ function ApiUsageSection({ usage }: { usage: ApiUsageDay[] | null }) {
 function MissingCounter() {
   return (
     <>
-      <p className="text-[1.75rem] font-semibold text-faint">—</p>
-      <p className="text-[13px] text-fog">Sin contador todavía: falta la tabla ApiUsage (0026).</p>
+      <p className="adm-numero">—</p>
+      <p className="adm-nota">Sin contador todavía: falta la tabla ApiUsage (0026).</p>
     </>
   );
 }
 
-const th = "border-b border-line py-2 font-medium";
-const td = "border-b border-surface py-3";
+const th = "border-b border-white/15 py-2 font-medium";
+const td = "border-b border-white/10 py-3";
 
 function UsersSection({ users, now }: { users: AdminUsers; now: Date }) {
   return (
-    <section aria-labelledby="admin-users" className="flex flex-col gap-2.5">
+    <section aria-labelledby="admin-users" className="adm-parte">
       <div className="flex items-baseline justify-between">
-        <h2 id="admin-users" className={sectionTitle}>
+        <h2 id="admin-users">
           Usuarios · {users.rows.length}
         </h2>
-        <span className="text-xs text-faint md:hidden" aria-hidden="true">
+        <span className="adm-nota md:hidden" aria-hidden="true">
           desliza →
         </span>
       </div>
@@ -312,7 +310,7 @@ function UsersSection({ users, now }: { users: AdminUsers; now: Date }) {
           </tbody>
         </table>
       </div>
-      <p className="text-xs text-faint">
+      <p className="adm-nota">
         {users.lastActiveMissing
           ? "Última actividad muestra «—» hasta aplicar 0025. "
           : "Ordenado por última actividad. "}

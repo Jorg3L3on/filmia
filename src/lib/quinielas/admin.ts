@@ -4,7 +4,19 @@
  */
 import { isAdmin } from "@/lib/admin";
 import { getCeremony } from "@/lib/quinielas/ceremonies";
+import { ballotPhase } from "@/lib/quinielas/ceremony-core";
 import { clearWinner, setClosesAt, setWinner } from "@/lib/quinielas/store";
+import { formatClose } from "@/lib/quinielas/view";
+
+/** How a ceremony's ballots are right now, for the admin's list. */
+export const adminBallotLine = (closesAt: Date | null, now: Date) => {
+  const phase = ballotPhase({ hasCeremony: true, closesAt, now });
+  return phase === "abierta" && closesAt
+    ? `Boletas abiertas hasta el ${formatClose(closesAt)}`
+    : phase === "cerrada"
+      ? "Boletas cerradas"
+      : "Boletas sin abrir";
+};
 
 type Actor = { id: string; email?: string | null } | null | undefined;
 
