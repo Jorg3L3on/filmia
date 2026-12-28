@@ -14,7 +14,7 @@ import { loadHostName } from "@/lib/ver-juntos/seat";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Ver juntos · Filmia",
+  title: "Ver juntos",
   robots: { index: false, follow: false },
 };
 

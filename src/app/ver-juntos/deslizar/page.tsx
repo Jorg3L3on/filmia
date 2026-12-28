@@ -22,7 +22,8 @@ const othersLine = async (seat: RoomSeat): Promise<string> => {
     const others = view?.faces.filter((face) => !face.me) ?? [];
     if (others.length === 0) return "Aún no entra nadie más.";
     const finished = others.filter((face) => face.total > 0 && face.answered >= face.total).length;
-    return `${others.length === 1 ? "Hay 1 persona más" : `Hay ${others.length} personas más`} · ${finished === 1 ? "1 ya terminó" : `${finished} ya terminaron`}`;
+    const people = others.length === 1 ? "Hay 1 persona más" : `Hay ${others.length} personas más`;
+    return finished === 0 ? people : `${people} · ${finished === 1 ? "1 ya terminó" : `${finished} ya terminaron`}`;
   }
   const [progress, partner] = await Promise.all([loadRoomProgress(seat.roomId, seat.voter), loadPartnerName(seat.roomId, seat.voter)]);
   const name = partner ?? "La otra persona";
