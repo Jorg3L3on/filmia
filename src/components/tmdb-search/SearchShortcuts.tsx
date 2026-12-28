@@ -35,6 +35,10 @@ type SearchShortcutsProps = {
   liftFor?: (result: TmdbCatalogResult) => ReactNode;
   /** Second line under «Quiero ver» for this result (Cine: the premiere day it will warn about). */
   watchlistHintFor?: (result: TmdbCatalogResult) => string | null;
+  /** False hides «Vi esto» and «Ver esta noche»: nobody can have seen it yet (Cine). Default: released. */
+  releasedFor?: (result: TmdbCatalogResult) => boolean;
+  /** When given, «En Quiero ver» can be tapped to take the film off; without it the item stays disabled. */
+  onRemoveWatchlist?: (result: TmdbCatalogResult) => void;
   /** Buscar's wall: holding a poster opens the sheet with its data (not the anchored menu), with what was typed marked. */
   peekQuery?: string | null;
 };
@@ -65,10 +69,13 @@ export const SearchShortcuts = ({
   onOpenFicha,
   liftFor,
   watchlistHintFor,
+  releasedFor,
+  onRemoveWatchlist,
   peekQuery = null,
 }: SearchShortcutsProps) => {
   const listsTitleId = useId();
   const held = menu ? statusOf(menu.result) : null;
+  const released = menu && releasedFor ? releasedFor(menu.result) : true;
   const run = (action: (result: TmdbCatalogResult) => void) => () => {
     if (!menu) {
       return;
@@ -86,10 +93,12 @@ export const SearchShortcuts = ({
         facts={menu ? factsFor(menu.result) : null}
         logMode={logMode}
         logDate={logDate}
-        canPin={canOfferTonightPin({ watched: held?.status === "watched", logMode })}
+        canPin={released && canOfferTonightPin({ watched: held?.status === "watched", logMode })}
+        released={released}
         pinned={Boolean(held?.titleId && held.titleId === pinnedTitleId)}
         onClose={onCloseMenu}
         onWatchlist={run((result) => onAdd(result, "watchlist"))}
+        onRemoveWatchlist={onRemoveWatchlist ? run(onRemoveWatchlist) : undefined}
         onWatched={run((result) => onAdd(result, "watched"))}
         onPin={run(onPin)}
         onLists={run(onPickLists)}

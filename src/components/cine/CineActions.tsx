@@ -159,6 +159,12 @@ export const CineActionsProvider = ({
         listsError={actions.listsError}
         onAdd={actions.handleAdd}
         onPin={actions.handlePinTonight}
+        onRemoveWatchlist={actions.handleRemoveWatchlist}
+        // Nobody has seen a film that is not out yet, nor can see it tonight.
+        releasedFor={(result) => {
+          const film = filmsRef.current.get(result.tmdbId);
+          return film?.status !== "upcoming" || film.mxReleaseDate <= mxToday();
+        }}
         onPickLists={setListsFor}
         onSaveLists={actions.handleSaveLists}
         onOpenFicha={(href) => router.push(href)}

@@ -5024,6 +5024,13 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 }
 
 .search-menu-panel {
+  background: linear-gradient(180deg, rgb(40 46 54 / 0.9), rgb(22 26 31 / 0.94));
+  -webkit-backdrop-filter: blur(18px) saturate(120%);
+  backdrop-filter: blur(18px) saturate(120%);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.3),
+    inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    0 24px 60px rgb(0 0 0 / 0.7);
   transform-origin: top left;
   animation: search-menu-pop var(--duration-pop) var(--spring) both;
 }
