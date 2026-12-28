@@ -195,10 +195,17 @@ export type BackAction = { kind: "back" } | { kind: "push"; href: string };
  * `router.back()` only when the browser's previous entry is the origin (an
  * in-app visit in this tab); otherwise (direct link, reload into a fresh tab,
  * PWA cold start) push the origin, or Hoy, so «atrás» never leaves Filmia.
+ *
+ * `stay`: going back would load the origin from scratch while something is still being saved.
+ * Pushing it keeps this page load alive, so the save lands and the origin shows it (FIL-134).
  */
-export const backAction = (stack: readonly NavEntry[], historyLength: number): BackAction => {
+export const backAction = (
+  stack: readonly NavEntry[],
+  historyLength: number,
+  { stay = false }: { stay?: boolean } = {},
+): BackAction => {
   const origin = navOrigin(stack);
-  if (origin && historyLength > 1) {
+  if (origin && historyLength > 1 && !stay) {
     return { kind: "back" };
   }
   return { kind: "push", href: origin?.href ?? HOME_ENTRY.href };

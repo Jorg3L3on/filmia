@@ -8,7 +8,7 @@ import { TOAST_COPY } from "@/lib/toast-alerts";
  */
 export const CONNECTION_TOAST_KEY = "connection-lost";
 
-const headerOf = (input: RequestInfo | URL, init: RequestInit | undefined, name: string) => {
+export const headerOf = (input: RequestInfo | URL, init: RequestInit | undefined, name: string) => {
   const fromInit = init?.headers ? new Headers(init.headers).get(name) : null;
   if (fromInit != null) {
     return fromInit;
