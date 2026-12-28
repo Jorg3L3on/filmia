@@ -109,8 +109,9 @@ export const DiaryMonthNav = ({ pathname, month, lastMonth, query, countLabel, c
         </h2>
         {next > lastMonth ? <span className="size-11 shrink-0" aria-hidden="true" /> : arrow(next, 1)}
       </div>
-      <div className="flex items-center justify-between gap-3">
-        <p className="min-w-0 text-sm text-mist tabular-nums" role="status">
+      {/* With large text the count takes its own row instead of running under the switch (01-17). */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <p className="grow basis-28 text-sm text-mist tabular-nums" role="status">
           {target ? "Cargando el mes…" : countLabel ? `${countLabel} ${monthCountSuffix(month)}` : null}
         </p>
         {children}

@@ -79,15 +79,15 @@ export const MarquesinaLinea = ({ fallback }: { fallback: string }) => {
       <p className="h-5 max-w-full truncate text-sm font-medium leading-5 text-paper/75" data-inicio="genero">
         {genre}
       </p>
-      <div className="flex min-h-[3.5rem] items-start">
-      <p
-        className={cn(
-          "line-clamp-2 max-w-[18ch] text-balance font-serif font-semibold leading-[1.05] tracking-[-0.025em] text-paper [overflow-wrap:anywhere] [text-shadow:0_2px_18px_rgb(0_0_0/0.55)]",
-          nameSize(name),
-        )}
-      >
-        {name}
-      </p>
+      <div className="flex min-h-[3.75rem] items-start">
+        <p
+          className={cn(
+            "line-clamp-2 max-w-[18ch] pb-[0.18em] text-balance font-serif font-semibold leading-[1.05] tracking-[-0.025em] text-paper [overflow-wrap:anywhere] [text-shadow:0_2px_18px_rgb(0_0_0/0.55)]",
+            nameSize(name),
+          )}
+        >
+          {name}
+        </p>
       </div>
     </div>
   );

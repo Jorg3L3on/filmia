@@ -9874,6 +9874,7 @@ li:first-child > .lm-fila,
 }
 
 .inicio-empezar {
+  --fog: #b6bec5;
   padding: 0.5rem 0.25rem;
   border-radius: 1.5rem;
   border: 1px solid rgb(255 255 255 / 0.16);

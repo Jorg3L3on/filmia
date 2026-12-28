@@ -30,7 +30,7 @@ const Anillo = ({ initial, fraction, juego, lit }: { initial: string; fraction: 
 
 /** Ten small points, `puntos` of them lit. */
 const Puntos = ({ puntos, lit }: { puntos: number; lit: boolean }) => (
-  <span className="flex shrink-0 gap-[3px] max-[359px]:hidden" aria-hidden="true">
+  <span className="flex shrink-0 gap-[3px] max-[419px]:hidden" aria-hidden="true">
     {Array.from({ length: 10 }, (_, index) => (
       <span key={index} className={cn("size-1.5 rounded-full", index < puntos ? (lit ? "bg-white" : "bg-white/60") : "bg-white/[0.18]")} />
     ))}
@@ -39,7 +39,7 @@ const Puntos = ({ puntos, lit }: { puntos: number; lit: boolean }) => (
 
 /** Five small card outlines: the tanda not dealt yet. */
 const Cartas = () => (
-  <span className="flex shrink-0 gap-[3px] max-[359px]:hidden" aria-hidden="true">
+  <span className="flex shrink-0 gap-[3px] max-[419px]:hidden" aria-hidden="true">
     {Array.from({ length: 5 }, (_, index) => (
       <span key={index} className="h-[13px] w-[9px] rounded-[3px] border-[1.5px] border-white/40" />
     ))}

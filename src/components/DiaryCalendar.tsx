@@ -59,7 +59,7 @@ const DayCellPosters = ({ titles }: { titles: DiaryCalendarTitle[] }) => {
       ))}
       <div className="absolute inset-0 bg-gradient-to-t from-canvas-deep/80 via-transparent to-canvas-deep/20" />
       {badge ? (
-        <span className="absolute right-0.5 bottom-1.5 z-10 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white/95 px-1 text-[14px] leading-none font-semibold tabular-nums text-[#14181d] shadow-[0_2px_6px_rgba(0,0,0,0.45)]">
+        <span className="absolute right-0.5 bottom-0.5 z-10 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-white/95 px-1 text-[14px] leading-none font-semibold tabular-nums text-[#14181d] shadow-[0_2px_6px_rgba(0,0,0,0.45)]">
           {badge}
         </span>
       ) : null}
@@ -187,7 +187,7 @@ const CalendarDayCell = ({
       {hasEntries ? <DayCellPosters titles={titles} /> : null}
       <span
         className={cn(
-          "absolute top-1 left-1 z-10 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[14px] font-medium leading-none tabular-nums",
+          "absolute top-0.5 left-0.5 z-10 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[14px] font-medium leading-none tabular-nums",
           isToday
             ? "bg-white/95 font-bold text-[#14181d]"
             : hasEntries
@@ -197,14 +197,6 @@ const CalendarDayCell = ({
       >
         {cell.day}
       </span>
-      {opensSheet ? (
-        <span
-          className="absolute inset-x-0 bottom-0 z-10 flex justify-center pb-0.5"
-          aria-hidden="true"
-        >
-          <span className="h-1 w-5 rounded-full bg-paper/70 shadow-[0_0_0_1px_rgba(0,0,0,0.25)]" />
-        </span>
-      ) : null}
     </>
   );
 

@@ -247,6 +247,8 @@ const HistorialHome = async ({
           <>
             <MissingStreamingDataNote count={catalog.missingCache} />
             <TitleDeckView
+              // Another month is another deck: it opens on its first card, not on the place of the last one.
+              key={month}
               titles={monthTitles}
               mode={view}
               showToggle={false}
