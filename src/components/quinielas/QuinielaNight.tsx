@@ -80,7 +80,7 @@ export const QuinielaNight = ({
                   <p>{category.label}</p>
                   <b>Ganó {winner?.name ?? "otra nominada"}</b>
                   <p className="is-tuyo" data-tono={hit ? "bien" : pick ? "mal" : undefined}>
-                    {hit ? "Le atinaste." : pick ? `Tú dijiste ${pick.name}.` : "No votaste."}
+                    {hit ? "Le atinaste." : pick ? `Tú dijiste ${pick.name}.` : "Sin voto."}
                   </p>
                 </div>
               </div>
@@ -97,7 +97,7 @@ export const QuinielaNight = ({
                 <div>
                   <p>Por anunciar</p>
                   <b>{night.next.category.label}</b>
-                  <p className="is-tuyo">{night.next.pick ? `Tu voto: ${night.next.pick.name}.` : "No votaste."}</p>
+                  <p className="is-tuyo">{night.next.pick ? `Tu voto: ${night.next.pick.name}.` : "Sin voto."}</p>
                 </div>
               </div>
             ) : null}

@@ -76,12 +76,10 @@ const OrderButton = ({
       onClick={handleClick}
       onPointerDown={stopRowEvent}
       className={cn(
-        "press-scale relative z-20 inline-flex pointer-events-auto items-center justify-center rounded-full border border-chrome text-fog transition-[border-color,color,transform] duration-[var(--duration-press)]",
+        "vidrio vidrio-toque press-scale z-20 inline-flex pointer-events-auto items-center justify-center",
         size === "lg" ? "size-11" : "size-8",
         focusRing,
-        disabled
-          ? "cursor-not-allowed opacity-35"
-          : "hover:border-white/50 hover:text-paper",
+        disabled && "cursor-not-allowed opacity-35",
       )}
     >
       <svg

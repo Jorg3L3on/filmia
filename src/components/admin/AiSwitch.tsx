@@ -15,10 +15,10 @@ export function AiSwitch({ enabled }: { enabled: boolean }) {
   return (
     <form action={action} className="flex flex-wrap items-center gap-3">
       <input type="hidden" name="enabled" value={on ? "off" : "on"} />
-      <button type="submit" disabled={pending} className={buttonClass({ variant: on ? "ghost" : "primary", size: "sm", pending })} aria-pressed={on}>
+      <button type="submit" disabled={pending} className={buttonClass({ variant: "secondary", size: "sm", pending })} aria-pressed={on}>
         {pending ? "Guardando…" : on ? "Apagar la IA" : "Encender la IA"}
       </button>
-      {state && !state.ok ? <span className="text-sm text-danger">{state.error}</span> : null}
+      {state && !state.ok ? <p role="alert" className="vidrio-aviso">{state.error}</p> : null}
     </form>
   );
 }

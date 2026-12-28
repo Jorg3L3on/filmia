@@ -12,8 +12,13 @@ import { requireUserId } from "@/lib/session";
 export const dynamic = "force-dynamic";
 
 const STORY = { width: 1080, height: 1920 };
-const OK = "#5ec48a";
-const NO = "#ef6b6b";
+const DOT = {
+  y: "#d9ead0",
+  n: "#f4d0c1",
+  /** Announced without a vote of yours: neither right nor wrong. */
+  o: "#8b939c",
+  p: "rgba(240,242,244,0.12)",
+};
 
 /**
  * «Acerté 15 de 23» (FIL-I51-4): the signed-in person's result, or how they are doing mid-night, as
@@ -34,14 +39,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cer
   ]);
   const night = nightSummary(categories, votes, winners);
   const rows = categories.map((category, index) => {
-    const state = night.marks[index];
+    const state = night.marks[index] ?? "p";
     const winner = winners[category.id];
     return {
       id: category.id,
-      label: category.short,
+      label: state === "o" ? `${category.short} · Sin voto` : category.short,
       value: winner ? (category.nominees.find((nominee) => nominee.id === winner.nomineeId)?.name ?? "") : "por anunciar",
       dim: !winner,
-      dot: state === "y" ? OK : state === "n" ? NO : "rgba(240,242,244,0.12)",
+      dot: DOT[state],
     };
   });
 
