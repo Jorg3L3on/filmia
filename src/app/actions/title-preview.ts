@@ -1,6 +1,8 @@
 "use server";
 
 import { setTitleRating } from "@/app/actions/titles";
+import { FUTURE_DATE_ERROR, isFutureDiaryDate } from "@/lib/diary-date";
+import { parseOptionalDate } from "@/lib/form-data";
 import { publicErrorMessage } from "@/lib/public-error";
 import { markTitleWatched } from "@/app/actions/watchlist";
 import { upsertTitleFromTmdbForUser, type AddTitleFromTmdbInput } from "@/lib/add-title-from-tmdb";
@@ -28,6 +30,10 @@ export const markTmdbTitleWatched = async (
   const userId = await requireUserId();
   try {
     const watchedAt = formData.get("watchedAt");
+    // Before the Title is created: a refused day must not leave one behind.
+    if (isFutureDiaryDate(parseOptionalDate(watchedAt))) {
+      return { ok: false, error: FUTURE_DATE_ERROR };
+    }
     const added = await upsertTitleFromTmdbForUser(userId, {
       ...snapshot,
       destination: "watched",

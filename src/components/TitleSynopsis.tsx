@@ -66,7 +66,7 @@ export const TitleSynopsis = ({ text }: TitleSynopsisProps) => {
           aria-expanded={expanded}
           aria-controls={id}
           className={cn(
-            "press-scale mt-1 inline-flex min-h-9 items-center rounded-full px-3 text-[13px] font-semibold text-accent transition-colors duration-[var(--duration-hover)] hover:text-accent-hover",
+            "press-scale mt-1 inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-paper",
             focusRing,
           )}
         >

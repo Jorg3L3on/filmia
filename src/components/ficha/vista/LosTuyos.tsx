@@ -1,3 +1,5 @@
+import { sectionTitleClass } from "@/components/ficha/section-title";
+import { StarScore } from "@/components/ficha/StarScore";
 import { PersonAvatar } from "@/components/lists/PersonAvatar";
 import { personFirstName } from "@/lib/person-avatar";
 import type { TuyoRow } from "@/lib/ficha/los-tuyos";
@@ -12,30 +14,25 @@ export const LosTuyos = async ({ rowsPromise }: { rowsPromise: Promise<TuyoRow[]
     return null;
   }
   return (
-    <section id="los-tuyos" aria-labelledby="los-tuyos-h" className="space-y-2" data-ficha-los-tuyos>
-      <h2 id="los-tuyos-h" className="font-serif text-lg text-paper">
+    <section id="los-tuyos" aria-labelledby="los-tuyos-h" className="space-y-3" data-ficha-los-tuyos>
+      <h2 id="los-tuyos-h" className={sectionTitleClass}>
         Los tuyos
       </h2>
-      <ul className="grid gap-2 sm:grid-cols-2">
+      <ul className="ficha-panel grid gap-x-6 gap-y-3 sm:grid-cols-2">
         {rows.map((row) => (
           <li
             key={row.userId}
-            className="flex items-center gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5"
+            className="flex min-h-11 items-center gap-3"
           >
             <PersonAvatar person={{ id: row.userId, name: row.name }} size={36} />
             <span className="min-w-0 flex-1 truncate text-sm font-medium text-paper">
               {personFirstName(row.name)}
             </span>
             {row.rating == null ? (
-              <span className="text-xs text-fog">La vio</span>
+              <span className="text-sm text-fog">La vio</span>
             ) : (
-              <span
-                className="font-serif text-xl text-paper"
-                aria-label={`${row.rating} de 10`}
-                data-testid="tuyo-rating"
-              >
-                {row.rating}
-                <span className="text-xs text-fog">/10</span>
+              <span className="text-paper" data-testid="tuyo-rating">
+                <StarScore rating={row.rating} />
               </span>
             )}
           </li>

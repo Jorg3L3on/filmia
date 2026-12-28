@@ -17,8 +17,8 @@ import { focusRing, posterFrame } from "@/lib/ui";
 import SagaTimelineRail from "./SagaTimelineRail";
 
 /**
- * The parts on a timeline (FIL-IDEA39, step 4): one knot per year (green
- * watched and the stretch between two watched parts, orange ring yours,
+ * The parts on a timeline (FIL-IDEA39, step 4): one knot per year (white
+ * watched and the stretch between two watched parts, a ring on yours,
  * hollow pending), 150 px posters (180 px on desktop), whole titles on two
  * lines and where to see each part as its platform's logo (`SagaWhereChip`).
  * The rail opens centred on your part and, past eight parts, carries decade
@@ -74,8 +74,8 @@ const Knot = ({ part, knot, last }: { part: SagaPart; knot: SagaKnot; last: bool
   <div className="mb-2.5" aria-hidden="true">
     <p
       className={cn(
-        "mb-1.5 text-xs font-semibold tabular-nums tracking-wide",
-        knot.state === "current" ? "text-accent" : knot.watched ? "text-paper" : "text-fog",
+        "mb-1.5 text-sm font-semibold tabular-nums",
+        knot.state === "current" || knot.watched ? "text-paper" : "text-fog",
       )}
     >
       {part.year ?? "Sin fecha"}
@@ -85,7 +85,7 @@ const Knot = ({ part, knot, last }: { part: SagaPart; knot: SagaKnot; last: bool
         <span
           className={cn(
             "absolute left-2 top-1/2 h-0.5 w-[calc(100%+1rem)] -translate-y-1/2 rounded-full",
-            knot.watchedToNext ? "bg-success" : "bg-line",
+            knot.watchedToNext ? "bg-white/85" : "bg-line",
           )}
           data-saga-stretch={knot.watchedToNext ? "watched" : "pending"}
         />
@@ -94,9 +94,9 @@ const Knot = ({ part, knot, last }: { part: SagaPart; knot: SagaKnot; last: bool
         className={cn(
           "relative z-10 block rounded-full",
           knot.state === "current"
-            ? cn("size-4 ring-[3px] ring-accent ring-offset-2 ring-offset-canvas", knot.watched ? "bg-success" : "bg-canvas")
+            ? cn("size-4 ring-[3px] ring-white ring-offset-2 ring-offset-canvas", knot.watched ? "bg-white" : "bg-canvas")
             : knot.watched
-              ? "size-3.5 bg-success"
+              ? "size-3.5 bg-white"
               : "size-3.5 border-2 border-fog/60 bg-canvas",
         )}
         data-saga-knot={knot.state}
@@ -131,7 +131,7 @@ const SagaTimelinePart = ({ part, stagger, knot, last, progress, where }: SagaTi
       </SharedPoster>
       {progress?.watched ? (
         <span
-          className="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-success text-canvas shadow"
+          className="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-white text-ink shadow"
           data-saga-watched
           aria-hidden="true"
         >
@@ -141,7 +141,7 @@ const SagaTimelinePart = ({ part, stagger, knot, last, progress, where }: SagaTi
         </span>
       ) : progress?.inWatchlist ? (
         <span
-          className="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-canvas/85 text-accent shadow"
+          className="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-canvas/85 text-paper shadow"
           data-saga-watchlist
           aria-hidden="true"
           title="En Quiero ver"
@@ -151,9 +151,9 @@ const SagaTimelinePart = ({ part, stagger, knot, last, progress, where }: SagaTi
           </svg>
         </span>
       ) : null}
-      {part.current ? <span className="pointer-events-none absolute inset-0 rounded-poster ring-2 ring-inset ring-accent" aria-hidden="true" /> : null}
+      {part.current ? <span className="pointer-events-none absolute inset-0 rounded-poster ring-2 ring-inset ring-white" aria-hidden="true" /> : null}
       {part.current ? (
-        <span className="absolute inset-x-0 bottom-2 mx-auto w-fit rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-ink shadow">
+        <span className="absolute inset-x-0 bottom-2 mx-auto w-fit rounded-full bg-white px-2 py-0.5 text-sm font-semibold text-ink shadow">
           Estás aquí
         </span>
       ) : null}
@@ -162,9 +162,9 @@ const SagaTimelinePart = ({ part, stagger, knot, last, progress, where }: SagaTi
 
   const caption = (
     <>
-      <p className="mt-2 text-[11px] uppercase tracking-[0.14em] text-fog">Parte {part.part}</p>
+      <p className="mt-2 text-sm text-fog">Parte {part.part}</p>
       <p
-        className={cn("line-clamp-2 font-serif text-[15px] leading-snug text-balance", part.current ? "text-accent" : "text-paper")}
+        className="line-clamp-2 font-serif text-[15px] leading-snug text-balance text-paper"
         data-saga-title
       >
         {part.name}

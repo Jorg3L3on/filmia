@@ -284,10 +284,10 @@ const run = () => {
 
   const fichaError = read("src/app/titulos/[id]/error.tsx");
   assert(
-    fichaError.includes("danger-well") &&
+    fichaError.includes("vidrio-panel") &&
       fichaError.includes('variant="secondary"') &&
       fichaError.includes("Reintentar"),
-    "Ficha error uses danger-well + secondary Reintentar",
+    "Ficha error uses the shared glass panel + secondary Reintentar",
   );
   const fichaSkeletons = read("src/components/PageSkeletons.tsx");
   assert(
@@ -437,9 +437,9 @@ const run = () => {
     platforms.includes("press-scale") &&
       platforms.includes("var(--duration-hover)") &&
       platforms.includes("group") &&
-      platforms.includes("danger-well") &&
+      platforms.includes("vidrio-aviso") &&
       !platforms.includes("Guardar cambios"),
-    "Platform chips use press/hover + group; danger-well errors; auto-save",
+    "Platform chips use press/hover + group; glass error notice; auto-save",
   );
   assert(
     account.includes('role="alert"') &&

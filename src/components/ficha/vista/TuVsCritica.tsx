@@ -1,3 +1,4 @@
+import { StarScore } from "@/components/ficha/StarScore";
 import { CriticsPill } from "@/components/CriticsPill";
 
 type TuVsCriticaProps = {
@@ -24,15 +25,12 @@ export const TuVsCritica = ({ name, rating, imdbRating, imdbHref, rtScore, metas
   return (
     <div className="flex flex-wrap items-center gap-3" data-ficha-tu-vs-critica>
       {rating != null ? (
-        <span
-          className="inline-flex h-7 items-center gap-1.5 rounded-full bg-accent px-3 text-xs font-semibold text-ink"
-          aria-label={`Tu calificación ${rating} de 10`}
-        >
-          Tú {rating}/10
+        <span className="vidrio inline-flex h-7 items-center gap-1.5 px-3 text-sm font-semibold">
+          Tú <StarScore rating={rating} />
         </span>
       ) : null}
       <CriticsPill name={name} imdbRating={imdbRating} imdbHref={imdbHref} rtScore={rtScore} metascore={metascore} />
-      {awardLabel ? <span className="text-xs text-fog">{awardLabel}</span> : null}
+      {awardLabel ? <span className="text-sm text-fog">{awardLabel}</span> : null}
     </div>
   );
 };

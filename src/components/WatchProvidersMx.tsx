@@ -2,6 +2,7 @@ import Image from "next/image";
 import { HitArea } from "@/components/HitArea";
 import Link from "next/link";
 import type { Platform } from "@/db";
+import { sectionTitleClass } from "@/components/ficha/section-title";
 import { cn } from "@/lib/cn";
 import { isUserStreamingProvider, providerDisplayName } from "@/lib/streaming-platforms";
 import { offerTypeLabel, planWatchOffers, type WatchOffer } from "@/lib/watch-providers-pick";
@@ -99,7 +100,7 @@ const ProviderLogo = ({ provider, size }: { provider: WatchProviderOffer; size: 
 };
 
 const YoursBadge = () => (
-  <span className="shrink-0 rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+  <span className="shrink-0 rounded-full bg-white/20 px-2 py-0.5 text-sm font-semibold leading-5 text-white">
     Tuya
   </span>
 );
@@ -137,13 +138,13 @@ const MainOffer = ({ offer, context }: { offer: WatchOffer; context: OfferContex
         <span className="truncate text-sm text-white/70">{type}</span>
       </span>
       {href ? (
-        <span className="shrink-0 rounded-full bg-white px-4 py-2 text-sm font-semibold text-black">
+        <span className="vidrio vidrio-fuerte inline-flex h-9 shrink-0 items-center px-4 text-sm font-semibold">
           {offer.mine ? "Ver" : "Abrir"}
         </span>
       ) : null}
     </>
   );
-  const className = "ficha-glass-card flex w-full items-center gap-3 rounded-[1.375rem] p-3 text-left";
+  const className = "ficha-panel flex w-full items-center gap-3 text-left";
 
   return href ? (
     <a
@@ -172,11 +173,11 @@ const OtherOffer = ({ offer, context }: { offer: WatchOffer; context: OfferConte
           <span className="truncate text-sm font-medium text-white">{name}</span>
           {offer.mine ? <YoursBadge /> : null}
         </span>
-        <span className="truncate text-xs text-white/70">{type}</span>
+        <span className="truncate text-sm text-white/75">{type}</span>
       </span>
     </>
   );
-  const className = "ficha-glass-card flex w-52 shrink-0 items-center gap-2.5 rounded-2xl p-2.5 sm:w-auto sm:max-w-64";
+  const className = "ficha-panel flex w-56 shrink-0 items-center gap-2.5 sm:w-auto sm:max-w-64";
 
   return (
     <li className="shrink-0">
@@ -232,12 +233,13 @@ export const WatchProvidersMx = ({
   return (
     <section className="space-y-3" aria-labelledby="watch-providers-heading">
       <div className="flex items-end justify-between gap-3">
-        <h2 id="watch-providers-heading" className="text-lg font-semibold text-white">
+        <h2 id="watch-providers-heading" className={sectionTitleClass}>
           Disponible en México
         </h2>
         {data?.link ? (
-          <a href={data.link} target="_blank" rel="noopener noreferrer" className={cn("text-xs font-medium text-white/80 hover:text-white", GLASS_FOCUS)}>
+          <a href={data.link} target="_blank" rel="noopener noreferrer" className={cn("relative text-sm font-medium text-white underline decoration-white/40 underline-offset-4", GLASS_FOCUS)}>
             Ver todas
+            <HitArea />
           </a>
         ) : null}
       </div>
@@ -252,11 +254,11 @@ export const WatchProvidersMx = ({
       ) : null}
 
       {!tmdbConfigured && !hasData ? (
-        <p className="ficha-glass-card rounded-2xl p-3 text-sm text-white/70">
+        <p className="ficha-panel text-sm text-white/70">
           No se puede consultar disponibilidad ahora. Tu ficha y tu diario siguen disponibles.
         </p>
       ) : !hasData ? (
-        <div className="ficha-glass-card space-y-2 rounded-2xl p-3">
+        <div className="ficha-panel space-y-2">
           <p className="text-sm text-white/80">Nadie la ofrece en streaming en México por ahora.</p>
           {data?.link ? (
             <a href={data.link} target="_blank" rel="noopener noreferrer" className={linkClass}>
@@ -264,7 +266,7 @@ export const WatchProvidersMx = ({
               <HitArea />
             </a>
           ) : (
-            <p className="text-xs text-white/60">
+            <p className="text-sm text-white/75">
               {stale
                 ? "Los datos de plataformas se actualizarán cuando estén disponibles."
                 : "Si aparece en un servicio, se mostrará aquí."}
@@ -282,7 +284,7 @@ export const WatchProvidersMx = ({
           <MainOffer offer={plan.main!} context={context} />
           {plan.others.length > 0 ? (
             <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/60">Otras formas de verla</p>
+              <p className="text-sm font-medium text-white/75">Otras formas de verla</p>
               <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
                 {plan.others.map((offer) => (
                   <OtherOffer key={offer.provider.providerId} offer={offer} context={context} />
@@ -293,7 +295,7 @@ export const WatchProvidersMx = ({
         </div>
       )}
 
-      <p className="text-[10px] text-white/50">
+      <p className="text-sm text-white/70">
         Datos de{" "}
         <a
           href="https://www.justwatch.com/mx"

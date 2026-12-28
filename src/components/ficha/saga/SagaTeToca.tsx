@@ -52,7 +52,7 @@ export default function SagaTeToca({ saga, next, where }: SagaTeTocaProps) {
   return (
     <aside className={blockClass} data-saga-te-toca={direction} aria-label="Te toca">
       <p className={eyebrowClass}>Te toca</p>
-      <p className="mt-2 text-[11px] uppercase tracking-[0.14em] text-fog" data-saga-te-toca-lead>
+      <p className="mt-2 text-sm text-fog" data-saga-te-toca-lead>
         {lead} · parte {part.part}
       </p>
       <p className="mt-1 font-serif text-lg leading-tight text-paper text-balance">{part.name}</p>

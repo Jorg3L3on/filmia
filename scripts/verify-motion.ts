@@ -190,7 +190,7 @@ assert(
   "Dock Buscar disc: lights on /buscar with --duration-tab · --ease-out; the «+» menu pop is gone",
 );
 assert(
-  read("src/components/TitleFichaActions.tsx").includes("ficha-circle liquid-glass press-scale") &&
+  read("src/components/TitleFichaActions.tsx").includes("cine-disco ficha-circle press-scale") &&
     read("src/components/TitleFichaActions.tsx").includes("pinSpring.className") &&
     motionDoc.includes(".tonight-pin"),
   "«Ver esta noche»: glass circle with press scale; the moon springs only right after the tap; documented",

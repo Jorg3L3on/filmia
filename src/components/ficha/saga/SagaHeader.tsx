@@ -39,7 +39,7 @@ export default function SagaHeader({ saga, progress }: SagaHeaderProps) {
 const RADIUS = 20;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
-/** The watched ring: green arc for the parts you saw, «N/Y» in the middle. */
+/** The watched ring: white arc for the parts you saw, «N/Y» in the middle. */
 const SagaRing = ({ watched, total }: { watched: number; total: number }) => {
   const fraction = total > 0 ? watched / total : 0;
   const label =
@@ -69,7 +69,7 @@ const SagaRing = ({ watched, total }: { watched: number; total: number }) => {
             strokeLinecap="round"
             strokeDasharray={CIRCUMFERENCE}
             strokeDashoffset={CIRCUMFERENCE * (1 - fraction)}
-            className="stroke-success transition-[stroke-dashoffset] duration-500 motion-reduce:transition-none"
+            className="stroke-white transition-[stroke-dashoffset] duration-500 motion-reduce:transition-none"
           />
         ) : null}
       </svg>

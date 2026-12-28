@@ -1,20 +1,22 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { markTitleWatched } from "@/app/actions/watchlist";
+import { setTitleRating } from "@/app/actions/titles";
 import { Button } from "@/components/Button";
+import { ReviewText } from "@/components/ficha/ReviewText";
+import { StarScore } from "@/components/ficha/StarScore";
+import { useDiaryRemoval } from "@/components/ficha/use-diary-removal";
 import { MarkWatchedSheet } from "@/components/MarkWatchedSheet";
+import { RatingStars } from "@/components/RatingStars";
 import { ShareButton, ShareIcon } from "@/components/share/ShareButton";
 import type { Platform } from "@/db/enums";
+import { answerOr } from "@/lib/action-answer";
 import { cn } from "@/lib/cn";
 import { formatWatchedDate, toDateInput } from "@/lib/dates";
 import { PLATFORM_LABEL, slugify } from "@/lib/labels";
 import { reviewShareText } from "@/lib/share-card";
 import { reviewMax } from "@/lib/text-limits";
-import { actionErrorMessage } from "@/lib/use-optimistic-action";
-import { buttonClass, fieldClass, focusRing } from "@/lib/ui";
-
-const RATINGS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
+import { buttonClass, fieldClass } from "@/lib/ui";
 
 type TuFuncionProps = {
   titleId: string;
@@ -29,7 +31,10 @@ type TuFuncionProps = {
   cardVersion: string;
 };
 
-/** «Tu función» (FIL-I95-2): your date, platform, rating and line on top of a watched film's ficha. */
+/**
+ * «Tu función» (FIL-I95-2): your date, platform, stars and review on top of a watched film's ficha,
+ * and the only place there to edit, share or remove the entry (FIL-145).
+ */
 export const TuFuncion = ({
   titleId,
   titleName,
@@ -47,6 +52,7 @@ export const TuFuncion = ({
   const [draftRating, setDraftRating] = useState<number | null>(null);
   const [draftLine, setDraftLine] = useState(review ?? "");
   const [error, setError] = useState<string | null>(null);
+  const { hidden, remove } = useDiaryRemoval({ titleId, watchedAt, undated, posterPath });
   const line = review?.trim() ?? "";
   const date = new Date(watchedAt);
 
@@ -56,89 +62,73 @@ export const TuFuncion = ({
     }
     setError(null);
     startTransition(async () => {
-      try {
-        const formData = new FormData();
-        formData.set("watchedAt", toDateInput(watchedAt));
-        formData.set("rating", String(draftRating));
-        if (draftLine !== (review ?? "")) {
-          formData.set("review", draftLine.trim());
-        }
-        await markTitleWatched(titleId, formData);
-      } catch (caught) {
-        setError(actionErrorMessage(caught, "No se pudo guardar."));
+      const formData = new FormData();
+      formData.set("rating", String(draftRating));
+      // The review travels only when it changed: rating never touches one already saved.
+      if (draftLine !== (review ?? "")) {
+        formData.set("review", draftLine.trim());
       }
+      const failed = await answerOr(
+        async () => {
+          await setTitleRating(titleId, formData);
+          return null;
+        },
+        (message) => message,
+      );
+      setError(failed);
     });
   };
 
+  if (hidden) {
+    // The section's title hides with it (VistaSection).
+    return <span data-vista-oculta hidden />;
+  }
+
   return (
-    <div className="space-y-4" data-ficha-tu-funcion>
-      <dl className="flex flex-wrap items-baseline gap-x-6 gap-y-2 text-sm">
+    <div className="ficha-panel space-y-4" data-ficha-tu-funcion>
+      <dl className="flex flex-wrap items-start gap-x-6 gap-y-3 text-[15px]">
         <div>
-          <dt className="text-[11px] uppercase tracking-[0.18em] text-mist">Fecha</dt>
+          <dt className="text-sm text-fog">Fecha</dt>
           <dd className="text-paper">{undated ? "Vista alguna vez" : formatWatchedDate(date)}</dd>
         </div>
         {platform ? (
           <div>
-            <dt className="text-[11px] uppercase tracking-[0.18em] text-mist">Dónde la viste</dt>
+            <dt className="text-sm text-fog">Dónde la viste</dt>
             <dd className="text-paper">{PLATFORM_LABEL[platform]}</dd>
           </div>
         ) : null}
         {rating != null ? (
           <div>
-            <dt className="text-[11px] uppercase tracking-[0.18em] text-mist">Tu calificación</dt>
-            <dd className="font-serif text-2xl text-paper">
-              {rating}
-              <span className="text-sm text-fog">/10</span>
+            <dt className="text-sm text-fog">Tu calificación</dt>
+            <dd className="text-paper">
+              <StarScore rating={rating} />
             </dd>
           </div>
         ) : null}
       </dl>
 
       {rating != null ? (
-        line ? (
-          <blockquote className="whitespace-pre-line text-pretty border-l-2 border-paper/20 pl-3 text-sm leading-relaxed text-paper/90">
-            {line}
-          </blockquote>
-        ) : null
+        line ? <ReviewText text={line} /> : null
       ) : (
         <div className="space-y-3">
-          <div role="radiogroup" aria-label="Tu calificación del 1 al 10" className="flex flex-wrap gap-1.5">
-            {RATINGS.map((value) => (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={draftRating === value}
-                onClick={() => setDraftRating(value)}
-                className={cn(
-                  "size-10 rounded-full border text-sm font-semibold motion-safe:transition-colors",
-                  draftRating === value
-                    ? "border-white bg-white text-[#14181d]"
-                    : "border-paper/20 text-paper hover:border-paper/50",
-                  focusRing,
-                )}
-              >
-                {value}
-              </button>
-            ))}
-          </div>
+          <RatingStars value={draftRating} onChange={setDraftRating} showValue={false} />
           <textarea
             value={draftLine}
             maxLength={reviewMax(review)}
             rows={2}
             onChange={(event) => setDraftLine(event.target.value)}
-            placeholder="Tu línea sobre la película"
-            aria-label="Tu línea"
+            placeholder="Tu reseña (opcional)"
+            aria-label="Tu reseña"
             className={cn(fieldClass, "max-h-60 resize-none [field-sizing:content]")}
           />
-          <Button type="button" onClick={saveQuick} disabled={draftRating == null || pending}>
-            {pending ? "Guardando…" : "Guardar"}
-          </Button>
           {error ? (
-            <p role="alert" className="text-sm text-danger">
+            <p role="alert" className="vidrio-aviso">
               {error}
             </p>
           ) : null}
+          <Button type="button" size="lg" className="w-full" onClick={saveQuick} disabled={draftRating == null || pending}>
+            {pending ? "Guardando…" : "Guardar"}
+          </Button>
         </div>
       )}
 
@@ -157,6 +147,9 @@ export const TuFuncion = ({
           <ShareIcon className="size-4" />
           Compartir
         </ShareButton>
+        <Button type="button" variant="danger" onClick={remove}>
+          {undated ? "Quitar de vistas" : "Quitar del diario"}
+        </Button>
       </div>
 
       <MarkWatchedSheet

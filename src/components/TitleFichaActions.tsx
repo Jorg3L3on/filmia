@@ -16,7 +16,8 @@ import type { Platform } from "@/db/enums";
 import { cn } from "@/lib/cn";
 import { formatStarScore } from "@/lib/labels";
 import { WATCHLIST_SAVE_LABEL } from "@/lib/mark-seen";
-import type { SelectableList } from "@/lib/list-selection";
+import { diffListSelection, initialListSelection, type SelectableList } from "@/lib/list-selection";
+import { WATCHLIST_SLUG } from "@/lib/list-slugs";
 import { useSpringFeedback } from "@/lib/motion";
 import type { AddTitleFromTmdbInput } from "@/lib/add-title-from-tmdb";
 import { handoffKey, writeFichaHandoff } from "@/lib/ficha-handoff";
@@ -91,13 +92,13 @@ const sameActionState = (left: ActionState, right: ActionState) =>
 /** FIL-I92-1: a glass circle; white (`is-on`) while its action is active. */
 const groupItemClass = (active: boolean) =>
   cn(
-    "ficha-action ficha-circle liquid-glass press-scale relative flex size-12 shrink-0 items-center justify-center rounded-full transition-[color,background-color,opacity] duration-[var(--duration-hover)] ease-[var(--ease-out)]",
+    "ficha-action cine-disco ficha-circle press-scale relative shrink-0 transition-[color,background-color,opacity] duration-[var(--duration-hover)] ease-[var(--ease-out)]",
     focusRing,
-    active ? "is-on" : "text-paper/80 hover:text-paper",
+    active && "is-on",
   );
 
 /**
- * Ficha actions (FIL-I92-1): one white button, «Tráiler» (or «Quiero ver» when the film has
+ * Ficha actions (FIL-I92-1): one main button, «Tráiler» (or «Quiero ver» when the film has
  * none), and four glass circles, Esta noche · Quiero ver · Vista · Listas, that turn white while
  * active. The nota lives inside «Vista». Esta noche (the moon of FIL-I3-4) adds to Quiero ver
  * when needed and pins; it is hidden once the title is watched.
@@ -145,6 +146,16 @@ export const TitleFichaActions = ({
   const [isLogging, setLogging] = useState(false);
   const [listsError, setListsError] = useState<string | null>(null);
   const [isSavingLists, setSavingLists] = useState(false);
+
+  // Preview: the lists it was saved in from here. The page keeps its first answer, so it is kept here (FIL-145).
+  const [savedListIds, setSavedListIds] = useState<string[]>([]);
+  const watchlistId = previewLists.find((list) => list.slug === WATCHLIST_SLUG)?.id;
+  const previewSelection = initialListSelection({
+    lists: previewLists,
+    memberListIds: savedListIds,
+    inWatchlist: state.inWatchlist,
+  });
+  const shownListCount = titleId == null ? previewSelection.filter((id) => id !== watchlistId).length : listCount;
 
   // Preview: the Title the first action created. The ficha stays on screen (FIL-I30-5).
   const [createdTitleId, setCreatedTitleId] = useState<string | null>(null);
@@ -302,25 +313,32 @@ export const TitleFichaActions = ({
 
   /** Preview «Lista»: the Title is born in the confirmed lists. */
   const handleConfirmPreviewLists = async (selectedIds: string[]) => {
-    if (selectedIds.length === 0) {
+    const { add, remove, changed } = diffListSelection(previewSelection, selectedIds);
+    if (!changed) {
       setListsOpen(false);
       return;
     }
     setListsError(null);
     setSavingLists(true);
     try {
-      const result = await saveTmdbTitleInLists({ tmdb: previewSnapshot(), add: selectedIds });
+      const result = await saveTmdbTitleInLists({ tmdb: previewSnapshot(), add, remove });
       if (!result.ok) {
         setListsError(result.error);
         return;
       }
       showToast({
-        title: addedToLists(selectedIds.length),
+        title: remove.length > 0 ? TOAST_COPY.listsUpdated : addedToLists(add.length),
         description: titleName,
         poster,
       });
       setListsOpen(false);
-      becomeOwned(result.titleId);
+      setSavedListIds(selectedIds);
+      const queued = watchlistId ? selectedIds.includes(watchlistId) : state.inWatchlist;
+      if (queued !== state.inWatchlist) {
+        // Already saved with the lists: only the bookmark has to follow.
+        run({ ...state, inWatchlist: queued }, async () => {});
+      }
+      becomeOwned(result.titleId, { inWatchlist: queued });
     } catch (caught) {
       setListsError(actionErrorMessage(caught));
     } finally {
@@ -379,7 +397,7 @@ export const TitleFichaActions = ({
     });
   };
 
-  // The white button: «Tráiler», or «Quiero ver» when there is none (nothing to offer once watched).
+  // The main button: «Tráiler», or «Quiero ver» when there is none (nothing to offer once watched).
   const quieroVerButton =
     beforeRelease || !displayedWatched ? (
       <button
@@ -388,7 +406,7 @@ export const TitleFichaActions = ({
         aria-disabled={isSaving("watchlist") || undefined}
         aria-pressed={state.inWatchlist}
         className={cn(
-          "press-scale relative flex h-[3.25rem] w-full items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-full bg-paper px-6 text-base font-semibold text-ink sm:w-auto sm:min-w-[11rem] sm:px-9",
+          "cine-cristal press-scale h-[3.25rem] w-full sm:w-auto sm:min-w-[11rem]",
           watchlistSpring.className,
           focusRing,
         )}
@@ -411,7 +429,7 @@ export const TitleFichaActions = ({
           disabled={isLogging}
           aria-busy={isLogging || undefined}
           className={cn(
-            "press-scale relative flex h-[3.25rem] w-full items-center justify-center gap-2 overflow-hidden rounded-full bg-success px-5 text-base font-semibold text-ink disabled:opacity-70 sm:w-auto sm:px-7",
+            "cine-cristal press-scale h-[3.25rem] w-full disabled:opacity-70 sm:w-auto",
             focusRing,
           )}
         >
@@ -464,7 +482,7 @@ export const TitleFichaActions = ({
         </button>
 
         {diaryLog ? (
-          // Diario mode logs the viewing from the green button; the nota is set here.
+          // Diario mode logs the viewing from the main button; the nota is set here.
           <button
             type="button"
             onClick={() => {
@@ -507,20 +525,20 @@ export const TitleFichaActions = ({
           onClick={() => setListsOpen((current) => !current)}
           aria-expanded={listsOpen}
           aria-controls={listsPanelId}
-          aria-label={listCount > 0 ? `En ${listCount} ${listCount === 1 ? "lista" : "listas"}` : "Agregar a una lista"}
-          className={groupItemClass(listsOpen || listCount > 0)}
+          aria-label={shownListCount > 0 ? `En ${shownListCount} ${shownListCount === 1 ? "lista" : "listas"}` : "Agregar a una lista"}
+          className={groupItemClass(listsOpen || shownListCount > 0)}
         >
           <ListIcon />
-          {listCount > 0 ? (
-            <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-ink px-1 text-[10px] font-bold leading-4 text-paper ring-1 ring-white/30" aria-hidden="true">
-              {listCount}
+          {shownListCount > 0 ? (
+            <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-ink px-1 text-[11px] font-bold leading-4 text-paper ring-1 ring-white/30" aria-hidden="true">
+              {shownListCount}
             </span>
           ) : null}
         </button>
       </div>
 
       {error && !ratingOpen ? (
-        <p role="alert" className="text-center text-sm text-danger sm:basis-full">
+        <p role="alert" className="vidrio-aviso text-center sm:basis-full">
           {error}
         </p>
       ) : null}
@@ -528,10 +546,10 @@ export const TitleFichaActions = ({
       {listsOpen ? (
         <div id={listsPanelId} className="text-left sm:basis-full">
           {titleId == null ? (
-            <div className="ficha-action-group rounded-[1.375rem] p-4">
+            <div className="ficha-panel">
               <SearchListPicker
                 lists={previewLists}
-                initialIds={[]}
+                initialIds={previewSelection}
                 pending={isSavingLists}
                 error={listsError}
                 onCancel={() => setListsOpen(false)}

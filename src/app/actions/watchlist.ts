@@ -2,7 +2,8 @@
 
 import { and, asc, desc, eq, gte, sql } from "drizzle-orm";
 import { QUEUE_NOTE_MAX, QUEUE_NOTE_TOO_LONG } from "@/lib/text-limits";
-import { todayDateInput } from "@/lib/dates";
+import { mxToday } from "@/lib/cine-core";
+import { FUTURE_DATE_ERROR, isFutureDiaryDate } from "@/lib/diary-date";
 import {
   parseOptionalDate,
   parseOptionalReview,
@@ -91,10 +92,13 @@ export const markTitleWatched = async (
     : undefined;
   const watchedAt =
     parseOptionalDate(formData?.get("watchedAt") ?? null) ??
-    parseOptionalDate(todayDateInput());
+    parseOptionalDate(mxToday());
 
   if (!watchedAt) {
     throw new Error("La fecha vista no es válida.");
+  }
+  if (isFutureDiaryDate(watchedAt)) {
+    throw new Error(FUTURE_DATE_ERROR);
   }
 
   return markWatchedFor(userId, titleId, { watchedAt, rating, review, platform });

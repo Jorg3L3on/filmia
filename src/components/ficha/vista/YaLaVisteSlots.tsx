@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from "react";
+import { sectionTitleClass } from "@/components/ficha/section-title";
 import { YA_LA_VISTE_SECTIONS } from "@/lib/ficha-vista";
 
 /** Empty slots of the watched-film ficha; the next steps of FIL-I95 fill them one by one. */
@@ -25,7 +26,7 @@ export const YaLaVisteSlots = ({
           aria-labelledby={`${section.id}-h`}
           className="space-y-2"
         >
-          <h2 id={`${section.id}-h`} className="font-serif text-lg text-paper">
+          <h2 id={`${section.id}-h`} className={sectionTitleClass}>
             {section.label}
           </h2>
           <div

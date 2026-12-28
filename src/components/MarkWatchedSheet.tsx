@@ -12,28 +12,43 @@ import type { Platform } from "@/db/enums";
 import { cn } from "@/lib/cn";
 import {
   dateInputForPreset,
+  formatWatchedDate,
+  isoDateToUtcNoon,
   todayDateInput,
+  yesterdayDateInput,
   type WatchedDatePreset,
 } from "@/lib/dates";
+import { FUTURE_DATE_ERROR } from "@/lib/diary-date";
 import { PLATFORM_LABEL } from "@/lib/labels";
 import { WATCHLIST_SAVE_LABEL } from "@/lib/mark-seen";
 import type { QueuePlace } from "@/lib/queue-place";
 import { reviewMax } from "@/lib/text-limits";
 import { showToast } from "@/lib/toast";
 import { TOAST_COPY, toastPoster } from "@/lib/toast-alerts";
-import { fieldClass, focusRing } from "@/lib/ui";
+import { eyebrowClass, fieldClass, focusRing } from "@/lib/ui";
 
-/** What the folded «Más detalles» row holds: «Hoy · Netflix · nota». */
+/** «Hoy», «Ayer» or «3 de marzo de 2026», never the machine's date. */
+const dayLabel = (isoDate: string) => {
+  if (!isoDate) {
+    return "Sin fecha";
+  }
+  return isoDate === todayDateInput()
+    ? "Hoy"
+    : isoDate === yesterdayDateInput()
+      ? "Ayer"
+      : formatWatchedDate(isoDateToUtcNoon(isoDate));
+};
+
+/** What the folded «Más detalles» row holds: «Hoy · Netflix · reseña». */
 const detailsSummary = (
-  preset: WatchedDatePreset,
   watchedAt: string,
   platform: Platform | "",
   note: string,
 ) => {
   const parts = [
-    preset === "today" ? "Hoy" : preset === "yesterday" ? "Ayer" : watchedAt,
+    dayLabel(watchedAt),
     platform ? PLATFORM_LABEL[platform] : null,
-    note.trim() ? "nota" : null,
+    note.trim() ? "reseña" : null,
   ].filter(Boolean);
   return parts.join(" · ");
 };
@@ -196,6 +211,12 @@ const MarkWatchedSheetFields = ({
       setError("Elige una fecha.");
       return;
     }
+    // The iPhone's wheel lets you stop past `max`; the server checks it too.
+    if (watchedAt > todayDateInput()) {
+      setDetailsOpen(true);
+      setError(FUTURE_DATE_ERROR);
+      return;
+    }
 
     setError(null);
     startTransition(async () => {
@@ -268,14 +289,21 @@ const MarkWatchedSheetFields = ({
         data-no-sheet-drag
       >
         <div className="space-y-2">
-          <p className="text-center text-[11px] font-medium uppercase tracking-[0.18em] text-fog">
+          <p className={cn(eyebrowClass, "text-center")}>
             Tu calificación
           </p>
           <RatingStars value={value} onChange={setValue} />
         </div>
 
+        {initialWatchedAt ? (
+          <p className="text-pretty text-center text-sm text-fog">
+            Ya está en tu diario: {dayLabel(initialWatchedAt).toLowerCase()}. Si eliges otro día, al guardar cambia esa
+            fecha; no se añade otra.
+          </p>
+        ) : null}
+
         {error ? (
-          <p role="alert" className="text-sm text-danger">
+          <p role="alert" className="vidrio-aviso">
             {error}
           </p>
         ) : null}
@@ -286,13 +314,13 @@ const MarkWatchedSheetFields = ({
           aria-controls={`${titleDomId}-details`}
           onClick={() => setDetailsOpen((current) => !current)}
           className={cn(
-            "flex w-full items-center justify-between rounded-xl px-1 py-2 text-left text-sm font-medium text-fog hover:text-paper",
+            "flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-1 py-2 text-left text-sm font-medium text-fog hover:text-paper",
             focusRing,
           )}
         >
           <span>Más detalles</span>
-          <span className="flex items-center gap-2 text-xs font-normal text-mist">
-            {!detailsOpen ? detailsSummary(datePreset, watchedAt, selectedPlatform, note) : null}
+          <span className="flex items-center gap-2 text-right text-sm font-normal text-mist">
+            {!detailsOpen ? detailsSummary(watchedAt, selectedPlatform, note) : null}
             <ChevronIcon open={detailsOpen} />
           </span>
         </button>
@@ -300,13 +328,13 @@ const MarkWatchedSheetFields = ({
         {detailsOpen ? (
           <div id={`${titleDomId}-details`} className="space-y-5">
             <fieldset className="min-w-0 space-y-2">
-              <legend className="text-[11px] font-medium uppercase tracking-[0.18em] text-fog">
+              <legend className={eyebrowClass}>
                 Fecha
               </legend>
               <div
                 role="radiogroup"
                 aria-label="Fecha en que la viste"
-                className="grid grid-cols-3 gap-1 rounded-full bg-canvas p-1"
+                className="grid grid-cols-3 gap-1.5"
               >
                 {DATE_PRESETS.map((preset) => {
                   const selected = datePreset === preset.id;
@@ -318,9 +346,9 @@ const MarkWatchedSheetFields = ({
                       aria-checked={selected}
                       onClick={() => handlePreset(preset.id)}
                       className={cn(
-                        "rounded-full px-2 py-2 text-center text-xs font-medium transition sm:text-sm",
+                        "vidrio press-scale min-h-11 px-2 text-center text-sm font-medium",
                         focusRing,
-                        selected ? "bg-accent text-ink" : "text-fog hover:text-paper",
+                        selected && "vidrio-elegido",
                       )}
                     >
                       {preset.label}
@@ -334,10 +362,11 @@ const MarkWatchedSheetFields = ({
                   <input
                     type="date"
                     value={watchedAt}
+                    max={todayDateInput()}
                     onChange={(event) => handleCustomDate(event.target.value)}
                     required
                     aria-label="Fecha en que la viste"
-                    className={cn(fieldClass, "date-field bg-canvas")}
+                    className={cn(fieldClass, "date-field")}
                   />
                 </label>
               ) : null}
@@ -353,7 +382,7 @@ const MarkWatchedSheetFields = ({
             />
 
             <label className="block space-y-2">
-              <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-fog">
+              <span className={eyebrowClass}>
                 Reseña
               </span>
               <textarea
@@ -362,9 +391,9 @@ const MarkWatchedSheetFields = ({
                 maxLength={noteMax}
                 rows={3}
                 placeholder="Una línea, un spoiler, un veredicto…"
-                className={cn(fieldClass, "resize-none bg-canvas")}
+                className={cn(fieldClass, "resize-none")}
               />
-              <span className="block text-right text-[11px] text-mist" aria-live="polite">
+              <span className="block text-right text-sm text-mist" aria-live="polite">
                 {note.length}/{noteMax}
               </span>
             </label>
@@ -376,7 +405,7 @@ const MarkWatchedSheetFields = ({
       <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-white/10 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row">
         <Button
           type="button"
-          variant="ghost"
+          variant="secondary"
           onClick={closeUnlessSaving}
           disabled={isPending}
           className="w-full py-3 sm:w-auto sm:px-5"

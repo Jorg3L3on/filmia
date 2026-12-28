@@ -31,14 +31,14 @@ export default function SagaPill({ saga }: { saga: Saga }) {
       <a
         href={`#${SAGA_SECTION_ID}`}
         onClick={onClick}
-        className="liquid-glass liquid-glass-pill relative inline-flex h-7 max-w-full items-center gap-1.5 rounded-full px-3 text-xs font-medium text-paper/90 transition-colors hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper/70"
+        className="vidrio vidrio-toque inline-flex h-9 max-w-full items-center gap-1.5 px-3.5 text-sm font-medium backdrop-blur-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper/70"
       >
         <SagaGlyph />
         <span className="truncate">
           Saga <span className="font-semibold">{sagaCleanName(saga)}</span>
-          <span className="text-fog"> · parte {saga.currentPart} de {saga.parts.length}</span>
+          <span className="text-white/80"> · parte {saga.currentPart} de {saga.parts.length}</span>
         </span>
-        <span aria-hidden="true" className="text-fog">↓</span>
+        <span aria-hidden="true" className="text-white/80">↓</span>
       </a>
     </div>
   );

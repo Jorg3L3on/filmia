@@ -48,20 +48,20 @@ export const StreamingPlatformPicker = ({ selected }: StreamingPlatformPickerPro
   return (
     <ProfileSection id="plataformas" title="Tus plataformas" aside={`${value.length} de ${PLATFORMS.length}`}>
       {error ? (
-        <p role="alert" className="rounded-xl border border-danger-line bg-danger-well px-3 py-2 text-sm text-danger">
+        <p role="alert" className="vidrio-aviso">
           {error}
         </p>
       ) : null}
       <PlatformToggleGrid value={value} onToggle={handleToggle} items={items} columns={2} />
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[13px] text-mist">Se guarda al instante.</p>
+        <p className="text-sm text-mist">Se guarda al instante.</p>
         {canFold ? (
           <button
             type="button"
             onClick={() => setExpanded((current) => !current)}
             aria-expanded={expanded}
             className={cn(
-              "-mr-1 inline-flex h-11 shrink-0 items-center rounded-md px-1 text-sm font-medium text-accent hover:text-accent-hover",
+              "-mr-1 inline-flex h-11 shrink-0 items-center rounded-md px-1 text-sm font-medium text-paper underline decoration-white/40 underline-offset-4",
               focusRing,
             )}
           >

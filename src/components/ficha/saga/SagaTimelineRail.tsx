@@ -90,8 +90,8 @@ export default function SagaTimelineRail({ ariaLabel, currentIndex, jumps, child
                 onClick={() => jumpTo(jump)}
                 aria-pressed={active}
                 className={cn(
-                  "h-8 shrink-0 rounded-full px-3 text-xs font-semibold tabular-nums transition-colors motion-reduce:transition-none",
-                  active ? "bg-paper text-ink" : "bg-white/[0.06] text-fog ring-1 ring-inset ring-white/10 hover:text-paper",
+                  "vidrio h-11 shrink-0 px-4 text-sm font-semibold tabular-nums motion-reduce:transition-none",
+                  active && "vidrio-elegido",
                   focusRing,
                 )}
               >
