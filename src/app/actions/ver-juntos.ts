@@ -17,7 +17,7 @@ import { loadSeat } from "@/lib/ver-juntos/seat";
 import { castVote, undoLastVote } from "@/lib/ver-juntos/votes";
 
 /** Why a vote was not saved: the person is out of the room, or the card is no longer in play. */
-export type VoteAnswer = { ok: true } | { ok: false; reason: "sala" | "tarjeta" };
+export type VoteAnswer = { ok: true; moved?: true } | { ok: false; reason: "sala" | "tarjeta" };
 
 /** The card, only while it is in the round the room is on. */
 const cardInPlay = async (roomId: string, round: number, cardId: string) => {
@@ -25,24 +25,42 @@ const cardInPlay = async (roomId: string, round: number, cardId: string) => {
   return card?.roomId === roomId && card.round === round;
 };
 
-/** FIL-I68-4 · one yes/no on a card of the room's deck. FIL-141: also in a group, and never on an earlier round. */
-export const voteCard = async (roomId: string, cardId: string, yes: boolean): Promise<VoteAnswer> => {
+/** The card of the same title in the round being played: the cards were redone when the other person came in. */
+const sameTitleInPlay = async (roomId: string, round: number, catalogId: string) =>
+  (await db.query.verJuntosCards.findFirst({
+    where: (c, { and, eq: is }) => and(is(c.roomId, roomId), is(c.round, round), is(c.catalogId, catalogId)),
+  }))?.id ?? null;
+
+/**
+ * FIL-I68-4 · one yes/no on a card of the room's deck. FIL-141: also in a group, and never on an earlier
+ * round. If the cards were redone meanwhile, the answer goes to the same title (`moved`) when it is still there.
+ */
+export const voteCard = async (roomId: string, cardId: string, yes: boolean, catalogId?: string): Promise<VoteAnswer> => {
   const seat = await loadSeat(roomId);
   if (!seat) return { ok: false, reason: "sala" };
-  if (!(await cardInPlay(roomId, seat.round, cardId))) return { ok: false, reason: "tarjeta" };
-  try {
-    await castVote(cardId, seat.voter, yes === true);
-  } catch (error) {
-    // The other person came in and the cards were redone between the two queries.
-    if (!(await cardInPlay(roomId, seat.round, cardId))) return { ok: false, reason: "tarjeta" };
-    throw error;
+  const save = async (id: string) => {
+    if (!(await cardInPlay(roomId, seat.round, id))) return false;
+    try {
+      await castVote(id, seat.voter, yes === true);
+      return true;
+    } catch (error) {
+      // The other person came in and the cards were redone between the two queries.
+      if (!(await cardInPlay(roomId, seat.round, id))) return false;
+      throw error;
+    }
+  };
+  let saved = cardId;
+  if (!(await save(cardId))) {
+    const again = typeof catalogId === "string" ? await sameTitleInPlay(roomId, seat.round, catalogId) : null;
+    if (!again || !(await save(again))) return { ok: false, reason: "tarjeta" };
+    saved = again;
   }
   // The second yes on a card tells the other person that something matched (no title).
   if (yes && !seat.group) {
     const { voter } = seat;
-    after(() => notifyAfterYes(roomId, cardId, voter));
+    after(() => notifyAfterYes(roomId, saved, voter));
   }
-  return { ok: true };
+  return saved === cardId ? { ok: true } : { ok: true, moved: true };
 };
 
 /** FIL-I68-4 · take back the vote on `cardId`; returns the card to show again. */

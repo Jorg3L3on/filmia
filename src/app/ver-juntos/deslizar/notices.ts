@@ -7,7 +7,7 @@ export type Notice = { kind: "preparando" | "sin-titulos" | "pocos-titulos" | "s
 export const CARDS_CHANGED: Notice = {
   kind: "cambiaron",
   title: "Las tarjetas cambiaron",
-  body: "Alguien entró o empezó otra ronda. Tu última respuesta no contó; sigue con esta.",
+  body: "Alguien entró o empezó otra ronda. La última que respondiste ya no está; sigue con esta.",
 };
 
 /** How long an empty deck counts as «being prepared» before it means there were not enough titles. */

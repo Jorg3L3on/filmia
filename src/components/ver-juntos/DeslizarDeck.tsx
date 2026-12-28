@@ -75,10 +75,10 @@ export function DeslizarDeck({ roomId, cards, initialVoted, doneHref, doneLabel,
     setVoted((ids) => ids.filter((id) => id !== cardId));
   };
 
-  const save = async (cardId: string, yes: boolean) => {
+  const save = async ({ id: cardId, catalogId }: RoomCard, yes: boolean) => {
     setSaving((n) => n + 1);
     try {
-      const answer = await voteCard(roomId, cardId, yes);
+      const answer = await voteCard(roomId, cardId, yes, catalogId);
       markRoomChanged();
       if (!answer.ok) {
         // The cards changed or the room closed: ask for what there is now instead of insisting.
@@ -88,7 +88,7 @@ export function DeslizarDeck({ roomId, cards, initialVoted, doneHref, doneLabel,
           setError(CARDS_CHANGED);
         }
         router.refresh();
-      }
+      } else if (answer.moved) router.refresh();
     } catch {
       bringBack(cardId);
       setError(voteFailureNotice({ online: isOnline(), threw: true }));
@@ -108,7 +108,7 @@ export function DeslizarDeck({ roomId, cards, initialVoted, doneHref, doneLabel,
     locked.current = true;
     setError(null);
     failed.current.delete(id);
-    void save(id, yes);
+    void save(current, yes);
     const advance = () => {
       if (!failed.current.has(id)) setVoted((ids) => (ids.includes(id) ? ids : [...ids, id]));
       setLeaving(null);

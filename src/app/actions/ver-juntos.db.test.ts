@@ -116,6 +116,21 @@ describeWithDb("Ver juntos · no vote gets lost, for two or for a group (FIL-141
     assert.equal(votes.length, 1);
   });
 
+  it("an answer given while the cards are redone goes to the same title, if it is still there", async () => {
+    const room = await createRoom(ana);
+    roomIds.push(room.roomId);
+    const old = (await loadDeckFor(room.roomId, "host")).cards;
+    await joinRoom(room.token, { userId: paco });
+    const redone = (await loadDeckFor(room.roomId, "host")).cards;
+    assert.equal(redone.some((card) => card.id === old[0].id), false, "the cards are other ones");
+    const kept = old.find((card) => redone.some((now) => now.catalogId === card.catalogId));
+    assert.ok(kept);
+    assert.deepEqual(await runAsUser(ana, () => voteCard(room.roomId, kept.id, false, kept.catalogId)), { ok: true, moved: true });
+    const { voted } = await loadDeckFor(room.roomId, "host");
+    assert.deepEqual(voted, [redone.find((card) => card.catalogId === kept.catalogId)?.id]);
+    assert.deepEqual(await runAsUser(ana, () => voteCard(room.roomId, old[1].id, false, "otro-titulo")), { ok: false, reason: "tarjeta" });
+  });
+
   it("«Tus salas» lists the group for whoever opened it and whoever came in", async () => {
     const roomId = await group();
     for (const userId of [ana, paco]) {
