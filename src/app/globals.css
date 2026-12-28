@@ -2807,6 +2807,9 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
     flex: 1 0 auto;
     flex-direction: column;
     gap: 0.75rem;
+    /* Out to the screen's edges, or the clip below draws the glow's box as a line beside the margin. */
+    margin-inline: -1rem;
+    padding-inline: 1rem;
     /* Side posters and the glow stick out of the column. Clip them here so the page cannot pan sideways. */
     overflow-x: clip;
   }
