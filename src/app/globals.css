@@ -392,6 +392,13 @@ body {
     }
   }
 
+  /* Over a bare photo (the ficha's and a person's top buttons, on a phone) the glass is smoked, so they read on a white sky. */
+  @media (max-width: 639px) {
+    :is(.ficha-topbar, .nav-sobre-foto) .vidrio {
+      background-color: rgb(20 24 29 / 0.7);
+    }
+  }
+
   @media (prefers-reduced-transparency: reduce) {
     .vidrio:not(.vidrio-elegido) {
       background: #39424c;
