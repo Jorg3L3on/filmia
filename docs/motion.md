@@ -177,6 +177,12 @@ Canvas https://claude.ai/artifact/5ZLnCxnLj9noDUGDiLeJcG (page «Movimiento»).
 
 Reduced motion: no entrance, fan, float, sheen or breath; everything is in place from the first frame.
 
+## Compartir tu top (FIL-154)
+
+| Piece | Token | Notes |
+| --- | --- | --- |
+| Imagen lista `.top-hoja-imagen img` | `--duration-enter` · `--ease-out` | Opacity only, over the frame that held «Preparando tu imagen…»: nothing changes size when it arrives or when the year changes. Reduced motion: 120 ms. |
+
 ## Reduced motion
 
 `prefers-reduced-motion: reduce` zeroes animations, transitions, and view-transition image pairs. The crystal confirm dialog is opacity-only (no translate), so the collapse stays a fade.

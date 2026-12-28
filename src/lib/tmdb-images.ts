@@ -27,7 +27,7 @@ export const tmdbBackdropUrl = (
 
 export const tmdbPosterUrl = (
   posterPath: string | null | undefined,
-  size: "w185" | "w342" | "w500" = "w342",
+  size: "w185" | "w342" | "w500" | "w780" = "w342",
 ) => {
   if (!posterPath) {
     return null;

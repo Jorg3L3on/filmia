@@ -1,4 +1,5 @@
 import "@/components/lists/listas.css";
+import "@/components/share/top/compartir-top.css";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -15,6 +16,7 @@ import {
 import { ListsBodySkeleton } from "@/components/PageSkeletons";
 import { PageHeader } from "@/components/PageHeader";
 import { ShareButton } from "@/components/share/ShareButton";
+import { CompartirTop } from "@/components/share/top/CompartirTop";
 import {
   parseCatalogOrder,
   parseKindFilter,
@@ -47,6 +49,7 @@ import { cn } from "@/lib/cn";
 import { buttonClass, focusRing } from "@/lib/ui";
 import { listShareText } from "@/lib/share-card";
 import { sharePath } from "@/lib/share-token";
+import { getShareableTops } from "@/lib/share-top-store";
 import { parseDeckCard } from "@/lib/nav-origin";
 import { getAssignableLists, getListById, getTitleOptionsOutsideList, getUserStreamingPlatforms } from "@/lib/queries";
 import { resolveCatalogAvailability } from "@/lib/streaming-platforms";
@@ -167,7 +170,11 @@ const ListDetail = async ({
   // The top of the year reads as a podium, not as a deck (FIL-I85-4), and is built right here (FIL-I85-5).
   if (yearTop && list.year != null && list.items.length > 0) {
     const year = list.year;
-    const [watched, imdb] = await Promise.all([isOwner ? getWatchedMoviesOfYear(list.userId, year) : [], getYearTop(year)]);
+    const [watched, imdb, tops] = await Promise.all([
+      isOwner ? getWatchedMoviesOfYear(list.userId, year) : [],
+      getYearTop(year),
+      isOwner ? getShareableTops(list.userId) : [],
+    ]);
     const top = list.items.map((item) => ({
       id: item.title.id,
       catalogId: item.catalogId,
@@ -198,11 +205,9 @@ const ListDetail = async ({
           }
           actions={
             isOwner ? (
-              <ShareButton
-                path={sharePath("lista", list.id)}
-                title={list.name}
-                text={listShareText(list.name, list.items.length)}
-                fileName={`${slugify(list.name) || "lista"}.png`}
+              <CompartirTop
+                tops={tops}
+                year={year}
                 ariaLabel="Compartir tu top"
                 className="cine-vidrio is-chico press-scale shrink-0"
               >
@@ -210,7 +215,7 @@ const ListDetail = async ({
                   <path d="M12 15V4M8 7.5 12 4l4 3.5M7 11H5.5A1.5 1.5 0 0 0 4 12.5v6A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-6a1.5 1.5 0 0 0-1.5-1.5H17" />
                 </svg>
                 Compartir
-              </ShareButton>
+              </CompartirTop>
             ) : null
           }
         />

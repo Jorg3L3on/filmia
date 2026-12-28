@@ -20,6 +20,7 @@ import {
   type YearTopFilm,
 } from "@/lib/cine-top-store";
 import { cn } from "@/lib/cn";
+import { getShareableTops } from "@/lib/share-top-store";
 import { focusRing } from "@/lib/ui";
 import { CountUp } from "@/components/atmosphere/CountUp";
 
@@ -46,9 +47,10 @@ export const loadBestOfYear = async (userId: string, year: number) => {
   if (pending) {
     requestYearTop(year);
   }
-  const [watchedIds, yours, watched, yearsWithTop] = await Promise.all([
+  const [watchedIds, yours, tops, watched, yearsWithTop] = await Promise.all([
     getWatchedCatalogIds(userId, top.map((film) => film.catalogId)),
     getUserYearTop(userId, year),
+    getShareableTops(userId),
     getWatchedMoviesOfYear(userId, year),
     pending ? getYearsWithTop() : Promise.resolve<number[]>([]),
   ]);
@@ -57,6 +59,7 @@ export const loadBestOfYear = async (userId: string, year: number) => {
     top,
     watchedIds,
     yours,
+    tops,
     watched,
     pending,
     pendingDay: pending ? pendingTopDayLabel(year, yearsWithTop, today) : null,
@@ -181,7 +184,7 @@ export const BestOfYearSection = async ({ userId, year }: { userId: string; year
   const seen = top.filter((film) => watchedIds.has(film.catalogId)).length;
   const first = top[0];
   const title = `Lo mejor de ${year}`;
-  const yours = <YourTopCard variant="row" year={year} top={data.yours} watched={data.watched} past={data.past} topHref={null} />;
+  const yours = <YourTopCard variant="row" year={year} top={data.yours} tops={data.tops} watched={data.watched} past={data.past} topHref={null} />;
 
   if (!first) {
     return (
