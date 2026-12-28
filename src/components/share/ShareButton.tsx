@@ -13,8 +13,8 @@ type ShareButtonProps = {
   text: string;
   /** Name of the shared card image, e.g. «athena.jpg»; its extension is the image's type. */
   fileName: string;
-  /** The image to attach; the page's OG card by default (a 9:16 story for compat). */
-  imagePath?: string;
+  /** The image to attach; the page's OG card by default (a 9:16 story for compat). Null: the link alone. */
+  imagePath?: string | null;
   /** Hash of what the review or title card draws: another version is another image. */
   cardVersion?: string;
   className?: string;
@@ -59,7 +59,7 @@ export const ShareButton = ({
 
   useEffect(() => {
     const button = buttonRef.current;
-    if (!button || typeof navigator.share !== "function" || typeof IntersectionObserver === "undefined") {
+    if (imagePath === null || !button || typeof navigator.share !== "function" || typeof IntersectionObserver === "undefined") {
       return;
     }
     const request = shareImageRequest(path, { imagePath, cardVersion });

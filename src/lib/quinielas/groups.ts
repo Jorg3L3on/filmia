@@ -14,7 +14,7 @@ import { getCeremony } from "@/lib/quinielas/ceremonies";
 import { scoreBallot } from "@/lib/quinielas/ceremony-core";
 import { QUINIELA_GROUP_NAME_MAX } from "@/lib/quinielas/group-limits";
 import { getWinners, winnerIds } from "@/lib/quinielas/store";
-import { personFirstName } from "@/lib/person-avatar";
+import { personFirstName, personHue } from "@/lib/person-avatar";
 
 const MAX_GROUPS_PER_OWNER = 10;
 const MAX_MEMBERS = 50;
@@ -241,7 +241,7 @@ const memberBallots = async (group: Pick<GroupSummary, "id" | "ceremonyId">) => 
 
 export type GroupBallots = {
   /** «Tú» first, then the rest in joining order. */
-  members: { name: string; isYou: boolean }[];
+  members: { name: string; isYou: boolean; hue: number }[];
   /** Same order as `members`: categoryId → nomineeId. */
   ballots: Record<string, string>[];
 };
@@ -255,12 +255,14 @@ export const groupBallots = async (group: Pick<GroupSummary, "id" | "ceremonyId"
     (a, b) => Number(b.userId === viewerId) - Number(a.userId === viewerId),
   );
   return {
-    members: members.map((member) => ({ name: personFirstName(member.name), isYou: member.userId === viewerId })),
+    members: members.map((member) => ({ name: personFirstName(member.name), isYou: member.userId === viewerId, hue: personHue(member.userId) })),
     ballots: members.map((member) => member.ballot),
   };
 };
 
 export type GroupStanding = {
+  /** The colour of the face, in place of the id, which never leaves the server. */
+  hue: number;
   /** Only to mark «Tú»; the page never prints it. */
   isYou: boolean;
   isOwner: boolean;
@@ -288,6 +290,7 @@ export const groupStandings = async (
     .map((member) => {
       const score = scoreBallot(categoryIds, member.ballot, won);
       return {
+        hue: personHue(member.userId),
         isYou: member.userId === viewerId,
         isOwner: member.userId === group.ownerId,
         name: personFirstName(member.name),
@@ -296,4 +299,13 @@ export const groupStandings = async (
       };
     })
     .sort((a, b) => b.hits - a.hits || Number(b.isYou) - Number(a.isYou));
+};
+
+/** How many people are in a group (the invite page: nothing else about them before joining). */
+export const groupSize = async (groupId: string) => {
+  const [row] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(quinielaGroupMembers)
+    .where(eq(quinielaGroupMembers.groupId, groupId));
+  return row?.count ?? 0;
 };

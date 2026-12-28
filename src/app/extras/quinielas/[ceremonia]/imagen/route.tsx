@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { ImagenFilas } from "@/components/quinielas/imagen-filas";
 import { loadOgMark, OG_COLORS } from "@/components/share/og";
 import { AWARDS } from "@/lib/quinielas/awards";
 import { loadBallot } from "@/lib/quinielas/ballot-load";
@@ -27,7 +28,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cer
   const [{ categories, votes }, mark] = await Promise.all([loadBallot(userId, file.id), loadOgMark()]);
   const rows = ballotRows(categories, votes);
   const voted = votedCount(categories, votes);
-  const rowSize = rows.length > 20 ? 27 : 31;
 
   return new ImageResponse(
     (
@@ -57,25 +57,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cer
             {voted} de {rows.length} categorías
           </div>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", marginTop: 40, flex: 1 }}>
-          {rows.map(({ category, pick }) => (
-            <div
-              key={category.id}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                borderTop: "1px solid rgba(240,242,244,0.12)",
-                padding: "9px 0",
-                fontSize: rowSize,
-              }}
-            >
-              <div style={{ display: "flex", width: 330, color: OG_COLORS.fog, fontSize: rowSize - 4 }}>{category.short}</div>
-              <div style={{ display: "flex", flex: 1, color: pick ? OG_COLORS.paper : OG_COLORS.fog, fontWeight: 600 }}>
-                {pick ? (pick.name.length > 38 ? `${pick.name.slice(0, 37)}…` : pick.name) : "—"}
-              </div>
-            </div>
-          ))}
-        </div>
+        <ImagenFilas rows={rows.map(({ category, pick }) => ({ id: category.id, label: category.short, value: pick?.name ?? "—", dim: !pick }))} />
         <div style={{ display: "flex", justifyContent: "center", fontSize: 34, color: OG_COLORS.fog }}>
           ¿Y tú quién crees que gana? Juega en Filmia
         </div>

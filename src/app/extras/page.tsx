@@ -27,6 +27,7 @@ import { loadDiariaPortada, ordenarDiarias, tituloDiarias } from "@/lib/juegos/p
 import { listTeToca } from "@/lib/juegos/retos/store";
 import { epochLabel, epochsOfDay, tandaDayOf } from "@/lib/juegos/tanda/core";
 import { readTanda } from "@/lib/juegos/tanda/store";
+import { getSeason } from "@/lib/quinielas/store";
 import { requireUserId } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -123,6 +124,7 @@ export default async function JuegosPage({ searchParams }: { searchParams: Promi
   // The free streak goes right after La tanda.
   const trasTanda = ritmo.findIndex((fila) => fila.id === TANDA_ID) + 1;
   const temporada = listas.seasonal ? temporadaDe(today) : null;
+  const boletaAbierta = temporada ? await getSeason(temporada.id, now).then((season) => season.phase === "abierta", () => false) : false;
 
   return (
     <div className="ex" data-extras="portada">
@@ -156,7 +158,7 @@ export default async function JuegosPage({ searchParams }: { searchParams: Promi
       <Parte nombre="Ver juntos">
         <div className="ex-par">
           <VerJuntos posters={cartelera.flatMap((film) => film.posterPath ?? [])} />
-          {temporada ? <EnTemporada temporada={temporada} /> : null}
+          {temporada ? <EnTemporada temporada={temporada} abierta={boletaAbierta} /> : null}
         </div>
       </Parte>
       <Parte nombre="La lista de juegos">
