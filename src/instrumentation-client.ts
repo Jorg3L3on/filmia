@@ -1,4 +1,8 @@
+import { overlayHistory } from "@/lib/overlay-history";
 import { ignoreBenignViewTransitionRejections } from "@/lib/view-transition-noise";
 
 // Runs before hydration, so this listener is first in line (FIL-I44-3).
 ignoreBenignViewTransitionRejections(window);
+
+// Also first in line, before Next's router: Back over an open sheet closes it (FIL-139).
+overlayHistory();

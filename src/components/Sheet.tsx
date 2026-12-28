@@ -31,7 +31,7 @@ import {
  * - Portaled to <body> by default and layered above the mobile tab bar.
  * - Drag-dismiss is on by default; mark scroll/inputs with `[data-no-sheet-drag]`.
  * - While open: scroll lock (ref-counted for stacked sheets), Escape and Tab trap only for the
- *   topmost sheet, focus moves in and returns to the trigger, and `--keyboard-inset` follows the
+ *   topmost sheet, Back closes it and leaves the page where it was (overlay-history.ts), focus moves in and returns to the trigger, and `--keyboard-inset` follows the
  *   iOS keyboard via visualViewport so the panel rises above it.
  * - Safe-area padding lives on the panel class.
  */
@@ -178,7 +178,7 @@ export const Sheet = ({
 export const SheetHandle = ({ className }: { className?: string }) => (
   <span
     aria-hidden="true"
-    className={cn("mb-3 h-1 w-10 rounded-full bg-white/20", className)}
+    className={cn("mx-auto mb-3 block h-1 w-10 shrink-0 rounded-full bg-white/20", className)}
   />
 );
 

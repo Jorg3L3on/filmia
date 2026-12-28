@@ -13,6 +13,7 @@ import {
   subscribeToasts,
   type ToastItem,
 } from "@/lib/toast";
+import { measureKeyboard } from "@/lib/keyboard-inset";
 import { installSessionWatch } from "@/lib/session-expired";
 import { safeAreaInsetXPadClass, toastLayerClass } from "@/lib/ui";
 
@@ -37,6 +38,8 @@ export const ToastHost = () => {
   const toasts = useSyncExternalStore(subscribeToasts, getToasts, getToastsSnapshot);
   const pathname = usePathname();
   const dockOnTop = pathname?.startsWith("/buscar") ?? false;
+  /** Para ti decides card after card with the buttons at the bottom: the toast goes on top. */
+  const onTop = pathname?.startsWith("/para-ti") ?? false;
   const overActions = pathname?.startsWith("/bienvenida") ?? false;
   const regionRef = useRef<HTMLElement>(null);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
@@ -84,12 +87,10 @@ export const ToastHost = () => {
 
   useEffect(() => {
     const syncKeyboard = () => {
-      const viewport = window.visualViewport;
-      const inset = viewport ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0;
-      const styled = Number.parseFloat(
-        getComputedStyle(document.documentElement).getPropertyValue("--keyboard-inset"),
-      );
-      setKeyboardOpen(Math.max(inset, Number.isFinite(styled) ? styled : 0) > 80);
+      const open = measureKeyboard(window).height > 80;
+      setKeyboardOpen(open);
+      // The bottom dock steps aside while someone types (globals.css).
+      document.documentElement.toggleAttribute("data-keyboard-open", open);
     };
     syncKeyboard();
     const viewport = window.visualViewport;
@@ -151,6 +152,7 @@ export const ToastHost = () => {
       aria-atomic="false"
       aria-label="Avisos"
       data-dock={dockOnTop ? "top" : "bottom"}
+      data-top={onTop || undefined}
       data-keyboard={keyboardOpen ? "open" : "closed"}
       className={cn(
         "toast-host pointer-events-none fixed inset-x-0 flex flex-col items-center gap-2 outline-none",
