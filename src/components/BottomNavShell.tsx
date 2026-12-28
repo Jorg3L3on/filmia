@@ -43,6 +43,7 @@ export const BottomNavShell = ({ children, placement = "bottom", persona = false
       ref={navRef}
       aria-label="Principal móvil"
       data-persona-dock={persona || undefined}
+      data-bottom-dock={placement === "bottom" || undefined}
       className={cn(
         "pointer-events-none fixed inset-x-0 z-50 sm:hidden",
         placement === "top"

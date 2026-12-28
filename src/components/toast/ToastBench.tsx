@@ -388,7 +388,7 @@ export const ToastBench = () => {
 
       {SHEETS.map((item) => (
         <Sheet key={item.id} open={sheet === item.id} onClose={() => setSheet(null)} label={item.title}>
-          <SheetHandle />
+          <SheetHandle className="mt-3" />
           <h2 className="font-serif text-2xl text-paper">{item.title}</h2>
           <p className="mt-2 text-sm text-fog">Una ficha de ejemplo. El botón de abajo tiene que quedar libre.</p>
           <div className="mt-6">

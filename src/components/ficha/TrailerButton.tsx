@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
+import { useBackToClose } from "@/lib/use-back-to-close";
 import { isRemoteImage } from "@/lib/tmdb-images";
 import { trailerEmbedUrl } from "@/lib/tmdb-trailer";
 import { focusRing } from "@/lib/ui";
@@ -60,6 +61,7 @@ export const TrailerButton = ({ trailerKey, titleName, backdropSrc }: TrailerBut
     setOpen(false);
     setLoaded(false);
   };
+  useBackToClose(open, close);
 
   return (
     <>

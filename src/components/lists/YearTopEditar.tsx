@@ -86,11 +86,11 @@ export const YearTopEditar = ({ year, top, watched, initial = null }: { year: nu
         </button>
       </div>
       <Sheet open={panel === "agregar"} onClose={() => close(true)} labelledBy={addId} align="center" layer="top" portal panelClassName="lm-hoja">
-        <SheetHandle className="lg:hidden" />
+        <SheetHandle className="mt-3 lg:hidden" />
         {panel === "agregar" ? <Agregar year={year} titleId={addId} order={order} onOrder={setOrder} watched={watched} byId={byId} encolar={encolar} onDone={() => close(true)} /> : null}
       </Sheet>
       <Sheet open={panel === "ordenar"} onClose={() => close(false)} labelledBy={orderId} align="bottom" layer="top" portal>
-        <SheetHandle />
+        <SheetHandle className="mt-3" />
         {panel === "ordenar" ? <Ordenar year={year} titleId={orderId} order={order} byId={byId} onSaved={(next) => { setOrder(next); close(true); }} onCancel={() => close(false)} /> : null}
       </Sheet>
     </>

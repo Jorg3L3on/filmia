@@ -57,8 +57,12 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: THEME_COLOR,
   viewportFit: "cover",
-  /** Keep fixed BottomNav stable when the iOS keyboard opens (JOR-218). */
-  interactiveWidget: "overlays-content",
+  /**
+   * The keyboard must report its size. With "overlays-content" Safari (iOS 27) says nothing and
+   * leaves the field being typed in under the keyboard (FIL-139). The page itself keeps its size,
+   * and the bottom dock hides while someone types (JOR-218).
+   */
+  interactiveWidget: "resizes-visual",
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {

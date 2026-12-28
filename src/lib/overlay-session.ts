@@ -1,3 +1,6 @@
+import { clearKeyboard, writeKeyboard } from "@/lib/keyboard-inset";
+import { overlayHistory } from "@/lib/overlay-history";
+
 /**
  * Scroll lock, focus trap and Escape for stacked overlays (sheets and the crystal
  * confirm dialog). Only the top layer hears Tab and Escape. Scroll locks are counted
@@ -42,6 +45,7 @@ export type OverlayEnv = {
     visualViewport?: {
       height: number;
       offsetTop: number;
+      scale?: number;
       addEventListener: (type: "resize" | "scroll", listener: () => void) => void;
       removeEventListener: (type: "resize" | "scroll", listener: () => void) => void;
     } | null;
@@ -165,13 +169,23 @@ export const openOverlaySession = ({
     if (!viewport) {
       return;
     }
-    const inset = Math.max(0, win.innerHeight - viewport.height - viewport.offsetTop);
-    root.style.setProperty("--keyboard-inset", `${Math.round(inset)}px`);
+    writeKeyboard(root, win);
+    // The sheet just got shorter: the field being typed in may have scrolled out of it.
+    if (sheetStack[sheetStack.length - 1] === id) {
+      win.requestAnimationFrame(() => {
+        const active = doc.activeElement as (Node & { scrollIntoView?: (options: ScrollIntoViewOptions) => void }) | null;
+        if (active && panel()?.contains(active) && active !== (panel() as unknown)) {
+          active.scrollIntoView?.({ block: "nearest" });
+        }
+      });
+    }
   };
   syncKeyboardInset();
   viewport?.addEventListener("resize", syncKeyboardInset);
   viewport?.addEventListener("scroll", syncKeyboardInset);
   win.addEventListener("keydown", handleKeyDown);
+  // Tests bring their own window and have no history.
+  const releaseBack = env ? null : overlayHistory().open(onClose);
 
   let released = false;
   return () => {
@@ -184,12 +198,13 @@ export const openOverlaySession = ({
     if (index !== -1) {
       sheetStack.splice(index, 1);
     }
+    releaseBack?.();
     unlockScroll(doc);
     win.removeEventListener("keydown", handleKeyDown);
     viewport?.removeEventListener("resize", syncKeyboardInset);
     viewport?.removeEventListener("scroll", syncKeyboardInset);
     if (sheetStack.length === 0) {
-      root.style.removeProperty("--keyboard-inset");
+      clearKeyboard(root);
     }
     if (previouslyFocused && previouslyFocused.isConnected !== false) {
       previouslyFocused.focus({ preventScroll: true });

@@ -294,6 +294,16 @@ export const showToast = (input: ToastPayload) => {
       writeAt(index, next);
       return existing.id;
     }
+    // One toast per film: «Quitada» takes the place of «Añadida», so two that contradict each
+    // other, each with its own «Deshacer», are never up together.
+    const filmIndex = payload.poster
+      ? items.findIndex((item) => item.variant !== "error" && !item.key && item.poster === payload.poster)
+      : -1;
+    const film = items[filmIndex];
+    if (film) {
+      writeAt(filmIndex, materialize(film.id, payload, 1, film.held));
+      return film.id;
+    }
   }
 
   if (!makeRoom(variant)) {

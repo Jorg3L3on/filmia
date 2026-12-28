@@ -22,7 +22,7 @@ export const HorariosSheet = ({
   const titleId = useId();
   return (
     <Sheet open={open} onClose={onClose} labelledBy={titleId} align="bottom" layer="top" portal>
-      <SheetHandle />
+      <SheetHandle className="mt-3" />
       <div className="px-5 pb-6 pt-2">
         <p className={eyebrowClass}>En cines desde el {formatShortDay(mxReleaseDate)}</p>
         <h3 id={titleId} className="mt-1 font-serif text-xl text-paper">
