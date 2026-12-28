@@ -16,11 +16,11 @@ export const ProfileSection = ({
   children: ReactNode;
 }) => (
   <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-20 space-y-3">
-    <div className="flex items-baseline justify-between gap-3">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3">
       <h2 id={`${id}-h`} className="font-serif text-[1.375rem] leading-tight text-paper">
         {title}
       </h2>
-      {aside ? <span className="text-xs text-mist">{aside}</span> : null}
+      {aside ? <span className="shrink-0 text-sm text-fog">{aside}</span> : null}
     </div>
     {children}
   </section>
@@ -35,7 +35,10 @@ type ProfileRowProps = {
   icon: ReactNode;
   iconClassName?: string;
   label: ReactNode;
+  /** Text at the right end. A long one (or large letters) goes under the label instead of pushing it out. */
   value?: ReactNode;
+  /** A switch at the right end: it keeps its place and the words wrap beside it. */
+  control?: ReactNode;
   /** Second line under the label (e.g. why a row is not editable). */
   hint?: ReactNode;
   onClick?: () => void;
@@ -47,21 +50,24 @@ type ProfileRowProps = {
 const rowBase = "flex min-h-14 w-full items-center gap-3 py-2 pr-3.5 pl-4 text-left text-[15px] text-paper";
 
 /** One row of a ProfileGroup: a button (with chevron) when it opens something, plain otherwise. */
-export const ProfileRow = ({ icon, iconClassName, label, value, hint, onClick, href, ariaLabel }: ProfileRowProps) => {
+export const ProfileRow = ({ icon, iconClassName, label, value, control, hint, onClick, href, ariaLabel }: ProfileRowProps) => {
   const body = (
     <>
       <span
-        className={cn("flex size-7 shrink-0 items-center justify-center rounded-lg [&_svg]:size-4", iconClassName ?? "bg-chrome text-paper")}
+        className={cn("flex size-7 shrink-0 items-center justify-center rounded-lg [&_svg]:size-4", iconClassName ?? "bg-white/[0.12] text-white")}
         aria-hidden="true"
       >
         {icon}
       </span>
-      <span className="min-w-0 shrink-0">
-        <span className="block">{label}</span>
-        {hint ? <span className="block text-xs text-mist">{hint}</span> : null}
+      <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3">
+        <span className="min-w-0 max-w-full">
+          <span className="block [overflow-wrap:anywhere]">{label}</span>
+          {hint ? <span className="block text-sm leading-snug text-fog">{hint}</span> : null}
+        </span>
+        {value ? <span className="min-w-0 max-w-full text-sm text-fog [overflow-wrap:anywhere]">{value}</span> : null}
       </span>
-      {value ? <span className="ml-auto min-w-0 truncate text-right text-sm text-fog">{value}</span> : null}
-      {onClick || href ? <ChevronIcon className={cn("size-4 shrink-0 text-faint", !value && "ml-auto")} /> : null}
+      {control}
+      {onClick || href ? <ChevronIcon className="size-4 shrink-0 text-fog" /> : null}
     </>
   );
 

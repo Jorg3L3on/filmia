@@ -1,6 +1,6 @@
 import { PageHeader } from "@/components/PageHeader";
 import { ClosestPanel } from "@/components/universo/ClosestPanel";
-import { UniversoMap } from "@/components/universo/UniversoMap";
+import { UniversoBridges, UniversoMap } from "@/components/universo/UniversoMap";
 import { universoLine } from "@/lib/universo/core";
 import { loadUniverso } from "@/lib/universo/store";
 import { requireUserId } from "@/lib/session";
@@ -28,22 +28,16 @@ export default async function UniversoPage() {
       ) : (
         <>
           {/* How to read the map, before the map (FIL-I44-18; it sat at the foot, ~2 400 px down). */}
-          <p className="-mt-2 text-[12px] leading-snug text-fog">
+          <p className="-mt-2 text-sm leading-snug text-fog">
             Tamaño: cuántas viste de esa persona. Anillo: qué tan cerca estás de completarla («n de N», sus películas
             con 50 votos o más). Un puente une películas de directores distintos.
           </p>
           {universo.bridges.length > 0 ? (
             <section aria-labelledby="universo-puentes" className="space-y-2">
-              <h2 id="universo-puentes" className="text-[11px] font-semibold uppercase tracking-[0.14em] text-affinity">
+              <h2 id="universo-puentes" className="text-sm font-medium text-fog">
                 {universo.bridges.length === 1 ? "Un puente" : `${universo.bridges.length} puentes`}
               </h2>
-              <ul className="flex flex-wrap gap-2">
-                {universo.bridges.map((node) => (
-                  <li key={node.key} className="rounded-full border border-affinity/40 px-3 py-1.5 text-[13px] text-paper">
-                    {node.name} <span className="text-fog">· {node.count} películas</span>
-                  </li>
-                ))}
-              </ul>
+              <UniversoBridges bridges={universo.bridges} />
             </section>
           ) : null}
           <ClosestPanel view={view} />

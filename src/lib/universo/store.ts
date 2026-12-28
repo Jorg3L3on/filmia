@@ -1,5 +1,5 @@
 import { createId } from "@paralleldrive/cuid2";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { catalog, db, pickEvents, users } from "@/db";
 import { scheduleAfterResponse } from "@/lib/after-response";
 import { buildPersonSearchHref } from "@/lib/person-filmography";
@@ -25,11 +25,13 @@ import {
   mostBridges,
   newBridge,
   ROLE_LABEL,
+  withPersonNames,
   type BridgeReveal,
   type ClosestIsland,
   type Universo,
   type UniversoFilm,
 } from "@/lib/universo/core";
+import { isLatinName } from "@/lib/watchlist-credits";
 import { withTimeout } from "@/lib/with-timeout";
 
 /**
@@ -45,7 +47,7 @@ const COMPOSER_REFRESH_PER_VISIT = 8;
 
 export const loadUniversoFilms = async (userId: string): Promise<UniversoFilm[]> => {
   const rows = await loadWatchedFilms(userId);
-  return rows.map(({ title, film }) => ({
+  const films = rows.map(({ title, film }) => ({
     catalogId: film.id,
     tmdbId: film.tmdbId,
     name: film.name,
@@ -54,6 +56,32 @@ export const loadUniversoFilms = async (userId: string): Promise<UniversoFilm[]>
     watchedAt: title.watchedAt ?? title.createdAt,
     people: parseThreadPeople(film.tmdbPeople),
   }));
+  return withPersonNames(films, await loadLatinNames(films));
+};
+
+/**
+ * TMDB stores some people in their own script (손예진). When any film of the catalog has the same
+ * person in Latin letters, that name is the one shown; someone without one keeps theirs.
+ */
+const loadLatinNames = async (films: readonly UniversoFilm[]) => {
+  const ids = [...new Set(films.flatMap((film) => film.people.filter((person) => !isLatinName(person.name)).map((person) => person.id)))];
+  const names = new Map<number, string>();
+  if (ids.length === 0) {
+    return names;
+  }
+  const people = sql`jsonb_array_elements(case when jsonb_typeof(${catalog.tmdbPeople}) = 'array' then ${catalog.tmdbPeople} else '[]'::jsonb end)`;
+  const wanted = sql.join(ids.map((id) => sql`${String(id)}`), sql`, `);
+  const rows = await db
+    .select({ id: sql<string>`person->>'id'`, name: sql<string>`person->>'name'` })
+    .from(sql`${catalog}, ${people} as person`)
+    .where(sql`person->>'id' in (${wanted})`)
+    .groupBy(sql`1`, sql`2`);
+  for (const row of rows) {
+    if (row.name && isLatinName(row.name) && !names.has(Number(row.id))) {
+      names.set(Number(row.id), row.name.trim());
+    }
+  }
+  return names;
 };
 
 /**
@@ -87,8 +115,11 @@ const scheduleComposerRefresh = (films: readonly UniversoFilm[]) => {
   });
 };
 
-/** «N» for each person: their films in that role, TMDB within a budget (unknown stays null). */
-export const loadTotals = async (people: ReadonlyArray<{ id: number; role: ThreadPersonRole }>) => {
+/**
+ * «N» for each person: their films in that role, TMDB within a budget (unknown stays null). The same
+ * answer carries their name: `latinNames` collects the ones in Latin letters.
+ */
+export const loadTotals = async (people: ReadonlyArray<{ id: number; role: ThreadPersonRole }>, latinNames?: Map<number, string>) => {
   const totals = new Map<number, number>();
   if (!isTmdbConfigured() || people.length === 0) {
     return totals;
@@ -98,6 +129,7 @@ export const loadTotals = async (people: ReadonlyArray<{ id: number; role: Threa
     try {
       const credits = await getTmdbPersonCredits(person.id);
       totals.set(person.id, personRoleFilms(credits.credits, personRoleOfThread(person.role), today).length);
+      if (credits.person.name && isLatinName(credits.person.name)) latinNames?.set(person.id, credits.person.name);
     } catch {
       // Unknown: drawn without a ring.
     }
@@ -106,25 +138,37 @@ export const loadTotals = async (people: ReadonlyArray<{ id: number; role: Threa
   return totals;
 };
 
+/** What Perfil draws of the map: the first islands, a few people each. */
+export const SUMMARY_ISLANDS = 3;
+export const SUMMARY_NODES = 6;
+
 export type UniversoView = {
   universo: Universo;
   closest: (ClosestIsland & { next: { name: string; tmdbId: number; platformLabel: string | null } | null }) | null;
 };
 
 /**
- * The universe for Perfil. `scope: "summary"` only counts the directors (enough for «cierra la más
- * chica»); `"full"` also counts everyone in two films or more (the rings of the map).
+ * The universe for Perfil. Everyone in two films or more is counted (the rings of the map), and the
+ * directors (for «cierra la más chica»). `scope: "summary"` counts only who Perfil draws, so the same
+ * person never reads «2» there and «2 de 142» on the full map.
  */
 export const loadUniverso = async (userId: string, scope: "summary" | "full"): Promise<UniversoView> => {
-  const films = await loadUniversoFilms(userId);
-  scheduleComposerRefresh(films);
-  const draft = buildUniverso(films);
+  const stored = await loadUniversoFilms(userId);
+  scheduleComposerRefresh(stored);
+  const draft = buildUniverso(stored);
+  const drawn = new Set(draft.islands.slice(0, SUMMARY_ISLANDS).flatMap((island) => island.nodes.slice(0, SUMMARY_NODES)));
   const counted = draft.islands
     .flatMap((island) => island.nodes)
-    .filter((node) => node.role === "director" || (scope === "full" && node.count >= 2));
+    .filter((node) => node.role === "director" || (node.count >= 2 && (scope === "full" || drawn.has(node))))
+    // Who is in more of the person's films first: TMDB answers within a budget.
+    .sort((a, b) => b.count - a.count);
+  const names = new Map<number, string>();
+  const unreadable = new Set(stored.flatMap((film) => film.people.filter((person) => !isLatinName(person.name)).map((person) => person.id)));
   const totals = await loadTotals(
     counted.flatMap((node) => node.personIds.slice(0, 1).map((id) => ({ id, role: node.role }))).slice(0, 30),
+    names,
   );
+  const films = withPersonNames(stored, new Map([...names].filter(([id]) => unreadable.has(id))));
   // A duo shares its «N»: the first person's count stands for both.
   for (const node of counted) {
     const first = totals.get(node.personIds[0]!);
@@ -189,7 +233,7 @@ export type UniversoPerson = {
   bridges: number;
   /** A long filmography's «esenciales» (more than 8 films): how many and which. */
   esenciales: { size: number; names: string[] } | null;
-  mostBridges: { name: string; people: string[]; platformLabel: string | null; runtime: number | null } | null;
+  mostBridges: { tmdbId: number; name: string; people: string[]; platformLabel: string | null; runtime: number | null } | null;
   filmographyHref: string | null;
 };
 
@@ -258,6 +302,7 @@ export const loadUniversoPerson = async (userId: string, key: string): Promise<U
       esenciales: all.length > PERSON_FULL_MAX ? { size: steps.length, names: steps.map((film) => film.name) } : null,
       mostBridges: best
         ? {
+            tmdbId: best.film.tmdbId,
             name: best.film.name,
             people: best.people.slice(0, 3),
             platformLabel: bestRow ? platformLabelOf(bestRow, platforms) : null,

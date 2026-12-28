@@ -2,11 +2,10 @@ import Link from "next/link";
 import { ProfileSection } from "@/components/profile/ProfileRows";
 import { ClosestPanel } from "@/components/universo/ClosestPanel";
 import { UniversoMap } from "@/components/universo/UniversoMap";
-import { cn } from "@/lib/cn";
 import { universoLine } from "@/lib/universo/core";
-import { loadUniverso } from "@/lib/universo/store";
+import { loadUniverso, SUMMARY_ISLANDS } from "@/lib/universo/store";
 import { requireUserId } from "@/lib/session";
-import { focusRing } from "@/lib/ui";
+import { buttonClass } from "@/lib/ui";
 
 /**
  * Perfil «Tu universo» (FIL-I26-4): the people of the films you saw, a few per island, and the
@@ -21,12 +20,12 @@ export const ProfileUniverso = async () => {
   return (
     <ProfileSection id="universo" title="Tu universo">
       <div className="space-y-3">
-        <p className="text-[13px] text-fog">{universoLine(view.universo)}</p>
-        <UniversoMap islands={view.universo.islands.slice(0, 3)} hidden={0} compact />
+        <p className="text-sm text-fog">{universoLine(view.universo)}</p>
+        <UniversoMap islands={view.universo.islands.slice(0, SUMMARY_ISLANDS)} hidden={0} compact />
         <ClosestPanel view={view} />
         <Link
           href="/perfil/universo"
-          className={cn("press-scale flex items-center justify-between rounded-2xl border border-line px-4 py-3 text-[14px] text-paper", focusRing)}
+          className={buttonClass({ variant: "secondary", size: "lg", className: "h-auto! min-h-[50px] w-full gap-2 py-2 press-scale leading-snug" })}
         >
           Ver tu universo completo
           <span aria-hidden="true">›</span>

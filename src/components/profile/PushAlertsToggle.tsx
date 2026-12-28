@@ -4,11 +4,10 @@ import { useEffect, useId, useState, useTransition, type ReactNode } from "react
 import { deletePushSubscription, savePushSubscription } from "@/app/actions/push";
 import { Button } from "@/components/Button";
 import { ProfileRow } from "@/components/profile/ProfileRows";
+import { ProfileSwitch } from "@/components/profile/ProfileSwitch";
 import { currentPushSubscription, ensureServiceWorker, hasServiceWorker } from "@/components/ServiceWorkerRegister";
 import { Sheet, SheetHandle } from "@/components/Sheet";
-import { cn } from "@/lib/cn";
 import { detectPushSupport, urlBase64ToUint8Array, type PushSupport } from "@/lib/push-support";
-import { focusRing } from "@/lib/ui";
 
 type PushAlertsToggleProps = {
   /** VAPID public key; null when the server has push turned off. */
@@ -132,7 +131,7 @@ export const PushAlertsToggle = ({ vapidPublicKey }: PushAlertsToggleProps) => {
 
   const needsInstall = support === "ios-needs-install";
   const hint = error ? (
-    <span role="alert" className="text-danger">
+    <span role="alert" className="text-[#f4d0c1]">
       {error}
     </span>
   ) : support === "unsupported" ? (
@@ -148,43 +147,25 @@ export const PushAlertsToggle = ({ vapidPublicKey }: PushAlertsToggleProps) => {
       {needsInstall ? (
         <ProfileRow
           icon={<BellIcon />}
-          iconClassName="bg-white/[0.12] text-white"
           label="Avisos de Quiero ver"
           hint="Solo con Filmia instalada"
-          value={<span className="font-medium text-accent">Cómo instalar</span>}
+          value={<span className="font-medium text-paper">Cómo instalar</span>}
           onClick={() => setInstallOpen(true)}
           ariaLabel="Avisos de Quiero ver: solo con Filmia instalada. Cómo instalar"
         />
       ) : (
         <ProfileRow
           icon={<BellIcon />}
-          iconClassName="bg-white/[0.12] text-white"
           label="Avisos de Quiero ver"
           hint={hint}
-          value={
+          control={
             canToggle || support === null ? (
-              <button
-                type="button"
-                role="switch"
-                aria-checked={on}
-                aria-label="Avisarme en este dispositivo cuando algo de Quiero ver llegue a mis plataformas o se estrene en cines"
+              <ProfileSwitch
+                on={on}
+                label="Avisarme en este dispositivo cuando algo de Quiero ver llegue a mis plataformas o se estrene en cines"
                 disabled={!canToggle || isPending}
                 onClick={on ? turnOff : turnOn}
-                className={cn(
-                  "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-[background-color] duration-[var(--duration-hover)] ease-[var(--ease-out)] disabled:opacity-50",
-                  "after:absolute after:-inset-2 after:content-['']",
-                  on ? "bg-accent" : "bg-chrome",
-                  focusRing,
-                )}
-              >
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "inline-block size-6 rounded-full bg-paper shadow transition-transform duration-[var(--duration-hover)] ease-[var(--ease-out)]",
-                    on ? "translate-x-[1.375rem]" : "translate-x-0.5",
-                  )}
-                />
-              </button>
+              />
             ) : null
           }
         />
@@ -216,11 +197,11 @@ export const PushAlertsToggle = ({ vapidPublicKey }: PushAlertsToggleProps) => {
 };
 
 const InstallStep = ({ n, icon, children }: { n: number; icon: ReactNode; children: ReactNode }) => (
-  <li className="flex min-h-14 items-center gap-3 rounded-2xl border border-line bg-well px-4 py-3 text-[15px] text-fog">
-    <span className="font-serif text-xl text-accent tabular-nums" aria-hidden="true">
+  <li className="flex min-h-14 items-center gap-3 rounded-2xl border border-white/15 bg-white/[0.05] px-4 py-3 text-[15px] text-fog">
+    <span className="font-serif text-xl text-paper tabular-nums" aria-hidden="true">
       {n}
     </span>
-    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-chrome text-paper [&_svg]:size-4" aria-hidden="true">
+    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.12] text-paper [&_svg]:size-4" aria-hidden="true">
       {icon}
     </span>
     <span className="min-w-0">{children}</span>

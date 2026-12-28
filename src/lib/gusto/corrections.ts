@@ -36,5 +36,9 @@ export const addCorrection = (list: readonly Correction[], section: GustoSection
     ? [...list]
     : [...list, { section, key, at: now.toISOString() }];
 
+/** «Deshacer» of «No es cierto»: the line can be shown again. */
+export const removeCorrection = (list: readonly Correction[], section: GustoSection, key: string): Correction[] =>
+  list.filter((item) => item.section !== section || item.key !== key);
+
 /** A set of `section/key` for fast lookups. */
 export const correctedKeys = (list: readonly Correction[]) => new Set(list.map((item) => `${item.section}/${item.key}`));

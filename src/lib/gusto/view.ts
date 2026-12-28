@@ -1,6 +1,6 @@
 import { loadAffinityLibrary } from "@/lib/affinity-store";
 import { aiPortraitView, parsePortrait } from "@/lib/gusto/portrait";
-import { buildRulesPortrait, rulesToneOf, type GustoView } from "@/lib/gusto/rules-portrait";
+import { buildRulesPortrait, rulesToneOf, withoutRepeats, type GustoView } from "@/lib/gusto/rules-portrait";
 import { loadUserTaste } from "@/lib/gusto/store";
 
 /**
@@ -12,5 +12,5 @@ export const loadGustoView = async (userId: string, now = new Date()): Promise<G
   // The rules reader of tone (genres and keywords); Claude's own portrait, when there is one, leads.
   const rules = buildRulesPortrait({ library, neverList: stored.neverList, corrections: stored.corrections, toneOf: rulesToneOf });
   const portrait = stored.portraitSource === "ai" ? parsePortrait(stored.portrait) : null;
-  return portrait ? aiPortraitView(portrait, rules, stored.corrections) : rules;
+  return withoutRepeats(portrait ? aiPortraitView(portrait, rules, stored.corrections) : rules);
 };

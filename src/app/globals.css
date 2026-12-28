@@ -5635,8 +5635,8 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   inset: 0;
   background: radial-gradient(
     ellipse 70% 60% at 30% 35%,
-    rgb(var(--accent-rgb) / 0.2),
-    rgb(var(--accent-rgb) / 0.06) 45%,
+    rgb(150 168 190 / 0.13),
+    rgb(150 168 190 / 0.04) 45%,
     transparent 75%
   );
   filter: blur(40px);
@@ -5672,22 +5672,22 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 
 /* Sheet fields «lock» into focus: the ring grows out from the border (easyui LockInput). */
 .profile-sheet input {
-  box-shadow: 0 0 0 0 rgb(var(--accent-rgb) / 0);
+  box-shadow: 0 0 0 0 rgb(255 255 255 / 0);
   transition:
     border-color var(--duration-tab) var(--ease-out),
     box-shadow var(--duration-tab) var(--ease-out);
 }
 
 .profile-sheet input:focus {
-  box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 0.22);
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.2);
 }
 
 .profile-sheet input[aria-invalid="true"] {
-  background-color: var(--danger-well);
+  background-color: rgb(244 208 193 / 0.1);
 }
 
 .profile-sheet input[aria-invalid="true"]:focus {
-  box-shadow: 0 0 0 3px rgb(255 107 122 / 0.22);
+  box-shadow: 0 0 0 3px rgb(244 208 193 / 0.22);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -8118,14 +8118,14 @@ html[data-que-ver-lite] .poster-sheen {
 
 /* Year bars rise once, month after month; genre bars fill once. */
 .year-bar {
-  background: linear-gradient(180deg, var(--accent-hover), rgb(var(--accent-rgb) / 0.55));
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.92), rgb(255 255 255 / 0.42));
   transform-origin: 50% 100%;
   animation: bar-rise var(--duration-bar) var(--ease-cut) backwards;
   animation-delay: calc(var(--cascade-3) + var(--bar-i, 0) * var(--cascade-step));
 }
 
 .genre-bar {
-  background: rgb(var(--affinity-rgb) / 0.85);
+  background: rgb(255 255 255 / 0.8);
   transform-origin: 0 50%;
   animation: bar-fill var(--duration-bar) var(--ease-cut) backwards;
   animation-delay: calc(var(--cascade-last) + var(--bar-i, 0) * var(--cascade-step));
@@ -8154,10 +8154,8 @@ html[data-que-ver-lite] .poster-sheen {
   gap: 0.5rem;
   padding: 1.1rem 1.25rem;
   border-radius: var(--radius-card);
-  border: 1px solid rgb(var(--accent-rgb) / 0.22);
-  background:
-    radial-gradient(120% 90% at 0% 0%, rgb(var(--accent-rgb) / 0.18), transparent 60%),
-    var(--surface);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.035));
 }
 
 /* Universo: a thread traces under each island once; its people then twinkle softly. */
@@ -8168,7 +8166,7 @@ html[data-que-ver-lite] .poster-sheen {
   right: 1.25rem;
   top: 1.6rem;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgb(var(--accent-rgb) / 0.55), rgb(var(--affinity-rgb) / 0.5), transparent);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.3), transparent);
   transform-origin: 0 50%;
   animation: bar-fill var(--duration-thread) var(--ease-cut) backwards;
   animation-delay: calc(var(--island, 0) * var(--cascade-2));
@@ -8180,7 +8178,7 @@ html[data-que-ver-lite] .poster-sheen {
   position: absolute;
   inset: -3px;
   border-radius: inherit;
-  box-shadow: 0 0 10px 1px rgb(var(--accent-rgb) / 0.45);
+  box-shadow: 0 0 10px 1px rgb(255 255 255 / 0.4);
   opacity: 0;
   pointer-events: none;
   animation: universo-twinkle var(--duration-twinkle) ease-in-out infinite;
@@ -12112,7 +12110,7 @@ html[data-que-ver-lite] .hoy-peek svg {
 /*
  * Perfil as an avatar (FIL-I60-1): the initial on the app icon's gradient. A hairline and a
  * soft shadow keep it readable over any poster (it floats over Hoy's deck); the current page
- * draws an accent ring outside it, like a lit tab.
+ * draws a white ring outside it, like a lit tab.
  */
 .profile-avatar-disc {
   display: inline-flex;
@@ -12143,7 +12141,7 @@ html[data-que-ver-lite] .hoy-peek svg {
 .profile-avatar-disc.is-current {
   box-shadow:
     0 0 0 2px var(--canvas),
-    0 0 0 3.5px var(--color-accent),
+    0 0 0 3.5px rgb(255 255 255 / 0.9),
     0 6px 18px -6px rgb(0 0 0 / 0.65);
 }
 

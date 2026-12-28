@@ -108,7 +108,7 @@ type Decision = ReturnType<typeof useDecision>;
 
 export const ParaTiCarta = ({ title, decision, found = null }: { title: PideTitle; decision: Decision; found?: string | null }) => {
   const target = asDecisionTitle(title);
-  const busy = decision.busy != null;
+  const busy = decision.isBusy(target.catalogId);
   const elsewhere = title.where.tier !== "mine";
   return (
     <div key={title.key} className="pt-carta" data-para-ti="info">

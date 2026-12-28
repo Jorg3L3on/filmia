@@ -1,5 +1,5 @@
 import { and, desc, eq, gte, inArray, isNotNull } from "drizzle-orm";
-import { catalog, db, pickEvents, titles, users, type CatalogRow } from "@/db";
+import { catalog, db, listItems, lists, pickEvents, titles, users, type CatalogRow } from "@/db";
 import type { Platform, TitleKind } from "@/db/enums";
 import { scheduleAfterResponse } from "@/lib/after-response";
 import { catalogIdFor, findCatalogByTmdb, findOrCreateCatalog } from "@/lib/catalog";
@@ -9,6 +9,7 @@ import { loadPortraitSource } from "@/lib/gusto/jobs-store";
 import { parsePortrait } from "@/lib/gusto/portrait";
 import { loadUserTaste } from "@/lib/gusto/store";
 import { PLATFORM_SERVICE_LABEL } from "@/lib/labels";
+import { WATCHLIST_SLUG } from "@/lib/list-slugs";
 import { NO_DETAILS, titleKeyOf, type PideDeps, type PideDetails, type PideTitle } from "@/lib/pide/engine";
 import { streamingPlatformsOf, whereToWatch, type TmdbHit } from "@/lib/pide/match";
 import { parseParaTiPrefs } from "@/lib/pide/prefs";
@@ -41,14 +42,23 @@ export const loadPideLibrary = async (userId: string): Promise<PideLibrary> => {
   };
 };
 
-/** Keys never proposed again (watched, rated, dropped, following, dismissed) and the saved ones. */
+/**
+ * Keys never proposed again (watched, rated, dropped, following, dismissed) and the saved ones: what
+ * is in Quiero ver now. A title taken out of it still belongs to the person, but is not saved.
+ */
 export const loadPideSets = async (userId: string) => {
-  const [own, dismissed, user] = await Promise.all([
+  const [own, queued, dismissed, user] = await Promise.all([
     db
       .select({ tmdbId: catalog.tmdbId, kind: catalog.kind, watchedAt: titles.watchedAt, rating: titles.rating, seriesStatus: titles.seriesStatus })
       .from(titles)
       .innerJoin(catalog, eq(catalog.id, titles.catalogId))
       .where(eq(titles.userId, userId)),
+    db
+      .select({ tmdbId: catalog.tmdbId, kind: catalog.kind })
+      .from(listItems)
+      .innerJoin(lists, eq(lists.id, listItems.listId))
+      .innerJoin(catalog, eq(catalog.id, listItems.catalogId))
+      .where(and(eq(lists.userId, userId), eq(lists.slug, WATCHLIST_SLUG))),
     db
       .selectDistinct({ tmdbId: catalog.tmdbId, kind: catalog.kind })
       .from(pickEvents)
@@ -57,12 +67,10 @@ export const loadPideSets = async (userId: string) => {
     db.query.users.findFirst({ where: eq(users.id, userId), columns: { streamingPlatforms: true, paraTiPrefs: true } }),
   ]);
   const excluded = new Set<string>();
-  const saved = new Set<string>();
   for (const row of own) {
-    const key = titleKeyOf(row.kind, row.tmdbId);
-    if (row.watchedAt != null || row.rating != null || row.seriesStatus != null) excluded.add(key);
-    else saved.add(key);
+    if (row.watchedAt != null || row.rating != null || row.seriesStatus != null) excluded.add(titleKeyOf(row.kind, row.tmdbId));
   }
+  const saved = new Set(queued.map((row) => titleKeyOf(row.kind, row.tmdbId)).filter((key) => !excluded.has(key)));
   for (const row of dismissed) excluded.add(titleKeyOf(row.kind, row.tmdbId));
   return { excluded, saved, platforms: parseStoredStreamingPlatforms(user?.streamingPlatforms), prefs: parseParaTiPrefs(user?.paraTiPrefs) };
 };

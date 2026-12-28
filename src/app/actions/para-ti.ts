@@ -1,9 +1,11 @@
 "use server";
 
-import { and, eq, isNull } from "drizzle-orm";
-import { db, titles, users } from "@/db";
+import { and, desc, eq, isNull } from "drizzle-orm";
+import { pinTonightFromSearch } from "@/app/actions/tonight";
+import { db, listItems, lists, pickEvents, titles, users } from "@/db";
 import { forgetUserAffinity } from "@/lib/affinity-store";
 import { findCatalogByTmdb } from "@/lib/catalog";
+import { WATCHLIST_SLUG } from "@/lib/list-slugs";
 import { parseTitleKey, type PideTitle } from "@/lib/pide/engine";
 import { isPedidoId } from "@/lib/pide/pedidos";
 import { deleteAllPedidos, deletePedido, loadPedido } from "@/lib/pide/pedidos-store";
@@ -72,6 +74,50 @@ export const undoSaveFromParaTi = async (titleId: string, created: boolean): Pro
   }
   forgetUserAffinity(userId);
   refreshAfterSave();
+  return { ok: true };
+};
+
+export type TonightFromParaTiResult = { ok: true; titleId: string; created: boolean; queued: boolean } | { ok: false; error: string };
+
+/**
+ * «Esta noche»: the same pin as from Buscar, plus what «Deshacer» needs to know. `queued` says this
+ * pin is what put the title in Quiero ver; one that was already there stays there on undo.
+ */
+export const tonightFromParaTi = async (key: string): Promise<TonightFromParaTiResult> => {
+  const userId = await requireUserId();
+  const found = await catalogOf(key);
+  if (!found) return { ok: false, error: NOT_FOUND };
+  const [already] = await db
+    .select({ id: listItems.catalogId })
+    .from(listItems)
+    .innerJoin(lists, eq(lists.id, listItems.listId))
+    .where(and(eq(lists.userId, userId), eq(lists.slug, WATCHLIST_SLUG), eq(listItems.catalogId, found.catalogId)))
+    .limit(1);
+  const pinned = await pinTonightFromSearch({
+    tmdbId: found.tmdbId,
+    kind: found.kind,
+    name: found.row.name,
+    originalName: found.row.originalName,
+    year: found.row.year,
+    posterPath: found.row.posterPath,
+  });
+  return pinned.ok ? { ok: true, titleId: pinned.titleId, created: pinned.created, queued: !already } : pinned;
+};
+
+/** «Deshacer» of «Esta noche»: the pin goes, and Quiero ver ends as it was before it. */
+export const undoTonightFromParaTi = async (titleId: string, created: boolean, queued: boolean): Promise<ParaTiResult> => {
+  const userId = await requireUserId();
+  if (typeof titleId !== "string" || !/^[a-z0-9_-]{4,64}$/i.test(titleId)) return { ok: false, error: NOT_FOUND };
+  const [pin] = await db
+    .select({ id: pickEvents.id })
+    .from(pickEvents)
+    .where(and(eq(pickEvents.userId, userId), eq(pickEvents.kind, "pinned"), eq(pickEvents.titleId, titleId)))
+    .orderBy(desc(pickEvents.createdAt))
+    .limit(1);
+  if (!pin) return { ok: false, error: "Ya no estaba apartada." };
+  await db.delete(pickEvents).where(and(eq(pickEvents.id, pin.id), eq(pickEvents.userId, userId)));
+  if (queued) return undoSaveFromParaTi(titleId, created === true);
+  refresh(userId);
   return { ok: true };
 };
 

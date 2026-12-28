@@ -12,7 +12,7 @@ import { TOOL_ERROR_LABEL, toolActivityLabel } from "@/lib/mcp/tool-labels";
 import { showAlreadyInactive } from "@/lib/alert-retry";
 import { showToast } from "@/lib/toast";
 import { showActionError, TOAST_COPY } from "@/lib/toast-alerts";
-import { fieldClass, focusRing, glassRowClass } from "@/lib/ui";
+import { buttonClass, fieldClass, focusRing, glassRowClass } from "@/lib/ui";
 
 /** Client pieces of Perfil → Conexiones (FIL-I20-6). Dates arrive as ISO strings. */
 
@@ -57,16 +57,12 @@ const copy = async (value: string, label: string) => {
 
 /** The whole value, wrapped (FIL-I25-3): a URL you can read before you paste it. Copiar is 36 px in a 44 px box. */
 export const CopyField = ({ value, label }: { value: string; label: string }) => (
-  <div className="flex items-start gap-2 rounded-xl border border-chrome bg-well p-1 pl-3">
-    <code className="min-w-0 flex-1 py-2 font-mono text-[13px] leading-[1.45] break-all text-paper">{value}</code>
+  <div className="flex items-start gap-2 rounded-2xl border border-white/15 bg-white/[0.05] p-1 pl-3">
+    <code className="min-w-0 flex-1 py-2 font-mono text-sm leading-[1.45] break-all text-paper">{value}</code>
     <button
       type="button"
       onClick={() => void copy(value, label)}
-      className={cn(
-        "relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-chrome px-3 text-xs font-medium text-paper hover:bg-chrome-hover",
-        "after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']",
-        focusRing,
-      )}
+      className={buttonClass({ variant: "secondary", size: "sm", className: "press-scale shrink-0 gap-1.5" })}
     >
       <CopyIcon />
       Copiar
@@ -78,23 +74,23 @@ export type ActivityItem = { tool: string; ok: boolean; errorCode: string | null
 
 const Activity = ({ items, now }: { items: ActivityItem[]; now: string }) => {
   if (items.length === 0) {
-    return <p className="text-xs text-mist">Todavía no ha hecho nada.</p>;
+    return <p className="text-sm text-fog">Todavía no ha hecho nada.</p>;
   }
   return (
     <ol className="space-y-1.5">
       {items.map((item, index) => (
-        <li key={`${item.at}-${index}`} className="flex items-baseline gap-2 text-[13px]">
+        <li key={`${item.at}-${index}`} className="flex items-baseline gap-2 text-sm">
           <span
             aria-hidden="true"
-            className={cn("mt-1 size-1.5 shrink-0 rounded-full", item.ok ? "bg-success" : "bg-danger")}
+            className={cn("mt-1 size-1.5 shrink-0 rounded-full", item.ok ? "bg-[#d9ead0]" : "bg-[#f4d0c1]")}
           />
           <span className="min-w-0 flex-1 text-fog">
             {toolActivityLabel(item.tool)}
             {!item.ok && item.errorCode ? (
-              <span className="text-danger"> · {TOOL_ERROR_LABEL[item.errorCode] ?? item.errorCode}</span>
+              <span className="text-[#f4d0c1]"> · {TOOL_ERROR_LABEL[item.errorCode] ?? item.errorCode}</span>
             ) : null}
           </span>
-          <span className="shrink-0 text-xs text-mist">{relativeTimeEs(item.at, new Date(now))}</span>
+          <span className="shrink-0 text-sm text-fog">{relativeTimeEs(item.at, new Date(now))}</span>
         </li>
       ))}
     </ol>
@@ -104,10 +100,10 @@ const Activity = ({ items, now }: { items: ActivityItem[]; now: string }) => {
 const Badge = ({ tone, children }: { tone: "success" | "muted" | "accent"; children: string }) => (
   <span
     className={cn(
-      "inline-block rounded-full px-2 py-0.5 text-xs font-medium",
-      tone === "success" && "bg-success-well text-success",
+      "inline-block rounded-full px-2 py-0.5 text-sm",
+      tone === "success" && "border border-[#d9ead0]/50 text-[#d9ead0]",
       tone === "accent" && "bg-white/[0.12] text-white",
-      tone === "muted" && "border border-line text-mist",
+      tone === "muted" && "border border-white/25 text-fog",
     )}
   >
     {children}
@@ -183,13 +179,13 @@ export const ConnectionCard = ({
       <div className="flex items-start gap-3">
         <span
           aria-hidden="true"
-          className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-chrome font-serif text-lg text-paper"
+          className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/[0.12] font-serif text-lg text-paper"
         >
           {kind === "token" ? <KeyIcon /> : initial}
         </span>
         <div className="min-w-0 flex-1 space-y-1">
           <p className="truncate text-[15px] font-medium text-paper">{name}</p>
-          <p className="truncate text-xs text-mist">{subtitle}</p>
+          <p className="truncate text-sm text-fog">{subtitle}</p>
           <div className="flex flex-wrap gap-1.5 pt-0.5">
             {kind === "client" ? (
               <Badge tone={verified ? "success" : "muted"}>{verified ? "Verificado" : "No verificado"}</Badge>
@@ -199,14 +195,14 @@ export const ConnectionCard = ({
         </div>
       </div>
 
-      <dl className="mt-2.5 grid grid-cols-2 gap-2 text-xs">
+      <dl className="mt-2.5 grid grid-cols-2 gap-2 text-sm">
         <div>
-          <dt className="text-mist">Último uso</dt>
-          <dd className="text-fog">{lastUsed ? relativeTimeEs(lastUsed, new Date(now)) : "Nunca"}</dd>
+          <dt className="text-fog">Último uso</dt>
+          <dd className="text-paper">{lastUsed ? relativeTimeEs(lastUsed, new Date(now)) : "Nunca"}</dd>
         </div>
         <div>
-          <dt className="text-mist">Última identificación</dt>
-          <dd className="text-fog">{lastWhoami ? relativeTimeEs(lastWhoami, new Date(now)) : "—"}</dd>
+          <dt className="text-fog">Última identificación</dt>
+          <dd className="text-paper">{lastWhoami ? relativeTimeEs(lastWhoami, new Date(now)) : "—"}</dd>
         </div>
       </dl>
 
@@ -225,11 +221,7 @@ export const ConnectionCard = ({
           onClick={handleAskRevoke}
           disabled={pending}
           aria-busy={pending || undefined}
-          className={cn(
-            "relative inline-flex h-9 shrink-0 items-center rounded-[var(--radius-button)] px-3 text-sm font-medium text-danger hover:bg-danger-well disabled:opacity-60",
-            "after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']",
-            focusRing,
-          )}
+          className={buttonClass({ variant: "danger", size: "sm", className: "press-scale shrink-0" })}
         >
           {disconnect ? "Desconectar" : "Revocar"}
         </button>
@@ -257,7 +249,7 @@ export const ConnectionCard = ({
 const LIFETIMES = [7, 30, 90] as const;
 
 /**
- * «+ Nuevo token» (FIL-I25-3): folded behind one dashed button once a token exists, so the
+ * «+ Nuevo token» (FIL-I25-3): folded behind one button once a token exists, so the
  * form does not weigh as much as the tokens; open from the start when there are none.
  */
 export const NewTokenDisclosure = ({ defaultOpen }: { defaultOpen: boolean }) => {
@@ -270,10 +262,7 @@ export const NewTokenDisclosure = ({ defaultOpen }: { defaultOpen: boolean }) =>
       type="button"
       onClick={() => setOpen(true)}
       aria-expanded={false}
-      className={cn(
-        "flex h-11 w-full items-center justify-center rounded-xl border border-dashed border-white/20 text-sm font-medium text-accent hover:border-accent/50 hover:bg-accent/[0.04]",
-        focusRing,
-      )}
+      className={buttonClass({ variant: "secondary", size: "lg", className: "w-full press-scale" })}
     >
       + Nuevo token
     </button>
@@ -308,7 +297,7 @@ const NewTokenForm = ({ onDone }: { onDone?: () => void }) => {
         <p className="text-[15px] font-medium text-paper">Copia tu token ahora</p>
         <p className="text-sm text-fog">No lo volveremos a mostrar. Pégalo en Cursor como Bearer token.</p>
         <CopyField value={created.token} label="Token" />
-        <p className="text-xs text-mist">
+        <p className="text-sm text-fog">
           Vence el{" "}
           {new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "long", timeZone: "America/Mexico_City" }).format(
             new Date(created.expiresAt),
@@ -332,7 +321,7 @@ const NewTokenForm = ({ onDone }: { onDone?: () => void }) => {
   return (
     <form onSubmit={submit} className={cn(glassRowClass, "space-y-4 p-4")}>
       <label className="block space-y-1.5">
-        <span className="text-xs font-medium uppercase tracking-wide text-fog">Nombre</span>
+        <span className="text-sm font-medium text-fog">Nombre</span>
         <input
           value={name}
           onChange={(event) => setName(event.target.value)}
@@ -343,14 +332,14 @@ const NewTokenForm = ({ onDone }: { onDone?: () => void }) => {
         />
       </label>
       <fieldset className="space-y-1.5">
-        <legend className="text-xs font-medium uppercase tracking-wide text-fog">Vence en</legend>
-        <div className="grid grid-cols-3 gap-1 rounded-xl border border-chrome bg-well p-1">
+        <legend className="text-sm font-medium text-fog">Vence en</legend>
+        <div className="grid grid-cols-3 gap-2">
           {LIFETIMES.map((value) => (
             <label
               key={value}
               className={cn(
-                "relative flex h-9 cursor-pointer items-center justify-center rounded-lg text-sm transition-colors after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent",
-                days === value ? "bg-chrome font-medium text-paper" : "text-fog hover:text-paper",
+                "vidrio flex h-11 cursor-pointer items-center justify-center text-sm font-medium has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-white",
+                days === value && "vidrio-elegido",
               )}
             >
               <input
@@ -372,15 +361,15 @@ const NewTokenForm = ({ onDone }: { onDone?: () => void }) => {
           type="checkbox"
           checked={allowWrite}
           onChange={(event) => setAllowWrite(event.target.checked)}
-          className="size-5 shrink-0 accent-[var(--accent)]"
+          className="size-5 shrink-0 accent-white"
         />
         <span className="space-y-0.5">
           <span className="block text-[15px] text-paper">Permitir cambios</span>
-          <span className="block text-xs text-mist">Agregar, marcar vistas, calificar y armar listas.</span>
+          <span className="block text-sm text-fog">Agregar, marcar vistas, calificar y armar listas.</span>
         </span>
       </label>
       {error ? (
-        <p role="alert" className="rounded-xl border border-danger-line bg-danger-well px-3 py-2 text-sm text-danger">
+        <p role="alert" className="vidrio-aviso">
           {error}
         </p>
       ) : null}
