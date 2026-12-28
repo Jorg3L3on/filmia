@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
-import { CONNECTION_TOAST_KEY, isNavigationFetch, navigationTarget, watchNavigationFailures } from "@/lib/connection-watch";
+import { CONNECTION_TOAST_KEY, goWhenOnline, isNavigationFetch, navigationTarget, watchNavigationFailures } from "@/lib/connection-watch";
 import { dismissToast, getToasts } from "@/lib/toast";
 
 const offline: typeof fetch = async () => {
@@ -40,5 +40,20 @@ describe("navigation without signal says «Conexión perdida» (UX-17)", () => {
     assert.equal(getToasts().length, 0);
     assert.equal(isNavigationFetch("https://filmia.test/x", { headers: { rsc: "1" } }), true);
     assert.equal(navigationTarget("/diario?mes=2026-10&_rsc=1", "https://filmia.test/"), "/diario?mes=2026-10");
+  });
+
+  it("«Reintentar» still offline stays on the page and says it again; back online it goes (12-7)", async () => {
+    const went: string[] = [];
+    let signal = false;
+    const ask: typeof fetch = async (...args) => (signal ? new Response(null, { status: 200 }) : offline(...args));
+    const leave = goWhenOnline(ask, (path) => went.push(path));
+    await leave("/listas");
+    assert.deepEqual(went, []);
+    const again = getToasts().find((item) => item.key === CONNECTION_TOAST_KEY);
+    assert.equal(again?.action?.label, "Reintentar");
+    signal = true;
+    again?.action?.onClick();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    assert.deepEqual(went, ["/listas"]);
   });
 });

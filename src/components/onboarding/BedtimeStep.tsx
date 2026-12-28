@@ -12,19 +12,15 @@ type BedtimeStepProps = {
 };
 
 export const BedtimeStep = ({ value, onChange, headingRef }: BedtimeStepProps) => {
-  const { status, persist } = useNightEndsSave();
+  const { status, persist } = useNightEndsSave(value, onChange);
 
   return (
     <div className="space-y-6">
       <StepHeader
         headingRef={headingRef}
         eyebrow="Tu reloj"
-        title={
-          <>
-            ¿Hasta qué hora <span className="text-accent">ves</span>?
-          </>
-        }
-        lede="Con esto Hoy te dice si termina a tiempo: «acaba a las 23:19» o «se pasa 14 min»."
+        title="¿Hasta qué hora ves?"
+        lede="Con esto Inicio te dice si termina a tiempo: «acaba a las 23:19» o «se pasa 14 min»."
       />
 
       <BedtimeDial
@@ -35,9 +31,15 @@ export const BedtimeStep = ({ value, onChange, headingRef }: BedtimeStepProps) =
         }}
       />
 
-      <p className="min-h-5 text-center text-xs text-mist" aria-live="polite">
-        {nightEndsStatusCopy(status)}
-      </p>
+      {status === "error" ? (
+        <p role="alert" className="vidrio-aviso text-center">
+          {nightEndsStatusCopy(status)}
+        </p>
+      ) : (
+        <p className="min-h-5 text-center text-sm text-fog" aria-live="polite">
+          {nightEndsStatusCopy(status)}
+        </p>
+      )}
     </div>
   );
 };

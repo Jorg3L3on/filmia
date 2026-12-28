@@ -280,14 +280,15 @@ export type Empezar = { eyebrow: string; pasos: Paso[] };
 
 /**
  * Shown while the account is new: no platforms yet, or neither a top of the year nor a tanda ever
- * played. Once someone plays or builds a top they are no longer new and it goes away.
+ * played. `marked`: a film of that year is already seen, as the Bienvenida asks (FIL-144): the step is
+ * done, though there is no top yet. Once someone plays or builds a top they are no longer new and it goes away.
  */
-export const empezarOf = ({ platforms, year, hasTop, tandaEver }: { platforms: string; year: number; hasTop: boolean; tandaEver: boolean }): Empezar | null => {
+export const empezarOf = ({ platforms, year, hasTop, marked = false, tandaEver }: { platforms: string; year: number; hasTop: boolean; marked?: boolean; tandaEver: boolean }): Empezar | null => {
   const hasPlatforms = platforms !== "";
   if (hasPlatforms && (hasTop || tandaEver)) return null;
   const pasos: Paso[] = [
     { n: 1, title: "Elige tus plataformas", line: hasPlatforms ? `Listo: ${platforms}` : "Para mostrarte solo lo que puedes ver", href: "/perfil#plataformas", done: hasPlatforms },
-    { n: 2, title: `Marca lo mejor de ${year}`, line: hasTop ? "Listo: ya tienes tu top" : `Toca las que viste en ${year}`, href: mejorEditHref(year), done: hasTop },
+    { n: 2, title: `Marca lo mejor de ${year}`, line: hasTop ? "Listo: ya tienes tu top" : marked ? "Listo: ya marcaste las que viste" : `Toca las que viste en ${year}`, href: mejorEditHref(year), done: hasTop || marked },
     { n: 3, title: "Juega tu primera tanda", line: tandaEver ? "Listo: ya jugaste" : "Cinco cartas: ¿la viste?, ¿te gustó?", href: TANDA_PATH, done: tandaEver },
   ];
   return { eyebrow: `Para empezar · ${pasos.filter((paso) => paso.done).length} de ${pasos.length}`, pasos };

@@ -52,13 +52,11 @@ export const PlatformToggleGrid = ({
                   : `Añadir ${PLATFORM_SERVICE_LABEL[platform]}`
               }
               className={cn(
-                "press-scale flex w-full cursor-pointer items-center gap-2 rounded-xl border text-left text-sm",
-                variant === "roomy" ? "px-3 py-3" : "min-h-11 px-2.5 py-2",
+                "vidrio press-scale flex w-full cursor-pointer items-center gap-2 rounded-2xl text-left text-sm font-medium",
+                variant === "roomy" ? "min-h-12 px-3 py-3" : "min-h-11 px-2.5 py-2",
                 "transition-[color,background-color,border-color,transform,box-shadow] duration-[var(--duration-hover)] ease-[var(--ease-out)]",
                 focusRing,
-                isSelected
-                  ? "border-accent bg-accent/15 text-paper shadow-[0_0_0_1px_rgb(var(--accent-rgb)/0.35),0_10px_30px_-18px_rgb(var(--accent-rgb)/0.9)]"
-                  : "border-chrome bg-well text-fog hover:border-line hover:text-paper group-hover:text-paper",
+                isSelected && "vidrio-elegido",
               )}
             >
               <PlatformLogo platform={platform} size={variant === "roomy" ? 24 : 20} />
@@ -68,7 +66,7 @@ export const PlatformToggleGrid = ({
                   aria-hidden="true"
                   className={cn(
                     "flex size-5 shrink-0 items-center justify-center rounded-full border text-[11px] transition-[background-color,border-color,color] duration-[var(--duration-tab)]",
-                    isSelected ? "border-white bg-white text-[#14181d]" : "border-chrome text-transparent",
+                    isSelected ? "border-[#14181d] bg-[#14181d] text-white" : "border-white/40 text-transparent",
                   )}
                 >
                   ✓

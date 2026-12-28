@@ -81,12 +81,9 @@ describe("ConfirmDialog", () => {
     assert.ok(fadeOut);
     assert.doesNotMatch(fade[1], /translate|transform/);
     assert.doesNotMatch(fadeOut[1], /translate|transform/);
-    assert.match(css, /#14060a/);
-    assert.match(css, /#e5485a/);
-    assert.match(css, /#ff7d8b/);
+    assert.match(css, /\.confirm-danger \{\s*background: linear-gradient\(180deg, #f8dfd4, #f4d0c1\);\s*color: #14181d;/);
     const dialog = await readFile("src/components/ConfirmDialog.tsx", "utf8");
     assert.match(dialog, /#c9cfd5/);
-    assert.match(dialog, /#8b939c/);
 
     const glass = "#10141c";
     const solid = "#181c23";
@@ -94,11 +91,9 @@ describe("ConfirmDialog", () => {
     assert.ok(contrast("#f0f2f4", solid) >= 4.5);
     assert.ok(contrast("#c9cfd5", glass) >= 4.5);
     assert.ok(contrast("#c9cfd5", solid) >= 4.5);
-    assert.ok(contrast("#14060a", "#e5485a") >= 4.5);
-    assert.ok(contrast("#14060a", "#ff7d8b") >= 4.5);
-    assert.ok(contrast("#8b939c", glass) >= 3);
-    assert.ok(contrast("#e5485a", glass) >= 3);
-    assert.ok(contrast("#ff7d8b", glass) >= 3);
+    assert.ok(contrast("#14181d", "#f4d0c1") >= 4.5);
+    assert.ok(contrast("#14181d", "#f8dfd4") >= 4.5);
+    assert.ok(contrast("#f4d0c1", glass) >= 4.5);
   });
 
   it("leaves no window.confirm or window.alert in src outside tests", async () => {
