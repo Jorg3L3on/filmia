@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { bodySize, hasSavesInFlight, KEEPALIVE_BUDGET, keepSavesAlive } from "@/lib/saves-in-flight";
+import { bodySize, hasSavesInFlight, KEEPALIVE_BUDGET, keepSavesAlive, PageLeftError, sendWaitingSaves, watchPageLeaving } from "@/lib/saves-in-flight";
 
 type Call = { init: RequestInit | undefined; answer: () => void; fail: () => void };
 
@@ -76,5 +76,71 @@ describe("a save outlives the page that sent it (FIL-134)", () => {
     assert.equal(hasSavesInFlight(), true);
     calls[0].answer();
     await sent;
+  });
+});
+
+/** Next's queue: each save is sent when the one before it is answered or fails. */
+const oneAtATime = (send: typeof fetch) => {
+  let last: Promise<unknown> = Promise.resolve();
+  return (body: string) => {
+    const mine = last.then(() => send("/", save(body)));
+    last = mine.catch(() => undefined);
+    return mine;
+  };
+};
+
+const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+describe("a save that waits its turn leaves with the page (FIL-135)", () => {
+  it("sends every waiting save, in order and before the page is gone", async () => {
+    const { calls, send } = network();
+    const queue = oneAtATime(send);
+    const results = ["[1]", "[2]", "[3]"].map((body) => queue(body).catch((error: unknown) => error));
+    await tick();
+    assert.equal(calls.length, 1);
+
+    const { sentEarly, done } = sendWaitingSaves();
+    // Only microtasks: a page that is leaving gets no more timers.
+    for (let i = 0; i < 50; i++) await Promise.resolve();
+    assert.equal(sentEarly, true);
+    assert.deepEqual(calls.map((call) => call.init?.body), ["[1]", "[2]", "[3]"]);
+    assert.ok(calls.every((call) => call.init?.keepalive));
+    done();
+    for (const result of await Promise.all(results)) assert.ok(result instanceof PageLeftError);
+    assert.equal(hasSavesInFlight(), true);
+    for (const call of calls) call.answer();
+    await tick();
+    assert.equal(hasSavesInFlight(), false);
+  });
+
+  it("waits for answers again when the page stays", async () => {
+    const { calls, send } = network();
+    sendWaitingSaves().done();
+    const answered = send("/", save("[1]"));
+    calls[0].answer();
+    assert.equal(await (await answered).text(), "ok");
+  });
+
+  it("reloads a page brought back whole only if it stopped waiting for some answer", async () => {
+    const { calls, send } = network();
+    const page = new EventTarget() as unknown as Window;
+    let reloads = 0;
+    Object.assign(page, { setTimeout: (run: () => void) => setTimeout(run, 0), location: { reload: () => (reloads += 1) } });
+    watchPageLeaving(page);
+    const comeBack = () => page.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+
+    page.dispatchEvent(new Event("pagehide"));
+    await tick();
+    comeBack();
+    assert.equal(reloads, 0);
+
+    const left = send("/", save("[1]"));
+    page.dispatchEvent(new Event("pagehide"));
+    await assert.rejects(left, PageLeftError);
+    await tick();
+    comeBack();
+    assert.equal(reloads, 1);
+    calls[0].answer();
+    await tick();
   });
 });

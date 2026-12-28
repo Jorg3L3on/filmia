@@ -179,6 +179,7 @@ export const openPedido = async (id: string): Promise<OpenPedidoResult> => {
 export const removePedido = async (id: string): Promise<ParaTiResult> => {
   const userId = await requireUserId();
   if (!isPedidoId(id) || !(await deletePedido(userId, id))) return { ok: false, error: NO_PEDIDO };
+  refreshAfterSave();
   return { ok: true };
 };
 
@@ -186,5 +187,12 @@ export const removePedido = async (id: string): Promise<ParaTiResult> => {
 export const removeAllPedidos = async (): Promise<ParaTiResult> => {
   const userId = await requireUserId();
   await deleteAllPedidos(userId);
+  refreshAfterSave();
   return { ok: true };
+};
+
+/** An answer was kept: «Tus pedidos» and the rows read it on the next visit instead of what the browser remembers. */
+export const pedidoListo = async (): Promise<void> => {
+  await requireUserId();
+  refreshAfterSave();
 };

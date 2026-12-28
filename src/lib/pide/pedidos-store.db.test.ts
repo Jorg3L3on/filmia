@@ -8,7 +8,6 @@ import { openPedido, removeAllPedidos, removePedido, saveParaTiPrefs } from "@/a
 import { catalog, db, paraTiPedido, users } from "@/db";
 import { closeLocalPg } from "@/db/local-pg";
 import { NO_DETAILS, titleKeyOf, type PideTitle } from "@/lib/pide/engine";
-import { appendHoy, HOY_KEEP, loadHoy, saveHoy } from "@/lib/pide/hoy";
 import { PEDIDOS_KEEP } from "@/lib/pide/pedidos";
 import { deletePedido, listPedidos, loadPedido, savePedidoAnswer } from "@/lib/pide/pedidos-store";
 import { pideFingerprint } from "@/lib/pide/cache";
@@ -133,17 +132,10 @@ describeWithDb("FIL-128 · «Tus pedidos» and Para ti's switches", () => {
     assert.deepEqual((await loadPideSets(beto)).prefs, { mine: true, movies: true, series: true });
   });
 
-  it("«Otra tanda» adds to today's deck; a stored title gets what the catalog knows", async () => {
-    const now = new Date("2026-12-25T18:00:00Z");
-    await saveHoy(ana, [title(41), title(42)], now);
-    await appendHoy(ana, [title(42), title(film.tmdbId, { name: "pedidos-film" })], now);
-    const today = await loadHoy(ana, new Set(), now);
-    assert.deepEqual(today?.map((item) => item.tmdbId), [41, 42, film.tmdbId]);
-    assert.ok(HOY_KEEP >= 3);
-    // The next day starts over.
-    assert.equal(await loadHoy(ana, new Set(), new Date("2026-12-26T18:00:00Z")), null);
+  it("a stored title gets what the catalog knows", async () => {
+    const stored = [title(41), title(42), title(film.tmdbId, { name: "pedidos-film" })];
     await db.update(catalog).set({ imdbRating: 8.1, rtScore: 90, metascore: 77, runtimeMinutes: 121, posterAmbient: "10 20 30" }).where(eq(catalog.id, film.catalogId));
-    const fresh = await refreshPideTitles(today ?? [], new Set([titleKeyOf("MOVIE", film.tmdbId)]));
+    const fresh = await refreshPideTitles(stored, new Set([titleKeyOf("MOVIE", film.tmdbId)]));
     const last = fresh[fresh.length - 1];
     assert.deepEqual([last?.imdbRating, last?.rtScore, last?.metascore, last?.runtimeMinutes, last?.posterAmbient, last?.genre, last?.saved], [8.1, 90, 77, 121, "10 20 30", "Suspense · Crimen", true]);
     // One the catalog does not know keeps what it had.

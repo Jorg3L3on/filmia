@@ -193,7 +193,7 @@ export const GustoScreen = ({ view, languages, few = false }: Props) => {
   );
 };
 
-const Section = ({
+export const Section = ({
   id,
   title,
   empty,
@@ -231,7 +231,7 @@ const Section = ({
   );
 };
 
-const LineRow = ({
+export const LineRow = ({
   name,
   evidence,
   badge,

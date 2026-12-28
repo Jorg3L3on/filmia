@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { recordOpenedFicha } from "@/app/actions/history-fichas";
 import { useNavLabel } from "@/components/NavOriginTracker";
+import { noteOpened } from "@/lib/history/note-opened";
 import type { RecentFicha } from "@/lib/history/types";
 import { browserFichaStorage, emitFichaOpened, fichaHref, rememberOpenedFicha } from "@/lib/ficha-session";
 
@@ -33,9 +33,9 @@ export const FichaVisit = ({ titleId, name, preview }: FichaVisitProps) => {
   // «Abriste hace poco»: noted in the account in the background, never waited on (once per ficha).
   useEffect(() => {
     if (titleId) {
-      void recordOpenedFicha({ titleId });
+      noteOpened({ ficha: { titleId } });
     } else if (preview) {
-      void recordOpenedFicha(preview);
+      noteOpened({ ficha: preview });
     }
     // The preview object is rebuilt on every render; its key is enough.
     // eslint-disable-next-line react-hooks/exhaustive-deps

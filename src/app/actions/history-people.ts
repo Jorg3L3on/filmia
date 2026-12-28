@@ -1,53 +1,15 @@
 "use server";
 
-import { getTmdbPersonGender } from "@/lib/tmdb";
 import {
-  historyRoleLabel,
   isHistoryPersonRole,
-  recordOpenedPersonFor,
   removeOpenedPeopleFor,
   restoreOpenedPeopleFor,
 } from "@/lib/history/people";
-import type { HistoryPersonRole, RecentPerson } from "@/lib/history/types";
+import { cleanName, cleanPath, validId } from "@/lib/history/person-input";
+import type { RecentPerson } from "@/lib/history/types";
 import { requireUserId } from "@/lib/session";
 
-const NAME_MAX = 200;
 const RESTORE_MAX = 100;
-
-const validId = (value: unknown): value is number => Number.isInteger(value) && (value as number) > 0;
-const cleanName = (value: unknown) => (typeof value === "string" ? value.trim().slice(0, NAME_MAX) : "");
-const cleanPath = (value: unknown) => (typeof value === "string" && /^\/[\w.-]+$/.test(value) ? value : null);
-
-/**
- * «Personas que viste» (FIL-I81-3): notes that the signed-in person opened someone's page, with the
- * role it was opened as. The cast's label (Actor / Actriz) comes from TMDB's gender; history never
- * breaks the person page, so any failure is swallowed.
- */
-export const recordOpenedPerson = async (person: {
-  tmdbPersonId: number;
-  name: string;
-  profilePath: string | null;
-  role: HistoryPersonRole;
-  roleLabel: string | null;
-}): Promise<void> => {
-  const name = cleanName(person?.name);
-  if (!validId(person?.tmdbPersonId) || !name || !isHistoryPersonRole(person.role)) {
-    return;
-  }
-  try {
-    const userId = await requireUserId();
-    const gender = person.role === "reparto" ? await getTmdbPersonGender(person.tmdbPersonId).catch(() => null) : null;
-    await recordOpenedPersonFor(userId, {
-      tmdbPersonId: person.tmdbPersonId,
-      name,
-      profilePath: cleanPath(person.profilePath),
-      role: person.role,
-      roleLabel: cleanName(person.roleLabel) || historyRoleLabel(person.role, gender),
-    });
-  } catch {
-    // History is a nicety: the page stays as it is.
-  }
-};
 
 /** ✕ (ids) or «Borrar» (no ids). Answers what it removed. */
 export const removeOpenedPeople = async ({ ids }: { ids?: number[] } = {}): Promise<RecentPerson[]> => {
