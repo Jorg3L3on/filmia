@@ -6,6 +6,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, useTransition } from "react";
 import { buscarDelAno, deshacerLaVi, laViEnTop, masDelAno, saveYearTop, type MasDelAnoFilm } from "@/app/actions/cine";
+import { toggleSigueWatchlist } from "@/app/actions/ficha-sigue";
 import { PosterImage } from "@/components/PosterImage";
 import { ABRIR_AGREGAR } from "@/components/lists/YearTopAbrirAgregar";
 import { Sheet, SheetHandle } from "@/components/Sheet";
@@ -13,7 +14,7 @@ import { answerOr } from "@/lib/action-answer";
 import { yearTopCountLabel } from "@/lib/cine-top";
 import { cn } from "@/lib/cn";
 import { mejorTitle } from "@/lib/inicio/mejor";
-import { avisoDeLugar, coincide, esTuNumero, etiquetaCelda, masDelAnoTitulo, metaCelda, moverALugar, moverLugar, sameOrder, sigueEl, sinPelicula, sumarPagina, topSigue, type EditarParam } from "@/lib/inicio/mejor-editar";
+import { avisoDeLugar, avisoQuieroVer, coincide, esTuNumero, etiquetaCelda, masDelAnoTitulo, metaCelda, moverALugar, moverLugar, sameOrder, sigueEl, sinPelicula, sumarPagina, topSigue, type EditarParam } from "@/lib/inicio/mejor-editar";
 import { focusRing } from "@/lib/ui";
 
 /** A film as the two sheets need it: what is in the top, and what the person saw that year. */
@@ -27,6 +28,7 @@ const Icon = ({ d, className, width = 2.2 }: { d: string; className?: string; wi
 const MAS = "M12 5v14M5 12h14";
 const ORDENAR = "M8 5v14M5 8l3-3 3 3M16 19V5M13 16l3 3 3-3";
 const CERRAR = "M6 6l12 12M18 6L6 18";
+const GUARDAR = "M7 4.5h10a1 1 0 0 1 1 1V20l-6-4-6 4V5.5a1 1 0 0 1 1-1Z";
 const ARRIBA = "M6 14l6-6 6 6";
 const ABAJO = "M6 10l6 6 6-6";
 
@@ -110,12 +112,13 @@ const Poster = ({ film, className, sizes = "46px" }: { film: { posterPath: strin
 /**
  * One poster of the grid. A tap puts the film in the next place; a tap on one that went in on this
  * visit takes it out. A film that already had its place is shown dimmed with its number, and a tap
- * does nothing: moving or removing those is «Ordenar»'s.
+ * does nothing: moving or removing those is «Ordenar»'s. `quiero` draws the bookmark on the other
+ * corner (FIL-158): for a film not seen yet, it goes in or out of Quiero ver and nothing else happens.
  */
-const Celda = ({ name, posterPath, rank, nueva, vista, ocupada = false, meta, onTap }: { name: string; posterPath: string | null; rank: number; nueva: boolean; vista: boolean; ocupada?: boolean; meta: string; onTap: () => void }) => {
+const Celda = ({ name, posterPath, rank, nueva, vista, ocupada = false, meta, quiero, onTap }: { name: string; posterPath: string | null; rank: number; nueva: boolean; vista: boolean; ocupada?: boolean; meta: string; quiero?: { on: boolean; onTap: () => void }; onTap: () => void }) => {
   const fija = rank > 0 && !nueva;
   return (
-    <li>
+    <li className="relative">
       <button
         type="button"
         onClick={fija || ocupada ? undefined : onTap}
@@ -136,6 +139,13 @@ const Celda = ({ name, posterPath, rank, nueva, vista, ocupada = false, meta, on
         <span className="mt-[7px] line-clamp-2 min-h-[34px] text-sm font-semibold leading-[1.214] text-paper [overflow-wrap:anywhere]">{name}</span>
         <span className={cn("block truncate text-sm leading-[1.286] tabular-nums", nueva ? "text-paper" : "text-[#b4bbc3]")}>{meta}</span>
       </button>
+      {quiero ? (
+        <button type="button" onClick={quiero.onTap} aria-pressed={quiero.on} aria-label={`Quiero ver ${name}`} title={quiero.on ? "En tu Quiero ver" : "Guardar en Quiero ver"} data-celda-quiero className={cn("lm-guardar cine-disco is-sobre-poster press-scale", focusRing)}>
+          <svg viewBox="0 0 24 24" fill={quiero.on ? "currentColor" : "none"} stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="size-[17px]" aria-hidden="true">
+            <path d={GUARDAR} />
+          </svg>
+        </button>
+      ) : null}
     </li>
   );
 };
@@ -154,7 +164,9 @@ const Agregar = ({ year, titleId, order, onOrder, watched, byId, encolar, cerran
   // Films that went in on this visit: the ones a second tap takes out.
   const [nuevas, setNuevas] = useState<string[]>([]);
   // Of those, the ones «Más de {año}» marked as seen, to undo that mark too.
-  const [creadas, setCreadas] = useState<Record<string, { tmdbId: number; created: boolean }>>({});
+  const [creadas, setCreadas] = useState<Record<string, { tmdbId: number; created: boolean; cola: string | null }>>({});
+  // Quiero ver as the taps left it, over what the server said when each film was loaded.
+  const [quiero, setQuiero] = useState<Record<number, boolean>>({});
   // Films that came from «Más de {año}»: not in the page's lists, so the sheet keeps them itself.
   const [extras, setExtras] = useState<Map<string, EditarFilm>>(new Map());
   const [enCurso, setEnCurso] = useState<number[]>([]);
@@ -220,7 +232,9 @@ const Agregar = ({ year, titleId, order, onOrder, watched, byId, encolar, cerran
       const next = [...actual.current, id];
       poner(next);
       setExtras((current) => new Map(current).set(id, { titleId: id, name: film.name, posterPath: film.posterPath, rating: null, meta: "Vista" }));
-      setCreadas((current) => ({ ...current, [id]: { tmdbId: film.tmdbId, created: result.created } }));
+      setCreadas((current) => ({ ...current, [id]: { tmdbId: film.tmdbId, created: result.created, cola: result.cola } }));
+      // Seen now: it left Quiero ver.
+      setQuiero((current) => ({ ...current, [film.tmdbId]: false }));
       setNuevas((ids) => [...ids, id]);
       setUltima(id);
       setAviso(avisoDeLugar(film.name, next.length));
@@ -240,15 +254,31 @@ const Agregar = ({ year, titleId, order, onOrder, watched, byId, encolar, cerran
     setCreadas((current) => Object.fromEntries(Object.entries(current).filter(([other]) => other !== id)));
     encolar(async () => {
       const meta = sinPelicula(actual.current, id);
-      const result = await deshacerLaVi(year, id, vista.created, meta).catch(() => null);
+      const result = await deshacerLaVi(year, id, vista.created, meta, vista.cola).catch(() => null);
       guardado.current = meta;
-      if (result?.ok) return;
+      if (result?.ok) {
+        if (vista.cola) setQuiero((current) => ({ ...current, [vista.tmdbId]: true }));
+        return;
+      }
       // It could not be undone: the film is still seen, so it goes back to its place and is saved there.
       setError(result?.error ?? NO_GUARDO);
       setCreadas((current) => ({ ...current, [id]: vista }));
       setNuevas((ids) => [...ids.filter((other) => other !== id), id]);
       poner([...actual.current.filter((other) => other !== id), id]);
       await guardar();
+    });
+  };
+  // The bookmark: in or out of Quiero ver, shown at once and saved in the same queue as the rest,
+  // so a film saved and then added to the top is written in that order.
+  const guardarEnQuieroVer = (film: MasDelAnoFilm, on: boolean) => {
+    setError(null);
+    setQuiero((current) => ({ ...current, [film.tmdbId]: on }));
+    setAviso(avisoQuieroVer(film.name, on));
+    encolar(async () => {
+      const result = await toggleSigueWatchlist({ tmdbId: film.tmdbId, name: film.name, originalName: film.originalName, year: film.year, posterPath: film.posterPath }, on).catch(() => null);
+      if (result?.ok) return;
+      setError(NO_GUARDO);
+      setQuiero((current) => ({ ...current, [film.tmdbId]: !on }));
     });
   };
   const mover = (id: string, next: string[]) => {
@@ -366,7 +396,7 @@ const Agregar = ({ year, titleId, order, onOrder, watched, byId, encolar, cerran
             ) : sinLugar.length === 0 && !query.trim() ? (
               <p className="text-sm leading-5 text-[#c4cad1] text-pretty">Ya colocaste todas las películas de {year} que has visto. Abajo hay más del año.</p>
             ) : null}
-            <MasDelAno year={year} order={order} nuevas={nuevas} query={query} listed={tuyas.map((film) => film.titleId)} vistas={vistas} enCurso={enCurso} primera={tuyas.length === 0 && (sinLugar.length > 0 || query.trim() !== "")} onAdd={agregar} onLaVi={laVi} onQuitar={quitar} />
+            <MasDelAno year={year} order={order} nuevas={nuevas} query={query} listed={tuyas.map((film) => film.titleId)} vistas={vistas} enCurso={enCurso} primera={tuyas.length === 0 && (sinLugar.length > 0 || query.trim() !== "")} onAdd={agregar} onLaVi={laVi} onQuitar={quitar} quiero={quiero} onQuiero={guardarEnQuieroVer} />
           </div>
           {reciente && ultima ? (
             <div className="absolute inset-x-3 bottom-2 z-10 lg:hidden">
@@ -506,7 +536,7 @@ const SKELETON_CELLS = 6;
  * on, a TMDB page more each time the end comes into view. Grey posters while a page loads,
  * «Reintentar» when it fails.
  */
-const MasDelAno = ({ year, order, nuevas, query, listed, vistas, enCurso, primera, onAdd, onLaVi, onQuitar }: { year: number; order: string[]; nuevas: string[]; query: string; listed: string[]; vistas: Record<number, string>; enCurso: number[]; primera: boolean; onAdd: (film: EditarFilm) => void; onLaVi: (film: MasDelAnoFilm) => void; onQuitar: (titleId: string) => void }) => {
+const MasDelAno = ({ year, order, nuevas, query, listed, vistas, enCurso, primera, onAdd, onLaVi, onQuitar, quiero, onQuiero }: { year: number; order: string[]; nuevas: string[]; query: string; listed: string[]; vistas: Record<number, string>; enCurso: number[]; primera: boolean; onAdd: (film: EditarFilm) => void; onLaVi: (film: MasDelAnoFilm) => void; onQuitar: (titleId: string) => void; quiero: Record<number, boolean>; onQuiero: (film: MasDelAnoFilm, on: boolean) => void }) => {
   const [films, setFilms] = useState<MasDelAnoFilm[]>([]);
   const [next, setNext] = useState<number | null>(1);
   const [loading, setLoading] = useState(false);
@@ -570,6 +600,7 @@ const MasDelAno = ({ year, order, nuevas, query, listed, vistas, enCurso, primer
           const titleId = vistas[film.tmdbId] ?? film.titleId;
           const rank = titleId ? order.indexOf(titleId) + 1 : 0;
           const ocupada = enCurso.includes(film.tmdbId);
+          const guardada = quiero[film.tmdbId] ?? film.enQuieroVer;
           return (
             <Celda
               key={film.tmdbId}
@@ -580,6 +611,7 @@ const MasDelAno = ({ year, order, nuevas, query, listed, vistas, enCurso, primer
               vista={titleId != null}
               ocupada={ocupada}
               meta={ocupada ? "Agregando…" : metaCelda({ rank, rating: null, vista: titleId != null, year: film.year })}
+              quiero={titleId == null && !ocupada ? { on: guardada, onTap: () => onQuiero(film, !guardada) } : undefined}
               onTap={() => (titleId ? (rank > 0 ? onQuitar(titleId) : onAdd({ titleId, name: film.name, posterPath: film.posterPath, rating: null, meta: "Vista" })) : onLaVi(film))}
             />
           );
