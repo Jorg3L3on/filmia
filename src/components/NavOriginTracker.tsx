@@ -9,6 +9,7 @@ import {
   labelFromDocumentTitle,
   labelCurrent,
   navOrigin,
+  pageKeyOf,
   readNavStack,
   recordVisit,
   retargetTop,
@@ -17,6 +18,7 @@ import {
   type NavAnchor,
   type NavEntry,
 } from "@/lib/nav-origin";
+import { hasSavesInFlight } from "@/lib/saves-in-flight";
 
 /* Tab-scoped store over sessionStorage (see src/lib/nav-origin.ts for the rules). */
 
@@ -38,6 +40,8 @@ export const markBackNavigation = () => {
 /** While a restore runs, clamped scroll events (content still streaming) must not overwrite the target. */
 let restoring = false;
 const listeners = new Set<() => void>();
+/** Pages shown since the last full page load: going back to any other one loads it from scratch. */
+const shownHere = new Set<string>();
 
 const storage = () => {
   try {
@@ -142,6 +146,7 @@ const isReload = () => {
 /** Record the current location once (tracker and page labels can race; first one wins). */
 const visitCurrent = () => {
   const href = currentHref();
+  shownHere.add(pageKeyOf(href));
   const back = isBackVisit();
   const { stack: next, restored, kind } = recordVisit(load(), href, { back });
   if (back && kind !== "none") backAt = Number.NEGATIVE_INFINITY;
@@ -255,6 +260,11 @@ export const useNavOrigin = () => {
   return {
     origin: navOrigin(settled),
     label: backLabel(settled),
-    action: () => backAction(recordVisit(load(), currentHref(), { back: isBackVisit() }).stack, window.history.length),
+    action: () => {
+      const { stack: visited } = recordVisit(load(), currentHref(), { back: isBackVisit() });
+      const target = navOrigin(visited);
+      const loadsFromScratch = target != null && !shownHere.has(pageKeyOf(target.href));
+      return backAction(visited, window.history.length, { stay: loadsFromScratch && hasSavesInFlight() });
+    },
   };
 };
