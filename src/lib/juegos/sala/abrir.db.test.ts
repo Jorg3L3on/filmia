@@ -3,6 +3,8 @@ import "@/lib/test-support/local-db";
 import assert from "node:assert/strict";
 import Module from "node:module";
 import { after, before, it } from "node:test";
+import { eq } from "drizzle-orm";
+import { db, juegoSalas } from "@/db";
 import { closeLocalPg } from "@/db/local-pg";
 import { describeWithDb } from "@/lib/test-support/local-db";
 import { runAsUser } from "@/lib/test-support/run-as-user";
@@ -31,6 +33,9 @@ describeWithDb("Abrir una sala con otra abierta (FIL-142)", () => {
     }
   };
 
+  /** Ana's rooms by id: the code of a closed room is free again, so the next one may draw the same word (FIL-159). */
+  const abiertas = async () => (await db.select({ id: juegoSalas.id }).from(juegoSalas).where(eq(juegoSalas.hostUserId, ana))).map((sala) => sala.id);
+
   before(async () => {
     ({ abrirSala } = await import("@/app/sala/actions"));
     ({ salas } = await import("@/lib/juegos/sala/salas"));
@@ -46,13 +51,19 @@ describeWithDb("Abrir una sala con otra abierta (FIL-142)", () => {
     assert.equal(await abre(null), "abrió");
     const primera = (await salas.mia(ana))!;
     assert.ok(primera);
+    const antes = await abiertas();
+    assert.equal(antes.length, 1);
 
     const respuesta = await abre(null);
     assert.deepEqual(respuesta, { ok: false, error: "Ya tienes una sala abierta.", abierta: primera });
     assert.equal(await salas.mia(ana), primera, "it is still open");
     assert.notEqual(await abre("ZZZZ"), "abrió", "naming another one does not close it either");
 
+    assert.deepEqual(await abiertas(), antes, "and it is the same room");
+
     assert.equal(await abre(primera), "abrió");
-    assert.notEqual(await salas.mia(ana), primera);
+    const ahora = await abiertas();
+    assert.equal(ahora.length, 1, "the one before is closed");
+    assert.notEqual(ahora[0], antes[0], "and this is a new room");
   });
 });
