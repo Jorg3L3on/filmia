@@ -1,10 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  completeRetriedSave,
   reportLeaveFailure,
   reportMemberChangeFailure,
-  reportPickFailure,
   showAlreadyInactive,
   startWatchedUndo,
 } from "@/lib/alert-retry";
@@ -18,36 +16,6 @@ const clear = () => {
     dismissToast(item.id);
   }
 };
-
-describe("zona (a) · guardar visto", () => {
-  it("clears the inline error and confirms only when the retry lands", async () => {
-    let error: string | null = "No se pudo guardar";
-    let confirmed = 0;
-    await assert.rejects(
-      completeRetriedSave(
-        async () => {
-          throw new Error("red");
-        },
-        () => {
-          error = null;
-          confirmed += 1;
-        },
-      ),
-    );
-    assert.equal(error, "No se pudo guardar");
-    assert.equal(confirmed, 0);
-
-    await completeRetriedSave(
-      async () => undefined,
-      () => {
-        error = null;
-        confirmed += 1;
-      },
-    );
-    assert.equal(error, null);
-    assert.equal(confirmed, 1);
-  });
-});
 
 describe("zona (b) · deshacer visto", () => {
   it("hides the card after the first failure and again after the retry fails", async () => {
@@ -95,15 +63,6 @@ describe("zona (b) · deshacer visto", () => {
     assert.deepEqual(ui, ["en quiero ver", "sigue vista", "en quiero ver"]);
     assert.equal(getToasts().at(-1)?.title, TOAST_COPY.addedWatchlist);
     assert.equal(getToasts().at(-1)?.description, "Dune: Parte dos");
-    clear();
-  });
-
-  it("does not offer Reintentar for a pick event", () => {
-    clear();
-    reportPickFailure();
-    const toast = getToasts().at(-1);
-    assert.equal(toast?.title, TOAST_COPY.couldNotSave);
-    assert.equal(toast?.action, undefined);
     clear();
   });
 });

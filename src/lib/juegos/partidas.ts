@@ -288,17 +288,6 @@ export const loadDayTable = async (juego: string, lens: string, day: string, onl
   });
 };
 
-/** How many accounts finished a daily, for the portada («5 ya jugaron»). */
-export const countDailyPlayers = async (juego: string, day: string) => {
-  const [row] = await db
-    .select({ count: sql<number>`count(distinct ${juegoPartidas.userId})::int` })
-    .from(juegoPartidas)
-    .where(
-      and(eq(juegoPartidas.juego, juego), eq(juegoPartidas.day, day), eq(juegoPartidas.mode, "diaria"), isNotNull(juegoPartidas.finishedAt)),
-    );
-  return row?.count ?? 0;
-};
-
 /** Accounts that exist (within `only` when given), to say how many have not played yet. */
 export const countAccounts = async (only?: Set<string>) => {
   if (only && only.size === 0) return 0;

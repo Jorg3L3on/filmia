@@ -4,11 +4,9 @@ import type { OscarWin, PersonOscarRecord } from "@/lib/oscars-core";
 import {
   OSCAR_FIND_MAX,
   oscarNominationsLine,
-  oscarRowMeta,
   oscarsHeader,
   oscarTickets,
   resolvePersonOscars,
-  visibleOscarRows,
   type FoundMovie,
   type PersonOscarRow,
 } from "@/lib/person-oscars";
@@ -48,10 +46,10 @@ describe("person-oscars/resolve", () => {
   it("gives each win its TMDB id, Spanish title and poster", async () => {
     const oscars = await resolvePersonOscars(deakins, find);
     assert.deepEqual(
-      oscars?.wins.map((row) => [row.year, row.title, row.tmdbId, row.posterPath, oscarRowMeta(row)]),
+      oscars?.wins.map((row) => [row.year, row.title, row.tmdbId, row.posterPath, row.categoryEs]),
       [
-        [2020, "1917", 530915, "/1917.jpg", "2020 · Mejor fotografía"],
-        [2018, "Blade Runner 2049", 335984, "/br.jpg", "2018 · Mejor fotografía"],
+        [2020, "1917", 530915, "/1917.jpg", "Mejor fotografía"],
+        [2018, "Blade Runner 2049", 335984, "/br.jpg", "Mejor fotografía"],
       ],
     );
     assert.equal(oscars?.nominations, 16);
@@ -91,7 +89,7 @@ describe("person-oscars/resolve", () => {
     });
     const row = oscars?.wins[0];
     assert.equal(row?.title, null);
-    assert.equal(row && oscarRowMeta(row), "1987");
+    assert.equal(row?.year, 1987);
     assert.equal(calls, 0);
   });
 
@@ -163,14 +161,6 @@ describe("person-oscars/labels", () => {
   it("nominations-only line", () => {
     assert.equal(oscarNominationsLine(8), "8 nominaciones al Óscar");
     assert.equal(oscarNominationsLine(1), "1 nominación al Óscar");
-  });
-
-  it("shows 4 rows, then «Ver los N»", () => {
-    assert.deepEqual(visibleOscarRows(rows(4), false), { rows: rows(4), more: null });
-    const collapsed = visibleOscarRows(rows(6), false);
-    assert.equal(collapsed.rows.length, 4);
-    assert.equal(collapsed.more, "Ver los 6");
-    assert.deepEqual(visibleOscarRows(rows(6), true), { rows: rows(6), more: null });
   });
 });
 

@@ -89,11 +89,3 @@ export const writeFichaHandoff = (key: string, entry: Omit<FichaHandoff, "at">, 
     // Private mode / quota: Hoy simply learns it on its next load.
   }
 };
-
-export const readFichaHandoffs = (storage = sessionStore()) => {
-  try {
-    return storage ? parseHandoffs(storage.getItem(FICHA_HANDOFF_KEY)) : {};
-  } catch {
-    return {};
-  }
-};

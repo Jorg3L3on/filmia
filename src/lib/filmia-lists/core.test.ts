@@ -5,7 +5,6 @@ import {
   attributionLabel,
   filmiaListHref,
   initials,
-  seenLabel,
   validateFilmiaListMeta,
 } from "@/lib/filmia-lists/core";
 import { FILMIA_SAMPLE_LISTS } from "@/lib/filmia-lists/sample";
@@ -15,11 +14,6 @@ describe("Listas de Filmia · core", () => {
     assert.equal(attributionLabel({ source: "DIJO", saidBy: " Ana Pérez " }), "Lo dijo Ana Pérez");
     assert.equal(attributionLabel({ source: "SELECCION", saidBy: null }), "Selección de Filmia");
     assert.equal(attributionLabel({ source: "DIJO", saidBy: "" }), "Selección de Filmia");
-  });
-
-  it("counts seen titles without passing the total", () => {
-    assert.equal(seenLabel(3, 12), "Has visto 3 de 12");
-    assert.equal(seenLabel(20, 12), "Has visto 12 de 12");
   });
 
   it("shows initials, never more than two", () => {

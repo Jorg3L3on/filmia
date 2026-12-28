@@ -4,8 +4,6 @@
  */
 
 export const GROUP_MAX = 6;
-/** People a room made before groups holds. */
-export const PAIR_SIZE = 2;
 /** How many people must finish before anyone can see the result. */
 export const MIN_FINISHED_FOR_RESULT = 2;
 

@@ -238,8 +238,6 @@ const createPicks = (
   };
 };
 
-export type OnboardingPicks = ReturnType<typeof createPicks>;
-
 export const useOnboardingPicks = (options: Options) => {
   const [favorite, setFavorite] = useState(options.favorite);
   const [isSavingFavorite, setIsSavingFavorite] = useState(false);

@@ -21,10 +21,6 @@ export const clampByte = (value: number) =>
 export const formatAmbientRgb = (rgb: AmbientRgb) =>
   `${clampByte(rgb.r)} ${clampByte(rgb.g)} ${clampByte(rgb.b)}`;
 
-export const ambientCssVars = (rgb: AmbientRgb): Record<string, string> => ({
-  "--que-ver-glow": formatAmbientRgb(rgb),
-});
-
 /** `"122 146 172"` → rgb, or null when malformed. */
 export const parseAmbientRgb = (value: string | null | undefined): AmbientRgb | null => {
   if (!value) {
@@ -37,11 +33,6 @@ export const parseAmbientRgb = (value: string | null | undefined): AmbientRgb | 
   const [r, g, b] = parts as [number, number, number];
   return { r, g, b };
 };
-
-export const isAmbientFallback = (rgb: AmbientRgb) =>
-  rgb.r === AMBIENT_FALLBACK_RGB.r &&
-  rgb.g === AMBIENT_FALLBACK_RGB.g &&
-  rgb.b === AMBIENT_FALLBACK_RGB.b;
 
 type SampleOptions = {
   minLuma?: number;

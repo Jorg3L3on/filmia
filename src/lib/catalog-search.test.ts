@@ -5,7 +5,6 @@ import {
   mergeStoredIntoRemote,
   splitCatalogSearch,
   storedTitleMatches,
-  storedTitleRank,
   type StoredCatalogHit,
 } from "@/lib/catalog-search";
 import { tmdbListedTitle } from "@/lib/tmdb";
@@ -72,11 +71,6 @@ describe("stored catalog search (FIL-I48-2)", () => {
     assert.deepEqual(idsFor("Northern Lights"), ["cat-mira"]);
     assert.deepEqual(idsFor("Mira Norte"), ["cat-mira"]);
     assert.equal(idsFor("Luces del norte")[0], idsFor("Northern Lights")[0]);
-  });
-
-  it("returns one film when the Mexican title and the original title are the same string", () => {
-    assert.deepEqual(idsFor("Lumen"), ["cat-lumen"]);
-    assert.equal(storedTitleRank(lumen, "Lumen"), 0);
   });
 
   it("uses a trailing year to separate two short names", () => {

@@ -4,7 +4,6 @@ import {
   getTmdbDetails,
   getTmdbExternalIds,
   isTmdbConfigured,
-  searchTmdbMulti,
   searchTmdbMultiPage,
   type TmdbGenre,
   type TmdbKeyword,
@@ -83,5 +82,4 @@ export const resolveTitleMetadata = async (
   };
 };
 
-export const searchTmdbCatalog = searchTmdbMulti;
 export const searchTmdbCatalogPage = searchTmdbMultiPage;

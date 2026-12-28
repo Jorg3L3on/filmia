@@ -78,13 +78,6 @@ export const filterArrivals = <T extends Pick<RecentArrival, "platform" | "kind"
     (row) => (!filters.platform || row.platform === filters.platform) && (!filters.kind || row.kind === filters.kind),
   );
 
-/** The first `page` pages and how many titles are still hidden. */
-export const pageOf = <T>(rows: readonly T[], page: number) => {
-  const pages = Number.isInteger(page) && page > 0 ? page : 1;
-  const shown = rows.slice(0, pages * RECIEN_LLEGO_PAGE_SIZE);
-  return { shown, remaining: rows.length - shown.length };
-};
-
 const isPlatform = (value: string): value is Platform => (PLATFORM_VALUES as readonly string[]).includes(value);
 const isKind = (value: string): value is TitleKind => (TITLE_KIND_VALUES as readonly string[]).includes(value);
 

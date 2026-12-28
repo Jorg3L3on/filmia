@@ -1,4 +1,4 @@
-import { FAVORITAS_SLUG, POR_REWATCH_SLUG } from "@/lib/list-slugs";
+import { POR_REWATCH_SLUG } from "@/lib/list-slugs";
 import { PLATFORM_SERVICE_LABEL } from "@/lib/labels";
 import { providerDisplayName } from "@/lib/streaming-platforms";
 import { clamp01, cosine, type FeatureVector } from "@/lib/tonight/features";
@@ -402,5 +402,3 @@ export const scoreCandidate = (
 
 /** Similarity between two candidates (for MMR). */
 export const candidateSimilarity = (a: FeatureVector, b: FeatureVector) => clamp01(cosine(a, b));
-
-export const isFavorite = (title: TonightTitle) => title.listSlugs.includes(FAVORITAS_SLUG);

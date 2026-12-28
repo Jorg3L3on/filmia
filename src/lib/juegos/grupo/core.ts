@@ -861,13 +861,6 @@ export const currentPair = (state: GrupoState): [GrupoFilm, GrupoFilm] | null =>
   return left && right ? [left, right] : null;
 };
 
-/** The pair after this one in the current category (to preload its poster). */
-export const nextHidden = (state: GrupoState): GrupoFilm | null => {
-  const category = currentCategory(state);
-  const deck = state.decks[category] ?? [];
-  return deck[(state.cursor[category] ?? 0) + 2] ?? null;
-};
-
 const markShown = (shown: string[], ...ids: string[]) => {
   for (const id of ids) if (!shown.includes(id)) shown.push(id);
   return shown;
@@ -912,18 +905,6 @@ export const nextWorth = (state: GrupoState) => {
 
 /** A team's people, in list order. */
 export const teamMembers = (state: Pick<GrupoCore, "players">, team: GrupoTeamId) => state.players.filter((player) => player.team === team);
-
-/** «con Ana y Beto»: the other people on `playerId`'s team, or null when they play alone or without teams. */
-export const matesLine = (state: Pick<GrupoCore, "players">, playerId: string): string | null => {
-  const player = state.players.find((candidate) => candidate.id === playerId);
-  if (!player?.team) return null;
-  const mates = teamMembers(state, player.team)
-    .filter((member) => member.id !== playerId)
-    .map((member) => member.name);
-  if (mates.length === 0) return null;
-  const last = mates.pop()!;
-  return `con ${mates.length ? `${mates.join(", ")} y ${last}` : last}`;
-};
 
 export const teamOf = (state: Pick<GrupoCore, "players" | "turn">): GrupoTeamId | null => state.players[state.turn]?.team ?? null;
 
@@ -1502,12 +1483,6 @@ export const teamPodium = (state: Pick<GrupoCore, "players" | "teams">) =>
   [...state.teams]
     .sort((a, b) => b.points - a.points || GRUPO_TEAM_IDS.indexOf(a.id) - GRUPO_TEAM_IDS.indexOf(b.id))
     .map((team, rank) => ({ ...team, name: GRUPO_TEAM_NAMES[team.id], rank: rank + 1, members: teamMembers(state, team.id) }));
-
-/** Whoever answered the most hits (ties: the earlier in the list), if anyone hit at all. */
-export const bestAnswerer = (players: readonly GrupoPlayer[]) => {
-  const best = players.reduce<GrupoPlayer | null>((top, player) => (player.hits > (top?.hits ?? 0) ? player : top), null);
-  return best;
-};
 
 /** The films of the night, in the order they appeared, with their numbers. */
 export const filmsOfTheNight = (state: GrupoState): GrupoFilm[] => {

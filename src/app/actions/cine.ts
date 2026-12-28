@@ -5,7 +5,6 @@ import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { catalog, db, listItems, lists, titles } from "@/db";
 import { mxToday } from "@/lib/cine-core";
 import { FIRST_TOP_YEAR, yearTopError, yearTopName, yearTopSlug } from "@/lib/cine-top";
-import { remindPremiere, type RemindOutcome } from "@/lib/cine-cuenta-store";
 import { MAS_DEL_ANO_PAGINAS, siguientePagina } from "@/lib/inicio/mejor-editar";
 import { refreshAfterSave } from "@/lib/refresh-after-save";
 import { requireUserId } from "@/lib/session";
@@ -96,19 +95,6 @@ export const saveYearTop = async (year: number, titleIds: string[]): Promise<Sav
 
   refreshAfterSave();
   return { ok: true, listId };
-};
-
-/** «Avísame el día» on a premiere of «Para ti, en sala» (FIL-I26-5). */
-export const remindPremiereAction = async (catalogId: string): Promise<RemindOutcome> => {
-  const userId = await requireUserId();
-  if (typeof catalogId !== "string" || catalogId.length > 64) {
-    return { ok: false, error: "Película no válida." };
-  }
-  const outcome = await remindPremiere(userId, catalogId);
-  if (outcome.ok) {
-    refreshAfterSave();
-  }
-  return outcome;
 };
 
 /** A film of the year as «Más de {año}» lists it; `titleId` is the person's own Title when they have a watched one. */

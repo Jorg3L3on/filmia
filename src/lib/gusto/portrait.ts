@@ -12,14 +12,6 @@ import type { ToneAxis } from "@/lib/tone/rules";
 export const PORTRAIT_MOODS = ["reir", "llorar", "miedo", "adrenalina", "pensar"] as const;
 export type PortraitMood = (typeof PORTRAIT_MOODS)[number];
 
-export const MOOD_AXIS: Record<PortraitMood, ToneAxis> = {
-  reir: "laugh",
-  llorar: "cry",
-  miedo: "fear",
-  adrenalina: "adrenaline",
-  pensar: "think",
-};
-
 export type Vein = {
   id: string;
   name: string;
@@ -248,18 +240,4 @@ export const aiPortraitView = (portrait: Portrait, rules: GustoView, corrections
     nunca: [...rules.nunca, ...extra],
     explorar: explorar.length > 0 ? explorar : rules.explorar,
   };
-};
-
-/** The ranker's hints for one toned antojo (FIL-I64-3): genre ids to prefer and to avoid. */
-export const moodHintsOf = (portrait: Portrait | null) => {
-  const hints: Partial<Record<ToneAxis, { prefer: Set<number>; avoid: Set<number> }>> = {};
-  if (!portrait) return hints;
-  for (const mood of PORTRAIT_MOODS) {
-    const reading = portrait.moods[mood];
-    if (!reading) continue;
-    const genreIds = (list: string[]) =>
-      new Set(list.flatMap((hint) => (hint.startsWith("genre:") ? [Number(hint.slice(6))] : hint === "anim" ? [16] : [])));
-    hints[MOOD_AXIS[mood]] = { prefer: genreIds(reading.prefer), avoid: genreIds(reading.avoid) };
-  }
-  return hints;
 };

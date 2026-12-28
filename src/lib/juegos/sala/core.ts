@@ -47,8 +47,6 @@ export type Asiento = Butaca & { userId: string | null; fuera: boolean };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the room holds games of any shape
 export type Juego = JuegoRegistrado<any, any, any, any>;
 
-export type Resultado<T> = { ok: true; sala: T } | { ok: false; error: string };
-
 /**
  * Room codes are short words anyone can say out loud across a living room: four letters, no
  * accents, no ñ, nothing rude.

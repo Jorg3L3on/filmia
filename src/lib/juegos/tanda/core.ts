@@ -44,19 +44,12 @@ export const daysOfWeek = (monday: string) => Array.from({ length: 7 }, (_, inde
 /** Days since 2026-01-05: the rotation index of a `YYYY-MM-DD` day. */
 export const dayIndex = (day: string) => Math.round((Date.parse(`${day}T00:00:00Z`) - Date.UTC(2026, 0, 5)) / 86_400_000);
 
-/** Weeks since 2026-01-05 (a Monday): the rotation index of a `YYYY-MM-DD` Monday. */
-export const weekIndex = (weekKey: string) =>
-  Math.floor((Date.parse(`${weekKey}T00:00:00Z`) - Date.UTC(2026, 0, 5)) / (7 * 86_400_000));
-
 const mod = (value: number, size: number) => ((value % size) + size) % size;
 
 const epochsAt = (index: number) => ({
   main: TANDA_EPOCHS[mod(index, TANDA_EPOCHS.length)]!,
   wild: TANDA_EPOCHS[mod(index + Math.floor(TANDA_EPOCHS.length / 2), TANDA_EPOCHS.length)]!,
 });
-
-/** The epochs of a round of the weekly tanda (before FIL-I80): kept for the weekly push. */
-export const epochsOfWeek = (weekKey: string, round = 1) => epochsAt(weekIndex(weekKey) + Math.max(0, round - 1));
 
 /** The epochs of a round: the day's first, then one step further for every «Otra tanda». */
 export const epochsOfDay = (day: string, round = 1) => epochsAt(dayIndex(day) + Math.max(0, round - 1));

@@ -30,9 +30,6 @@ export const monthBounds = (month: string) => {
   return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, "0")}` };
 };
 
-/** The `YYYY-MM` before this one. */
-export const previousMonth = (month: string) => monthOf(addDays(`${month}-01`, -1));
-
 const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
 /** «diciembre». */

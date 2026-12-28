@@ -51,14 +51,6 @@ export const setSessionCookie = async (
   return response;
 };
 
-export const clearSessionCookie = (response: NextResponse) => {
-  response.cookies.set(SESSION_COOKIE_NAME, "", {
-    ...sessionCookieOptions(),
-    maxAge: 0,
-  });
-  return response;
-};
-
 export const setSessionOnCookieStore = async (user: SessionUser, flags?: SessionFlags) => {
   const cookieStore = await cookies();
   const token = await createSessionToken(user, flags);

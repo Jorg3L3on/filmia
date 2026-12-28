@@ -9,7 +9,6 @@ import {
   dayPartOf,
   fitForRuntime,
   isWeekendNight,
-  nextDayPartChange,
   parseNightEnds,
   remainingMinutes,
 } from "./tonight/time";
@@ -115,17 +114,6 @@ describe("tonight/time", () => {
     const early = { weekday: "21:00", weekend: "01:00" };
     assert.equal(dayPartOf(new Date(2026, 9, 6, 16, 30), early), "tarde");
     assert.equal(dayPartOf(new Date(2026, 9, 6, 17, 0), early), "noche");
-  });
-
-  it("knows when the part of the day changes next", () => {
-    const tuesday = (hour: number, minute = 0) => new Date(2026, 9, 6, hour, minute);
-    assert.equal(nextDayPartChange(tuesday(13, 35), NIGHT).getHours(), 19);
-    assert.equal(nextDayPartChange(tuesday(9), NIGHT).getHours(), 12);
-    const early = { weekday: "21:00", weekend: "01:00" };
-    assert.equal(nextDayPartChange(tuesday(13, 35), early).getHours(), 17); // bedtime − 4 h
-    const nextMorning = nextDayPartChange(tuesday(23), NIGHT);
-    assert.equal(nextMorning.getDate(), 7);
-    assert.equal(nextMorning.getHours(), 6);
   });
 });
 

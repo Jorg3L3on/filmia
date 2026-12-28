@@ -174,9 +174,6 @@ export const yourTopLabel = (year: number) => `Tu lista de ${year}`;
 
 export type YearTopPick = { titleId: string; watched: boolean; year: number | null; kind: "MOVIE" | "SERIES" };
 
-/** «Lo mejor de 2026» (FIL-I89): the list's name on the screens, whatever its length. */
-export const yearTopHeading = (year: number) => `Lo mejor de ${year}`;
-
 /** «14 películas», «1 película». */
 export const yearTopCountLabel = (count: number) => `${count} ${count === 1 ? "película" : "películas"}`;
 

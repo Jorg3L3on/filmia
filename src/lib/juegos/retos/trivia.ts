@@ -101,8 +101,6 @@ export const startTriviaReto = async (input: {
   return { ...reto, fromPartidaId: partida.id };
 };
 
-export type TriviaRival = { name: string; initial: string; finished: boolean; score: number | null; answers: TriviaAnswer[] };
-
 export type TriviaView = {
   partidaId: string;
   retoId: string;

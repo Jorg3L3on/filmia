@@ -62,7 +62,6 @@ Sheets open with `.sheet-rise` (translateY + ease-out). **Never** `.spring-pop` 
 | Conteo `.num-ticker-col` | `--duration-morph` · `--ease-out` | Digits roll when a chip changes the count. |
 | Riel A (FIL-I24-3) | static | One native-scrolling row; chips 36 px / 44 touch; while it overflows to the right a 48 px mask fades the end and a «›» disc scrolls 200 px (smooth). No JS on the scroll itself. |
 | Carta de cierre (FIL-I24-7) | — | «Arriba» is a native smooth scroll to 0 (instant with reduced motion). |
-| Título condensado `.cartelera-condensed-title` | `--duration-tab` · `--ease-out` | Appears in the sticky bar once the H1 scrolls away (IntersectionObserver). |
 | Menú / nota / género | `.sheet-rise` | Bottom sheets, never spring. |
 
 ## Bienvenida (first run)
@@ -102,8 +101,7 @@ Direction A «Marquesina» (FIL-I5-3, canvas https://claude.ai/artifact/2rSJnRDQ
 | Muro `.buscar-entra` (FIL-I98) | `--duration-pop` · `--ease-out` · 40 ms/póster, 12 max | `SearchPosterTile`: three posters a row; each rises 8 px with scale 0.98 → 1, and a page loaded later deals again from its first. The «Mejor resultado» card and the «Personas» faces enter the same way. Reduced motion: in place. |
 | Persona `.person-card-in` | `--duration-stagger` · `--ease-out` | Person card (photo, name, role line) and the «Ver filmografía» suggestion blur in with `genre-coverflow-title-in`; the filmography rows use `.stagger-in`. Reduced motion: no animation. |
 | Estado del título | — | Under each poster, at the right of «año · tipo»: bookmark (En Quiero ver), «★ nota» or «Vista», the moon (Esta noche); else the three «Para ti» dots. Static. |
-| «Dirigida por» → filmografía | `--duration-hover` · `--ease-out` (subrayado) · `--duration-press` · `--spring` (pill) | Hoy's reason pill splits into «Por qué» (spark) + the name as its own link (taller hit area, `.tonight-reason-person::after`); Quiero ver's expanded ficha links each director / creator. Subtle underline that lights on hover / focus (`personLinkClass`). Both open `/buscar?persona=<id>&rol=director`. |
-| «Ver esta noche» `.tonight-pin` | `--duration-press` · `--spring` (press) · `--duration-pop` · `--spring` (luna) | The sheet's one primary action. Pending «Reservando…»; done, the crescent fills with `.spring-pop` only right after the tap (reopening the sheet shows it full, no pop) and the toast «Ver en Hoy» passes `durationMs: 6000` (an explicit duration beats the 4 s success default). The sheet never closes on its own. |
+| «Dirigida por» → filmografía | `--duration-hover` · `--ease-out` (subrayado) | Quiero ver's expanded ficha links each director / creator. Subtle underline that lights on hover / focus (`personLinkClass`). They open `/buscar?persona=<id>&rol=director`. |
 | Póster del muro `SearchPosterTile` | `--duration-morph` · `--ease-out` (viaje) · `press-scale` | The whole tile is the link: a tap sends the poster to the ficha (`SharedPoster`); there is no «+». IMDb on the poster's corner, the platform on a strip at its foot (bright when it is yours), what was typed marked in the title. |
 | Fila «Fichas» `SearchResultRow` | `--duration-hover` · `--ease-out` (borde, chevron +2 px) · `press-scale` | FIL-I5-4, direction A: the glass row with a 56 px poster. Buscar's results left it for the wall; a person's «Otros trabajos» and the lifted copy of the anchored menu still use it. |
 | Filtros `.buscar-filtro` | `--duration-tab` · `--ease-out` | Clear glass chips, 44 px; the chosen one (and «Mis plataformas» when on) turns white glass with dark text. Reduced motion: changes at once. |
@@ -122,7 +120,6 @@ Direction A «Marquesina» (FIL-I5-3, canvas https://claude.ai/artifact/2rSJnRDQ
 | Backdrop `.ficha-backdrop-a-img` | 1.2 s · `--ease-out` | Fade + scale 1.06 → 1, like La cartelera's `.ficha-backdrop`. |
 | Entrada `.ficha-enter` | `--duration-stagger` · `--ease-out` · 60 ms per `--i` | Blur Fade: meta → título → chips → sinopsis → acciones; opacity + 8 px rise + blur(6px), fill `backwards`. |
 | Sinopsis «Más» `.ficha-synopsis-text` | `--duration-morph` · `--ease-out` | `max-height` 3 lines → measured `scrollHeight`; «Menos» folds back. Bottom mask only while clamped. No «Más» when it fits. |
-| «Ver esta noche» `.ficha-tonight` | `--duration-press` · `--spring` (press) · sheen 1.6 s × 2 | Shimmer twice, 1.2 s after landing; never a loop. Pinned = aura pill, moon `spring-pop` only right after the tap. |
 | Grupo de acciones `.ficha-action` | `--duration-press` · `--spring` · `--duration-hover` colours | `press-scale` per button; Visto / Nota keep their `spring-fill` feedback. |
 | Atrás `.back-pill` | `--duration-morph` · `--ease-out` | Disc on first paint, label blurs in (`.back-pill-in`, `--duration-enter`); folds to the disc while scrolling down, back on the way up. |
 | Personas `.person-card` | `.stagger-in` (50 ms/card) · `--duration-press` · `--spring` | Glass cards enter with the shared stagger; tap = `press-scale`; hover (pointer only) lifts the rim. |

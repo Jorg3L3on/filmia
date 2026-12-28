@@ -12,7 +12,6 @@ import {
   parseGuess,
   votesLine,
   pickEstrenos,
-  previousMonth,
   ratingToTenths,
   resolveOnOf,
 } from "@/lib/juegos/estrenos/core";
@@ -71,7 +70,6 @@ describe("Quiniela de estrenos · rules (FIL-I55-1)", () => {
 
   it("months", () => {
     assert.deepEqual(monthBounds("2027-02"), { from: "2027-02-01", to: "2027-02-28" });
-    assert.equal(previousMonth("2027-01"), "2026-12");
   });
 
   it("picks the month's most popular releases still open, keeping the ones already picked", () => {

@@ -27,6 +27,3 @@ export const flattenTitle = <T extends UserTitle>(row: RowWithCatalog<T>): Flatt
   delete fields.updatedAt;
   return { ...personal, ...fields, catalogId: shared.id } as FlattenedTitle<T>;
 };
-
-export const flattenTitles = <T extends UserTitle>(rows: RowWithCatalog<T>[]) =>
-  rows.map((row) => flattenTitle(row));

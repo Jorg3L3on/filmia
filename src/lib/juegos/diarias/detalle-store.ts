@@ -101,11 +101,6 @@ export const openDetalle = async (userId: string, now = new Date(), sources = de
   return opened.status === "ok" ? { status: "ok", view: await viewOf(opened.partida) } : opened;
 };
 
-export const readDetalleView = async (userId: string, partidaId: string) => {
-  const partida = await readOwnPartida(userId, DETALLE_ID, partidaId);
-  return partida ? viewOf(partida) : null;
-};
-
 /** Today's round as the person would find it, without starting it (`partidaId` is empty until they do). */
 export const peekDetalle = async (userId: string, now = new Date(), sources = defaultSources): Promise<DetalleView | null> => {
   const partida = await peekDiaria({ userId, juego: DETALLE_ID, now, build: buildWith(sources) });

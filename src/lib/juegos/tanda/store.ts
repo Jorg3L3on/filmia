@@ -14,7 +14,6 @@ import {
   answeredLens,
   dealtLens,
   epochLabel,
-  epochOfTomorrow,
   epochsOfDay,
   isSeenAnswer,
   mondayOf,
@@ -122,9 +121,6 @@ export const readTanda = async (userId: string, now = new Date()) => {
   const day = tandaDayOf(now);
   return stateOf(day, await dayEvents(userId, day));
 };
-
-/** Tomorrow's epoch label, «1985–1999», for the Corte (FIL-I80-2). */
-export const tandaTomorrowEpoch = (now = new Date()) => epochLabel(epochOfTomorrow(tandaDayOf(now)));
 
 /**
  * The days (`YYYY-MM-DD`) of this Mexico City week on which the person answered at least one card,

@@ -43,9 +43,6 @@ export const runNight = async (
   return { steps: out, seconds: Math.round((clock() - started) / 1000) };
 };
 
-/** Whether a job result says the switch was not on (for the summary line). */
-export const gateClosed = (summary: JobSummary) => summary.state === "off" || summary.state === "no-key" || summary.state === "paused";
-
 /** One Claude job inside the waiting loop (FIL-60). */
 export type AiLoopJob = { name: string; run: () => Promise<JobSummary> };
 

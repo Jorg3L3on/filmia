@@ -11,12 +11,10 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 
 export {
-  DIARY_MONTH_NAME,
-  DIARY_STAGE_NAME,
   POSTER_TRANSITION_PREFIX,
   posterTransitionName,
 } from "@/lib/motion-ids";
-export { cascadeStyle, staggerStyle } from "@/lib/motion-style";
+export { staggerStyle } from "@/lib/motion-style";
 
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 

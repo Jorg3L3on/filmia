@@ -1,6 +1,5 @@
-import { and, eq } from "drizzle-orm";
-import { catalog, db, titles, type CatalogRow, type Platform, type TitleKind } from "@/db";
-import { flattenTitle } from "@/lib/catalog";
+import { eq } from "drizzle-orm";
+import { catalog, db, type CatalogRow, type Platform, type TitleKind } from "@/db";
 import { getOwnedTitleIdByTmdb, resolvePreviewCatalog } from "@/lib/catalog-preview";
 import { loadTitleById, loadTitles, loadWatchlist } from "@/lib/queries";
 import { matchWatchProviderPlatform } from "@/lib/streaming-platforms";
@@ -108,12 +107,3 @@ export const resolveTitleRef = async (userId: string, ref: string): Promise<Reso
 /** The person's Title (flattened, with its own lists) for a resolved reference, if they have it. */
 export const loadOwnTitle = async (userId: string, resolved: ResolvedTitle) =>
   resolved.titleId ? ((await loadTitleById(userId, resolved.titleId)) ?? null) : null;
-
-/** Title id → catalog row for the person's own titles (writes that start from a Title id). */
-export const loadOwnTitleRow = async (userId: string, titleId: string) => {
-  const row = await db.query.titles.findFirst({
-    where: and(eq(titles.id, titleId), eq(titles.userId, userId)),
-    with: { catalog: true },
-  });
-  return row ? flattenTitle(row) : null;
-};
