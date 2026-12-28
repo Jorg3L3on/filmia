@@ -1,14 +1,18 @@
+import "@/components/ver-juntos/ver-juntos.css";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { addSuggestionToList, chooseTonight, clearTonight } from "@/app/actions/juntos";
 import { EmptyState } from "@/components/EmptyState";
 import { NavLabel } from "@/components/NavOriginTracker";
 import { PageHeader } from "@/components/PageHeader";
-import { PendingSubmit } from "@/components/PendingSubmit";
 import { PlatformLogo } from "@/components/PlatformLogo";
 import { PosterImage } from "@/components/PosterImage";
 import { PersonAvatar } from "@/components/lists/PersonAvatar";
+import { FilterTabs } from "@/components/juntos/FilterTabs";
+import { JuntosResults, JuntosView } from "@/components/juntos/JuntosView";
+import { TonightForm } from "@/components/juntos/TonightForm";
 import { WatchingToggle } from "@/components/juntos/WatchingToggle";
+import { juntosHref, type JuntosFilter } from "@/components/juntos/view";
 import { cn } from "@/lib/cn";
 import { canWatchTogether, deciders, parseWatching } from "@/lib/group-access";
 import { chosenOfList, loadWatchTogether, type GroupView } from "@/lib/group-store";
@@ -22,29 +26,9 @@ export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Qué vemos juntos" } as const;
 
-type Filter = "todas" | "lista" | "nuevas";
-
-const FILTERS: { value: Filter; label: string }[] = [
-  { value: "todas", label: "Todas" },
-  { value: "lista", label: "De la lista" },
-  { value: "nuevas", label: "Nuevas" },
-];
-
-const parseFilter = (value: string | string[] | undefined): Filter => {
+const parseFilter = (value: string | string[] | undefined): JuntosFilter => {
   const raw = Array.isArray(value) ? value[0] : value;
   return raw === "lista" || raw === "nuevas" ? raw : "todas";
-};
-
-const hrefFor = (listId: string, watching: readonly string[], filter: Filter, anyPlatform = false) => {
-  const params = new URLSearchParams();
-  params.set("ven", watching.join(","));
-  if (filter !== "todas") {
-    params.set("filtro", filter);
-  }
-  if (anyPlatform) {
-    params.set("plataformas", "todas");
-  }
-  return `/listas/${listId}/juntos?${params.toString()}`;
 };
 
 const runtime = (minutes: number | null) => {
@@ -90,13 +74,6 @@ export default async function WatchTogetherPage({
     chosenOfList(id),
   ]);
 
-  const toggle = (personId: string) => {
-    const next = watchingIds.includes(personId)
-      ? watchingIds.filter((other) => other !== personId)
-      : [...watchingIds, personId];
-    // Order as in Miembros, so the URL does not depend on tap order.
-    return candidates.map((person) => person.id).filter((other) => next.includes(other));
-  };
   // «a Leo y a ti»: the viewer is «ti», everyone gets their own «a».
   const watchingNames = (() => {
     const names = candidates
@@ -114,7 +91,12 @@ export default async function WatchTogetherPage({
       : [];
 
   return (
-    <div className="mx-auto w-full max-w-xl space-y-6 py-2">
+    <JuntosView
+      listId={list.id}
+      candidates={candidates.map((person) => person.id)}
+      current={{ watching: watchingIds, filter, anyPlatform }}
+      className="mx-auto w-full max-w-xl space-y-6 py-2"
+    >
       <NavLabel label={`Listas · ${list.name} · Qué vemos juntos`} />
       <PageHeader
         title="Qué vemos juntos"
@@ -128,43 +110,32 @@ export default async function WatchTogetherPage({
       />
 
       <section aria-labelledby="ven-hoy" className="space-y-2">
-        <h2 id="ven-hoy" className="text-xs font-semibold uppercase tracking-[0.14em] text-fog">
+        <h2 id="ven-hoy" className="text-sm font-medium uppercase tracking-[0.18em] text-[#c3cad0]">
           Ven hoy
         </h2>
         <div className="flex flex-wrap gap-2">
-          {candidates.map((person) => {
-            const on = watchingIds.includes(person.id);
-            const next = toggle(person.id);
-            return (
-              <WatchingToggle
-                key={person.id}
-                href={hrefFor(list.id, next.length > 0 ? next : watchingIds, filter, anyPlatform)}
-                on={on}
-                label={person.id === userId ? "Tú" : personFirstName(person.name)}
-              >
-                <PersonAvatar person={person} size={28} className={on ? undefined : "opacity-50"} />
-                {person.id === userId ? "Tú" : personFirstName(person.name)}
-              </WatchingToggle>
-            );
-          })}
+          {candidates.map((person) => (
+            <WatchingToggle key={person.id} personId={person.id} label={person.id === userId ? "Tú" : personFirstName(person.name)}>
+              <PersonAvatar person={person} size={28} />
+            </WatchingToggle>
+          ))}
         </div>
       </section>
 
       {chosen ? (
-        <div className="flex items-center gap-3 rounded-3xl border border-white/20 bg-white/[0.06] p-3">
+        <div className="vj-panel is-elegida flex items-center gap-3 p-3">
           <div className="w-11 shrink-0 overflow-hidden rounded-lg">
             <PosterImage name={chosen.name} posterPath={chosen.posterPath} tmdbSize="w185" sizes="44px" />
           </div>
           <p className="min-w-0 flex-1 text-sm text-paper">
-            <span className="block text-xs font-semibold uppercase tracking-[0.12em] text-fog">Vamos con esta</span>
-            <span className="block truncate font-semibold">{chosen.name}</span>
+            <span className="block text-sm text-[#d3d9de]">Vamos con esta</span>
+            <span className="block font-serif text-lg leading-tight">{chosen.name}</span>
           </p>
-          <form action={clearTonight.bind(null, list.id)}>
-            <PendingSubmit idleLabel="Ya no" pendingLabel="…" variant="ghost" size="sm" />
-          </form>
+          <TonightForm action={clearTonight.bind(null, list.id)} idleLabel="Ya no" pendingLabel="Quitando…" failed="No se pudo quitar" />
         </div>
       ) : null}
 
+      <JuntosResults className="space-y-6">
       {!enough ? (
         <EmptyState
           title="Elige al menos a 2"
@@ -185,70 +156,53 @@ export default async function WatchTogetherPage({
         <EmptyState
           title="Nada en sus plataformas"
           description="Lo que mejor les queda no está hoy en sus plataformas en México. Puedes ver en otras plataformas o cambiar quién ve hoy arriba."
-          actionHref={hrefFor(list.id, watchingIds, filter, true)}
+          actionHref={juntosHref(list.id, { watching: watchingIds, filter, anyPlatform: true })}
           actionLabel="Ver en otras plataformas"
         />
       ) : data?.result.status === "ok" ? (
         <>
-          <p className="text-xs text-fog">
+          <p className="text-sm text-[#c3cad0]">
             {data.ratedTotal} calificaciones · {data.listCount} en la lista
             {data.sharedPlatforms.length > 0
               ? ` · ${data.sharedPlatforms.length === 1 ? "1 plataforma" : `${data.sharedPlatforms.length} plataformas`} en común`
               : ""}
           </p>
           {data.cold.length > 0 ? (
-            <p className="rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2 text-sm text-fog">
+            <p className="vj-panel px-4 py-3 text-sm text-paper">
               {joinEs(data.cold.map((person) => (person.id === userId ? "Tú" : person.name)))}{" "}
               {data.cold.length > 1 ? "aún no tienen" : "aún no tiene"} suficientes calificaciones: no entra en el orden.
             </p>
           ) : null}
           {data.result.relaxed ? (
-            <p className="rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2 text-sm text-fog">
+            <p className="vj-panel px-4 py-3 text-sm text-paper">
               A alguien no le va a encantar ninguna; estas son las que menos le cuestan.
             </p>
           ) : null}
           {anyPlatform ? (
-            <p className="text-sm text-fog">
+            <p className="text-sm text-[#c3cad0]">
               Incluye lo que no está en sus plataformas.{" "}
-              <Link href={hrefFor(list.id, watchingIds, filter)} replace scroll={false} className="text-paper underline">
+              <Link href={juntosHref(list.id, { watching: watchingIds, filter, anyPlatform: false })} replace scroll={false} className="vidrio-toque relative font-semibold text-paper underline underline-offset-4">
                 Solo sus plataformas
               </Link>
             </p>
           ) : null}
           {data.result.platformsUnknown ? (
-            <p className="text-sm text-fog">
+            <p className="text-sm text-[#c3cad0]">
               Nadie de los que ven hoy marcó sus plataformas: no filtramos por dónde verla.{" "}
-              <Link href="/perfil" className="text-paper underline">
+              <Link href="/perfil" className="vidrio-toque relative font-semibold text-paper underline underline-offset-4">
                 Mis plataformas
               </Link>
             </p>
           ) : null}
 
-          <nav aria-label="Filtrar propuestas" className="flex gap-2">
-            {FILTERS.map((option) => (
-              <Link
-                key={option.value}
-                href={hrefFor(list.id, watchingIds, option.value, anyPlatform)}
-                replace
-                scroll={false}
-                aria-current={filter === option.value ? "page" : undefined}
-                className={cn(
-                  "rounded-full border px-3 py-1 text-xs font-semibold",
-                  filter === option.value
-                    ? "border-paper/30 bg-white/10 text-paper"
-                    : "border-white/10 text-fog hover:text-paper",
-                )}
-              >
-                {option.label}
-              </Link>
-            ))}
-          </nav>
+          <FilterTabs />
+
 
           {picks.length === 0 ? (
             <EmptyState
               title={filter === "lista" ? "Nada de la lista" : "Sin sugerencias nuevas"}
               description="Con este filtro no queda nada. Prueba con «Todas»."
-              actionHref={hrefFor(list.id, watchingIds, "todas")}
+              actionHref={juntosHref(list.id, { watching: watchingIds, filter: "todas", anyPlatform })}
               actionLabel="Ver todas"
             />
           ) : (
@@ -260,7 +214,8 @@ export default async function WatchTogetherPage({
           )}
         </>
       ) : null}
-    </div>
+      </JuntosResults>
+    </JuntosView>
   );
 }
 
@@ -269,56 +224,42 @@ const PickRow = ({ pick, rank, listId, hero }: { pick: GroupView; rank: number; 
   const meta = [film.year, film.director, runtime(film.runtimeMinutes)].filter(Boolean).join(" · ");
   return (
     <li
-      className={cn(
-        "rounded-3xl border p-3",
-        film.chosen ? "border-white/40 bg-white/[0.07]" : "border-white/[0.08] bg-white/[0.03]",
-      )}
+      className={cn("vj-panel p-3", film.chosen && "is-elegida")}
     >
       <div className="flex gap-3">
         <Link
           href={`/titulos/${film.catalogId}`}
-          className={cn("shrink-0 overflow-hidden rounded-xl", hero ? "w-24" : "w-16")}
+          className={cn("shrink-0 self-start overflow-hidden rounded-xl", hero ? "w-24" : "w-16")}
           aria-label={`Abrir ${film.name}`}
         >
           <PosterImage name={film.name} posterPath={film.posterPath} tmdbSize={hero ? "w342" : "w185"} sizes={hero ? "96px" : "64px"} />
         </Link>
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex items-baseline gap-2">
-            <span className="font-serif text-lg text-fog tabular-nums">{rank}</span>
-            <Link href={`/titulos/${film.catalogId}`} className={cn("min-w-0 font-semibold text-paper", hero ? "text-lg" : "text-[15px]")}>
+            <span className="font-serif text-lg text-[#c3cad0] tabular-nums">{rank}</span>
+            <Link href={`/titulos/${film.catalogId}`} className={cn("vidrio-toque relative min-w-0 font-serif leading-tight text-paper", hero ? "text-2xl" : "text-xl")}>
               {film.name}
             </Link>
           </div>
-          {meta ? <p className="text-xs text-fog">{meta}</p> : null}
+          {meta ? <p className="text-sm text-[#c3cad0]">{meta}</p> : null}
           <div className="flex flex-wrap items-center gap-1.5">
-            {pick.inList ? (
-              <span className="rounded-full border border-white/15 bg-white/[0.06] px-2 py-0.5 text-[11px] font-semibold text-paper">
-                En la lista
-              </span>
-            ) : (
-              <span
-                className="rounded-full border px-2 py-0.5 text-[11px] font-semibold"
-                style={{ borderColor: "rgb(var(--reco-rgb) / 0.55)", color: "var(--reco)" }}
-              >
-                Sugerencia nueva
-              </span>
-            )}
+            <span className="vj-etiqueta">{pick.inList ? "En la lista" : "Sugerencia nueva"}</span>
             {pick.platforms.map((platform) => (
-              <span key={platform} className="inline-flex items-center gap-1 text-[11px] text-fog">
+              <span key={platform} className="inline-flex items-center gap-1.5 text-sm text-[#c3cad0]">
                 <PlatformLogo platform={platform} size={18} />
                 {PLATFORM_SERVICE_LABEL[platform]}
               </span>
             ))}
             {pick.offPlatforms
               ? pick.availableOn.map((platform) => (
-                  <span key={platform} className="inline-flex items-center gap-1 text-[11px] text-fog opacity-70">
+                  <span key={platform} className="inline-flex items-center gap-1.5 text-sm text-[#c3cad0] opacity-80">
                     <PlatformLogo platform={platform} size={18} />
                     {PLATFORM_SERVICE_LABEL[platform]}
                   </span>
                 ))
               : null}
             {pick.offPlatforms ? (
-              <span className="text-[11px] text-fog">
+              <span className="text-sm text-[#c3cad0]">
                 {pick.availableOn.length > 0 ? "· no la tienen" : "No está en sus plataformas"}
               </span>
             ) : null}
@@ -328,36 +269,39 @@ const PickRow = ({ pick, rank, listId, hero }: { pick: GroupView; rank: number; 
               <li key={reason.text}>{reason.text}</li>
             ))}
             {film.addedBySelf ? (
-              <li className="text-fog">La agregaste tú</li>
+              <li className="text-[#c3cad0]">La agregaste tú</li>
             ) : film.addedBy ? (
-              <li className="text-fog">La agregó {film.addedBy}</li>
+              <li className="text-[#c3cad0]">La agregó {film.addedBy}</li>
             ) : null}
           </ul>
           {pick.vetoedBy.length > 0 ? (
-            <p className="text-xs text-fog">A alguien le queda lejos de su gusto.</p>
+            <p className="text-sm text-[#c3cad0]">A alguien le queda lejos de su gusto.</p>
           ) : null}
         </div>
       </div>
-      <div className="mt-3 flex justify-end gap-2">
+      <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
         {pick.inList ? null : (
-          <form action={addSuggestionToList.bind(null, listId, film.catalogId)}>
-            <PendingSubmit idleLabel="A la lista" pendingLabel="Agregando…" variant="secondary" size="sm" />
-          </form>
+          <TonightForm
+            action={addSuggestionToList.bind(null, listId, film.catalogId)}
+            idleLabel="A la lista"
+            pendingLabel="Agregando…"
+            failed="No se pudo agregar"
+          />
         )}
         {film.chosen ? (
           // The pick stays where it is in the order (UX-15): marked, with a way to change it.
           <>
-            <span className="self-center rounded-full bg-accent/15 px-2.5 py-1 text-xs font-semibold text-accent">
-              Esta noche ✓
-            </span>
-            <form action={clearTonight.bind(null, listId)}>
-              <PendingSubmit idleLabel="Cambiar" pendingLabel="…" variant="ghost" size="sm" />
-            </form>
+            <span className="vj-etiqueta">Esta noche ✓</span>
+            <TonightForm action={clearTonight.bind(null, listId)} idleLabel="Cambiar" pendingLabel="Quitando…" failed="No se pudo cambiar" />
           </>
         ) : (
-          <form action={chooseTonight.bind(null, listId, film.catalogId)}>
-            <PendingSubmit idleLabel="Vamos con esta" pendingLabel="Marcando…" size="sm" />
-          </form>
+          <TonightForm
+            action={chooseTonight.bind(null, listId, film.catalogId)}
+            idleLabel="Vamos con esta"
+            pendingLabel="Marcando…"
+            failed="No se pudo marcar"
+            main
+          />
         )}
       </div>
     </li>

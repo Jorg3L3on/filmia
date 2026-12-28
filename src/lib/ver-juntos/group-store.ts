@@ -66,7 +66,7 @@ export const joinGroupRoom = async (
   // One statement takes the seat only while one is free; the check after it settles two people racing for the last one.
   await db.execute(sql`
     INSERT INTO "VerJuntosMember" ("id", "roomId", "voter", "userId", "guestKey", "name", "joinedAt")
-    SELECT ${id}, ${room.id}, ${id}, ${who.userId ?? null}, ${who.userId ? null : (who.guestKey ?? null)}, ${name}, ${now}
+    SELECT ${id}, ${room.id}, ${id}, ${who.userId ?? null}, ${who.userId ? null : (who.guestKey ?? null)}, ${name}, ${now.toISOString()}::timestamp
     WHERE (SELECT count(*) FROM "VerJuntosMember" WHERE "roomId" = ${room.id}) < ${Math.min(room.capacity, GROUP_MAX)}
   `);
   const seats = await db
@@ -80,6 +80,8 @@ export const joinGroupRoom = async (
     await db.delete(verJuntosMembers).where(eq(verJuntosMembers.id, id));
     return { ok: false, reason: "llena" };
   }
+  // A room made while the catalog was thin gets its cards now; one that has them is left alone.
+  await buildDeck(room.id).catch(() => undefined);
   return { ok: true, roomId: room.id };
 };
 

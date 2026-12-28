@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { db, verJuntosRooms } from "@/db";
+import { isExpired } from "@/lib/ver-juntos/core";
 import { buildDeck } from "@/lib/ver-juntos/deck-store";
 import { loadGroupResult, type Viewer } from "@/lib/ver-juntos/group-result-store";
 
@@ -10,7 +11,7 @@ import { loadGroupResult, type Viewer } from "@/lib/ver-juntos/group-result-stor
  */
 export const startGroupRound = async (roomId: string, viewer: Viewer, seenRound: number): Promise<{ ok: boolean; started: boolean }> => {
   const room = await db.query.verJuntosRooms.findFirst({ where: eq(verJuntosRooms.id, roomId) });
-  if (!room) return { ok: false, started: false };
+  if (!room || isExpired(room.expiresAt, new Date())) return { ok: false, started: false };
   const result = await loadGroupResult(roomId, viewer);
   if (result.state === "sin-sala") return { ok: false, started: false };
   if (room.round > seenRound) return { ok: true, started: false };

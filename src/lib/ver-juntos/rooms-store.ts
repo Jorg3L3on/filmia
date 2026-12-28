@@ -1,7 +1,9 @@
-import { and, desc, eq, gt, or } from "drizzle-orm";
-import { db, users, verJuntosRooms } from "@/db";
-import { GUEST_NAME, type OpenRoom, type RoomProgress, type Voter } from "@/lib/ver-juntos/core";
+import { and, desc, eq, gt, inArray, or } from "drizzle-orm";
+import { db, users, verJuntosMembers, verJuntosRooms } from "@/db";
+import { GUEST_NAME, type OpenRoom, type RoomProgress, type RoomState, type Voter } from "@/lib/ver-juntos/core";
 import { buildDeck, rebuildDeckOnJoin } from "@/lib/ver-juntos/deck-store";
+import { MIN_FINISHED_FOR_RESULT } from "@/lib/ver-juntos/group";
+import { loadGroupRoom, type GroupFace } from "@/lib/ver-juntos/group-store";
 import { createRoomInvite, inviteLinkPath, joinRoomByToken, type Joiner } from "@/lib/ver-juntos/invite";
 import { loadRoomStatus } from "@/lib/ver-juntos/match-store";
 
@@ -35,16 +37,50 @@ export const loadRoomLink = async (roomId: string): Promise<string | null> => {
 /** How many open rooms «Tus salas» lists. */
 export const OPEN_ROOMS_LIMIT = 10;
 
-/** FIL-IDEA46 · the rooms of this account that have not expired, newest first, with the step each is on. */
+/** The step a group room is on for the person looking at it (FIL-141). */
+export const groupStateOf = (faces: readonly Pick<GroupFace, "answered" | "total" | "me">[]): RoomState => {
+  const done = (face: Pick<GroupFace, "answered" | "total">) => face.total > 0 && face.answered >= face.total;
+  const mine = faces.find((face) => face.me);
+  if (!mine || !done(mine)) return faces.length < 2 ? "esperando-invitado" : "votando";
+  return faces.filter(done).length >= MIN_FINISHED_FOR_RESULT ? "resultado" : "esperando-al-otro";
+};
+
+const openGroupRoom = async (room: typeof verJuntosRooms.$inferSelect, userId: string): Promise<OpenRoom> => {
+  const [member] = await db
+    .select({ id: verJuntosMembers.id })
+    .from(verJuntosMembers)
+    .where(and(eq(verJuntosMembers.roomId, room.id), eq(verJuntosMembers.userId, userId)));
+  const faces = (await loadGroupRoom(room.id, member?.id ?? null))?.faces ?? [];
+  return {
+    id: room.id,
+    partner: null,
+    group: faces.length,
+    state: groupStateOf(faces),
+    round: room.round,
+    expiresAt: room.expiresAt.toISOString(),
+  };
+};
+
+/** FIL-IDEA46 · the rooms of this account that have not expired, newest first, with the step each is on. FIL-141: also the groups they entered. */
 export const loadOpenRooms = async (userId: string, now = new Date()): Promise<OpenRoom[]> => {
   const rows = await db
     .select()
     .from(verJuntosRooms)
-    .where(and(or(eq(verJuntosRooms.hostUserId, userId), eq(verJuntosRooms.guestUserId, userId)), gt(verJuntosRooms.expiresAt, now)))
+    .where(
+      and(
+        or(
+          eq(verJuntosRooms.hostUserId, userId),
+          eq(verJuntosRooms.guestUserId, userId),
+          inArray(verJuntosRooms.id, db.select({ id: verJuntosMembers.roomId }).from(verJuntosMembers).where(eq(verJuntosMembers.userId, userId))),
+        ),
+        gt(verJuntosRooms.expiresAt, now),
+      ),
+    )
     .orderBy(desc(verJuntosRooms.createdAt))
     .limit(OPEN_ROOMS_LIMIT);
   return Promise.all(
     rows.map(async (room) => {
+      if (room.capacity > 2) return openGroupRoom(room, userId);
       const viewer: Voter = room.hostUserId === userId ? "host" : "guest";
       const otherId = viewer === "host" ? room.guestUserId : room.hostUserId;
       const [status, other] = await Promise.all([
@@ -55,6 +91,7 @@ export const loadOpenRooms = async (userId: string, now = new Date()): Promise<O
       return {
         id: room.id,
         partner,
+        group: null,
         state: status?.state ?? "esperando-invitado",
         round: room.round,
         expiresAt: room.expiresAt.toISOString(),
