@@ -108,7 +108,7 @@ export const SearchShortcuts = ({
         dragDismiss
         portal
       >
-        <SheetHandle />
+        <SheetHandle className="mt-3" />
         <div className="px-5 pb-6 pt-2" data-no-sheet-drag>
           <p id={listsTitleId} className="sr-only">
             {listsFor ? `Listas de ${listsFor.name}` : "Listas"}

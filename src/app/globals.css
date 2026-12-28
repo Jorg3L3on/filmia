@@ -992,8 +992,14 @@ body {
   }
 }
 
-/* Sheet or keyboard: sit 12 px under the safe area so the sheet's primary stays clear. */
+/* Someone is typing: the bottom dock steps aside instead of riding on the keyboard (FIL-139). */
+html[data-keyboard-open] [data-bottom-dock] {
+  visibility: hidden;
+}
+
+/* Sheet, keyboard or Para ti: sit 12 px under the safe area so the sheet's primary stays clear. */
 html[data-sheet-open] .toast-host,
+.toast-host[data-top],
 .toast-host[data-keyboard="open"] {
   top: calc(0.75rem + env(safe-area-inset-top));
   bottom: auto;

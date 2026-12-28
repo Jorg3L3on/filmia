@@ -12,6 +12,7 @@ import type { SearchResultFacts } from "@/lib/search-result-facts";
 import type { TmdbCatalogResult } from "@/lib/tmdb";
 import { diaryDayLabel } from "@/lib/title-preview";
 import { focusRing, glassRowClass } from "@/lib/ui";
+import { useBackToClose } from "@/lib/use-back-to-close";
 
 /** How the menu opened: a touch hold skips the focus ring (FIL-I22-1); mouse, pen and keyboard get it. */
 export type SearchMenuVia = "touch" | "pointer";
@@ -109,6 +110,7 @@ export const SearchRowMenu = ({
    * menu stays open until a real tap or click outside (FIL-I22-1).
    */
   const scrimPointerRef = useRef<number | null>(null);
+  useBackToClose(target != null, onClose);
 
   useEffect(() => {
     if (!target) {

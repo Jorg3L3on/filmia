@@ -168,7 +168,8 @@ export const sheetAlignClass: Record<SheetAlign, string> = {
   center: "fixed inset-0 flex items-end justify-center sm:items-center",
 };
 
-export const sheetOverlayClass = "absolute inset-0 bg-black/50";
+/** Longer than the screen: Safari slides the page up for the keyboard and what is below shows. */
+export const sheetOverlayClass = "absolute inset-x-0 top-0 -bottom-[60vh] bg-black/50";
 
 /** Raises a bottom sheet above the iOS keyboard; `--keyboard-inset` is set by Sheet from visualViewport. */
 export const sheetKeyboardLiftStyle = { paddingBottom: "var(--keyboard-inset, 0px)" } as const;
@@ -176,7 +177,7 @@ export const sheetKeyboardLiftStyle = { paddingBottom: "var(--keyboard-inset, 0p
 /** Floating glass sheet: lifted off the edges on mobile like the dock, centered from sm. */
 export const sheetPanelClass = (className?: string) =>
   cn(
-    "glass-panel glass-sheet liquid-glass relative z-10 mx-1.5 mb-1.5 flex w-[calc(100%-0.75rem)] max-w-lg max-h-[min(92dvh,calc(100dvh-env(safe-area-inset-top)-0.75rem-var(--keyboard-inset,0px)))] flex-col overflow-hidden rounded-sheet border pb-[max(1rem,env(safe-area-inset-bottom))] sheet-rise sm:mx-0 sm:w-full",
+    "glass-panel glass-sheet liquid-glass relative z-10 mx-1.5 mb-1.5 flex w-[calc(100%-0.75rem)] max-w-lg max-h-[min(92dvh,calc(100dvh-env(safe-area-inset-top)-0.75rem-var(--keyboard-height,0px)))] flex-col overflow-hidden rounded-sheet border pb-[max(1rem,env(safe-area-inset-bottom))] sheet-rise sm:mx-0 sm:w-full",
     className,
   );
 

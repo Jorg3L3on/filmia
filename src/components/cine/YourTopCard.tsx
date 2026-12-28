@@ -55,7 +55,7 @@ export const YourTopCard = ({ year, top, watched, past = false, topHref = null, 
   const label = yourTopLabel(year);
   const sheet = (
     <Sheet open={open} onClose={() => setOpen(false)} labelledBy={titleId} align="bottom" layer="top" portal>
-      <SheetHandle />
+      <SheetHandle className="mt-3" />
       {open ? (
         <YearTopBuilder
           key={top?.titleIds.join(",") ?? "new"}
