@@ -12,6 +12,7 @@ import {
   type PideProposal,
 } from "@/lib/pide/request";
 import type { PedidoSummary } from "@/lib/pide/pedidos";
+import { fitsWants, readWants, wantsSomething, type PideFacts } from "@/lib/pide/wants";
 import type { WatchProvidersMxData } from "@/lib/watch-providers";
 
 /**
@@ -29,6 +30,10 @@ import type { WatchProvidersMxData } from "@/lib/watch-providers";
  * When the person describes or names one title, Claude marks which one it is (`match`). That title
  * is shown whatever they did with it and wherever it is: watched, dismissed, another kind, outside
  * their platforms, even off every service in Mexico. Finding it is the answer, so no second call.
+ *
+ * FIL-157 · when the request names a length or a genre, each title's runtime and genres (`facts`)
+ * are read before it is shown and what does not fit is left out; the second call says which. The
+ * scores still follow after the title, and any other request waits for nothing.
  */
 
 export const PIDE_MIN = 3;
@@ -96,9 +101,11 @@ export type PideDeps = {
   platforms: readonly Platform[];
   /** What the card draws, read once the title is known to be in Mexico. Optional: without it the title goes bare. */
   details?: (title: PideTitle) => Promise<PideDetails | null>;
+  /** Runtime and genres, read before the title is out when the request names a length or a genre (FIL-157). */
+  facts?: (title: Pick<PideTitle, "tmdbId" | "kind">) => Promise<PideFacts | null>;
 };
 
-export type PideStats = { proposed: number; notFound: number; notInMexico: number; excluded: number; calls: number; found: number };
+export type PideStats = { proposed: number; notFound: number; notInMexico: number; excluded: number; calls: number; found: number; unfit: number };
 
 export type PideOutcome = { titles: PideTitle[]; stats: PideStats };
 
@@ -111,7 +118,7 @@ export const parseTitleKey = (key: unknown): { kind: TitleKind; tmdbId: number }
   return match ? { kind: match[1] === "S" ? "SERIES" : "MOVIE", tmdbId: Number(match[2]) } : null;
 };
 
-type Checked = { kind: "ok"; title: PideTitle } | { kind: "notFound" | "notInMexico" | "excluded"; label: string };
+type Checked = { kind: "ok"; title: PideTitle; label: string } | { kind: "notFound" | "notInMexico" | "excluded"; label: string };
 
 const findHit = async (proposal: PideProposal, deps: PideDeps) => {
   const wanted = { title: proposal.title, originalTitle: proposal.originalTitle, year: proposal.year };
@@ -135,6 +142,7 @@ const check = async (proposal: PideProposal, rank: number, deps: PideDeps): Prom
   if (!where) return { kind: "notInMexico", label };
   return {
     kind: "ok",
+    label,
     title: {
       key,
       tmdbId: hit.tmdbId,
@@ -164,7 +172,7 @@ export const runPide = async (
   onTitle: (title: PideTitle) => void = () => undefined,
   onDetails: (key: string, details: PideDetails) => void = () => undefined,
 ): Promise<PideOutcome | null> => {
-  const stats: PideStats = { proposed: 0, notFound: 0, notInMexico: 0, excluded: 0, calls: 0, found: 0 };
+  const stats: PideStats = { proposed: 0, notFound: 0, notInMexico: 0, excluded: 0, calls: 0, found: 0, unfit: 0 };
   const titles: PideTitle[] = [];
   const keys = new Set<string>();
   let rank = 0;
@@ -185,6 +193,10 @@ export const runPide = async (
     );
   };
   const seeking = context.text.trim().length > 0;
+  const wants = readWants(context.text, context.history);
+  const picky = wantsSomething(wants);
+  /** Claude read the words as one title they are looking for: its candidates and what is like them are not measured. */
+  let searching = false;
   const mineOnly = context.scope === "mine" && deps.platforms.length > 0;
   // They asked for one title and it is here: that is the answer, however few came with it.
   const enough = () => titles.some((title) => title.match) || (mineOnly ? titles.filter(isMine).length >= PIDE_MINE_MIN : titles.length >= PIDE_MIN);
@@ -193,21 +205,34 @@ export const runPide = async (
     const started = new Set<string>();
     const checks: Array<Promise<void>> = [];
     const missing: string[] = [];
+    const unfit: string[] = [];
     const take = (given: PideProposal) => {
       // Nobody is looking for a title when nothing was typed («Hoy», «sorpréndeme»).
       const proposal: PideProposal = seeking || !given.match ? given : { title: given.title, originalTitle: given.originalTitle, year: given.year, kind: given.kind, why: given.why };
       if (started.has(proposalKey(proposal))) return;
       started.add(proposalKey(proposal));
+      searching ||= proposal.match === true;
+      const measured = picky && !searching;
       stats.proposed++;
       const place = rank++;
       checks.push(
-        check(proposal, place, deps).then((item) => {
+        check(proposal, place, deps).then(async (item) => {
           if (item.kind !== "ok") {
             stats[item.kind]++;
             if (item.kind !== "excluded") missing.push(item.label);
             return;
           }
           if (keys.has(item.title.key) || !(item.title.match || kindFits(context.kind, item.title))) return;
+          if (measured && deps.facts) {
+            const facts = await deps.facts(item.title).catch(() => null);
+            if (facts && !fitsWants(wants, item.title.kind, facts)) {
+              stats.unfit++;
+              unfit.push(item.label);
+              return;
+            }
+            // The same title under another name may have arrived meanwhile.
+            if (keys.has(item.title.key)) return;
+          }
           keys.add(item.title.key);
           if (item.title.match) stats.found++;
           titles.push(item.title);
@@ -233,6 +258,7 @@ export const runPide = async (
       ...current,
       shown: [...context.shown, ...titles.map(labelOf)],
       unavailable: [...current.unavailable, ...missing],
+      ...(unfit.length > 0 ? { unfit } : {}),
       ...(mineOnly ? { elsewhere: titles.filter((title) => !isMine(title)).map(labelOf) } : {}),
     };
   }
