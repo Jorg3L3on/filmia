@@ -53,7 +53,7 @@ export const TitlePosterRail = ({
                 className={posterFrame}
               />
             </SharedPoster>
-            <p className="mt-1.5 truncate font-serif text-sm text-paper">{item.name}</p>
+            <p className="mt-1.5 break-words font-serif text-sm leading-tight text-paper">{item.name}</p>
           </Link>
         ))}
       </PosterRail>

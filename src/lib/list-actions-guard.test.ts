@@ -29,6 +29,8 @@ const EXPECTED: Record<string, Record<string, string>> = {
     addTitleToList: "via addTitleToListFor",
     removeTitleFromList: "via removeFromListFor",
     restoreTitleToList: "restoreToListFor(userId, row)",
+    moveTitleToList: 'listAccessOrThrow(userId, fromListId, "edit_items")',
+    undoMoveToList: "restoreTitleToList(undo)",
     toggleTitleInList: 'requireListAccess(listId, "edit_items")',
     moveListItem: 'requireListAccess(listId, "edit_items")',
     reorderList: 'requireListAccess(listId, "edit_items")',

@@ -73,7 +73,7 @@ export const CinePageSkeleton = () => (
         {[-1, 1].map((side) => (
           <span
             key={side}
-            className="cine-carrusel-lugar h-[456px] rounded-3xl bg-[#151a1f]"
+            className="cine-carrusel-lugar h-[calc(344px+var(--cine-pie,112px))] rounded-3xl bg-[#151a1f]"
             style={{ transform: `translateX(${side * 276}px) translateY(18px) rotate(${side * 4}deg) scale(.9)` }}
           />
         ))}

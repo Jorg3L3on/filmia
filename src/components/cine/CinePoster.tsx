@@ -91,11 +91,11 @@ export const CinePoster = ({
             </span>
           ) : null}
         </div>
-        <p className="mt-2.5 font-serif text-base font-semibold leading-[19px] tracking-[-0.02em] text-paper [overflow-wrap:anywhere]">
+        <p className="mt-2.5 font-serif text-base font-semibold leading-[1.188] tracking-[-0.02em] text-paper [overflow-wrap:anywhere]">
           {film.name}
         </p>
         <DirectorCredit directors={film.directors} />
-        {caption ? <p className="mt-1 text-sm leading-[18px] text-[#c4cad1]">{caption}</p> : null}
+        {caption ? <p className="mt-1 text-sm leading-[1.286] text-[#c4cad1]">{caption}</p> : null}
       </Link>
       {bell ? <BellButton film={film} /> : null}
       {after}
@@ -111,9 +111,9 @@ const DirectorCredit = ({ directors }: { directors: CineFilm["directors"] }) => 
   }
   const more = directors.length - 1;
   return (
-    <div aria-hidden="true" className="mt-1.5 flex min-w-0 items-center gap-1.5 text-sm leading-[18px] text-[#c4cad1]">
+    <div aria-hidden="true" className="mt-1.5 flex min-w-0 items-center gap-1.5 text-sm leading-[1.286] text-[#c4cad1]">
       <TmdbPersonAvatar personId={first.id} name={first.name} profilePath={first.profilePath} size={24} className="cine-aro" />
-      <span className="line-clamp-2 min-w-0 [overflow-wrap:anywhere]">
+      <span className="min-w-0 [overflow-wrap:anywhere]">
         De {shortDirectorName(first.name)}
         {more > 0 ? <span className="whitespace-nowrap"> +{more}</span> : null}
       </span>

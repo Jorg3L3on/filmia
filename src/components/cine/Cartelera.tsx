@@ -152,7 +152,7 @@ export const Cartelera = ({ films: initial, total, today, header }: { films: Cin
                   <span className="relative min-w-0 flex-1">
                     <span className="line-clamp-2 font-serif text-[23px] font-semibold leading-[1.08] tracking-[-0.02em]">{item.name}</span>
                     {item.directors.length > 0 ? (
-                      <span className="mt-1.5 line-clamp-1 text-sm leading-[17px] text-[#dfe3e7]">De {directorsOf(item)}</span>
+                      <span className="mt-1.5 line-clamp-2 text-[min(0.875rem,4.4vw)] leading-[1.214] text-[#dfe3e7]">De {directorsOf(item)}</span>
                     ) : null}
                   </span>
                   <span className="cine-boleto-fecha">
@@ -198,8 +198,8 @@ export const Cartelera = ({ films: initial, total, today, header }: { films: Cin
             <PersonLink face={film.known} className="min-h-[58px] gap-3 px-1">
               <CineAvatar face={film.known} size={40} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-base font-semibold leading-[21px] tracking-[-0.01em]">{film.known.name}</span>
-                <span className="block text-sm leading-[18px] tabular-nums text-[#c4cad1]">{historyLabel(film.known.history)}</span>
+                <span className="block truncate text-base font-semibold leading-[1.312] tracking-[-0.01em]">{film.known.name}</span>
+                <span className="block text-sm leading-[1.286] tabular-nums text-[#c4cad1]">{historyLabel(film.known.history)}</span>
               </span>
               <CineIcon name="right" className="size-[17px] text-[#8a929b]" />
             </PersonLink>
@@ -243,7 +243,7 @@ export const Cartelera = ({ films: initial, total, today, header }: { films: Cin
                   <CineAvatar face={film.known} size={48} />
                   <span className="min-w-0">
                     <span className="block text-[15px] font-semibold leading-5">{film.known.name}</span>
-                    <span className="block text-sm leading-[18px] tabular-nums text-[#dfe3e7]">{historyLabel(film.known.history)}</span>
+                    <span className="block text-sm leading-[1.286] tabular-nums text-[#dfe3e7]">{historyLabel(film.known.history)}</span>
                   </span>
                 </PersonLink>
               ) : null}
@@ -292,7 +292,7 @@ export const Cartelera = ({ films: initial, total, today, header }: { films: Cin
                 </span>
                 <span className="min-w-0">
                   <span className="line-clamp-2 text-[15px] font-medium leading-[19px]">{item.name}</span>
-                  <span className="mt-[3px] block text-sm leading-[17px] text-[#c4cad1]">{weeksInTheaters(item.mxReleaseDate, today).replace(" en cines", "")}</span>
+                  <span className="mt-[3px] block text-sm leading-[1.214] text-[#c4cad1]">{weeksInTheaters(item.mxReleaseDate, today).replace(" en cines", "")}</span>
                 </span>
               </button>
             ))}

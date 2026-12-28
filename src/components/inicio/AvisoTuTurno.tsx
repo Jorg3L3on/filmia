@@ -64,9 +64,9 @@ const Mano = ({ posters }: { posters: string[] }) =>
     </span>
   );
 
-const eyebrowClass = "line-clamp-2 text-sm font-medium leading-[18px]";
+const eyebrowClass = "line-clamp-2 text-sm font-medium leading-[1.286]";
 const titleClass = "line-clamp-2 text-[0.97rem] font-semibold leading-[1.2] text-paper [overflow-wrap:anywhere]";
-const metaClass = "flex min-w-0 items-center gap-2 text-sm leading-[18px] text-[#c9ced4] tabular-nums";
+const metaClass = "flex min-w-0 items-center gap-2 text-sm leading-[1.286] text-[#c9ced4] tabular-nums";
 
 /**
  * The notice under the marquee (FIL-I85-2): a reto waiting for you (lit glass, «Responder»), one

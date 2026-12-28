@@ -76,7 +76,7 @@ export const ProfileDiary = async () => {
                 aria-label={`${label} ${date.getDate()}${isToday ? ", hoy" : ""}${titles.length > 0 ? `, ${titles.length === 1 ? "1 título visto" : `${titles.length} títulos vistos`}` : isToday ? ", registrar" : ", sin títulos"}`}
                 className={cn("flex flex-col items-center gap-1 text-center", focusRing)}
               >
-                <span className={cn("max-w-full text-sm capitalize", isToday ? "font-semibold text-paper" : "text-fog")}>
+                <span className={cn("max-w-full text-[min(0.875rem,4.4vw)] capitalize", isToday ? "font-semibold text-paper" : "text-fog")}>
                   {label}
                 </span>
                 <span className={cn("text-sm", isToday ? "font-semibold text-paper" : "text-fog")}>

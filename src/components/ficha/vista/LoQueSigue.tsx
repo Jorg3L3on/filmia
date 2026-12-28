@@ -44,7 +44,7 @@ export default async function LoQueSigue({
       <h2 id="lo-que-sigue-h" className={sectionTitleClass}>
         Lo que sigue
       </h2>
-      <article className="ficha-panel flex gap-4" data-lo-que-sigue-card>
+      <article className="ficha-panel flex flex-wrap gap-4" data-lo-que-sigue-card>
         <Link
           href={previewFichaHref("MOVIE", film.tmdbId)}
           className={cn("w-24 shrink-0 self-start rounded-lg", focusRing)}
@@ -52,7 +52,7 @@ export default async function LoQueSigue({
         >
           <PosterImage name={film.name} posterPath={film.posterPath} className="rounded-lg" sizes="96px" tmdbSize="w185" />
         </Link>
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <div className="flex min-w-0 flex-[1_1_8rem] flex-col gap-1.5">
           <p className="text-sm text-fog">{upcoming ? `Lo próximo de ${director}` : `Más de ${director}`}</p>
           <p className="font-serif text-lg leading-tight text-paper text-balance">{film.name}</p>
           <p className="flex flex-wrap items-center gap-2 text-sm text-fog">

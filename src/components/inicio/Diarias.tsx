@@ -48,7 +48,7 @@ export const DiariasHoy = ({ diarias }: { diarias: Diarias | null }) => {
             </span>
             <span className="flex min-h-[82px] flex-1 flex-col gap-1.5 px-2.5 pb-2.5 pt-2">
               <span className="font-serif text-[0.9375rem] font-semibold leading-[1.12] text-balance text-paper">{ficha.name}</span>
-              <span className={cn("mt-auto inline-flex items-center gap-1 self-start rounded-full px-2 py-[3px] text-sm font-semibold leading-[18px] tabular-nums", TONO[ficha.tono])}>{ficha.estado}</span>
+              <span className={cn("mt-auto inline-flex items-center gap-1 self-start rounded-full px-2 py-[3px] text-sm font-semibold leading-[1.286] tabular-nums", TONO[ficha.tono])}>{ficha.estado}</span>
             </span>
           </Link>
         ))}

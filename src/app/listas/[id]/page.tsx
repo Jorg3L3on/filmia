@@ -26,6 +26,7 @@ import {
   emptyStateForList,
   isFixedListSlug,
   isSeriesStatusListSlug,
+  moveTargets,
   WATCHLIST_SLUG,
 } from "@/lib/lists";
 import { slugify } from "@/lib/labels";
@@ -47,7 +48,7 @@ import { buttonClass, focusRing } from "@/lib/ui";
 import { listShareText } from "@/lib/share-card";
 import { sharePath } from "@/lib/share-token";
 import { parseDeckCard } from "@/lib/nav-origin";
-import { getListById, getTitleOptionsOutsideList, getUserStreamingPlatforms } from "@/lib/queries";
+import { getAssignableLists, getListById, getTitleOptionsOutsideList, getUserStreamingPlatforms } from "@/lib/queries";
 import { resolveCatalogAvailability } from "@/lib/streaming-platforms";
 import { tmdbCatalogKey } from "@/lib/tmdb-search-catalog";
 import { catalogHref, parseMinePlatforms } from "@/lib/catalog-href";
@@ -99,10 +100,11 @@ const ListDetail = async ({
   const kindFilter = parseKindFilter(query.kind);
   const platforms = parsePlatformFilters(query.platform);
   const sort = parseCatalogOrder(query.sort);
-  const [list, availableTitles, userPlatforms] = await Promise.all([
+  const [list, availableTitles, userPlatforms, assignable] = await Promise.all([
     getListById(id),
     getTitleOptionsOutsideList(id),
     getUserStreamingPlatforms(),
+    getAssignableLists(),
   ]);
 
   if (!list) {
@@ -375,6 +377,7 @@ const ListDetail = async ({
           <MissingStreamingDataNote count={catalog.missingCache} />
           <ListTitlesView
             listId={automatic || !canEditItems ? undefined : list.id}
+            moveLists={moveTargets(assignable, list.id)}
             items={visibleItems}
             platforms={platforms}
             initialCardId={parseDeckCard(query.carta)}

@@ -75,7 +75,7 @@ export const SearchBestResult = ({ result, titleId, status, rows, query }: Searc
           <span className="mt-1 line-clamp-3 font-serif text-[23px] leading-7 tracking-[-0.015em] text-pretty break-words text-paper">
             <MatchText parts={markMatch(result.name, query)} />
           </span>
-          <SearchOriginalTitle result={result} query={query} className="mt-0.5 font-serif text-sm leading-[18px] text-paper/80" />
+          <SearchOriginalTitle result={result} query={query} className="mt-0.5 font-serif text-sm leading-[1.286] text-paper/80" />
           <SearchFactsBlock result={result} facts={facts} className="mt-1.5" />
         </span>
       </Link>

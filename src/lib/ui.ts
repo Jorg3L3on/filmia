@@ -1,7 +1,7 @@
 import { cn } from "@/lib/cn";
 
 export const focusRing =
-  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
 export const fieldClass =
   "vidrio-campo min-h-11 w-full rounded-xl px-3.5 py-2.5 text-base text-paper placeholder:text-[#b6bec5] aria-invalid:border-danger sm:text-sm";
@@ -75,12 +75,11 @@ export const pillActionClass = {
 export const wellClass =
   "rounded-2xl border border-white/15 bg-linear-to-b from-white/[0.075] to-white/[0.03] shadow-card";
 
-export const cardClass =
-  "rounded-2xl border border-white/15 bg-linear-to-b from-white/[0.075] to-white/[0.03] shadow-card";
+export const cardClass = "vidrio-panel";
 
 /** List row surface: glass rim + translucent fill, no backdrop blur (rows repeat). Pair with an aura bloom. */
 export const glassRowClass =
-  "liquid-glass relative isolate overflow-hidden rounded-2xl border border-white/15 bg-linear-to-b from-white/[0.075] to-white/[0.03] shadow-card";
+  "liquid-glass relative isolate overflow-hidden rounded-2xl border border-white/15 border-t-white/35 bg-linear-to-b from-white/[0.09] to-white/[0.035] shadow-card";
 
 /*
  * Glass recipes (ported from MiCasa). One recipe per surface — reuse, don't
@@ -111,7 +110,7 @@ export const glassGroupDividerClass = "mx-0.5 h-4 w-px bg-white/25";
 export const glassPillClass = "liquid-glass liquid-glass-pill rounded-full";
 
 export const eyebrowClass =
-  "text-xs font-medium uppercase tracking-[0.18em] text-fog";
+  "text-sm font-medium uppercase tracking-[0.14em] text-fog";
 
 export const posterFrame =
   "overflow-hidden rounded-poster bg-well shadow-[0_10px_24px_rgba(0,0,0,0.45)]";

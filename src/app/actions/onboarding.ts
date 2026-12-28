@@ -6,6 +6,8 @@ import { catalogIdOfOwnTitle, catalogIdOfTitle, deleteOwnListItemsOfTitle } from
 import { refreshSessionUser } from "@/lib/auth";
 import { upsertTitleFromTmdbForUser } from "@/lib/add-title-from-tmdb";
 import { catalogEnrichmentPatch } from "@/lib/catalog-enrich-core";
+import { isNeverShown } from "@/lib/gusto/never-list";
+import { readNeverList } from "@/lib/gusto/store";
 import { ensureDefaultLists, FAVORITAS_SLUG, WATCHLIST_SLUG } from "@/lib/lists";
 import { resolveTitleMetadata } from "@/lib/metadata";
 import { isOnboardingStepId, needsQuickPicks, type OnboardingStepId } from "@/lib/onboarding/steps";
@@ -276,12 +278,18 @@ export const getOnboardingSuggestions = async (
   if (platforms.length === 0 && !options.popularFallback) {
     return [];
   }
-  const [suggestions, library] = await Promise.all([
+  const [suggestions, library, neverList] = await Promise.all([
     getPlatformSuggestions(platforms),
     getOnboardingLibrary(userId),
+    readNeverList(userId),
   ]);
   const exclude = new Set([...excludeTmdbIds, ...library.map((entry) => entry.tmdbId)]);
-  return suggestions.filter((item) => !exclude.has(item.tmdbId));
+  // What they just marked in «¿Qué no ves nunca?» is not offered one step later (FIL-152).
+  return suggestions.filter(
+    (item) =>
+      !exclude.has(item.tmdbId) &&
+      !isNeverShown(neverList, { ...item, genres: item.genreIds.map((id) => ({ id })), keywords: [] }),
+  );
 };
 
 export const getOnboardingLibraryForUser = async () => {

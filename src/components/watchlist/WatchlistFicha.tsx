@@ -207,20 +207,21 @@ const WatchlistFichaImpl = ({
               </span>
             ) : null}
           </div>
-          <div className="min-w-0 flex-1 space-y-1 pt-0.5">
+          {/* With very large letters the column is under 11rem and its lines wrap instead of being cut. */}
+          <div className="@container min-w-0 flex-1 space-y-1 pt-0.5">
             {lead ? (
               <span className="block text-sm font-medium text-fog">{lead}</span>
             ) : null}
-            <span className="ficha-title line-clamp-2 block font-medium text-paper">
+            <span className="ficha-title line-clamp-2 block break-words @max-[11rem]:line-clamp-none font-medium text-paper">
               <span className="sr-only">{rank}. </span>
               {ficha.name}
             </span>
-            <OriginalTitle name={ficha.name} originalName={ficha.originalName} className="text-sm text-mist" />
-            <span className="block truncate text-sm text-mist">
+            <OriginalTitle name={ficha.name} originalName={ficha.originalName} className="text-sm text-mist @max-[11rem]:whitespace-normal" />
+            <span className="block truncate text-sm text-mist @max-[11rem]:whitespace-normal">
               {ranked ? ficha.meta : `${sortedRankLabel(rank)} · ${ficha.meta}`}
             </span>
             {ficha.genres.length > 0 ? (
-              <span className="block truncate text-sm text-paper/70">{ficha.genres.join(" · ")}</span>
+              <span className="block truncate text-sm text-paper/70 @max-[11rem]:whitespace-normal">{ficha.genres.join(" · ")}</span>
             ) : null}
             <WatchlistFichaChips
               imdbRating={ficha.imdbRating}

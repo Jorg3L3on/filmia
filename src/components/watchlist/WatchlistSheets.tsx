@@ -2,7 +2,7 @@
 
 import { MarkWatchedSheet } from "@/components/MarkWatchedSheet";
 import { WatchlistFichaMenu } from "@/components/watchlist/WatchlistFichaMenu";
-import { WatchlistMoveSheet } from "@/components/watchlist/WatchlistMoveSheet";
+import { MoveToListSheet } from "@/components/lists/MoveToListSheet";
 import { WatchlistNoteSheet } from "@/components/watchlist/WatchlistNoteSheet";
 import type { FichaView, MoveList } from "@/components/watchlist/types";
 import type { QueuePlace } from "@/lib/queue-place";
@@ -100,8 +100,9 @@ export const WatchlistSheets = ({
       }}
     />
     <WatchlistNoteSheet ficha={noteTarget} onClose={onCloseNote} onSave={onSaveNote} />
-    <WatchlistMoveSheet
-      ficha={moveTarget}
+    <MoveToListSheet
+      title={moveTarget}
+      from="Quiero ver"
       lists={moveLists}
       onClose={onCloseMove}
       onPick={(ficha, list) => {

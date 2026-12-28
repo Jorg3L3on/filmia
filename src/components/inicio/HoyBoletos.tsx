@@ -104,7 +104,7 @@ const BoletoCard = ({ boleto, index }: { boleto: Boleto; index: number }) => (
       <span className="absolute inset-x-0 bottom-0 flex h-[72px] items-center gap-2 pl-3 pr-2.5">
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="line-clamp-2 font-serif text-[1.0625rem] font-semibold leading-[1.15] text-paper [overflow-wrap:anywhere]">{boleto.name}</span>
-          <span className="mt-0.5 truncate text-sm leading-[18px] text-[#b6bec5] tabular-nums">{boleto.linea}</span>
+          <span className="mt-0.5 truncate text-sm leading-[1.286] text-[#b6bec5] tabular-nums">{boleto.linea}</span>
         </span>
         <Flecha activo={boleto.activo} />
       </span>

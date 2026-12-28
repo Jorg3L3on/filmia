@@ -52,7 +52,7 @@ const DeckAvailabilityMark = ({
           size={20}
           className="ring-1 ring-white/25"
         />
-        <span className="truncate text-[10px] font-semibold uppercase tracking-wider text-white">
+        <span className="truncate text-sm font-semibold text-white">
           {PLATFORM_SERVICE_LABEL[platform]}
         </span>
       </div>
@@ -378,7 +378,7 @@ export const DeckCard = memo(function DeckCard({
         data-coverflow-face
         style={{ "--deal-i": index } as CSSProperties}
         className={cn(
-          "coverflow-card-face relative block h-full cursor-inherit overflow-hidden bg-surface [&_img]:pointer-events-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+          "coverflow-card-face relative block h-full cursor-inherit overflow-hidden bg-surface [&_img]:pointer-events-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
           cinematic
             ? "rounded-[22px] border-0"
             : "rounded-poster border",
@@ -417,9 +417,9 @@ export const DeckCard = memo(function DeckCard({
           <span
             data-deck-imdb-badge
             aria-label={imdbLabel}
-            className="pointer-events-none absolute left-2.5 top-2.5 z-10 inline-flex items-center gap-1 rounded-full bg-black/85 px-2 py-0.5 text-[11px] font-semibold leading-none text-white shadow-[0_2px_8px_rgba(0,0,0,0.45)] ring-1 ring-white/15 backdrop-blur-[2px]"
+            className="pointer-events-none absolute left-2.5 top-2.5 z-10 inline-flex items-center gap-1 rounded-full bg-black/85 px-2 py-0.5 text-sm font-semibold leading-none text-white shadow-[0_2px_8px_rgba(0,0,0,0.45)] ring-1 ring-white/15 backdrop-blur-[2px]"
           >
-            <span className="text-[10px] text-star" aria-hidden>
+            <span className="text-sm text-star" aria-hidden>
               ★
             </span>
             <span>
@@ -463,17 +463,19 @@ export const DeckCard = memo(function DeckCard({
             className="coverflow-card-caption absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-3 pb-3 pt-10"
           >
             <DeckAvailabilityMark title={title} platform={availabilityPlatform} />
-            <p className="truncate text-[10px] uppercase tracking-wider text-white/70">
+            <p className="truncate text-sm text-white/80">
               {TITLE_KIND_LABEL[title.kind]}
               {title.year ? ` · ${title.year}` : ""}
             </p>
             <p className="truncate font-serif text-sm leading-tight text-white">
               {title.name}
             </p>
-            <p className="truncate text-xs text-star">
-              {formatRating(title.rating)}
-              {imdbLabel ? ` · ${imdbLabel}` : ""}
-            </p>
+            {/* Your rating in gold, or IMDb's in white: both do not fit under a poster. */}
+            {title.rating != null ? (
+              <p className="truncate text-sm text-star">{formatRating(title.rating)}</p>
+            ) : imdbLabel ? (
+              <p className="truncate text-sm text-white/80">{imdbLabel}</p>
+            ) : null}
           </div>
         ) : null}
       </Link>

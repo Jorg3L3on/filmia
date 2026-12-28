@@ -54,7 +54,7 @@ export const PosterRailSkeleton = ({
 export type DiarySkeletonMode = "picks" | "deck" | "grid" | "calendar";
 
 const skeletonWellClass =
-  "rounded-2xl border border-line bg-surface/40 p-3 sm:p-4";
+  "vidrio-panel p-3 sm:p-4";
 
 export const FormPageSkeleton = ({
   label = "Cargando formulario",
@@ -248,7 +248,7 @@ export const WatchlistBodySkeleton = ({
 }: SkeletonProps) => (
   <div className="space-y-4" aria-busy="true" aria-label={label}>
     <WatchlistFiltersSkeleton />
-    <div className="-mx-4 flex gap-4 border-y border-line/60 bg-surface/40 px-4 py-4 sm:mx-0 sm:rounded-card sm:border sm:px-6 sm:py-5">
+    <div className="vidrio-panel flex gap-4 px-4 py-4 sm:px-6 sm:py-5">
       <ShimmerBlock className="aspect-[2/3] w-[min(30vw,132px)] shrink-0 rounded-poster" />
       <div className="min-w-0 flex-1 space-y-2.5 pt-1">
         <ShimmerBlock className="h-3 w-28 rounded-full" />
@@ -265,7 +265,7 @@ export const WatchlistBodySkeleton = ({
     </div>
     <div className="space-y-2.5">
       {Array.from({ length: 4 }, (_, index) => (
-        <div key={index} className={cn(skeletonWellClass, "flex gap-3 p-2.5")}>
+        <div key={index} className={cn(skeletonWellClass, "flex h-[163px] gap-3 overflow-hidden p-2.5")}>
           <ShimmerBlock className="aspect-[2/3] w-16 shrink-0 rounded-poster" />
           <div className="min-w-0 flex-1 space-y-2 pt-0.5">
             <ShimmerBlock className="h-4 w-3/5 rounded-full" />

@@ -124,7 +124,7 @@ const YearStepBody = ({
                   item.imdbRating != null ? (
                     <ImdbBadge rating={item.imdbRating} compact />
                   ) : item.voteAverage != null ? (
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-star" title={`TMDB ${item.voteAverage.toFixed(1)}/10`}>
+                    <span className="inline-flex items-center gap-1 text-sm font-semibold text-star" title={`TMDB ${item.voteAverage.toFixed(1)}/10`}>
                       <span aria-hidden="true">★</span>
                       {item.voteAverage.toFixed(1)}
                     </span>

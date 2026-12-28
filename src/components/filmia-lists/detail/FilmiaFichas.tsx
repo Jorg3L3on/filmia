@@ -378,7 +378,7 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
               <BackButton compact fallback={{ href: "/listas", label: "Listas" }} />
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <p className="truncate font-serif text-[17px] leading-tight font-semibold text-paper">{list.name}</p>
-                <p className="flex items-center gap-1.5 text-xs text-[#a3abb3] tabular-nums">
+                <p className="flex items-center gap-1.5 text-sm text-[#b6bec5] tabular-nums">
                   <span>
                     <span className="font-semibold text-paper">{two(Math.min(active, Math.max(0, count - 1)) + 1)}</span> / {two(count)}
                   </span>
@@ -514,7 +514,7 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
                   <span className={cn("absolute inset-0 block", dragging ? "transition-none" : cn("transition-transform", EASE))} style={{ transform: `translateY(${clamp(index - pos, -2, 2) * -6}%) scale(1.14)` }}>
                     <PosterImage name={item.name} posterPath={item.posterPath} sizes="(max-width: 640px) 112px, 300px" tmdbSize="w500" ratio="fill" className="h-full rounded-none" priority={Math.abs(d) <= 1} />
                   </span>
-                  <span className="absolute left-1.5 top-1.5 rounded-full bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-paper backdrop-blur sm:left-3 sm:top-3 sm:px-2 sm:text-xs">{two(index + 1)}</span>
+                  <span className="absolute left-1.5 top-1.5 rounded-full bg-black/60 px-1.5 py-0.5 text-sm font-semibold leading-none tabular-nums text-paper backdrop-blur sm:left-3 sm:top-3 sm:px-2 sm:text-xs">{two(index + 1)}</span>
                   {seen.has(item.catalogId) ? (
                     <span role="img" aria-label="Vista" className="absolute right-1.5 top-1.5 grid size-[18px] place-items-center rounded-full bg-white text-ink shadow-[0_0_0_2px_rgb(14_17_20/0.7)] sm:right-3 sm:top-3 sm:size-6">
                       <svg aria-hidden width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
@@ -523,7 +523,7 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
                     </span>
                   ) : null}
                   {d === 0 && href ? (
-                    <span className="absolute bottom-2 right-2 hidden rounded-full bg-black/60 px-2.5 py-1 text-xs font-medium text-paper backdrop-blur sm:block">Ver ficha ↗</span>
+                    <span className="absolute bottom-2 right-2 hidden rounded-full bg-black/60 px-2.5 py-1 text-sm font-medium text-paper backdrop-blur sm:block">Ver ficha ↗</span>
                   ) : null}
                 </>
               );
@@ -594,7 +594,7 @@ export const FilmiaFichas = ({ slug, items: all, editHref = null, hasPlatforms =
                       <span aria-hidden className="grid size-10 place-items-center vidrio text-2xl leading-none sm:size-14 sm:text-3xl">
                         +
                       </span>
-                      <span className="text-xs font-semibold text-paper sm:text-base">Añadir películas</span>
+                      <span className="text-sm font-semibold text-paper sm:text-base">Añadir películas</span>
                     </button>
                   );
                 })()}
@@ -764,8 +764,8 @@ const Ficha = ({ item, index, count, cta }: { item: FilmiaListTitle; index: numb
                 <li key={`${person.role}-${person.id}`} className="w-[4.5rem] shrink-0 sm:w-24">
                   <Link href={buildPersonSearchHref({ personId: person.id, role: person.role, name: person.name })} className={cn("flex flex-col items-center gap-1.5 rounded-xl text-center", focusRing)}>
                     <PersonFaceCircle name={person.name} profilePath={person.profilePath} sizes="96px" className="size-14 bg-well sm:size-20" initialsClassName="text-sm" />
-                    <span className="line-clamp-2 text-xs font-medium leading-tight text-paper">{person.name}</span>
-                    {person.detail ? <span className={cn("line-clamp-2 text-xs leading-tight", person.crew ? "font-semibold text-paper" : "text-fog")}>{person.detail}</span> : null}
+                    <span className="line-clamp-2 text-sm font-medium leading-tight text-paper">{person.name}</span>
+                    {person.detail ? <span className={cn("line-clamp-2 text-sm leading-tight", person.crew ? "font-semibold text-paper" : "text-fog")}>{person.detail}</span> : null}
                   </Link>
                 </li>
               ))}

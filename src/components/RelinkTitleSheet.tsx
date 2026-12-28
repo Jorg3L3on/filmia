@@ -143,7 +143,7 @@ const RelinkSheetBody = ({
       overlayLabel="Cerrar cambiar ficha"
       dragDismiss
       portal
-      panelClassName="max-h-[min(40rem,88dvh)]"
+      panelClassName="max-h-[min(40rem,88dvh,calc(100dvh_-_env(safe-area-inset-top)_-_0.75rem_-_var(--keyboard-height,0px)))]"
     >
       <div className="flex flex-col items-center px-5 pt-3">
         <SheetHandle className="sm:hidden" />

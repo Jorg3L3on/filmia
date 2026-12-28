@@ -228,7 +228,7 @@ export const PersonTopNav = ({
     !results && hydrated && origin && pathOf(origin.href) !== "/buscar";
 
   return (
-    <div className="flex items-center justify-between gap-3">
+    <div className="nav-sobre-foto flex items-center justify-between gap-3">
       {results ? (
         <button
           type="button"

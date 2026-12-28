@@ -95,7 +95,7 @@ export const PeopleRail = ({ items }: { items: readonly PeopleRailItem[] }) => {
               {person.detail ? (
                 <span
                   className={cn(
-                    "-mt-1.5 line-clamp-2 text-sm leading-snug text-fog",
+                    "-mt-1.5 break-words text-sm leading-snug text-fog",
                   )}
                 >
                   {person.detail}

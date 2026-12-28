@@ -24,6 +24,7 @@ export const CoverflowDeck = ({
   titles: incomingTitles,
   className,
   listId,
+  moveLists,
   variant = "page",
   onActiveChange,
   footer = "full",
@@ -50,6 +51,7 @@ export const CoverflowDeck = ({
   const [lightLeakKey, setLightLeakKey] = useState(0);
   const cardMenu = useListCardMenu({
     listId,
+    moveLists,
     enabled: footer === "list" && !isSheet,
     onHide: handleHide,
     onRestore: handleRestore,
@@ -186,18 +188,15 @@ export const CoverflowDeck = ({
           "relative min-w-0 cursor-grab select-none outline-none",
           (footer === "list" || footer === "tonight") && !isSheet ? "touch-pan-y" : "touch-none overscroll-none",
           isSheet
-            ? "overflow-visible bg-transparent px-0 pb-2 pt-1 focus-visible:ring-2 focus-visible:ring-accent/60"
+            ? "overflow-visible bg-transparent px-0 pb-2 pt-1 focus-visible:ring-2 focus-visible:ring-white/60"
             : cinematic
               ? "coverflow-cinematic flex min-h-0 flex-1 flex-col overflow-visible border-0 bg-transparent px-0 py-0 outline-none ring-0"
-              : "overflow-hidden px-1 pb-[4.5rem] pt-4 focus-visible:ring-2 focus-visible:ring-accent/60 sm:px-8 sm:pb-24 sm:pt-14",
+              : "overflow-hidden px-1 pb-[4.5rem] pt-4 focus-visible:ring-2 focus-visible:ring-white/60 sm:px-8 sm:pb-24 sm:pt-14",
         )}
       >
         <div
           ref={stageRef}
-          className={cn(
-            "relative mx-auto w-full",
-            cinematic && "coverflow-cinematic-stage",
-          )}
+          className={cn("relative mx-auto w-full", cinematic && "coverflow-cinematic-stage")}
           style={{
             height: stageHeightPx,
             perspective: cinematic ? "1400px" : "1200px",

@@ -4,9 +4,6 @@ import type { SharedCompat } from "@/lib/compat-store";
 import { tmdbPosterUrl } from "@/lib/tmdb";
 import { OG_COLORS, OgPoster, ogImageSrc } from "@/components/share/og";
 
-/** Affinity lilac (globals.css `--affinity`): the % is always in it. */
-export const OG_AFFINITY = "#c9b2ff";
-
 export const loadCompatPosters = (shared: SharedCompat, size: "w342" | "w500") =>
   Promise.all(
     shared.card.bothLove.slice(0, 3).map(async (film) => ({
@@ -46,7 +43,7 @@ export const CompatCardBody = ({
         maxWidth: story ? 900 : 560,
       }}
     >
-      <div style={{ fontSize: story ? 40 : 26, color: OG_AFFINITY, letterSpacing: 4, textTransform: "uppercase" }}>
+      <div style={{ fontSize: story ? 40 : 26, color: OG_COLORS.fog, letterSpacing: 4, textTransform: "uppercase" }}>
         {`${shared.names[0]} × ${shared.names[1]}`}
       </div>
       <div style={{ fontSize: story ? 260 : 150, lineHeight: 1, fontWeight: 700, color: OG_COLORS.paper, marginTop: 12 }}>

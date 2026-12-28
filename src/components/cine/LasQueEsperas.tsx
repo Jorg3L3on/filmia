@@ -62,7 +62,7 @@ const Chica = ({ film, today }: { film: CineCard; today: string }) => {
       </span>
       <span className="relative min-w-0">
         <span className={cn("line-clamp-3 font-serif font-semibold tracking-[-0.02em]", film.name.length > 11 || longestWord(film.name) > 8 ? "text-[15px] leading-[17px]" : "text-[17px] leading-[19px]")}>{film.name}</span>
-        <span className="mt-[5px] block whitespace-nowrap text-sm font-semibold leading-[17px] tabular-nums text-[#e6e9ec]">{now ? "Ya en cines" : `${big} ${unit}`}</span>
+        <span className="mt-[5px] block whitespace-nowrap text-sm font-semibold leading-[1.214] tabular-nums text-[#e6e9ec]">{now ? "Ya en cines" : `${big} ${unit}`}</span>
         {director ? <span className="mt-0.5 block truncate text-sm leading-4 text-[#c4cad1]">{shortDirectorName(director.name)}</span> : null}
       </span>
     </CineFilmLink>
@@ -86,8 +86,8 @@ const Boletito = ({ film, today }: { film: CineCard; today: string }) => {
           <CineFilmLink film={film} className="cine-casa-enlace">
             <span className="line-clamp-2 font-serif text-xl font-semibold leading-[1.1] tracking-[-0.02em]">{film.name}</span>
           </CineFilmLink>
-          <span className="text-sm leading-[17px] text-[#dfe3e7]">{now ? weeksInTheaters(film.mxReleaseDate, today) : formatLongDay(film.mxReleaseDate)}</span>
-          {director ? <span className="max-w-full truncate text-sm leading-[17px] text-[#b4bbc3]">De {director.name}</span> : null}
+          <span className="text-sm leading-[1.214] text-[#dfe3e7]">{now ? weeksInTheaters(film.mxReleaseDate, today) : formatLongDay(film.mxReleaseDate)}</span>
+          {director ? <span className="max-w-full truncate text-sm leading-[1.214] text-[#b4bbc3]">De {director.name}</span> : null}
           {now ? (
             <button
               type="button"
