@@ -40,10 +40,16 @@ type SearchParams = {
 const single = (value: string | string[] | undefined) =>
   typeof value === "string" ? value : undefined;
 
+/** A real person id, or null: a broken one is a plain Buscar, with its history and start rows. */
+const personIdOf = (params: SearchParams) => {
+  const id = Number(single(params.persona));
+  return Number.isInteger(id) && id > 0 ? id : null;
+};
+
 /** `?persona=<tmdbPersonId>&rol=director|reparto|fotografia|guion|musica` → the person view. */
 const loadPersonView = async (params: SearchParams): Promise<PersonViewState | null> => {
-  const personId = Number(single(params.persona));
-  if (!Number.isInteger(personId) || personId <= 0) {
+  const personId = personIdOf(params);
+  if (personId === null) {
     return null;
   }
   const rawRole = single(params.rol);
@@ -51,7 +57,7 @@ const loadPersonView = async (params: SearchParams): Promise<PersonViewState | n
   const name = single(params.nombre)?.trim() || null;
   const outcome = await loadPersonFilmography(personId, role);
   if (!outcome.ok) {
-    return { kind: "error", error: outcome.error, personId, role, name };
+    return { kind: "error", error: outcome.error, personId, role, name, missing: outcome.missing };
   }
   const data = outcome.data.person.name
     ? outcome.data
@@ -92,6 +98,7 @@ const SearchBody = async ({
     watchedDate != null ||
     (typeof params.destino === "string" && params.destino === "visto");
   const userId = await requireUserId();
+  const onPerson = personIdOf(params) !== null;
   const [existing, lists, memberships, pinnedTitleId, person, startDirectors, startArrivals, platforms, startDecades, startHistory] = await Promise.all([
     getUserTmdbIndex(),
     getAssignableLists(),
@@ -99,12 +106,12 @@ const SearchBody = async ({
     markWatched ? null : getPinnedTonightTitleId(userId),
     loadPersonView(params),
     // The start screen can come back after clearing a search, so load it unless a person is open.
-    single(params.persona) ? [] : getFavoriteDirectors(userId).catch(() => []),
-    single(params.persona) ? [] : getStartArrivals(userId).catch(() => []),
+    onPerson ? [] : getFavoriteDirectors(userId).catch(() => []),
+    onPerson ? [] : getStartArrivals(userId).catch(() => []),
     getUserStreamingPlatforms().catch(() => []),
-    single(params.persona) ? [] : getDecadeTitles(userId).catch(() => []),
+    onPerson ? [] : getDecadeTitles(userId).catch(() => []),
     // «Tu historial» (FIL-IDEA44): skipped in Diario mode and while a person is open.
-    markWatched || single(params.persona) ? EMPTY_BUSCAR_HISTORY : getBuscarHistory(userId),
+    markWatched || onPerson ? EMPTY_BUSCAR_HISTORY : getBuscarHistory(userId),
   ]);
 
   return (

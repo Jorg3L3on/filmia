@@ -134,6 +134,9 @@ const INFRA_LEAK = /TMDB_API_KEY|\.env\b|api[_-]?key/i;
 const hideInfraDump = (message: string) =>
   INFRA_LEAK.test(message) ? TMDB_UNAVAILABLE_COPY : message;
 
+/** TMDB answered that there is nothing with that id: asking again changes nothing (FIL-149). */
+export const isMissingInTmdb = (error: unknown) => error instanceof TmdbRequestError && error.status === 404;
+
 export const tmdbErrorMessage = (error: unknown) => {
   if (error instanceof TmdbRequestError) {
     if (

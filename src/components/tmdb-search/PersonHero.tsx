@@ -130,14 +130,16 @@ export const PersonHero = ({
       ) : null}
       {nav ? <div className="persona-hero-nav">{nav}</div> : null}
       <div className="persona-hero-text">
-        <h2 ref={nameRef} className="persona-name font-serif" style={{ "--name-len": longest } as CSSProperties}>
-          {parts.map((part, index) => (
-            <span key={index} className="block">
-              {part}
-              {index < parts.length - 1 ? " " : null}
-            </span>
-          ))}
-        </h2>
+        {name ? (
+          <h2 ref={nameRef} className="persona-name font-serif" style={{ "--name-len": longest } as CSSProperties}>
+            {parts.map((part, index) => (
+              <span key={index} className="block">
+                {part}
+                {index < parts.length - 1 ? " " : null}
+              </span>
+            ))}
+          </h2>
+        ) : null}
         {line ? <p className="persona-line">{line}</p> : null}
         {children}
       </div>
@@ -149,6 +151,8 @@ export const PersonHero = ({
 export const useScrolledPast = (
   ref: RefObject<HTMLElement | null>,
   offset: number,
+  /** Watches again when this changes: the element was not there, or is another one. */
+  key = "",
 ) => {
   const [past, setPast] = useState(false);
   useEffect(() => {
@@ -168,7 +172,7 @@ export const useScrolledPast = (
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [ref, offset]);
+  }, [ref, offset, key]);
   return past;
 };
 
@@ -205,10 +209,13 @@ const noopSubscribe = () => () => {};
 export const PersonTopNav = ({
   results,
   onBackToResults,
+  searchHref,
 }: {
   /** The search behind this person («Resultados de "x"»), when there is one. */
   results: string | null;
   onBackToResults: () => void;
+  /** Where the search disc goes: Buscar, still on the Diario day when there is one. */
+  searchHref: string;
 }) => {
   const router = useRouter();
   const { origin, label, action } = useNavOrigin();
@@ -262,7 +269,7 @@ export const PersonTopNav = ({
       )}
       {/* Wider screens keep «Buscar» in the header. */}
         <Link
-          href="/buscar"
+          href={searchHref}
           aria-label="Buscar"
           onClick={() => dockSearch.requestFocus()}
           className={cn(personaDiscClass, "sm:hidden")}

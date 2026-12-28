@@ -420,4 +420,16 @@ describe("buildPersonSearchHref", () => {
       "/buscar?persona=1&rol=reparto",
     );
   });
+
+  it("keeps the chip and the Diario day of the search it was opened from (FIL-149)", () => {
+    assert.equal(
+      buildPersonSearchHref({ personId: 1, role: "reparto", query: "", mode: "titles", kind: "SERIES", watchedDate: "2026-12-20", watchedDestination: true }),
+      "/buscar?tipo=serie&persona=1&rol=reparto&fecha=2026-12-20&destino=visto",
+    );
+    // «Persona» wins over the kind chip, and logging today has no date.
+    assert.equal(
+      buildPersonSearchHref({ personId: 1, role: "reparto", mode: "person", kind: "SERIES", watchedDestination: true }),
+      "/buscar?tipo=persona&persona=1&rol=reparto&destino=visto",
+    );
+  });
 });

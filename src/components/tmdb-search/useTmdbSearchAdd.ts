@@ -2,14 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState, useTransition } from "react";
-import { retargetCurrentNav } from "@/components/NavOriginTracker";
+import { retargetCurrentNav, useNavOrigin } from "@/components/NavOriginTracker";
 import { useTmdbDiscoverSearch } from "@/components/tmdb-search/useTmdbDiscoverSearch";
 import { useTmdbTitleActions } from "@/components/tmdb-search/useTmdbTitleActions";
 import { titleMatchesKind } from "@/lib/catalog-filters";
 import type { SelectableList } from "@/lib/list-selection";
 import type { TmdbCatalogResult } from "@/lib/tmdb";
 import type { UserTmdbEntry } from "@/lib/queries";
-import { buildPersonSearchHref, type DirectorHit, type PersonRole } from "@/lib/person-filmography";
+import { pageKeyOf } from "@/lib/nav-origin";
+import { buildPersonSearchHref, type DirectorHit, type PersonRole, type PersonSearchContext } from "@/lib/person-filmography";
 import { buildSearchHref, type SearchKind, type SearchMode } from "@/lib/search-session";
 
 type UseTmdbSearchAddArgs = {
@@ -74,7 +75,9 @@ export const useTmdbSearchAdd = ({
         mode,
         kind: kindRef.current,
       });
-      window.history.replaceState(window.history.state, "", href);
+      // `null`, not the old state: Next takes the new address as its own. With the old one it put
+      // the first address back when it refreshed after a save, and the search was gone (FIL-149).
+      window.history.replaceState(null, "", href);
     },
     [defaultDestination, watchedDate],
   );
@@ -139,6 +142,15 @@ export const useTmdbSearchAdd = ({
   const [pendingPerson, setPendingPerson] = useState<PendingPerson | null>(null);
   const [isOpeningPerson, startOpenPerson] = useTransition();
 
+  /** What a person's page keeps of the search it was opened from. */
+  const searchContext: PersonSearchContext = {
+    query,
+    mode,
+    kind: kindFilter,
+    watchedDate,
+    watchedDestination: defaultDestination === "watched",
+  };
+
   /** A person card, «Ver filmografía» or a filmography link → the person view (a real history entry). */
   const openPerson = (hit: Pick<DirectorHit, "id" | "name" | "profilePath">, role: PersonRole = "director") => {
     setPendingPerson({ ...hit, role });
@@ -148,8 +160,7 @@ export const useTmdbSearchAdd = ({
           personId: hit.id,
           role,
           name: hit.name,
-          query,
-          mode: mode === "person" ? "person" : null,
+          ...searchContext,
         }),
       );
     });
@@ -165,8 +176,7 @@ export const useTmdbSearchAdd = ({
       personId: hit.id,
       role,
       name: hit.name,
-      query,
-      mode: mode === "person" ? "person" : null,
+      ...searchContext,
     });
     setPendingPerson({ ...hit, role });
     startOpenPerson(() => {
@@ -175,15 +185,24 @@ export const useTmdbSearchAdd = ({
     });
   };
 
-  /** Leave the person view for the search results of what is typed. */
+  const { origin, action: backTo } = useNavOrigin();
+  /**
+   * Leave the person view for the search it came from: a real step back when the search is right
+   * behind (same place in the list, no page piled on top), else its address.
+   */
   const closePerson = () => {
     setPendingPerson(null);
     startOpenPerson(() => {
+      if (origin && pageKeyOf(origin.href) === "/buscar" && backTo().kind === "back") {
+        router.back();
+        return;
+      }
       router.push(
         buildSearchHref(query, {
           watchedDate,
           watchedDestination: defaultDestination === "watched",
           mode,
+          kind: kindFilter,
         }),
       );
     });
@@ -201,6 +220,7 @@ export const useTmdbSearchAdd = ({
     director,
     people,
     pendingPerson: isOpeningPerson ? pendingPerson : null,
+    searchContext,
     openPerson,
     switchPersonRole,
     closePerson,

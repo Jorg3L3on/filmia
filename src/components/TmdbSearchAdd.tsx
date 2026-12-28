@@ -105,6 +105,7 @@ export const TmdbSearchAdd = ({
     director,
     people,
     pendingPerson,
+    searchContext,
     openPerson,
     switchPersonRole,
     closePerson,
@@ -259,7 +260,7 @@ export const TmdbSearchAdd = ({
     handleQueryChange(value);
     if (person && !leavingPerson) {
       setLeavingPerson(true);
-      router.replace(buildSearchHref(value, { mode }));
+      router.replace(buildSearchHref(value, { watchedDate, watchedDestination: logMode, mode, kind: kindFilter }));
     }
   };
 
@@ -295,6 +296,7 @@ export const TmdbSearchAdd = ({
           onBack={closePerson}
           onSwitchRole={switchRole}
           hasPlatforms={hasPlatforms}
+          search={searchContext}
         />
       ) : (
         <>
@@ -333,6 +335,7 @@ export const TmdbSearchAdd = ({
                 onBack={() => undefined}
                 onSwitchRole={switchRole}
                 hasPlatforms={hasPlatforms}
+                search={searchContext}
                 embedded
               />
             ) : personResolution?.kind === "choose" || (personResolution?.kind === "none" && !error) ? (
@@ -381,7 +384,7 @@ export const TmdbSearchAdd = ({
           {/* The start screen leaves as soon as there is text: the skeleton takes its place (FIL-I22-4). */}
           {!hasSearched && !query.trim() ? (
             mode === "person" ? (
-              <PersonStart directors={startDirectors} history={startHistory} showHistory={!logMode} />
+              <PersonStart directors={startDirectors} history={startHistory} showHistory={!logMode} search={searchContext} />
             ) : (
               <BuscarStart
                 recents={recents}
@@ -392,6 +395,7 @@ export const TmdbSearchAdd = ({
                 onPickRecent={onQueryChange}
                 onClearRecents={clearRecents}
                 logDate={logMode ? watchedDate : undefined}
+                search={searchContext}
               />
             )
           ) : null}

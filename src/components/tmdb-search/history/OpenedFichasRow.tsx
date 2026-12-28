@@ -22,6 +22,15 @@ const fichaKey = (ficha: Pick<RecentFicha, "kind" | "tmdbId">) => `${ficha.kind}
 const byNewest = (a: RecentFicha, b: RecentFicha) => b.openedAt.localeCompare(a.openedAt);
 const LONG_PRESS_MS = 450;
 
+/** These saves can also answer «no» without failing on the way: that is a failure too. */
+const saved = async <T extends { ok: boolean }>(ask: Promise<T>): Promise<T> => {
+  const answer = await ask;
+  if (!answer.ok) {
+    throw new Error("Intenta de nuevo.");
+  }
+  return answer;
+};
+
 /** Películas and Series narrow the row (the chip lives in `?tipo=`, kept by replaceState). */
 const ofKind = (fichas: RecentFicha[], tipo: string | null) => {
   const kind = parseSearchKind(tipo ?? undefined);
@@ -58,7 +67,7 @@ export const OpenedFichasRow = ({ fichas }: { fichas: RecentFicha[] }) => {
 
   const putBack = (back: RecentFicha[]) => {
     showAgain(back);
-    void restoreOpenedFichas(back).catch((caught) => {
+    void saved(restoreOpenedFichas(back)).catch((caught) => {
       const gone = new Set(back.map(fichaKey));
       setShown((current) => current.filter((ficha) => !gone.has(fichaKey(ficha))));
       showActionError({ title: TOAST_COPY.couldNotUndo, description: actionErrorMessage(caught) });
@@ -73,7 +82,7 @@ export const OpenedFichasRow = ({ fichas }: { fichas: RecentFicha[] }) => {
   const forget = (ficha: RecentFicha) => {
     setArmed(null);
     setShown((current) => current.filter((other) => fichaKey(other) !== fichaKey(ficha)));
-    void forgetOpenedFicha({ kind: ficha.kind, tmdbId: ficha.tmdbId }).then(
+    void saved(forgetOpenedFicha({ kind: ficha.kind, tmdbId: ficha.tmdbId })).then(
       () =>
         showToast({
           key: "historial-fichas",
@@ -90,14 +99,14 @@ export const OpenedFichasRow = ({ fichas }: { fichas: RecentFicha[] }) => {
     const before = shown;
     setArmed(null);
     setShown([]);
-    const result = await clearOpenedFichas().catch((caught: unknown) => {
+    const result = await saved(clearOpenedFichas()).catch((caught: unknown) => {
       stillThere(before, caught);
       return null;
     });
     if (!result) {
       return;
     }
-    const removed = result.ok && result.removed.length > 0 ? result.removed : before;
+    const removed = result.removed.length > 0 ? result.removed : before;
     showToast({
       key: "historial-fichas",
       title: "Borraste «Abriste hace poco»",

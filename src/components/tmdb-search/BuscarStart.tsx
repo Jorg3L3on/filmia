@@ -13,9 +13,9 @@ import { ARRIVAL_POSTER, DecadeExplorer, PosterWall, useNewArrivals } from "@/co
 import { PLATFORM_SERVICE_LABEL } from "@/lib/labels";
 import { cn } from "@/lib/cn";
 import { staggerStyle } from "@/lib/motion";
-import { buildPersonSearchHref } from "@/lib/person-filmography";
+import { buildPersonSearchHref, type PersonSearchContext } from "@/lib/person-filmography";
 import { tmdbProfileUrl } from "@/lib/tmdb-images";
-import { diaryDayLabel } from "@/lib/title-preview";
+import { diaryDayLabel, ownedFichaHref } from "@/lib/title-preview";
 import { focusRing } from "@/lib/ui";
 
 type BuscarStartProps = {
@@ -31,6 +31,8 @@ type BuscarStartProps = {
   onClearRecents: () => void;
   /** Diario mode (FIL-I22-3): the day being logged (null = today); undefined outside Diario. */
   logDate?: string | null;
+  /** The chip and the Diario day a person opened from here keeps. */
+  search?: PersonSearchContext;
 };
 
 const initialsOf = (name: string) =>
@@ -60,7 +62,7 @@ const DirectorFace = ({ director, priority = false }: { director: StartDirector;
  * favoritas» and «Llegó a tu plataforma» as start rows (FIL-I21-8). The empty card only when
  * none of the three has anything to show.
  */
-export const BuscarStart = ({ recents, directors = [], arrivals = [], decades = [], history = EMPTY_BUSCAR_HISTORY, onPickRecent, onClearRecents, logDate }: BuscarStartProps) => {
+export const BuscarStart = ({ recents, directors = [], arrivals = [], decades = [], history = EMPTY_BUSCAR_HISTORY, onPickRecent, onClearRecents, logDate, search }: BuscarStartProps) => {
   const logging = logDate !== undefined;
   const showHistory = !logging && hasBuscarHistory(history);
   if (!showHistory && recents.length === 0 && directors.length === 0 && arrivals.length === 0 && (logging || decades.length === 0)) {
@@ -121,15 +123,15 @@ export const BuscarStart = ({ recents, directors = [], arrivals = [], decades = 
           </ul>
         </section>
       ) : null}
-      {directors.length > 0 ? <FavoriteDirectors directors={directors} /> : null}
-      {arrivals.length > 0 ? <PlatformArrivalsRow arrivals={arrivals} /> : null}
+      {directors.length > 0 ? <FavoriteDirectors directors={directors} search={search} /> : null}
+      {arrivals.length > 0 ? <PlatformArrivalsRow arrivals={arrivals} logDate={logDate} /> : null}
       {logging || decades.length === 0 ? null : <DecadeExplorer titles={decades} />}
     </div>
   );
 };
 
 /** «Llegó a tu plataforma»: Quiero ver titles that just reached one of your platforms, one tap to the ficha. */
-export const PlatformArrivalsRow = ({ arrivals }: { arrivals: StartArrival[] }) => {
+export const PlatformArrivalsRow = ({ arrivals, logDate }: { arrivals: StartArrival[]; logDate?: string | null }) => {
   const fresh = useNewArrivals(arrivals.map((arrival) => arrival.titleId));
   return (
   <section aria-labelledby="buscar-llegadas" className="space-y-3">
@@ -140,7 +142,7 @@ export const PlatformArrivalsRow = ({ arrivals }: { arrivals: StartArrival[] }) 
       {arrivals.map((arrival, index) => (
         <li key={arrival.titleId} className="person-card-in w-[6.25rem] shrink-0" style={staggerStyle(index)}>
           <Link
-            href={`/titulos/${arrival.titleId}`}
+            href={ownedFichaHref(arrival.titleId, logDate === undefined ? null : { date: logDate })}
             className={cn("group press-scale flex flex-col gap-2 rounded-2xl p-1 text-left", focusRing)}
           >
             <span className="relative block overflow-hidden rounded-xl ring-1 ring-white/10">
@@ -166,7 +168,7 @@ export const PlatformArrivalsRow = ({ arrivals }: { arrivals: StartArrival[] }) 
 };
 
 /** The Director tab before typing: the directors of your favorites, one tap to their filmography. */
-export const FavoriteDirectors = ({ directors }: { directors: StartDirector[] }) => (
+export const FavoriteDirectors = ({ directors, search }: { directors: StartDirector[]; search?: PersonSearchContext }) => (
   <section aria-labelledby="buscar-directores" className="space-y-3">
     <h2 id="buscar-directores" className="text-[11px] font-medium uppercase tracking-[0.2em] text-mist">
       Directores de tus favoritas
@@ -175,7 +177,7 @@ export const FavoriteDirectors = ({ directors }: { directors: StartDirector[] })
       {directors.map((director, index) => (
         <li key={director.id} className="person-card-in w-[5.5rem] shrink-0" style={staggerStyle(index)}>
           <Link
-            href={buildPersonSearchHref({ personId: director.id, role: "director", name: director.name })}
+            href={buildPersonSearchHref({ personId: director.id, role: "director", name: director.name, ...search })}
             className={cn("group press-scale flex flex-col items-center gap-2 rounded-2xl px-1 py-1.5 text-center", focusRing)}
           >
             {/* The first faces are the start page's LCP (FIL-I44-20). */}

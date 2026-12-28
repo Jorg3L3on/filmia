@@ -8,7 +8,7 @@ import { actionErrorMessage } from "@/lib/action-answer";
 import type { RecentPerson } from "@/lib/history/types";
 import { cn } from "@/lib/cn";
 import { staggerStyle } from "@/lib/motion";
-import { buildPersonSearchHref, isPersonRole } from "@/lib/person-filmography";
+import { buildPersonSearchHref, isPersonRole, type PersonSearchContext } from "@/lib/person-filmography";
 import { tmdbProfileUrl } from "@/lib/tmdb-images";
 import { showToast } from "@/lib/toast";
 import { showActionError, TOAST_COPY } from "@/lib/toast-alerts";
@@ -43,7 +43,7 @@ const Face = ({ person, priority }: { person: RecentPerson; priority: boolean })
  * their role («Dirección», «Actriz», «Guion»…); a tap opens their page in that role. ✕ forgets one,
  * «Borrar» the row, both with «Deshacer».
  */
-export const PeopleRow = ({ people }: { people: RecentPerson[] }) => {
+export const PeopleRow = ({ people, search }: { people: RecentPerson[]; search?: PersonSearchContext }) => {
   const [shown, setShown] = useState(people);
   const [from, setFrom] = useState(people);
   const [, startTransition] = useTransition();
@@ -135,6 +135,7 @@ export const PeopleRow = ({ people }: { people: RecentPerson[] }) => {
                 personId: person.tmdbPersonId,
                 role: isPersonRole(person.role) ? person.role : "reparto",
                 name: person.name,
+                ...search,
               })}
               className={cn("group press-scale flex flex-col items-center gap-2 rounded-2xl px-1 py-1.5 text-center", focusRing)}
             >
