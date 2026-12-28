@@ -114,9 +114,11 @@ const InicioShell = async () => {
         <AvisoTuTurno aviso={aviso} />
         <HoyBoletos boletos={boletos} />
       </div>
-      {/* Filmia's published lists (FIL-I85-7), right under «Hoy»: Hoy is mostly the one tanda, so the lists follow it. */}
+      {/* The person's own top of the year (FIL-I85-4) follows «Hoy», and Filmia's published lists (FIL-I85-7) follow it (FIL-158). */}
+      {/* One boundary for both: they show together, so the top never pushes the lists down after they are drawn. */}
       {/* Extra: with none, or a failed read, nothing is drawn. */}
       <Suspense fallback={null}>
+        <MejorDelAnoServer userId={userId} year={year} sinInvitar={mejorEnEmpezar} />
         <ListasPublicasServer userId={userId} />
       </Suspense>
       {/* Top 10 en México and «Recién llegó» (FIL-I85-3): their own boundary, so the marquee never waits. */}
@@ -126,10 +128,6 @@ const InicioShell = async () => {
           <HoyActTwoServer userId={userId} userPlatforms={decks.userPlatforms} place="inicio" />
         </Suspense>
       ) : null}
-      {/* The one list Inicio shows (FIL-I85-4). Its own boundary: a slow or failed read never holds the rest. */}
-      <Suspense fallback={null}>
-        <MejorDelAnoServer userId={userId} year={year} sinInvitar={mejorEnEmpezar} />
-      </Suspense>
       <div className="mx-auto w-full max-w-lg">
         <DiariasHoy diarias={hoy.diarias} />
         <FinDeInicio />

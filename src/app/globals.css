@@ -8290,6 +8290,21 @@ li:first-child > .lm-fila,
   border-radius: 50%;
 }
 
+/* The bookmark on the other corner (FIL-158): as big as the «+», with a finger's room around it. */
+.lm-guardar.cine-disco {
+  z-index: 1;
+  top: 6px;
+  left: 6px;
+  width: 34px;
+  height: 34px;
+}
+
+.lm-guardar::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
 .lm-disco.is-numero {
   background: #f0f2f4;
   box-shadow: 0 6px 14px -4px #000;
