@@ -33,7 +33,7 @@ export const UpcomingTimeline = ({
 
   const weeks = groupByWeek(films);
   return (
-    <ol className="space-y-5">
+    <ol>
       {weeks.map((week, index) => {
         const lead = leadDay(week.items);
         // By year and month: with a horizon over a year long, two Decembers can be neighbors (FIL-94).

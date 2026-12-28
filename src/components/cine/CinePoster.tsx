@@ -134,7 +134,8 @@ export const PremiereCountdown = ({ film, label }: { film: CineFilm; label: stri
           {label}
         </span>
       ) : null}
-      {saved ? <TeAvisamos film={film} link className="mt-0.5" /> : null}
+      {/* The space is always there: saving a film must not push the weeks below (FIL-151). */}
+      <div className="mt-0.5 min-h-11">{saved ? <TeAvisamos film={film} link /> : null}</div>
     </div>
   );
 };
