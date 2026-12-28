@@ -8,7 +8,7 @@ import { Sheet, SheetHandle } from "@/components/Sheet";
 import { cn } from "@/lib/cn";
 import { mexicoDay } from "@/lib/pide/day";
 import { PEDIDOS_KEEP, pedidoSection, pedidoTrail, type PedidoSection, type PedidoSummary } from "@/lib/pide/pedidos";
-import { focusRing } from "@/lib/ui";
+import { buttonClass, focusRing } from "@/lib/ui";
 
 /**
  * «Tus pedidos» (FIL-128): what the person asked Para ti, newest first, so a conversation is not
@@ -61,7 +61,7 @@ export const ParaTiPedidos = ({ open, onClose, pedidos, activeId, onOpen, onDele
               Tus pedidos
             </h2>
             {pedidos.length > 0 ? (
-              <button type="button" className={cn("pt-borrar-todo", focusRing)} onClick={() => setConfirming("all")} data-para-ti="borrar-todo">
+              <button type="button" className={buttonClass({ variant: "danger", size: "sm" })} onClick={() => setConfirming("all")} data-para-ti="borrar-todo">
                 Borrar todo
               </button>
             ) : null}

@@ -415,3 +415,12 @@ export const premiereWeeks = <T extends { tmdbId: number; mxReleaseDate: string;
         more: Math.max(0, items.length - perWeek),
       };
     });
+
+/** The order things had when the page opened; what arrived later goes at the end (FIL-151). */
+export const keepOrder = <T extends { id: string }>(arrived: readonly string[], items: readonly T[]): T[] => {
+  const place = new Map(arrived.map((id, index) => [id, index]));
+  return items
+    .map((item, index) => ({ item, at: place.get(item.id) ?? arrived.length + index }))
+    .sort((a, b) => a.at - b.at)
+    .map(({ item }) => item);
+};

@@ -1,19 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { BellButton, CineFilmLink, CineHeading, CineIcon, FaceLine } from "@/components/cine/CineUi";
 import { cineLinkClass } from "@/components/cine/CineParts";
 import { weekAnchor } from "@/components/cine/CineSections";
 import { PosterImage } from "@/components/PosterImage";
 import type { CineCard } from "@/lib/cine-page";
 import { countdownLabel, dateBlock, formatShortDay, ticketStub, type PremiereWeek } from "@/lib/cine-core";
+import { useVisita } from "@/components/cine/useVisita";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 
 /** One line that slides through the coming Thursdays, each with its posters under the date. */
 export const ProximosJueves = ({ weeks: initial, today, horizonYear }: { weeks: PremiereWeek<CineCard>[]; today: string; horizonYear: string }) => {
-  const [weeks] = useState(initial);
+  const weeks = useVisita("jueves", initial);
   const railRef = useRef<HTMLOListElement>(null);
   const slide = (direction: 1 | -1) => {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -44,11 +45,11 @@ export const ProximosJueves = ({ weeks: initial, today, horizonYear }: { weeks: 
               <h3 className="flex items-center gap-2.5">
                 <span className="font-serif text-[50px] font-semibold leading-none tracking-[-0.04em] tabular-nums">{day}</span>
                 <span>
-                  <span className="cine-rotulo text-[13px] !text-accent-hover">
+                  <span className="cine-rotulo text-sm">
                     {month}
                     {weekday === "JUE" ? null : <span className="normal-case tracking-normal"> · {weekday.toLowerCase()}</span>}
                   </span>
-                  <span className="block text-[13px] font-normal leading-[17px] tabular-nums text-[#c4cad1]">{falta}</span>
+                  <span className="block text-sm font-normal leading-[1.214] tabular-nums text-[#c4cad1]">{falta}</span>
                 </span>
               </h3>
               <span aria-hidden="true" className="cine-hilo" />
@@ -61,10 +62,10 @@ export const ProximosJueves = ({ weeks: initial, today, horizonYear }: { weeks: 
                       </CineFilmLink>
                       <BellButton film={film} />
                     </div>
-                    <h4 className="mt-3 line-clamp-2 font-serif text-lg font-semibold leading-[21px] tracking-[-0.02em]">{film.name}</h4>
+                    <h4 className="mt-3 break-words font-serif text-lg font-semibold leading-[1.167] tracking-[-0.02em]">{film.name}</h4>
                     {film.face ? <FaceLine face={film.face} className="mt-1.5" /> : null}
                     {film.mxReleaseDate === week.lead ? null : (
-                      <p className="mt-1.5 text-[13px] leading-[17px] text-[#c4cad1]">
+                      <p className="mt-1.5 text-sm leading-[1.214] text-[#c4cad1]">
                         {ticketStub(film.mxReleaseDate).weekday.toLowerCase()} {formatShortDay(film.mxReleaseDate)}
                       </p>
                     )}

@@ -25,7 +25,7 @@ export const SegmentPlusIcon = ({ className }: { className?: string }) => (
 export const SegmentActionTooltip = ({ label }: { label: string }) => (
   <span
     aria-hidden="true"
-    className="pointer-events-none absolute right-0 top-[calc(100%+0.5rem)] z-20 translate-y-1 whitespace-nowrap rounded-lg border border-white/10 bg-[var(--glass-fill-solid)] px-2.5 py-1.5 text-xs font-medium text-paper opacity-0 shadow-panel backdrop-blur-xl transition-[opacity,translate] duration-[var(--duration-hover)] group-hover/action:translate-y-0 group-hover/action:opacity-100 group-focus-visible/action:translate-y-0 group-focus-visible/action:opacity-100 group-active/action:translate-y-0 group-active/action:opacity-100"
+    className="pointer-events-none absolute right-0 top-[calc(100%+0.5rem)] z-20 translate-y-1 whitespace-nowrap rounded-lg border border-white/10 bg-[var(--glass-fill-solid)] px-2.5 py-1.5 text-sm font-medium text-paper opacity-0 shadow-panel backdrop-blur-xl transition-[opacity,translate] duration-[var(--duration-hover)] group-hover/action:translate-y-0 group-hover/action:opacity-100 group-focus-visible/action:translate-y-0 group-focus-visible/action:opacity-100 group-active/action:translate-y-0 group-active/action:opacity-100"
   >
     {label}
   </span>

@@ -33,7 +33,7 @@ export const DeFilmiaShelf = async () => {
   if (lists.length === 0) return null;
   return (
     <ShelfFrame showAll>
-      <ul className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0 [scrollbar-width:none]">
+      <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:scroll-px-0 sm:px-0 [scrollbar-width:none]">
         {orderFollowedFirst(lists, follows).map((list) => (
           <li key={list.id} className="w-[17rem] shrink-0 snap-start sm:w-[19rem]">
             <FilmiaListCard list={list} follow={follows.get(list.id)} />
@@ -46,15 +46,15 @@ export const DeFilmiaShelf = async () => {
 
 const ShelfFrame = ({ children, showAll = false }: { children: React.ReactNode; showAll?: boolean }) => (
   <section data-section="de-filmia" aria-labelledby="de-filmia-title" className="space-y-4">
-    <div className="flex items-baseline justify-between gap-3">
+    <div className="flex items-center justify-between gap-3">
       <h2 id="de-filmia-title" className="flex items-center gap-2 text-lg font-semibold text-paper">
-        <span aria-hidden="true" className="grid size-6 place-items-center rounded-full bg-accent text-[0.7rem] font-bold text-ink">
+        <span aria-hidden="true" className="grid size-6 place-items-center rounded-full bg-white/15 text-xs font-bold text-white ring-1 ring-white/30">
           F
         </span>
         De Filmia
       </h2>
       {showAll ? (
-        <Link href={FILMIA_LISTS_HREF} className={cn("text-sm text-fog hover:text-paper", focusRing)}>
+        <Link href={FILMIA_LISTS_HREF} className={cn("-my-3 -mr-2 inline-flex min-h-11 items-center px-2 text-sm font-semibold text-paper/85 hover:text-paper", focusRing)}>
           Ver todas
         </Link>
       ) : null}
@@ -73,14 +73,14 @@ export const FilmiaListCard = ({ list, follow }: { list: FilmiaListSummary; foll
       className={cn(glassRowClass, "flex h-full min-h-40 flex-col gap-3 p-4 hover:bg-white/[0.06]", focusRing)}
     >
       {follow ? (
-        <span className="flex flex-wrap items-center gap-2 text-xs" data-part="filmia-list-follow-state">
+        <span className="flex flex-wrap items-center gap-2 text-sm" data-part="filmia-list-follow-state">
           {follow.newCount > 0 ? (
-            <span className="rounded-full bg-accent px-2 py-0.5 font-semibold text-ink">
+            <span className="rounded-full bg-white px-2.5 py-0.5 font-semibold text-[#14181d]">
               <span aria-hidden="true">Nuevos títulos · {follow.newCount}</span>
               <span className="sr-only">Nuevos títulos: {newTitlesLabel(follow.newCount)}</span>
             </span>
           ) : null}
-          <span className="rounded-full border border-white/15 px-2 py-0.5 text-paper">Siguiendo</span>
+          <span className="rounded-full border border-white/25 px-2.5 py-0.5 text-paper">Siguiendo</span>
         </span>
       ) : null}
       <span className="flex -space-x-5" aria-hidden="true">

@@ -12,7 +12,7 @@ export const ImdbAttribution = ({ className }: { className?: string }) => (
       href="https://www.imdb.com"
       target="_blank"
       rel="noopener noreferrer"
-      className="relative underline-offset-2 hover:text-fog hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      className="relative underline-offset-2 hover:text-fog hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
     >
       https://www.imdb.com
       <HitArea />

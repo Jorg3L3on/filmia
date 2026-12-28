@@ -114,7 +114,7 @@ const run = () => {
   );
 
   assert(
-    read("src/app/titulos/nuevo/page.tsx").includes('redirect("/buscar")') &&
+    read("src/app/titulos/nuevo/page.tsx").includes("redirect(buildSearchHref(") &&
       !read("src/app/titulos/nuevo/page.tsx").includes('export const dynamic = "force-dynamic"'),
     "titulos/nuevo redirects to Buscar without force-dynamic",
   );

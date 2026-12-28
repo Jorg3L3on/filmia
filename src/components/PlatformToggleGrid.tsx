@@ -32,7 +32,7 @@ export const PlatformToggleGrid = ({
 }: PlatformToggleGridProps) => (
   <fieldset>
     <legend className="sr-only">{legend}</legend>
-    <ul className={cn("grid grid-cols-2 gap-1.5", variant === "roomy" && "gap-2", columns === "auto" && "sm:grid-cols-3")}>
+    <ul className={cn("grid gap-1.5", variant === "roomy" && "gap-2", columns === "auto" ? "grid-cols-[repeat(auto-fill,minmax(min(100%,9rem),1fr))]" : "grid-cols-[repeat(auto-fit,minmax(min(100%,max(9rem,calc(50%-0.5rem))),1fr))]")}>
       {items.map((platform, index) => {
         const isSelected = value.includes(platform);
         return (
@@ -60,12 +60,12 @@ export const PlatformToggleGrid = ({
               )}
             >
               <PlatformLogo platform={platform} size={variant === "roomy" ? 24 : 20} />
-              <span className="min-w-0 flex-1 truncate">{PLATFORM_SERVICE_LABEL[platform]}</span>
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{PLATFORM_SERVICE_LABEL[platform]}</span>
               {variant === "roomy" ? (
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "flex size-5 shrink-0 items-center justify-center rounded-full border text-[11px] transition-[background-color,border-color,color] duration-[var(--duration-tab)]",
+                    "flex size-5 shrink-0 items-center justify-center rounded-full border text-sm transition-[background-color,border-color,color] duration-[var(--duration-tab)]",
                     isSelected ? "border-[#14181d] bg-[#14181d] text-white" : "border-white/40 text-transparent",
                   )}
                 >

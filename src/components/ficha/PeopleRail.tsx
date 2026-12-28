@@ -8,12 +8,13 @@ import { cn } from "@/lib/cn";
 import { staggerStyle } from "@/lib/motion-style";
 import { buildPersonSearchHref } from "@/lib/person-filmography";
 import { railOverflows, type PeopleRailItem } from "@/lib/tmdb-people";
+import { sectionTitleClass } from "@/components/ficha/section-title";
 import { focusRing } from "@/lib/ui";
 
 /**
  * «Reparto y equipo» in the Apple TV style (FIL-I79-1): Dirección · Fotografía ·
  * up to fourteen cast as large round faces with no card, the name under each and
- * the character (or the crew job, in accent) under it. A face without a TMDB photo
+ * the character (or the crew job) under it. A face without a TMDB photo
  * gets its initials in a circle of the same size, so the row never breaks. Each
  * face opens the person's filmography in that role (`/buscar?persona=…&rol=…`).
  *
@@ -44,20 +45,20 @@ export const PeopleRail = ({ items }: { items: readonly PeopleRailItem[] }) => {
   return (
     <section className="ficha-panel relative space-y-3.5" aria-label="Reparto y equipo">
       {overflows ? (
-        <h2 className="text-lg font-semibold tracking-tight text-paper sm:text-xl">
+        <h2 className={sectionTitleClass}>
           <button
             type="button"
             onClick={() => setOpen(true)}
             aria-haspopup="dialog"
             className={cn(
-              "people-rail-more group -mx-1 inline-flex items-center gap-1.5 rounded-lg px-1 transition-colors hover:text-white",
+              "people-rail-more group -mx-1 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1 transition-colors hover:text-white",
               focusRing,
             )}
           >
             Reparto y equipo
             <svg
               viewBox="0 0 24 24"
-              className="size-5 text-fog transition-transform group-hover:translate-x-0.5 group-hover:text-accent"
+              className="size-5 text-fog transition-transform group-hover:translate-x-0.5 group-hover:text-paper"
               fill="none"
               stroke="currentColor"
               strokeWidth={2.25}
@@ -68,7 +69,7 @@ export const PeopleRail = ({ items }: { items: readonly PeopleRailItem[] }) => {
           </button>
         </h2>
       ) : (
-        <h2 className="text-lg font-semibold tracking-tight text-paper sm:text-xl">Reparto y equipo</h2>
+        <h2 className={sectionTitleClass}>Reparto y equipo</h2>
       )}
       <ul ref={railRef} className="rail rail-fade -mx-4 flex gap-4 overflow-x-auto px-4 pb-1.5 sm:mx-0 sm:gap-6 sm:px-0">
         {items.map((person, index) => (
@@ -88,14 +89,13 @@ export const PeopleRail = ({ items }: { items: readonly PeopleRailItem[] }) => {
                 sizes="(max-width: 640px) 76px, 100px"
                 initialsClassName="text-xl sm:text-2xl"
               />
-              <span className="line-clamp-2 text-[13px] font-medium leading-tight text-paper sm:text-sm">
+              <span className="line-clamp-2 text-sm font-medium leading-tight text-paper">
                 {person.name}
               </span>
               {person.detail ? (
                 <span
                   className={cn(
-                    "-mt-1.5 line-clamp-2 text-[11px] leading-snug sm:text-xs",
-                    person.crew ? "text-accent" : "text-fog",
+                    "-mt-1.5 break-words text-sm leading-snug text-fog",
                   )}
                 >
                   {person.detail}

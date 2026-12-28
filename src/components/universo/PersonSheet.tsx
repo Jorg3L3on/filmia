@@ -10,7 +10,7 @@ import { answerOr } from "@/lib/action-answer";
 import { ROLE_LABEL, type UniversoNode } from "@/lib/universo/core";
 import type { UniversoPerson } from "@/lib/universo/store";
 import { cn } from "@/lib/cn";
-import { focusRing } from "@/lib/ui";
+import { buttonClass, focusRing, glassRowClass } from "@/lib/ui";
 
 /**
  * U3 · one person of your universe: n de N, bridges, their «esenciales» and the
@@ -50,26 +50,26 @@ export const PersonSheet = ({ node, onClose }: { node: UniversoNode | null; onCl
     <Sheet open={Boolean(node)} onClose={onClose} labelledBy={headingId} overlayLabel="Cerrar" align="bottom" dragDismiss portal>
       {node ? (
         <div className="flex flex-col gap-4 px-5 pb-5 pt-3">
-          <SheetHandle />
+          <SheetHandle className="self-center" />
           <header>
             <h2 id={headingId} className="font-serif text-2xl leading-tight text-paper">
               {node.name}
             </h2>
-            <p className="text-[13px] text-fog">
+            <p className="text-sm text-fog">
               {ROLE_LABEL[node.role]}
               {loaded?.firstFilm ? ` · entró con ${loaded.firstFilm}` : ""}
             </p>
           </header>
           <dl className="grid grid-cols-2 gap-2">
-            <div className="rounded-2xl bg-chrome/70 px-3 py-2.5">
-              <dt className="text-[11px] text-fog">Vistas</dt>
+            <div className="rounded-2xl border border-white/15 bg-white/[0.05] px-3 py-2.5">
+              <dt className="text-sm text-fog">Vistas</dt>
               <dd className="font-serif text-2xl text-paper">
                 {node.count}
                 {loaded?.total ? <span className="text-[14px] text-fog"> de {loaded.total}</span> : null}
               </dd>
             </div>
-            <div className="rounded-2xl bg-chrome/70 px-3 py-2.5">
-              <dt className="text-[11px] text-fog">Puentes</dt>
+            <div className="rounded-2xl border border-white/15 bg-white/[0.05] px-3 py-2.5">
+              <dt className="text-sm text-fog">Puentes</dt>
               <dd className="font-serif text-2xl text-paper">{node.bridge ? node.count - 1 : 0}</dd>
             </div>
           </dl>
@@ -90,14 +90,20 @@ export const PersonSheet = ({ node, onClose }: { node: UniversoNode | null; onCl
               {loaded.esenciales && loaded.total ? (
                 <p className="text-[14px] leading-snug text-paper/85">
                   Sus esenciales son {loaded.esenciales.size}, no {loaded.total}: {loaded.esenciales.names.slice(0, 4).join(", ")}
-                  {loaded.esenciales.names.length > 4 ? "…" : "."} Las otras están en su filmografía.
+                  {loaded.esenciales.names.length > 4 ? "…" : "."}
+                  {loaded.filmographyHref ? " Las otras están en su filmografía." : ""}
                 </p>
               ) : null}
               {loaded.mostBridges ? (
-                <div className="rounded-2xl border border-line px-4 py-3">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-affinity">La que más puentes abre</p>
-                  <p className="mt-1 font-serif text-xl text-paper">{loaded.mostBridges.name}</p>
-                  <p className="text-[13px] text-fog">
+                <Link
+                  href={`/titulos/tmdb/pelicula/${loaded.mostBridges.tmdbId}`}
+                  className={cn(glassRowClass, "press-scale block px-4 py-3 hover:bg-white/[0.04]", focusRing)}
+                >
+                  <p className="text-sm font-medium text-fog">La que más puentes abre</p>
+                  <p className="mt-1 font-serif text-xl text-paper">
+                    {loaded.mostBridges.name} <span aria-hidden="true">›</span>
+                  </p>
+                  <p className="text-sm text-fog">
                     {[
                       loaded.mostBridges.people.map((name) => `+ ${name}`).join(", "),
                       loaded.mostBridges.platformLabel,
@@ -106,11 +112,11 @@ export const PersonSheet = ({ node, onClose }: { node: UniversoNode | null; onCl
                       .filter(Boolean)
                       .join(" · ")}
                   </p>
-                </div>
+                </Link>
               ) : null}
               <div className="flex flex-col gap-2">
                 {loaded.filmographyHref ? (
-                  <Link href={loaded.filmographyHref} className={cn("press-scale self-center rounded-xl px-4 py-2.5 text-[14px] text-fog hover:text-paper", focusRing)}>
+                  <Link href={loaded.filmographyHref} className={buttonClass({ variant: "secondary", size: "lg", className: "w-full press-scale" })}>
                     Ver toda su filmografía
                   </Link>
                 ) : null}

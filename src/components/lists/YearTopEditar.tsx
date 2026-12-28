@@ -30,7 +30,7 @@ const CERRAR = "M6 6l12 12M18 6L6 18";
 const ARRIBA = "M6 14l6-6 6 6";
 const ABAJO = "M6 10l6 6 6-6";
 
-const eyebrow = "text-xs font-semibold uppercase leading-4 tracking-[0.16em] text-[#ff8fc0]";
+const eyebrow = "text-sm font-semibold uppercase leading-[1.286] tracking-[0.12em] text-[#c4cad1]";
 const subtitulo = "font-serif text-xl font-semibold leading-[1.15] tracking-[-0.022em] text-paper";
 const rejilla = "grid grid-cols-3 gap-x-2.5 gap-y-4 sm:grid-cols-4 md:grid-cols-5 lg:gap-x-3.5 lg:gap-y-[18px]";
 const NO_GUARDO = "No pudimos guardar. Intenta de nuevo.";
@@ -59,8 +59,12 @@ export const YearTopEditar = ({ year, top, watched, initial = null }: { year: nu
   const encolar = useCallback((tarea: Tarea) => {
     cola.current = cola.current.then(tarea).catch(() => undefined);
   }, []);
+  // «Listo» waits for the last save: meanwhile it says so, or the tap looks lost on a slow network.
+  const [cerrando, setCerrando] = useState(false);
   const close = (changed: boolean) => {
+    setCerrando(true);
     void cola.current.then(() => {
+      setCerrando(false);
       setPanel(null);
       if (changed) router.refresh();
     });
@@ -76,18 +80,18 @@ export const YearTopEditar = ({ year, top, watched, initial = null }: { year: nu
   return (
     <>
       <div className="lm-acciones inicio-enter" data-lista="editar">
-        <button type="button" onClick={() => setPanel("agregar")} className={cn("cine-cristal press-scale flex-1 lg:flex-none", focusRing)}>
+        <button type="button" onClick={() => setPanel("agregar")} className={cn("cine-cristal press-scale min-w-0 flex-1 lg:flex-none", focusRing)}>
           <Icon d={MAS} className="size-[19px]" />
           Agregar películas
         </button>
-        <button type="button" onClick={() => setPanel("ordenar")} disabled={order.length < 2} className={cn("cine-vidrio press-scale disabled:opacity-50", focusRing)}>
+        <button type="button" onClick={() => setPanel("ordenar")} disabled={order.length < 2} className={cn("cine-vidrio press-scale shrink-0 disabled:opacity-50", focusRing)}>
           <Icon d={ORDENAR} className="size-[19px]" width={1.9} />
           Ordenar
         </button>
       </div>
       <Sheet open={panel === "agregar"} onClose={() => close(true)} labelledBy={addId} align="center" layer="top" portal panelClassName="lm-hoja">
         <SheetHandle className="mt-3 lg:hidden" />
-        {panel === "agregar" ? <Agregar year={year} titleId={addId} order={order} onOrder={setOrder} watched={watched} byId={byId} encolar={encolar} onDone={() => close(true)} /> : null}
+        {panel === "agregar" ? <Agregar year={year} titleId={addId} order={order} onOrder={setOrder} watched={watched} byId={byId} encolar={encolar} cerrando={cerrando} onDone={() => close(true)} /> : null}
       </Sheet>
       <Sheet open={panel === "ordenar"} onClose={() => close(false)} labelledBy={orderId} align="bottom" layer="top" portal>
         <SheetHandle className="mt-3" />
@@ -126,11 +130,11 @@ const Celda = ({ name, posterPath, rank, nueva, vista, ocupada = false, meta, on
           {rank > 0 ? (
             <span className="lm-disco is-numero">{rank}</span>
           ) : (
-            <span className="lm-disco cine-disco is-sobre-poster">{ocupada ? <span className="size-4 rounded-full border-2 border-white/30 border-t-white motion-safe:animate-spin" /> : <Icon d={MAS} className="size-[18px]" width={2.4} />}</span>
+            <span className="lm-disco cine-disco is-sobre-poster">{ocupada ? <span className="text-lg leading-none motion-safe:animate-pulse">…</span> : <Icon d={MAS} className="size-[18px]" width={2.4} />}</span>
           )}
         </span>
-        <span className="mt-[7px] line-clamp-2 min-h-[34px] text-sm font-semibold leading-[17px] text-paper [overflow-wrap:anywhere]">{name}</span>
-        <span className={cn("block truncate text-[13px] leading-[17px] tabular-nums", nueva ? "text-[#ff8fc0]" : "text-[#b4bbc3]")}>{meta}</span>
+        <span className="mt-[7px] line-clamp-2 min-h-[34px] text-sm font-semibold leading-[1.214] text-paper [overflow-wrap:anywhere]">{name}</span>
+        <span className={cn("block truncate text-sm leading-[1.286] tabular-nums", nueva ? "text-paper" : "text-[#b4bbc3]")}>{meta}</span>
       </button>
     </li>
   );
@@ -142,7 +146,7 @@ const Celda = ({ name, posterPath, rank, nueva, vista, ocupada = false, meta, on
  * «Más de {año}». Every tap shows at once and is saved behind it, in order (`encolar`); a save the
  * server refuses puts the sheet back where the server is and says why.
  */
-const Agregar = ({ year, titleId, order, onOrder, watched, byId, encolar, onDone }: { year: number; titleId: string; order: string[]; onOrder: (next: string[]) => void; watched: EditarFilm[]; byId: Map<string, EditarFilm>; encolar: (tarea: Tarea) => void; onDone: () => void }) => {
+const Agregar = ({ year, titleId, order, onOrder, watched, byId, encolar, cerrando, onDone }: { year: number; titleId: string; order: string[]; onOrder: (next: string[]) => void; watched: EditarFilm[]; byId: Map<string, EditarFilm>; encolar: (tarea: Tarea) => void; cerrando: boolean; onDone: () => void }) => {
   // What the sheet opened on: the grid does not reshuffle under the finger when the page refreshes behind it.
   const [inicial] = useState(order);
   const [alAbrir] = useState(watched);
@@ -315,13 +319,13 @@ const Agregar = ({ year, titleId, order, onOrder, watched, byId, encolar, onDone
                 const nueva = nuevas.includes(id);
                 return film ? (
                   <li key={id} className="relative shrink-0" data-tira={nueva ? "nueva" : "fija"}>
-                    <Poster film={film} className={cn("h-[60px] w-10 rounded-[7px]", nueva ? "shadow-[0_0_0_2px_var(--cine)]" : "shadow-[0_0_0_1px_rgb(255_255_255/0.16)]")} sizes="40px" />
+                    <Poster film={film} className={cn("h-[60px] w-10 rounded-[7px]", nueva ? "shadow-[0_0_0_2px_#fff]" : "shadow-[0_0_0_1px_rgb(255_255_255/0.16)]")} sizes="40px" />
                     <span className={cn("lm-chapa", nueva && "is-nueva")}>{index + 1}</span>
                     <span className="sr-only">{film.name}</span>
                   </li>
                 ) : null;
               })}
-              <li className="mejor-hueco grid h-[60px] w-10 shrink-0 place-items-center rounded-[7px] font-serif text-lg font-semibold text-[#ffb3d4] tabular-nums" aria-label={`Lugar ${order.length + 1}, libre`}>
+              <li className="mejor-hueco grid h-[60px] w-10 shrink-0 place-items-center rounded-[7px] font-serif text-lg font-semibold text-paper tabular-nums" aria-label={`Lugar ${order.length + 1}, libre`}>
                 {order.length + 1}
               </li>
             </ol>
@@ -368,9 +372,9 @@ const Agregar = ({ year, titleId, order, onOrder, watched, byId, encolar, onDone
             <div className="absolute inset-x-3 bottom-2 z-10 lg:hidden">
               <div className="lm-aviso" role="status" data-lista="aviso-vista">
                 <Poster film={reciente} className="h-11 w-[29px] rounded-md" sizes="29px" />
-                <p className="min-w-0 flex-1 text-sm leading-[18px] tabular-nums">
+                <p className="min-w-0 flex-1 text-sm leading-[1.286] tabular-nums">
                   <strong className="block truncate font-semibold text-paper">{reciente.name}</strong>
-                  <span className="text-[#ff8fc0]">{esTuNumero(order.indexOf(ultima) + 1)}</span>
+                  <span className="text-paper">{esTuNumero(order.indexOf(ultima) + 1)}</span>
                 </p>
                 <button type="button" onClick={() => unLugar(ultima, "up")} disabled={order.indexOf(ultima) < 1} aria-label="Subir un lugar" className={cn("cine-disco press-scale shrink-0 disabled:opacity-40", focusRing)}>
                   <Icon d="M12 19V5M5.5 11.5 12 5l6.5 6.5" className="size-[19px]" />
@@ -384,20 +388,20 @@ const Agregar = ({ year, titleId, order, onOrder, watched, byId, encolar, onDone
         </div>
 
         <div className="flex shrink-0 items-center gap-3 border-t border-white/10 px-4 pt-3 lg:hidden">
-          <p className="min-w-0 flex-1 text-sm leading-[19px] text-[#c4cad1] tabular-nums">
-            <strong className="block text-base font-semibold leading-[21px] text-paper" aria-live="polite">
+          <p className="min-w-0 flex-1 text-sm leading-[1.357] text-[#c4cad1] tabular-nums">
+            <strong className="block text-base font-semibold leading-[1.312] text-paper" aria-live="polite">
               {yearTopCountLabel(order.length)}
             </strong>
             {error ? (
-              <span className="text-danger" role="alert">
+              <span className="text-[#f4d0c1]" role="alert">
                 {error}
               </span>
             ) : (
               "Guardadas al tocarlas"
             )}
           </p>
-          <button type="button" onClick={onDone} className={cn("cine-cristal press-scale min-w-[132px] shrink-0", focusRing)}>
-            Listo
+          <button type="button" onClick={onDone} aria-disabled={cerrando || undefined} className={cn("cine-cristal press-scale min-w-[132px] shrink-0 aria-disabled:opacity-60", focusRing)}>
+            {cerrando ? "Guardando…" : "Listo"}
           </button>
         </div>
       </div>
@@ -422,23 +426,23 @@ const Agregar = ({ year, titleId, order, onOrder, watched, byId, encolar, onDone
                 return film ? <FilaTop key={id} film={film} rank={index + 1} nueva={nuevas.includes(id)} canUp={index > 0} canDown={index < order.length - 1} onMove={(direction) => unLugar(id, direction)} /> : null;
               })}
               <li className="flex min-h-[58px] shrink-0 items-center gap-2.5 py-1 pl-1 pr-1.5">
-                <span className="w-[30px] shrink-0 text-center font-serif text-[1.375rem] font-semibold leading-none text-[#ff8fc0] tabular-nums">{order.length + 1}</span>
+                <span className="w-[30px] shrink-0 text-center font-serif text-[1.375rem] font-semibold leading-none text-paper tabular-nums">{order.length + 1}</span>
                 <span className="mejor-hueco block h-12 w-8 shrink-0 rounded-md" />
-                <span className="text-sm leading-[18px] text-[#c4cad1]">Tu siguiente lugar</span>
+                <span className="text-sm leading-[1.286] text-[#c4cad1]">Tu siguiente lugar</span>
               </li>
             </ol>
           </SortableContext>
         </DndContext>
         <div className="flex shrink-0 flex-col gap-2.5 border-t border-white/10 px-5 pt-3.5">
           {error ? (
-            <p className="text-sm leading-[19px] text-danger" role="alert">
+            <p className="text-sm leading-[1.357] text-[#f4d0c1]" role="alert">
               {error}
             </p>
           ) : (
-            <p className="text-sm leading-[19px] text-[#c4cad1]">Se guardan al tocarlas. Arrastra o usa las flechas para cambiar el orden.</p>
+            <p className="text-sm leading-[1.357] text-[#c4cad1]">Se guardan al tocarlas. Arrastra o usa las flechas para cambiar el orden.</p>
           )}
-          <button type="button" onClick={onDone} className={cn("cine-cristal press-scale w-full", focusRing)}>
-            Listo
+          <button type="button" onClick={onDone} aria-disabled={cerrando || undefined} className={cn("cine-cristal press-scale w-full aria-disabled:opacity-60", focusRing)}>
+            {cerrando ? "Guardando…" : "Listo"}
           </button>
         </div>
       </aside>
@@ -457,13 +461,13 @@ const FilaTop = ({ film, rank, nueva, canUp, canDown, onMove }: { film: EditarFi
       style={{ transform: CSS.Transform.toString(transform), transition }}
       data-fila={rank}
       data-nueva={nueva || undefined}
-      className={cn("relative flex min-h-[58px] shrink-0 items-center gap-2.5 rounded-2xl py-1 pl-1 pr-1.5", nueva && "bg-cine/[0.14] shadow-[inset_0_0_0_1.5px_rgb(255_143_192/0.7)]", isDragging && "z-30 bg-[#232a32] shadow-[0_22px_40px_-14px_#000]")}
+      className={cn("relative flex min-h-[58px] shrink-0 items-center gap-2.5 rounded-2xl py-1 pl-1 pr-1.5", nueva && "bg-white/[0.1] shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.6)]", isDragging && "z-30 bg-[#232a32] shadow-[0_22px_40px_-14px_#000]")}
     >
-      <span className={cn("w-[30px] shrink-0 text-center font-serif text-[1.375rem] font-semibold leading-none tabular-nums", nueva ? "text-[#ff8fc0]" : rank <= 3 ? "text-paper" : "text-[#aab1b9]")}>{rank}</span>
+      <span className={cn("w-[30px] shrink-0 text-center font-serif text-[1.375rem] font-semibold leading-none tabular-nums", nueva || rank <= 3 ? "text-paper" : "text-[#aab1b9]")}>{rank}</span>
       <Poster film={film} className="h-12 w-8 rounded-md shadow-[0_0_0_1px_rgb(255_255_255/0.16)]" sizes="32px" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[0.9375rem] font-semibold leading-[19px] text-paper">{film.name}</span>
-        {nueva ? <span className="block text-[13px] leading-[17px] text-[#ff8fc0]">Recién agregada</span> : null}
+        {nueva ? <span className="block text-sm leading-[1.286] text-paper">Recién agregada</span> : null}
       </span>
       {nueva ? (
         <span className="flex h-11 shrink-0 items-center rounded-full border border-white/20 bg-white/[0.08]" role="group" aria-label={`Mover ${film.name}`}>
@@ -559,7 +563,7 @@ const MasDelAno = ({ year, order, nuevas, query, listed, vistas, enCurso, primer
         <h3 id="lm-mas" className={subtitulo}>
           {text !== "" ? `Más de ${year} con ese nombre` : masDelAnoTitulo(year)}
         </h3>
-        <p className="text-[13px] leading-[17px] text-[#b4bbc3] lg:text-sm">Al tocarla queda como vista</p>
+        <p className="text-sm leading-[1.286] text-[#b4bbc3] lg:text-sm">Al tocarla queda como vista</p>
       </div>
       <ul className={rejilla}>
         {shown.map((film) => {
@@ -658,9 +662,9 @@ const Ordenar = ({ year, titleId, order, byId, onSaved, onCancel }: { year: numb
         <h2 id={titleId} className="font-serif text-[1.5625rem] font-semibold leading-tight text-paper">
           Ordenar
         </h2>
-        <p className="mt-1 text-[0.8125rem] text-fog">Arrastra, usa las flechas o toca un número y luego el lugar al que va. Los tres primeros son tu podio.</p>
+        <p className="mt-1 text-sm text-fog">Arrastra, usa las flechas o toca un número y luego el lugar al que va. Los tres primeros son tu podio.</p>
       </header>
-      <p className="mt-2 min-h-5 text-[0.8125rem] font-semibold text-[#ff8fc0]" aria-live="polite" data-lista="aviso">
+      <p className="mt-2 min-h-5 text-sm font-semibold text-paper" aria-live="polite" data-lista="aviso">
         {aviso}
       </p>
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
@@ -687,7 +691,7 @@ const Ordenar = ({ year, titleId, order, byId, onSaved, onCancel }: { year: numb
           </ol>
         </SortableContext>
       </DndContext>
-      {error ? <p className="pt-3 text-sm text-danger" role="alert">{error}</p> : null}
+      {error ? <p className="pt-3 text-sm text-[#f4d0c1]" role="alert">{error}</p> : null}
       <div className="flex shrink-0 gap-2.5 pt-3">
         <button type="button" onClick={onCancel} className={cn("cine-vidrio press-scale flex-1", focusRing)}>
           Cancelar
@@ -700,7 +704,7 @@ const Ordenar = ({ year, titleId, order, byId, onSaved, onCancel }: { year: numb
   );
 };
 
-const arrow = "grid size-11 place-items-center text-paper disabled:text-white/25";
+const arrow = "grid h-11 w-10 place-items-center sm:w-11 text-paper disabled:text-white/25";
 
 const Fila = ({ film, rank, lifted, picked, waiting, onNumber, podiumEnd, canUp, canDown, onMove }: { film: EditarFilm; rank: number; lifted: boolean; picked: boolean; waiting: boolean; onNumber: () => void; podiumEnd: boolean; canUp: boolean; canDown: boolean; onMove: (direction: "up" | "down") => void }) => {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: film.titleId });
@@ -710,9 +714,9 @@ const Fila = ({ film, rank, lifted, picked, waiting, onNumber, podiumEnd, canUp,
       style={{ transform: CSS.Transform.toString(transform), transition }}
       data-fila={rank}
       className={cn(
-        "relative flex min-h-[76px] items-center gap-2.5 rounded-2xl border border-transparent py-1.5 pl-0.5 pr-1.5",
+        "relative flex min-h-[76px] items-center gap-1.5 rounded-2xl border border-transparent py-1.5 pl-0.5 pr-1 sm:gap-2.5",
         podiumEnd && "mb-3",
-        (lifted || isDragging || picked) && "border-cine/60 bg-[#232a32]",
+        (lifted || isDragging || picked) && "border-white/50 bg-[#232a32]",
         isDragging && "z-30 shadow-[0_22px_40px_-14px_#000]",
       )}
     >
@@ -724,14 +728,14 @@ const Fila = ({ film, rank, lifted, picked, waiting, onNumber, podiumEnd, canUp,
         onClick={onNumber}
         aria-pressed={picked}
         aria-label={picked ? `Número ${rank}: elige el lugar al que va ${film.name}` : waiting ? `Llevar aquí, al lugar ${rank}` : `Número ${rank}: toca para mover ${film.name}`}
-        className={cn("grid h-11 min-w-[38px] shrink-0 place-items-center rounded-lg text-center font-serif text-[1.75rem] font-semibold leading-none tabular-nums", rank === 1 ? "text-[#ff8fc0]" : rank <= 3 ? "text-paper" : "text-[#aab1b9]", picked && "bg-cine/20 text-paper", waiting && !picked && "ring-1 ring-cine/40", focusRing)}
+        className={cn("grid h-11 min-w-[32px] shrink-0 place-items-center rounded-lg text-center font-serif text-[1.75rem] font-semibold leading-none tabular-nums", rank <= 3 ? "text-paper" : "text-[#aab1b9]", picked && "bg-white text-[#14181d]", waiting && !picked && "ring-1 ring-white/40", focusRing)}
       >
         {rank}
       </button>
       <Poster film={film} className="h-[63px] w-[42px] rounded-md" />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="line-clamp-2 font-serif text-base font-semibold leading-[1.18] text-paper [overflow-wrap:anywhere]">{film.name}</span>
-        <span className="truncate text-xs text-fog tabular-nums">{film.meta}</span>
+        <span className="line-clamp-2 font-serif text-[0.9375rem] font-semibold leading-[1.18] text-paper [overflow-wrap:break-word] sm:text-base">{film.name}</span>
+        <span className="truncate text-sm text-fog tabular-nums">{film.meta}</span>
       </span>
       <span className="flex h-11 shrink-0 items-center rounded-full border border-white/10 bg-white/[0.07]" role="group" aria-label={`Mover ${film.name}`}>
         <button type="button" onClick={() => onMove("up")} disabled={!canUp} aria-label="Subir un lugar" className={cn(arrow, "rounded-l-full", focusRing)}>

@@ -63,7 +63,7 @@ export default async function GrupoPage({ params, searchParams }: GroupPageProps
             <h2 id="invitar" className="ex-sf">
               {nuevo ? "Listo, ahora invita" : "Invita a alguien"}
             </h2>
-            <p className="qn-dice mt-1">Solo puede entrar quien tenga el enlace.</p>
+            <p className="qn-dice mt-1">Quien tenga el enlace puede entrar al grupo.</p>
           </div>
           <QuinielaGroupInvite
             groupId={group.id}

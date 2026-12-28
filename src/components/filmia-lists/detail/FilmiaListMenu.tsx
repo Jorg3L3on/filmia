@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useId, useState, type ReactNode } from "react";
+import { MenuDisc, menuRowClass, MenuRowText } from "@/components/lists/MenuRow";
 import { Sheet, SheetHandle } from "@/components/Sheet";
 import { useFilmiaListFollow } from "@/components/filmia-lists/follow/useFilmiaListFollow";
 import { cn } from "@/lib/cn";
 import { showToast } from "@/lib/toast";
-import { focusRing } from "@/lib/ui";
+import { buttonClass, focusRing, glassIconClass } from "@/lib/ui";
 
 /**
  * The «⋯» menu of a Filmia list, on the phone: the list's own actions live here, so the top of the
@@ -32,11 +33,7 @@ export const FilmiaListMenuButton = ({ className }: { className?: string }) => (
     aria-label="Más acciones de la lista"
     aria-haspopup="dialog"
     data-part="filmia-list-menu-button"
-    className={cn(
-      "press-scale grid size-10 shrink-0 place-items-center rounded-full border border-white/15 bg-black/30 text-paper backdrop-blur-md transition-colors hover:bg-black/45 sm:hidden",
-      focusRing,
-      className,
-    )}
+    className={cn(glassIconClass, "size-11 sm:hidden", className)}
   >
     {dotsIcon}
   </button>
@@ -102,7 +99,7 @@ export const FilmiaListMenuSheet = ({ slug, name, attribution, description, foll
             <h2 id={titleId} className="font-serif text-lg leading-tight font-semibold text-paper">
               {name}
             </h2>
-            <p className="text-[12.5px] text-fog tabular-nums">
+            <p className="text-sm text-fog tabular-nums">
               {attribution} · {count === 1 ? "1 película" : `${count} películas`} · {seen === 1 ? "1 vista" : `${seen} vistas`}
             </p>
           </div>
@@ -111,7 +108,7 @@ export const FilmiaListMenuSheet = ({ slug, name, attribution, description, foll
         {reading && description ? (
           <div className="px-3 pt-1 pb-3">
             <p className="text-[15px] leading-relaxed text-paper/85">{description}</p>
-            <button type="button" onClick={() => setReading(false)} className={cn("mt-3 rounded-full text-sm font-semibold text-[var(--accent-tint)]", focusRing)}>
+            <button type="button" onClick={() => setReading(false)} className={cn("mt-3 rounded-full inline-flex min-h-11 items-center text-sm font-semibold text-paper", focusRing)}>
               ‹ Volver
             </button>
           </div>
@@ -123,7 +120,6 @@ export const FilmiaListMenuSheet = ({ slug, name, attribution, description, foll
                 close();
               }}
               disabled={!addable || adding}
-              tone="accent"
               icon={
                 addable ? (
                   <>
@@ -152,7 +148,7 @@ export const FilmiaListMenuSheet = ({ slug, name, attribution, description, foll
                 )
               }
               title={follow.following ? "Siguiendo esta lista" : "Seguir esta lista"}
-              detail={follow.error ?? (follow.following ? "Toca para dejar de seguirla" : "Te avisamos cuando sume películas")}
+              detail={follow.following ? "Toca para dejar de seguirla" : "Te avisamos cuando sume películas"}
             />
             <Row
               onClick={share}
@@ -168,7 +164,7 @@ export const FilmiaListMenuSheet = ({ slug, name, attribution, description, foll
           </>
         )}
 
-        <button type="button" onClick={close} className={cn("press-scale mx-1.5 mt-2.5 h-12 rounded-full bg-white/[0.08] text-[15px] font-semibold text-paper hover:bg-white/[0.12]", focusRing)}>
+        <button type="button" onClick={close} className={buttonClass({ variant: "secondary", size: "lg", className: "press-scale mx-1.5 mt-2.5" })}>
           Cerrar
         </button>
       </div>
@@ -176,38 +172,13 @@ export const FilmiaListMenuSheet = ({ slug, name, attribution, description, foll
   );
 };
 
-const Row = ({
-  onClick,
-  icon,
-  title,
-  detail,
-  disabled = false,
-  pressed,
-  tone,
-}: {
-  onClick: () => void;
-  icon: ReactNode;
-  title: string;
-  detail?: string;
-  disabled?: boolean;
-  pressed?: boolean;
-  tone?: "accent";
-}) => (
-  <button
-    type="button"
-    onClick={onClick}
-    disabled={disabled}
-    aria-pressed={pressed}
-    className={cn("flex min-h-[60px] w-full items-center gap-3.5 rounded-2xl px-3 py-2.5 text-left transition-colors hover:bg-white/[0.05] disabled:opacity-60", focusRing)}
-  >
-    <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", tone === "accent" ? "bg-white/[0.12] text-white" : "bg-white/[0.07] text-paper")}>
-      <svg aria-hidden width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+const Row = ({ onClick, icon, title, detail, disabled = false, pressed }: { onClick: () => void; icon: ReactNode; title: string; detail?: string; disabled?: boolean; pressed?: boolean }) => (
+  <button type="button" onClick={onClick} disabled={disabled} aria-pressed={pressed} className={menuRowClass}>
+    <MenuDisc>
+      <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         {icon}
       </svg>
-    </span>
-    <span className="flex min-w-0 flex-col gap-0.5">
-      <span className="text-[15.5px] font-semibold text-paper">{title}</span>
-      {detail ? <span className="text-[13px] text-fog">{detail}</span> : null}
-    </span>
+    </MenuDisc>
+    <MenuRowText title={title} hint={detail} />
   </button>
 );

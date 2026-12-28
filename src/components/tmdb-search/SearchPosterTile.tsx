@@ -6,6 +6,7 @@ import { ImdbBadge } from "@/components/ImdbBadge";
 import { OriginalTitle } from "@/components/OriginalTitle";
 import { PlatformLogo } from "@/components/PlatformLogo";
 import { PosterImage } from "@/components/PosterImage";
+import { OpeningLight } from "@/components/tmdb-search/OpeningLight";
 import { SharedPoster } from "@/components/SharedPoster";
 import {
   searchPosterKey,
@@ -73,12 +74,14 @@ export const SearchPlatformLine = ({ facts, className }: { facts: SearchResultFa
     return null;
   }
   return (
-    <span className={cn("flex min-w-0 items-center gap-1.5 text-[13px] leading-5", className)} data-search-platform={where.mine ? "mine" : "other"}>
+    <span className={cn("flex min-w-0 items-center gap-1.5 text-sm leading-5", className)} data-search-platform={where.mine ? "mine" : "other"}>
       {where.platform ? (
         <PlatformLogo platform={where.platform} size={18} className={cn("shrink-0 rounded-[5px]", !where.mine && "opacity-60 grayscale")} />
       ) : null}
-      <span className={cn("truncate", where.mine ? "font-semibold text-paper" : "text-paper/75")}>En {where.name}</span>
-      {where.mine ? <span className="shrink-0 text-paper/75">· la tienes</span> : null}
+      <span className="min-w-0 text-paper/75">
+        <span className={cn(where.mine && "font-semibold text-paper")}>En {where.name}</span>
+        {where.mine ? " · la tienes" : null}
+      </span>
     </span>
   );
 };
@@ -101,22 +104,23 @@ export const SearchFactsBlock = ({
     result.year ? String(result.year) : null,
     TITLE_KIND_LABEL[result.kind],
     facts?.genre ?? null,
-    formatRuntime(facts?.runtimeMinutes ?? null),
+    // «2 h 49 min» stays in one piece when the line wraps.
+    formatRuntime(facts?.runtimeMinutes ?? null)?.replaceAll(" ", "\u00a0"),
   ].filter(Boolean);
   const mine = facts?.watched?.rating ?? null;
   return (
     <span className={cn("flex min-w-0 flex-col gap-1", className)}>
-      <span className="truncate text-[13px] leading-5 text-paper/80">{meta.join(" · ")}</span>
+      <span className="text-sm leading-5 text-paper/80">{meta.join(" · ")}</span>
       {facts?.pending ? (
         <span className="flex h-5 items-center gap-1.5" aria-hidden="true">
           <span className="shimmer inline-block h-3 w-12 rounded-full" />
           <span className="shimmer inline-block h-3 w-20 rounded-full" />
         </span>
       ) : facts && (facts.imdbRating != null || mine != null) ? (
-        <span className="flex h-5 min-w-0 items-center gap-2 overflow-hidden">
+        <span className="flex min-h-5 min-w-0 flex-wrap items-center gap-x-2">
           <ImdbBadge rating={facts.imdbRating} compact />
           {mine != null ? (
-            <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-star">
+            <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-star">
               ★ {formatStarScore(mine)}
               <span className="font-normal text-paper/75">tu nota</span>
             </span>
@@ -124,7 +128,7 @@ export const SearchFactsBlock = ({
         </span>
       ) : null}
       {facts?.awardLabel ? (
-        <span className="inline-flex items-center gap-1 text-xs leading-5 text-star">
+        <span className="inline-flex items-center gap-1 text-sm leading-5 text-paper">
           <LaurelIcon />
           {facts.awardLabel}
         </span>
@@ -149,7 +153,7 @@ const TileStatus = ({
 }) => {
   if (loggedOn !== undefined) {
     return (
-      <span className="inline-flex shrink-0 items-center gap-1 text-success">
+      <span className="inline-flex shrink-0 items-center gap-1 text-paper">
         <CheckIcon size={14} />
         <span className="sr-only">Registrada · {diaryDayLabel(loggedOn)}</span>
       </span>
@@ -253,6 +257,7 @@ export const SearchPosterTile = ({
             </span>
           )}
         </SharedPoster>
+        <OpeningLight />
         {facts?.imdbRating != null ? (
           <span className="absolute top-1.5 left-1.5 inline-flex h-5 items-center rounded-md bg-canvas/75 px-1">
             <ImdbBadge rating={facts.imdbRating} compact />
@@ -270,12 +275,16 @@ export const SearchPosterTile = ({
           </span>
         ) : null}
       </span>
-      <span className="mt-1.5 line-clamp-2 font-serif text-[13.5px] leading-[17px] text-pretty break-words text-paper">
+      <span className="mt-1.5 line-clamp-2 font-serif text-sm leading-[1.286] text-pretty break-words text-paper">
         <MatchText parts={markMatch(result.name, query)} />
       </span>
-      <SearchOriginalTitle result={result} query={query} clip className="font-serif text-xs leading-4 text-paper/75" />
-      <span className="mt-0.5 flex items-center justify-between gap-1.5 text-xs leading-4 text-paper/68">
-        <span className="truncate">{[result.year ? String(result.year) : null, TITLE_KIND_LABEL[result.kind]].filter(Boolean).join(" · ")}</span>
+      <SearchOriginalTitle result={result} query={query} clip className="font-serif text-sm leading-[1.286] text-paper/75" />
+      <span className="mt-0.5 flex items-center justify-between gap-1.5 text-sm leading-[1.286] text-paper/68">
+        {/* Three posters a row: only a series says so, and the year always fits. */}
+        <span className="truncate">
+          {result.year}
+          {result.kind === "SERIES" ? `${result.year ? " · " : ""}${TITLE_KIND_LABEL.SERIES}` : <span className="sr-only"> {TITLE_KIND_LABEL[result.kind]}</span>}
+        </span>
         <TileStatus status={status} facts={facts} pinned={pinned} loggedOn={log?.logged ? log.date : undefined} />
       </span>
     </Link>
@@ -297,8 +306,8 @@ export const SearchPosterTile = ({
         onClick={log.onLog}
         data-search-log={log.logged ? "done" : log.pending ? "pending" : "ready"}
         className={cn(
-          "press-scale absolute top-1.5 right-1.5 flex size-10 items-center justify-center rounded-full transition-[background-color,color] duration-[var(--duration-hover)]",
-          log.logged ? "bg-success text-ink" : "bg-canvas/70 text-success backdrop-blur hover:bg-canvas/85",
+          "vidrio press-scale absolute top-1 right-1 flex size-11 items-center justify-center backdrop-blur",
+          log.logged ? "vidrio-elegido" : "bg-[#14181d]/70",
           log.pending && "animate-pulse",
           focusRing,
         )}

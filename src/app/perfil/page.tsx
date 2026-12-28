@@ -25,7 +25,7 @@ const DIARY_RECENT_LIMIT = 3;
 
 export default function ProfilePage() {
   return (
-    <div className="mx-auto max-w-xl lg:max-w-5xl">
+    <div className="mx-auto w-full min-w-0 max-w-xl lg:max-w-5xl">
       <Suspense
         fallback={
           <div className="space-y-8">
@@ -59,7 +59,7 @@ const ProfileBody = async () => {
         Tus plataformas and Cuenta (Salir is its last row). On the phone one column in that order.
       */}
       <div className="space-y-7 lg:grid lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)] lg:items-start lg:gap-14 lg:space-y-0">
-        <div className="space-y-7">
+        <div className="min-w-0 space-y-7">
           <ProfileDiary />
           {/* «Tu año en cine» and «Tu mes en cine» (FIL-I46-5): diary reads only. */}
           <Suspense fallback={<ShimmerBlock className="h-56 w-full rounded-card" />}>
@@ -75,7 +75,7 @@ const ProfileBody = async () => {
           </Suspense>
           <ProfileTuFilmia />
         </div>
-        <div className="space-y-7">
+        <div className="min-w-0 space-y-7">
           <NightEndsForm value={profile.nightEnds} />
           <StreamingPlatformPicker selected={profile.streamingPlatforms} />
           <ProfileAccountCard

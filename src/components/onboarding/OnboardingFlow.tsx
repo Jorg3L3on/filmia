@@ -346,7 +346,17 @@ export const OnboardingFlow = ({
           />
         );
       case "nunca":
-        return <NeverStep value={never} onChange={setNever} headingRef={headingRef} />;
+        return (
+          <NeverStep
+            value={never}
+            onChange={(update) => {
+              setNever(update);
+              // The suggestions leave out what is marked here: ask for them again.
+              setSuggestions(null);
+            }}
+            headingRef={headingRef}
+          />
+        );
       case "quiero-ver":
         return (
           <WatchlistStep

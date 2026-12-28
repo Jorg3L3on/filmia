@@ -23,12 +23,11 @@ export type WatchlistHook = {
   detail?: string;
 };
 
-/** First match wins. `fit` and `note` are synthesised, the rest come from the reasons. */
+/** First match wins, after the person's own note. `fit` is synthesised, the rest come from the reasons. */
 export const HOOK_PRIORITY: readonly ReasonKind[] = [
   "pinned",
   "fresh_platform",
   "fit",
-  "note",
   "taste_anchor",
   "taste_person",
   "series",
@@ -66,9 +65,9 @@ export const fitHook = (
 };
 
 export const formatSnoozedHook = (until: Date) =>
-  `Ahora no · vuelve a Hoy el ${until.toLocaleDateString("es-MX", { day: "numeric", month: "short" })}`;
+  `Ahora no · vuelve a Inicio el ${until.toLocaleDateString("es-MX", { day: "numeric", month: "short" })}`;
 
-const NEVER_A_HOOK: ReadonlySet<ReasonKind> = new Set(["fit", "fit_over", "position", "wildcard"]);
+const NEVER_A_HOOK: ReadonlySet<ReasonKind> = new Set(["note", "fit", "fit_over", "position", "wildcard"]);
 
 export type ChooseHookInput = {
   reasons: readonly TonightReason[];
@@ -89,6 +88,11 @@ export const chooseHook = ({
   snoozedUntil,
   now,
 }: ChooseHookInput): WatchlistHook | null => {
+  // What the person wrote wins the line over anything the app has to say (Jorge, FIL-150).
+  const note = queueNote?.trim();
+  if (note) {
+    return { kind: "note", text: note };
+  }
   if (snoozedUntil && snoozedUntil.getTime() > now.getTime()) {
     return { kind: "snoozed", text: formatSnoozedHook(snoozedUntil) };
   }
@@ -109,12 +113,6 @@ export const chooseHook = ({
     if (candidate === "fit") {
       if (fromFit) {
         return fromFit;
-      }
-      continue;
-    }
-    if (candidate === "note") {
-      if (queueNote?.trim()) {
-        return { kind: "note", text: queueNote.trim() };
       }
       continue;
     }

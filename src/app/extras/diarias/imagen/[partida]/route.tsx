@@ -33,7 +33,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ par
           display: "flex",
           flexDirection: "column",
           backgroundColor: OG_COLORS.canvas,
-          backgroundImage: `radial-gradient(circle at 50% 18%, ${OG_COLORS.accent}38, rgba(14,17,20,0) 55%)`,
+          backgroundImage: `radial-gradient(circle at 50% 18%, ${OG_COLORS.fog}38, rgba(14,17,20,0) 55%)`,
           padding: "150px 90px 110px",
           fontFamily: "sans-serif",
         }}

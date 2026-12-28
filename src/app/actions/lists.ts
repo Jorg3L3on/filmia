@@ -2,7 +2,7 @@
 
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { publicErrorMessage } from "@/lib/public-error";
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import { db, listItems, lists } from "@/db";
 import {
   upsertTitleFromTmdbForUser,
@@ -23,6 +23,7 @@ import {
   swapAdjacentListItems,
   swapListItemPositions,
 } from "@/lib/list-order";
+import { readListUndo, signListUndo } from "@/lib/list-undo";
 import { refreshAfterSave } from "@/lib/refresh-after-save";
 import { requireUserId } from "@/lib/session";
 import { scheduleTonightRecompute } from "@/lib/tonight-store";
@@ -30,10 +31,12 @@ import { isDomainError } from "@/lib/domain-error";
 import {
   addTitleToListFor,
   createListFor,
+  listAccessOrThrow,
   parseListDescription,
   parseListName,
   removeFromListFor,
   resolveListItemCatalogIds,
+  restoreToListFor,
   userListNameError,
   YEAR_TOP_FROM_CINE,
 } from "@/lib/list-writes";
@@ -103,7 +106,8 @@ export const createListWithFeedback = async (
     return { error: outcome.error, values: readListFormValues(formData) };
   }
 
-  redirect(outcome.redirectTo);
+  // Replaces the form: «atrás» goes to where the person was before it, not to the used form.
+  redirect(outcome.redirectTo, RedirectType.replace);
 };
 
 /** Edita una lista (`useActionState`): los errores de nombre vuelven al formulario. */
@@ -117,7 +121,8 @@ export const updateListWithFeedback = async (
     return { error: outcome.error, values: readListFormValues(formData) };
   }
 
-  redirect(outcome.redirectTo);
+  // Replaces the form: «atrás» goes to where the person was before it, not to the used form.
+  redirect(outcome.redirectTo, RedirectType.replace);
 };
 
 export const deleteList = async (listId: string) => {
@@ -139,8 +144,59 @@ export const addTitleToList = async (listId: string, titleId: string) => {
 };
 
 /** `titleId`: your own title, or the catalog id of a film someone else added. */
-export const removeTitleFromList = async (listId: string, titleId: string) => {
-  await removeFromListFor(await requireUserId(), listId, titleId);
+export const removeTitleFromList = async (listId: string, titleId: string): Promise<{ undo: string | null }> => {
+  const { row } = await removeFromListFor(await requireUserId(), listId, titleId);
+  if (!row) {
+    return { undo: null };
+  }
+  const removed = { ...row, addedAt: row.addedAt.toISOString(), chosenAt: row.chosenAt?.toISOString() ?? null };
+  return { undo: signListUndo(removed, await requireUserId()) };
+};
+
+/** «Deshacer»: `undo` is what `removeTitleFromList` answered. The title returns to its place. */
+export const restoreTitleToList = async (undo: string): Promise<{ ok: true } | { ok: false; error: string }> => {
+  const userId = await requireUserId();
+  const row = readListUndo(undo, userId);
+  if (!row) {
+    return { ok: false, error: "Ya no se puede deshacer. Agrégala de nuevo." };
+  }
+  try {
+    await restoreToListFor(userId, row);
+    return { ok: true };
+  } catch (caught) {
+    if (isDomainError(caught)) return { ok: false, error: caught.message };
+    throw caught;
+  }
+};
+
+/**
+ * «Mover a otra lista»: into `toListId` and out of `fromListId`, in that order, so a failure never
+ * loses the title. `added` false: it was already there.
+ */
+export const moveTitleToList = async (
+  fromListId: string,
+  titleId: string,
+  toListId: string,
+): Promise<{ ok: true; undo: string | null; added: boolean; listName: string } | { ok: false; error: string }> => {
+  const userId = await requireUserId();
+  try {
+    await listAccessOrThrow(userId, fromListId, "edit_items");
+    const { list, added } = await addTitleToListFor(userId, toListId, titleId);
+    const { undo } = await removeTitleFromList(fromListId, titleId);
+    return { ok: true, undo, added, listName: list.name };
+  } catch (caught) {
+    if (isDomainError(caught)) return { ok: false, error: caught.message };
+    throw caught;
+  }
+};
+
+/** «Deshacer» of a move. `addedToListId`: the list that did not have it before, so it leaves it again. */
+export const undoMoveToList = async (undo: string, titleId: string, addedToListId: string | null) => {
+  const back = await restoreTitleToList(undo);
+  if (back.ok && addedToListId) {
+    await removeFromListFor(await requireUserId(), addedToListId, titleId);
+  }
+  return back;
 };
 
 export const toggleTitleInList = async (listId: string, titleId: string) => {

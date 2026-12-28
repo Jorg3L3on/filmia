@@ -17,11 +17,14 @@ export const useExpandedFicha = () => {
   const [touchedId, setExpandedId] = useState<string | null | undefined>(undefined);
   const expandedId = touchedId === undefined ? restoredId : touchedId;
 
+  // After every render: a save refreshes the page and Next writes the entry anew without this key.
+  // Writing the same value again does nothing.
   useEffect(() => {
-    if (touchedId !== undefined) {
-      writeHistoryEntry(EXPANDED_ENTRY, touchedId);
+    const id = touchedId === undefined ? restoredId : touchedId;
+    if (touchedId !== undefined || id !== null) {
+      writeHistoryEntry(EXPANDED_ENTRY, id);
     }
-  }, [touchedId]);
+  });
 
   const toggle = useCallback(
     (ficha: FichaView) =>

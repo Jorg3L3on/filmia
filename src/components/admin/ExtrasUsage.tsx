@@ -1,3 +1,4 @@
+import { adminCard } from "@/components/admin/AdminFrame";
 import { cn } from "@/lib/cn";
 import type { ExtrasUsageRow } from "@/lib/juegos/metrics";
 
@@ -6,8 +7,8 @@ const weekFormat = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "sh
 
 const weekLabel = (week: string) => weekFormat.format(new Date(`${week}T12:00:00Z`)).replace(".", "");
 
-const th = "border-b border-line py-2 font-medium";
-const td = "border-b border-surface py-2.5";
+const th = "border-b border-white/15 py-2 font-medium";
+const td = "border-b border-white/10 py-2.5";
 
 /**
  * FIL-82 · Uso de Extras: one row per game of the cartel, one column per Mexico City week
@@ -15,17 +16,17 @@ const td = "border-b border-surface py-2.5";
  */
 export function ExtrasUsage({ usage }: { usage: { weeks: string[]; current: string; rows: ExtrasUsageRow[] } | null }) {
   return (
-    <section id="uso-extras" aria-labelledby="admin-extras" className="flex flex-col gap-2.5">
+    <section id="uso-extras" aria-labelledby="admin-extras" className="adm-parte">
       <div className="flex items-baseline justify-between">
-        <h2 id="admin-extras" className="text-[13px] font-semibold uppercase tracking-[0.06em] text-fog">
+        <h2 id="admin-extras">
           Uso de Extras
         </h2>
-        <span className="text-xs text-faint md:hidden" aria-hidden="true">
+        <span className="adm-nota md:hidden" aria-hidden="true">
           desliza →
         </span>
       </div>
       {usage == null ? (
-        <p className="rounded-2xl border border-line bg-well p-4 text-[13px] text-fog">No se pudieron leer las partidas.</p>
+        <p className={adminCard}>No se pudieron leer las partidas.</p>
       ) : (
         <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
           <table className="w-full border-collapse whitespace-nowrap text-sm tabular-nums">
@@ -38,10 +39,10 @@ export function ExtrasUsage({ usage }: { usage: { weeks: string[]; current: stri
                   <th
                     key={week}
                     scope="col"
-                    className={cn(th, "px-3 text-right", week === usage.current && "text-star")}
+                    className={cn(th, "px-3 text-right", week === usage.current && "text-paper")}
                   >
                     <span className="block">{weekLabel(week)}</span>
-                    {week === usage.current ? <span className="block text-[11px] font-normal">en curso</span> : null}
+                    {week === usage.current ? <span className="block text-sm font-normal">en curso</span> : null}
                   </th>
                 ))}
               </tr>
@@ -76,7 +77,7 @@ export function ExtrasUsage({ usage }: { usage: { weeks: string[]; current: stri
           </table>
         </div>
       )}
-      <p className="text-xs text-faint">
+      <p className="adm-nota">
         Cada celda: partidas · personas. Semanas de lunes a domingo, hora de Ciudad de México. Una partida libre cuenta
         con al menos una respuesta y una diaria al terminarla; La tanda cuenta una por persona y semana; Duelos, los
         retos enviados; quinielas, las boletas con al menos un voto. «Sin dato»: el juego no guarda partidas propias.

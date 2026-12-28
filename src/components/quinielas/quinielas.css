@@ -40,9 +40,10 @@
 .qn-cartel > .ex-poster { position: absolute; inset: 0; border-radius: inherit }
 .qn-cartel.ex-hueco { display: grid }
 .qn-pieza-texto { display: flex; flex-direction: column; gap: 2px; font-size: 14px; line-height: 17px }
-.qn-pieza-texto > * { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow-wrap: anywhere }
+/* Whole names, never cut: one chooses by reading them. */
+.qn-pieza-texto > * { overflow-wrap: anywhere }
 .qn-pieza-texto > b { font-weight: 600 }
-.qn-pieza-texto > span { color: var(--ex-suave); -webkit-line-clamp: 2 }
+.qn-pieza-texto > span { color: var(--ex-suave) }
 
 /* The vote: a white rim and a white check; the rest step back. */
 .qn-pieza[aria-pressed="true"] > .qn-cartel { box-shadow: 0 0 0 3px #fff, 0 16px 30px -12px #000 }

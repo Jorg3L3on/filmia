@@ -27,7 +27,7 @@ const GlobalError = ({ error, retry, reset }: GlobalErrorProps) => {
     <html lang="es">
       <body className="flex min-h-full flex-col bg-canvas text-paper antialiased">
         <main className="mx-auto flex min-h-[100dvh] max-w-lg flex-col items-center justify-center px-6 text-center">
-          <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-fog">
+          <p className="text-sm font-medium uppercase tracking-[0.14em] text-fog">
             Filmia
           </p>
           <h1 className="mt-3 font-serif text-3xl text-paper">Algo salió mal</h1>

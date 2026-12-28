@@ -342,12 +342,14 @@ describeWithDb("the game room in the database (FIL-107)", () => {
     const clave = await abre();
     assert.equal(await salas.mia(host, T0), clave, "the organizer can find their open room again");
     assert.equal(await salas.mia(otro, T0), null);
+    const [vieja] = await db.select({ id: juegoSalas.id }).from(juegoSalas).where(eq(juegoSalas.clave, clave));
     const ana = await entra(clave, "Ana");
     const tarde = T0 + SALA_VIDA_MS + 1;
     assert.equal(await salas.mia(host, tarde), null);
     assert.deepEqual(await salas.foto(clave, { token: ana.token }, tarde), { ok: false, error: "Esta sala ya cerró. Pide que abran otra." });
     assert.deepEqual(await salas.entra(clave, { nombre: "Beto" }, null, tarde), { ok: false, error: "Esta sala ya cerró. Pide que abran otra." });
     await salas.abre(otro, "cuenta", tarde);
-    assert.equal((await db.select().from(juegoSalas).where(eq(juegoSalas.clave, clave))).length, 0, "opening a room sweeps the ones past their time");
+    // By id: the new room may get the same word.
+    assert.equal((await db.select().from(juegoSalas).where(eq(juegoSalas.id, vieja!.id))).length, 0, "opening a room sweeps the ones past their time");
   });
 });

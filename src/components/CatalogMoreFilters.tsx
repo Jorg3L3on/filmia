@@ -58,7 +58,7 @@ export const CatalogMoreFilters = ({
         {activeCount > 0 ? (
           <span
             className={cn(
-              "inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-[11px] font-bold text-[#14181d]",
+              "inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-white px-1.5 text-sm font-bold text-[#14181d]",
               compactOnMobile && "max-sm:absolute max-sm:-right-1 max-sm:-top-1 max-sm:px-1",
             )}
           >

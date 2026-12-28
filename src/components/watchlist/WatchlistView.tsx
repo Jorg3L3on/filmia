@@ -1,5 +1,6 @@
 "use client";
 
+import "@/components/watchlist/watchlist.css";
 import { useMemo } from "react";
 import type { Platform } from "@/db/enums";
 import { MinePlatformsSetupCta, MissingStreamingDataNote } from "@/components/MinePlatformsNotice";
@@ -11,7 +12,9 @@ import { WatchlistEmpty } from "@/components/watchlist/WatchlistEmpty";
 import type { WatchlistFacetData } from "@/components/watchlist/WatchlistFiltersSheet";
 import { WatchlistHeader } from "@/components/watchlist/WatchlistHeader";
 import { WatchlistOfflineNote } from "@/components/watchlist/WatchlistOfflineNote";
+import type { MoveList } from "@/components/watchlist/types";
 import type { NightEnds } from "@/lib/tonight/types";
+import { sameOrderedIds, useStickyOptimistic } from "@/lib/use-optimistic-action";
 import { watchlistEmptyCopy, watchlistExits } from "@/lib/watchlist-empty";
 import { makeWatchlistCounter } from "@/lib/watchlist-facets";
 import type { WatchlistFicha } from "@/lib/watchlist-ficha";
@@ -26,6 +29,7 @@ type WatchlistViewProps = {
   facets: WatchlistFacetData;
   userPlatforms: Platform[];
   listId: string;
+  moveLists: MoveList[];
   nightEnds: NightEnds;
   pinnedTitleId: string | null;
   /** Vistas guardadas (FIL-I34-6), pinned first. */
@@ -47,10 +51,11 @@ export const WatchlistView = (props: WatchlistViewProps) => (
 
 const WatchlistViewBody = ({
   fichas,
-  rows,
+  rows: savedRows,
   facets,
   userPlatforms,
   listId,
+  moveLists,
   nightEnds,
   pinnedTitleId,
   savedViews: initialViews,
@@ -60,6 +65,14 @@ const WatchlistViewBody = ({
   useRememberedQuery(query, setQuery);
   const savedViews = useSavedViews(initialViews);
   const editing = useWatchlistEditing();
+  // Named, so a title taken off is still gone after a visit to another page while it saves.
+  const serverIds = useMemo(() => fichas.map((ficha) => ficha.id), [fichas]);
+  const queue = useStickyOptimistic(serverIds, sameOrderedIds, `quiero-ver:${listId}`);
+  const queued = queue.value;
+  const rows = useMemo(() => {
+    const ids = new Set(queued);
+    return savedRows.every((row) => ids.has(row.id)) ? savedRows : savedRows.filter((row) => ids.has(row.id));
+  }, [queued, savedRows]);
   const context = useMemo(() => ({ now: renderedAt }), [renderedAt]);
   const count = useMemo(() => makeWatchlistCounter(rows, context), [rows, context]);
   const names = useMemo(
@@ -104,6 +117,8 @@ const WatchlistViewBody = ({
             fichas={fichas}
             displayIds={displayIds}
             listId={listId}
+            queue={queue}
+            moveLists={moveLists}
             nightEnds={nightEnds}
             pinnedTitleId={pinnedTitleId}
             order={query}

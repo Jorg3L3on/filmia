@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { db, quinielaCeremonies, quinielaWinners, users } from "@/db";
 import { closeLocalPg } from "@/db/local-pg";
 import { seeder } from "@/lib/test-support/seed";
-import { adminClearWinner, adminSetClose, adminSetWinner, mexicoCityLocalToUtc, utcToMexicoCityLocal } from "@/lib/quinielas/admin";
+import { adminBallotLine, adminClearWinner, adminSetClose, adminSetWinner, mexicoCityLocalToUtc, utcToMexicoCityLocal } from "@/lib/quinielas/admin";
 import { getCeremony, registerCeremonyForTests } from "@/lib/quinielas/ceremonies";
 import { castVote, getClosesAt, getVotes, getWinners } from "@/lib/quinielas/store";
 import { nightSummary, toBallotCategories } from "@/lib/quinielas/view";
@@ -15,6 +15,13 @@ describe("quinielas/admin times (FIL-I51-4)", () => {
     assert.equal(mexicoCityLocalToUtc("2027-03-14T18:00")?.toISOString(), "2027-03-15T00:00:00.000Z");
     assert.equal(utcToMexicoCityLocal(new Date("2027-03-15T00:00:00Z")), "2027-03-14T18:00");
     assert.equal(mexicoCityLocalToUtc("mañana"), null);
+  });
+
+  it("says whether the ballots are open, until when, or closed (FIL-143)", () => {
+    const close = new Date("2027-01-11T00:00:00Z");
+    assert.equal(adminBallotLine(null, close), "Boletas sin abrir");
+    assert.match(adminBallotLine(close, new Date("2027-01-10T23:59:00Z")), /^Boletas abiertas hasta el domingo,? 10 de enero/);
+    assert.equal(adminBallotLine(close, close), "Boletas cerradas");
   });
 });
 

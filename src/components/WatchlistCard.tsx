@@ -5,7 +5,6 @@ import { CSS } from "@dnd-kit/utilities";
 import { ListItemOrderControls } from "@/components/ListItemOrderControls";
 import { PosterImage } from "@/components/PosterImage";
 import type { FichaView } from "@/components/watchlist/types";
-import { auraBloomImage, platformGlowRgb } from "@/lib/aura";
 import { cn } from "@/lib/cn";
 import { focusRing, glassRowClass } from "@/lib/ui";
 
@@ -43,15 +42,11 @@ export const WatchlistReorderRow = ({
       style={{
         transform: CSS.Transform.toString(transform),
         transition,
-        backgroundImage: auraBloomImage(
-          platformGlowRgb(ficha.platform?.platform ?? null),
-          position === 1 ? 1.2 : 0.8,
-        ),
       }}
       className={cn(
         glassRowClass,
-        "flex items-center gap-2 px-1.5 py-2",
-        isDragging && "z-30 border-accent/60 shadow-panel",
+        "flex items-center gap-2 py-2.5 pr-2 max-[359px]:gap-1.5",
+        isDragging && "z-30 border-white/70 bg-[#2b323a] shadow-panel",
       )}
     >
       <button
@@ -61,26 +56,24 @@ export const WatchlistReorderRow = ({
         {...listeners}
         aria-label={`Arrastrar ${ficha.name}`}
         className={cn(
-          "inline-flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-mist hover:text-paper active:cursor-grabbing",
+          "-mr-2.5 inline-flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-fog hover:text-paper active:cursor-grabbing",
           focusRing,
         )}
       >
         <DragHandleIcon />
       </button>
-      <span
-        className={cn(
-          "w-6 shrink-0 text-center font-serif text-lg font-bold",
-          position === 1 ? "text-accent" : "text-fog",
-        )}
-      >
-        {position}
-      </span>
-      <div className="w-12 shrink-0">
+      <div className="relative w-12 shrink-0 max-[359px]:w-10">
         <PosterImage name={ficha.name} posterPath={ficha.posterPath} sizes="48px" tmdbSize="w185" className="rounded-md" />
+        <span className="ficha-rank" aria-hidden="true">
+          {position}
+        </span>
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate font-medium text-paper">{ficha.name}</p>
-        <p className="truncate text-xs text-mist">{ficha.meta}</p>
+        <p className="line-clamp-2 break-words text-[0.9375rem] max-[359px]:line-clamp-3 font-medium leading-tight text-paper">
+          <span className="sr-only">{position}. </span>
+          {ficha.name}
+        </p>
+        <p className="mt-0.5 truncate text-sm text-fog">{ficha.meta.split(" · ").slice(0, 2).join(" · ")}</p>
       </div>
       <ListItemOrderControls
         canMoveUp={canMoveUp}

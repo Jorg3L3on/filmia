@@ -392,6 +392,13 @@ body {
     }
   }
 
+  /* Over a bare photo (the ficha's and a person's top buttons, on a phone) the glass is smoked, so they read on a white sky. */
+  @media (max-width: 639px) {
+    :is(.ficha-topbar, .nav-sobre-foto) .vidrio {
+      background-color: rgb(20 24 29 / 0.7);
+    }
+  }
+
   @media (prefers-reduced-transparency: reduce) {
     .vidrio:not(.vidrio-elegido) {
       background: #39424c;
@@ -454,9 +461,9 @@ body {
 }
 
 .dock-field:focus-within {
-  border-color: rgb(var(--accent-rgb) / 0.6);
+  border-color: rgb(255 255 255 / 0.7);
   box-shadow:
-    0 0 0 3px rgb(var(--accent-rgb) / 0.18),
+    0 0 0 3px rgb(255 255 255 / 0.14),
     var(--glass-shadow-panel);
 }
 
@@ -835,8 +842,8 @@ body {
   overflow: hidden;
   overflow-wrap: anywhere;
   color: var(--toast-sub);
-  font-size: 12.5px;
-  line-height: 16px;
+  font-size: 14px;
+  line-height: 18px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -892,7 +899,7 @@ body {
   color: var(--paper);
   background: rgb(255 255 255 / 0.08);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22);
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -937,14 +944,14 @@ body {
   position: absolute;
   top: -6px;
   right: -4px;
-  min-width: 18px;
+  min-width: 22px;
   border-radius: 999px;
   padding: 0 5px;
   background: rgb(8 10 12 / 0.92);
   color: var(--paper);
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 18px;
+  line-height: 22px;
   text-align: center;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.72);
 }
@@ -1076,7 +1083,7 @@ body {
   .toast-choice {
     height: 28px;
     padding: 0 6px;
-    font-size: 12px;
+    font-size: 14px;
   }
 
   /* Room for the three on one row at 375 px whatever the font metrics: the word says Deshacer. */
@@ -1185,6 +1192,8 @@ html.toast-force-reduce .toast-icon-spin .toast-spin {
 
 .coverflow-card {
   contain: layout style;
+  /* The ring of the middle card is drawn here: it follows the poster's corners. */
+  border-radius: var(--radius-poster);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   box-shadow: 0 14px 28px rgb(0 0 0 / 0.38);
@@ -1193,13 +1202,13 @@ html.toast-force-reduce .toast-icon-spin .toast-spin {
 .coverflow-card.is-focused {
   box-shadow:
     0 28px 50px rgb(0 0 0 / 0.55),
-    0 0 0 1px rgb(var(--accent-rgb) / 0.28);
+    0 0 0 1px rgb(255 255 255 / 0.2);
 }
 
 .coverflow-card.is-compact.is-focused {
   box-shadow:
     0 18px 36px rgb(0 0 0 / 0.5),
-    0 0 0 1px rgb(var(--accent-rgb) / 0.7);
+    0 0 0 1px rgb(255 255 255 / 0.5);
 }
 
 /* Soft-coverflow (Qué ver): floating poster, no frame/ring, soft drop shadow.
@@ -1222,7 +1231,7 @@ html.toast-force-reduce .toast-icon-spin .toast-spin {
 }
 
 .coverflow-card.is-focused .coverflow-card-face {
-  border-color: rgb(var(--accent-rgb) / 0.4);
+  border-color: rgb(255 255 255 / 0.3);
 }
 
 .coverflow-card.is-cinematic .coverflow-card-face,
@@ -1232,7 +1241,7 @@ html.toast-force-reduce .toast-icon-spin .toast-spin {
 }
 
 .coverflow-card.is-compact.is-focused .coverflow-card-face {
-  border-color: var(--accent);
+  border-color: rgb(255 255 255 / 0.85);
 }
 
 .coverflow-card-dim {
@@ -2243,6 +2252,27 @@ body:has(.diario-que-ver-shell) header.site-header {
 }
 
 /*
+ * Same sala, scrolled: the posters pass under the bar, so it turns into glass (FIL-152).
+ * Needs `animation-timeline`; without it the bar stays clear, as before.
+ */
+@supports (animation-timeline: scroll()) {
+  @keyframes barra-cristal {
+    to {
+      background: rgb(10 13 20 / 0.62);
+      -webkit-backdrop-filter: blur(24px) saturate(120%);
+      backdrop-filter: blur(24px) saturate(120%);
+      box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.14);
+    }
+  }
+
+  body:has(.diario-que-ver-shell) header.site-header {
+    animation: barra-cristal linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 48px;
+  }
+}
+
+/*
  * The glass blur above lives in an @supports block, and the build drops a plain
  * `backdrop-filter: none` from the rule before: without this the header strip over Hoy's
  * sala stays blurred and saturated, a band with a hard edge under the logo.
@@ -2552,7 +2582,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
     transform: translateY(8px) scale(0.98);
   }
   to {
-    opacity: 1;
     transform: translateY(0) scale(1);
   }
 }
@@ -2803,10 +2832,13 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 
   .list-sala {
     display: flex;
-    flex: 1 1 auto;
+    /* Never shorter than what it holds: the end of the scroll clears the tab bar. */
+    flex: 1 0 auto;
     flex-direction: column;
-    min-height: 0;
     gap: 0.75rem;
+    /* Out to the screen's edges, or the clip below draws the glow's box as a line beside the margin. */
+    margin-inline: -1rem;
+    padding-inline: 1rem;
     /* Side posters and the glow stick out of the column. Clip them here so the page cannot pan sideways. */
     overflow-x: clip;
   }
@@ -2819,23 +2851,26 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
     flex-shrink: 0;
   }
 
+  /*
+   * The deck takes the room left and never less than its own content: squeezed under it, the poster
+   * and its stub ended up over the title on short phones (FIL-146). What does not fit scrolls.
+   */
   .list-sala > .list-sala-deck {
     display: flex;
-    flex: 1 1 auto;
+    flex: 1 0 auto;
     flex-direction: column;
-    flex-shrink: 1;
-    min-height: 0;
   }
 
   .list-sala .diario-que-ver-deck,
   .list-sala .coverflow-cinematic {
-    min-height: 0;
+    flex: 1 0 auto;
+    min-height: auto;
   }
 
   .list-sala .coverflow-cinematic-stage {
-    flex: 1 1 auto;
+    flex: 1 0 auto;
     height: auto;
-    min-height: 9rem;
+    min-height: 12.5rem;
     max-height: none;
   }
 
@@ -2981,10 +3016,10 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   border-top: 1.5px dashed rgb(255 255 255 / 0.42);
   border-radius: 0 0 14px 14px;
   background: rgb(10 12 15 / 0.82);
-  color: var(--accent-tint);
-  font-size: 11px;
+  color: var(--paper);
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   display: flex;
   align-items: center;
@@ -3207,7 +3242,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   padding: 5px 11px;
   border-radius: 9999px;
   background: rgb(10 12 15 / 0.78);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--paper);
   text-shadow: 0 1px 10px rgb(0 0 0 / 0.7);
@@ -3398,13 +3433,13 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 28px;
+  height: 32px;
   padding: 0 10px;
   border-radius: 9999px;
   border: 1px solid rgb(255 255 255 / 0.12);
   background: rgb(0 0 0 / 0.36);
   color: var(--paper);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
   -webkit-backdrop-filter: blur(8px);
@@ -3563,6 +3598,11 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
     margin-top: 0;
   }
 
+  /* The fixed back and share buttons live in the head: the glass panels scroll under them (FIL-145). */
+  .ficha-head {
+    z-index: 1;
+  }
+
   /* FIL-I44-7: the actions come before the synopsis, so «Ver esta noche» and the four-action
      group land above the dock instead of under it (the synopsis opens with «Más» below). */
   .ficha-body-a {
@@ -3580,48 +3620,11 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   }
 }
 
-/* Short phones (375×667): even first, a long title pushes the actions under the dock. There
-   they keep their place after the synopsis and stick above the dock while the page is at the
-   top, with a veil over the text behind them (the pattern of FIL-I24-2).
-   Only the head with the poster (FIL-129): the photo head names its own areas («info», «body»),
-   so these left its body in an implicit column that squeezed the title column to zero width. It
-   keeps the order of every other phone and gives up some photo instead (see «is-photo» below). */
+/* Short phones (375×667) without a photo: the actions keep their place under the title, like on every
+   other phone, and the poster gives up height so they land above the dock (FIL-145). */
 @media (max-width: 639px) and (max-height: 760px) {
-  /* The body's children join the head's grid, so the sticky actions can rise over the whole
-     head instead of only inside the body. */
-  /* Doubled class: the base .ficha-head rule comes later in this file. */
-  .ficha-head.ficha-head:not(:has(.ficha-backdrop-a.is-photo)) {
-    grid-template-areas: "poster" "info" "synopsis" "actions";
-  }
-
-  .ficha-head:not(:has(.ficha-backdrop-a.is-photo)) .ficha-body-a {
-    display: contents;
-  }
-
-  .ficha-head:not(:has(.ficha-backdrop-a.is-photo)) .ficha-body-a > * {
-    grid-area: synopsis;
-    width: 100%;
-    max-width: 34rem;
-  }
-
-  .ficha-head:not(:has(.ficha-backdrop-a.is-photo)) .ficha-body-a > :is(.ficha-actions-a, .ficha-actions-skeleton) {
-    grid-area: actions;
-    order: 0;
-  }
-
-  .ficha-head:not(:has(.ficha-backdrop-a.is-photo)) .ficha-body-a > .ficha-actions-a {
-    position: sticky;
-    bottom: calc(max(0.75rem, env(safe-area-inset-bottom)) + 4.75rem);
-    z-index: 2;
-  }
-
-  .ficha-head:not(:has(.ficha-backdrop-a.is-photo)) .ficha-body-a > .ficha-actions-a::before {
-    content: "";
-    position: absolute;
-    inset: -28px -16px -12px;
-    z-index: -1;
-    pointer-events: none;
-    background: linear-gradient(180deg, transparent, rgb(14 17 20 / 0.9) 30%);
+  .ficha-head:not(:has(.ficha-backdrop-a.is-photo)) .ficha-poster-a > * {
+    width: 30vw;
   }
 }
 
@@ -3891,14 +3894,14 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 .tonight-chip-imdb {
   display: inline-flex;
   align-items: center;
-  height: 14px;
+  height: 16px;
   padding: 0 4px;
-  border-radius: 2px;
+  border-radius: 3px;
   background: var(--imdb);
   color: #000;
   font-family: var(--font-fraunces), ui-serif, Georgia, serif;
   font-weight: 800;
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: -0.01em;
 }
 
@@ -4123,13 +4126,13 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 .ficha-row {
   touch-action: pan-y;
   content-visibility: auto;
-  contain-intrinsic-size: auto 118px;
+  contain-intrinsic-size: auto 161px;
 }
 
-/* A row waiting to be drawn (FIL-119): as tall as a skipped .ficha-row (118px and its borders),
+/* A row waiting to be drawn (FIL-119): as tall as a skipped .ficha-row (161px, the usual row on a phone, and its borders),
    so nothing moves when the row takes its place; the title sits where the row will show it. */
 .ficha-waiting {
-  height: 120px;
+  height: 163px;
   overflow: hidden;
   border: 1px solid rgb(255 255 255 / 0.1);
   border-radius: var(--radius-2xl);
@@ -4247,6 +4250,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 
 .ficha-detail {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 0fr;
   transition: grid-template-rows 420ms var(--spring);
 }
@@ -4300,8 +4304,8 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgb(14 17 20 / 0.12) 0%,
-    rgb(14 17 20 / 0.5) 38%,
+    rgb(14 17 20 / 0.74) 0%,
+    rgb(14 17 20 / 0.8) 38%,
     rgb(14 17 20 / 0.92) 100%
   );
 }
@@ -4311,22 +4315,19 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   inset: 0;
   display: flex;
   align-items: center;
-  padding: 0 18px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.02em;
+  color: rgb(255 255 255 / 0.8);
 }
 
 .ficha-swipe-under.is-right {
   justify-content: flex-start;
-  background: linear-gradient(90deg, rgb(61 214 140 / 0.28), rgb(61 214 140 / 0.06) 60%, transparent);
-  color: var(--success);
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.05) 60%, transparent);
 }
 
 .ficha-swipe-under.is-left {
   justify-content: flex-end;
-  background: linear-gradient(270deg, rgb(240 179 90 / 0.26), rgb(240 179 90 / 0.06) 60%, transparent);
-  color: #f0b35a;
+  background: linear-gradient(270deg, rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.05) 60%, transparent);
 }
 
 .ficha-swipe-under.is-armed .ficha-swipe-label {
@@ -4842,6 +4843,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   gap: 0.35rem;
   height: 3.65rem;
   cursor: pointer;
+  -webkit-user-select: none;
   user-select: none;
 }
 
@@ -5050,6 +5052,13 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 }
 
 .search-menu-panel {
+  background: linear-gradient(180deg, rgb(40 46 54 / 0.9), rgb(22 26 31 / 0.94));
+  -webkit-backdrop-filter: blur(18px) saturate(120%);
+  backdrop-filter: blur(18px) saturate(120%);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.3),
+    inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    0 24px 60px rgb(0 0 0 / 0.7);
   transform-origin: top left;
   animation: search-menu-pop var(--duration-pop) var(--spring) both;
 }
@@ -5111,9 +5120,9 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   background: linear-gradient(160deg, #303841, #171b20);
   color: #b4bbc2;
   font-family: var(--font-serif);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
-  line-height: 16px;
+  line-height: 17px;
   text-align: center;
   overflow-wrap: anywhere;
 }
@@ -5133,8 +5142,8 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   background: rgb(14 17 20 / 0.72);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
-  font-size: 11px;
-  line-height: 14px;
+  font-size: 14px;
+  line-height: 16px;
 }
 
 /* The wall's entrance: 8 px up and a breath of scale, 40 ms apart, 12 at most (the caller caps it). */
@@ -5215,7 +5224,8 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
     inset 0 1px 1px rgb(255 255 255 / 0.3),
     inset 0 0 0 1px rgb(255 255 255 / 0.1),
     0 -18px 50px rgb(0 0 0 / 0.6);
-  animation: buscar-vistazo-in var(--duration-sheet) var(--ease-out) both;
+  /* backwards: once it is up, the finger can move it (FIL-149). */
+  animation: buscar-vistazo-in var(--duration-sheet) var(--ease-out) backwards;
 }
 
 @keyframes buscar-vistazo-lift {
@@ -5337,52 +5347,17 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   mask-image: linear-gradient(#000 60%, transparent);
 }
 
-.ficha-action-group {
-  border: 1px solid var(--glass-border);
-  border-radius: 1.375rem;
-  background-color: var(--glass-fill-solid);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.08),
-    inset 0 0 6px -3px rgb(255 255 255 / 0.3),
-    var(--glass-shadow-panel);
+/* FIL-I91-2: one glass circle per ficha action, icon only (Cine's disc, 48 px for the thumb). */
+.ficha-circle.cine-disco {
+  width: 3rem;
+  height: 3rem;
 }
 
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .ficha-action-group {
-    background-color: var(--glass-fill);
-    -webkit-backdrop-filter: blur(28px) saturate(120%);
-    backdrop-filter: blur(28px) saturate(120%);
-  }
-}
-
-/* FIL-I91-2: one glass circle per ficha action, icon only. */
-.ficha-circle {
-  border: 1px solid var(--glass-border);
-  background-color: var(--glass-fill-solid);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.14),
-    inset 0 0 6px -3px rgb(255 255 255 / 0.3),
-    var(--glass-shadow-panel);
-}
-
-.ficha-circle[aria-pressed="true"],
-.ficha-circle[aria-expanded="true"] {
-  border-color: rgb(255 255 255 / 0.28);
-}
-
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .ficha-circle {
-    background-color: var(--glass-fill);
-    -webkit-backdrop-filter: blur(28px) saturate(120%);
-    backdrop-filter: blur(28px) saturate(120%);
-  }
-}
-
-/* FIL-I92-1: an active action turns its glass circle white (no orange). After the @supports rule. */
-.ficha-circle.is-on {
-  background-color: var(--paper);
-  border-color: transparent;
-  color: var(--ink);
+/* FIL-I92-1: an active action turns its glass circle white (no orange). */
+.ficha-circle.is-on,
+.ficha-circle.is-on:hover {
+  color: #14181d;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.96), rgb(255 255 255 / 0.84));
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -5416,7 +5391,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 
 .person-initials {
   background:
-    radial-gradient(120% 90% at 30% 20%, color-mix(in oklab, var(--accent) 34%, transparent), transparent 70%),
+    radial-gradient(120% 90% at 30% 20%, rgb(255 255 255 / 0.16), transparent 70%),
     linear-gradient(160deg, color-mix(in oklab, var(--paper) 14%, var(--well)), var(--well));
 }
 
@@ -5580,6 +5555,9 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   --accent-hover: rgb(255 255 255 / 0.78);
   --accent-rgb: 255 255 255;
   --accent-tint: #ffffff;
+  /* Grey text over the film's colour: 4.5 to 1 on every tone (FIL-145). */
+  --fog: #b6bec5;
+  --mist: #b6bec5;
   position: relative;
   isolation: isolate;
 }
@@ -5659,6 +5637,15 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
     justify-content: flex-start;
   }
 
+  /* The buttons start where the title does. */
+  .ficha-actions-a {
+    justify-content: flex-start;
+  }
+
+  .ficha-actions-skeleton {
+    align-items: flex-start;
+  }
+
   .ficha-backdrop-a.is-photo {
     left: auto;
     right: 0;
@@ -5693,8 +5680,8 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   inset: 0;
   background: radial-gradient(
     ellipse 70% 60% at 30% 35%,
-    rgb(var(--accent-rgb) / 0.2),
-    rgb(var(--accent-rgb) / 0.06) 45%,
+    rgb(150 168 190 / 0.13),
+    rgb(150 168 190 / 0.04) 45%,
     transparent 75%
   );
   filter: blur(40px);
@@ -5730,22 +5717,22 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 
 /* Sheet fields «lock» into focus: the ring grows out from the border (easyui LockInput). */
 .profile-sheet input {
-  box-shadow: 0 0 0 0 rgb(var(--accent-rgb) / 0);
+  box-shadow: 0 0 0 0 rgb(255 255 255 / 0);
   transition:
     border-color var(--duration-tab) var(--ease-out),
     box-shadow var(--duration-tab) var(--ease-out);
 }
 
 .profile-sheet input:focus {
-  box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 0.22);
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.2);
 }
 
 .profile-sheet input[aria-invalid="true"] {
-  background-color: var(--danger-well);
+  background-color: rgb(244 208 193 / 0.1);
 }
 
 .profile-sheet input[aria-invalid="true"]:focus {
-  box-shadow: 0 0 0 3px rgb(255 107 122 / 0.22);
+  box-shadow: 0 0 0 3px rgb(244 208 193 / 0.22);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -5825,21 +5812,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 /* ---------------------------------------------------------------------------
  * Cine (FIL-I17): marquee bulbs, ticket stubs. Magenta is --cine; gold stays IMDb.
  * ------------------------------------------------------------------------- */
-.cine-bulbs {
-  display: flex;
-  gap: 0.6rem;
-  align-items: center;
-}
 
-.cine-bulb {
-  width: 0.4rem;
-  height: 0.4rem;
-  border-radius: 9999px;
-  background: rgb(var(--cine-rgb) / 0.95);
-  box-shadow: 0 0 6px 1px rgb(var(--cine-rgb) / 0.75), 0 0 14px 2px rgb(var(--cine-rgb) / 0.3);
-  animation: cine-bulb 2.8s ease-in-out infinite;
-  animation-delay: calc(var(--bulb, 0) * 0.35s);
-}
 
 @keyframes cine-bulb {
   0%,
@@ -5849,10 +5822,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   50% {
     opacity: 0.35;
   }
-}
-
-.cine-glow {
-  text-shadow: 0 0 18px rgb(var(--cine-rgb) / 0.45);
 }
 
 /* Ticket stub: notches on both sides, dashed tear line on the right. */
@@ -5865,8 +5834,8 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   min-width: 3.25rem;
   padding: 0.45rem 0.6rem 0.5rem;
   border-radius: 0.6rem;
-  background: rgb(var(--cine-rgb) / 0.12);
-  border: 1px solid rgb(var(--cine-rgb) / 0.35);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.05));
+  border: 1px solid rgb(255 255 255 / 0.3);
   color: var(--paper);
   -webkit-mask: radial-gradient(circle at 0 50%, transparent 0.32rem, #000 0.34rem) left / 51% 100% no-repeat,
     radial-gradient(circle at 100% 50%, transparent 0.32rem, #000 0.34rem) right / 51% 100% no-repeat;
@@ -5878,7 +5847,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   content: "";
   position: absolute;
   inset: 0.4rem 0.25rem 0.4rem auto;
-  border-right: 1px dashed rgb(var(--cine-rgb) / 0.4);
+  border-right: 1px dashed rgb(255 255 255 / 0.4);
 }
 
 /* Rail edge fades (FIL-I23, P2): `data-fade` from useRailFade names the edges with more behind them. */
@@ -5920,7 +5889,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cine-bulb,
   .cine-dot-live {
     animation: none;
   }
@@ -5941,6 +5909,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   display: none;
   overflow: hidden;
   pointer-events: none;
+  -webkit-user-select: none;
   user-select: none;
   /* Safety: if the app never hydrates, the loader still goes away. */
   animation: launch-safety 240ms ease 4s forwards;
@@ -6103,11 +6072,11 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 .qv-count {
   flex-shrink: 0;
   font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  font-size: 0.875rem;
+  font-size: min(0.875rem, 5vw);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
-  color: #8b939c;
+  color: #b6bec5;
 }
 
 .qv-round {
@@ -6145,17 +6114,18 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 
 .qv-badge {
   position: absolute;
-  top: -5px;
-  right: -5px;
+  top: -7px;
+  right: -7px;
   display: inline-flex;
-  min-width: 17px;
-  height: 17px;
+  min-width: 20px;
+  height: 20px;
   align-items: center;
   justify-content: center;
   border-radius: 9999px;
   background: #fff;
-  padding: 0 4px;
-  font-size: 11px;
+  padding: 0 5px;
+  box-shadow: 0 0 0 1.5px var(--canvas);
+  font-size: 14px;
   font-weight: 700;
   color: #14181d;
   font-variant-numeric: tabular-nums;
@@ -6166,11 +6136,12 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
   gap: 3px;
-  height: 48px;
+  height: 56px;
   padding: 3px;
   border-radius: 9999px;
-  border: 1px solid rgb(255 255 255 / 0.1);
-  background: rgb(255 255 255 / 0.05);
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-top-color: rgb(255 255 255 / 0.36);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.04));
 }
 
 /* Desktop: a control, not a 1 120 px bar with two huge halves (FIL-I44-19). */
@@ -6187,10 +6158,11 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 3px;
   border-radius: 9999px;
   border: 1px solid transparent;
-  color: var(--fog);
-  line-height: 1.1;
+  color: #b6bec5;
+  line-height: 1.2;
   transition: background-color var(--duration-tab) var(--ease-out), border-color var(--duration-tab) var(--ease-out), color var(--duration-tab);
 }
 
@@ -6206,7 +6178,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   text-overflow: ellipsis;
   white-space: nowrap;
   padding: 0 8px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--paper);
 }
@@ -6215,7 +6187,8 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 14px;
+  line-height: 1;
   font-weight: 500;
 }
 
@@ -6230,7 +6203,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 
 .qv-scope-more {
   margin-left: 4px;
-  font-size: 10.5px;
+  font-size: 14px;
 }
 
 /* A pinned saved view (FIL-I34-6): 83 / 146 / 104 at 375 px, like the canvas. */
@@ -6260,10 +6233,11 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   align-items: center;
   gap: 6px;
   border-radius: 9999px;
-  border: 1px solid rgb(255 255 255 / 0.1);
-  background: rgb(255 255 255 / 0.05);
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-top-color: rgb(255 255 255 / 0.36);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.11), rgb(255 255 255 / 0.045));
   padding: 0 12px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--paper);
   white-space: nowrap;
@@ -6278,11 +6252,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 
 .qv-chip.is-on > svg:last-child {
   opacity: 0.8;
-}
-
-.qv-chip.is-more {
-  border-style: dashed;
-  color: var(--fog);
 }
 
 .qv-chip:disabled {
@@ -6336,9 +6305,9 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 
 .qv-link {
   position: relative;
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 600;
-  color: var(--fog);
+  color: #d3d9de;
 }
 
 .qv-link::before {
@@ -6360,8 +6329,8 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   align-items: center;
   gap: 8px;
   padding: 0 16px;
-  border-bottom: 1px solid rgb(37 43 50 / 0.7);
-  background: rgb(14 17 20 / 0.94);
+  border-bottom: 1px solid rgb(255 255 255 / 0.16);
+  background: rgb(22 27 33 / 0.95);
   backdrop-filter: blur(16px) saturate(1.5);
   -webkit-backdrop-filter: blur(16px) saturate(1.5);
   opacity: 0;
@@ -6395,36 +6364,27 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 }
 
 .qv-edit-bar {
-  background: rgb(14 17 20 / 0.92);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgb(255 255 255 / 0.16);
+  background: rgb(22 27 33 / 0.95);
+  backdrop-filter: blur(16px) saturate(1.5);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
 }
 
 .qv-note {
   display: flex;
   gap: 8px;
-  border-radius: 14px;
-  border: 1px solid rgb(255 255 255 / 0.1);
-  background: rgb(255 255 255 / 0.04);
-  padding: 10px 12px;
-  font-size: 12.5px;
+  border-radius: 16px;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-top-color: rgb(255 255 255 / 0.36);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.04));
+  padding: 10px 14px;
+  font-size: 14px;
   line-height: 1.45;
-  color: #c4cad1;
-}
-
-.qv-note.is-paused {
-  border-color: rgb(var(--affinity-rgb) / 0.35);
-  background: rgb(var(--affinity-rgb) / 0.08);
-}
-
-.qv-note.is-offline {
-  border-color: rgb(240 193 74 / 0.4);
-  background: rgb(240 193 74 / 0.08);
-  color: #e9dcb8;
+  color: #d3d9de;
 }
 
 .qv-note.is-offline > svg {
-  color: var(--star);
+  color: #fff;
 }
 
 .qv-empty-icon {
@@ -6434,9 +6394,10 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   align-items: center;
   justify-content: center;
   border-radius: 9999px;
-  border: 1px solid rgb(var(--accent-rgb) / 0.35);
-  background: radial-gradient(circle at 50% 35%, rgb(var(--accent-rgb) / 0.22), rgb(var(--accent-rgb) / 0.04) 70%);
-  color: var(--accent);
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-top-color: rgb(255 255 255 / 0.4);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.05));
+  color: #fff;
 }
 
 .qv-exit {
@@ -6446,8 +6407,9 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   align-items: center;
   gap: 12px;
   border-radius: 16px;
-  border: 1px solid rgb(255 255 255 / 0.1);
-  background: rgb(255 255 255 / 0.04);
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-top-color: rgb(255 255 255 / 0.36);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.04));
   padding: 8px 14px;
   text-align: left;
 }
@@ -6457,15 +6419,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   background: rgb(255 255 255 / 0.12);
 }
 
-.qv-exit.is-quiet {
-  border-style: dashed;
-}
-
-/* Sheets: Cristal sala fill, 30 px radius. */
-.qv-sheet {
-  border-radius: 30px 30px 0 0;
-}
-
 .qv-sheet-chip {
   position: relative;
   display: inline-flex;
@@ -6473,8 +6426,9 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   align-items: center;
   gap: 6px;
   border-radius: 9999px;
-  border: 1px solid rgb(255 255 255 / 0.1);
-  background: rgb(255 255 255 / 0.04);
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-top-color: rgb(255 255 255 / 0.36);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.11), rgb(255 255 255 / 0.045));
   padding: 0 14px;
   font-size: 14px;
   font-weight: 500;
@@ -6492,7 +6446,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 }
 
 .qv-sheet-chip-count {
-  font-size: 11.5px;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
   color: var(--fog);
 }
@@ -6505,8 +6459,9 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   gap: 3px;
   padding: 3px;
   border-radius: 9999px;
-  border: 1px solid rgb(255 255 255 / 0.1);
-  background: rgb(255 255 255 / 0.04);
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-top-color: rgb(255 255 255 / 0.36);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.04));
 }
 
 .qv-segmented-cell,
@@ -6519,10 +6474,10 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   gap: 6px;
   border-radius: 9999px;
   border: 1px solid transparent;
-  padding: 0 10px;
-  font-size: 13px;
+  padding: 0 8px;
+  font-size: 14px;
   font-weight: 600;
-  color: var(--fog);
+  color: #b6bec5;
 }
 
 .qv-tile {
@@ -6535,9 +6490,10 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   justify-content: center;
   gap: 3px;
   border-radius: 16px;
-  border: 1px solid rgb(255 255 255 / 0.1);
-  background: rgb(255 255 255 / 0.04);
-  padding: 8px 4px 6px;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-top-color: rgb(255 255 255 / 0.36);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.04));
+  padding: 10px 4px 6px;
 }
 
 .qv-tile.is-empty {
@@ -6548,32 +6504,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   font-size: 14px;
   font-weight: 600;
   color: #fff;
-}
-
-.qv-tile-mine {
-  position: absolute;
-  top: -7px;
-  left: 50%;
-  transform: translateX(-50%);
-  border-radius: 9999px;
-  background: var(--affinity);
-  padding: 1px 6px;
-  font-size: 8.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink);
-}
-
-.qv-tag {
-  border-radius: 9999px;
-  background: rgb(var(--affinity-rgb) / 0.16);
-  padding: 2px 7px;
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--affinity);
 }
 
 .qv-switch {
@@ -6685,7 +6615,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 }
 
 .qv-range input:focus-visible::-webkit-slider-thumb {
-  outline: 2px solid var(--accent);
+  outline: 2px solid #fff;
   outline-offset: 2px;
 }
 
@@ -6705,10 +6635,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   .qv-condensed,
   .qv-edit-bar {
     background-color: #161a1f;
-  }
-
-  .qv-sheet {
-    background-color: #1b2027;
   }
 }
 
@@ -6746,21 +6672,11 @@ body:has([data-persona-view]) {
   margin-inline: calc(50% - 50vw);
 }
 
-.persona-glass {
-  border: 1px solid rgb(255 255 255 / 0.12);
-  background-color: rgb(16 20 28 / 0.52);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
-  -webkit-backdrop-filter: blur(20px) saturate(120%);
-  backdrop-filter: blur(20px) saturate(120%);
-}
-
 .persona-roles {
-  background: rgb(12 10 9 / 0.55);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
-}
-
-.glass-panel.glass-sheet.persona-sheet {
-  background-color: rgb(42 36 32 / 0.97);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.11), rgb(255 255 255 / 0.045));
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.3),
+    inset 0 0 0 1px rgb(255 255 255 / 0.14);
 }
 
 /* The portrait: black and white, melting into the page on every side the name or a poster needs. */
@@ -6908,6 +6824,8 @@ body:has([data-persona-view]) {
   /* The posters' shadows stay under the text below. */
   isolation: isolate;
   touch-action: pan-y;
+  /* Safari only knows the prefixed one: without it a slow swipe picked text (FIL-149). */
+  -webkit-user-select: none;
   user-select: none;
   outline: none;
 }
@@ -7000,7 +6918,7 @@ body:has([data-persona-view]) {
 }
 
 .persona-badge.is-name {
-  font-size: 0.78125rem;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
@@ -7897,30 +7815,6 @@ html[data-ambient-paused] .poster-sheen::after {
   animation-play-state: paused;
 }
 
-/* Film strip: perforations down both edges of a Quiero ver row. */
-.film-perf {
-  position: absolute;
-  top: 8px;
-  bottom: 8px;
-  width: 4px;
-  z-index: 0;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    180deg,
-    rgb(255 255 255 / 0.13) 0 5px,
-    transparent 5px 11px
-  );
-  border-radius: 1px;
-}
-
-.film-perf.is-left {
-  left: 2px;
-}
-
-.film-perf.is-right {
-  right: 2px;
-}
-
 /* «Sorpréndeme»: a fresh shuffle is dealt like cards, with a slight turn. */
 .watchlist-dealt > .ficha-row {
   animation-name: shuffle-deal;
@@ -7944,11 +7838,6 @@ html[data-ambient-paused] .poster-sheen::after {
   border-radius: 9999px;
   background: var(--success);
   box-shadow: 0 0 0 2px var(--canvas), 0 0 8px rgb(61 214 140 / 0.7);
-}
-
-/* «Maratón»: same glass as the rows, a warm edge. */
-.watchlist-marathon {
-  border-color: rgb(var(--accent-rgb) / 0.28);
 }
 
 /* Listas «Abanico»: the back posters fan out from behind the cover, once per entry. */
@@ -8042,7 +7931,7 @@ html[data-que-ver-lite] .poster-sheen {
   width: 1.5px;
   height: 1.05em;
   margin-left: 1px;
-  background: var(--accent);
+  background: var(--paper);
   animation: caret-blink var(--duration-chase) steps(1, end) infinite;
 }
 
@@ -8064,7 +7953,7 @@ html[data-que-ver-lite] .poster-sheen {
   position: absolute;
   inset: -4px;
   border-radius: inherit;
-  background: conic-gradient(from 0deg, transparent 0deg, rgb(var(--accent-rgb) / 0.9) 70deg, transparent 140deg, transparent 360deg);
+  background: conic-gradient(from 0deg, transparent 0deg, rgb(255 255 255 / 0.9) 70deg, transparent 140deg, transparent 360deg);
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
   animation: director-ring-turn var(--duration-ambient-fast) linear infinite;
@@ -8082,13 +7971,13 @@ html[data-que-ver-lite] .poster-sheen {
   inset: auto -2px 10px;
   z-index: 2;
   padding: 3px 4px;
-  background: var(--success);
-  color: var(--ink);
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  background: rgb(244 246 248 / 0.94);
+  color: #14181d;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
   text-align: center;
-  text-transform: uppercase;
+  line-height: 17px;
   transform: rotate(-4deg);
   box-shadow: 0 6px 14px rgb(0 0 0 / 0.45);
   animation: ribbon-drop var(--duration-ribbon) var(--spring) var(--cascade-last) backwards;
@@ -8102,58 +7991,13 @@ html[data-que-ver-lite] .poster-sheen {
 }
 
 /* Cine: the sign powers on once, like a neon tube catching. */
-.cine-neon-on {
-  animation: neon-on var(--duration-neon) steps(1, end) backwards;
-}
-
-@keyframes neon-on {
-  0% {
-    opacity: 0.15;
-  }
-  12% {
-    opacity: 0.9;
-  }
-  18% {
-    opacity: 0.25;
-  }
-  30% {
-    opacity: 1;
-  }
-  38% {
-    opacity: 0.5;
-  }
-  48% {
-    opacity: 1;
-  }
-}
-
-/* «En cines» as tickets: notches on both sides and a perforation above the stub. */
-.cine-ticket {
-  -webkit-mask:
-    radial-gradient(circle 7px at 0 78%, transparent 98%, #000) left / 51% 100% no-repeat,
-    radial-gradient(circle 7px at 100% 78%, transparent 98%, #000) right / 51% 100% no-repeat;
-  mask:
-    radial-gradient(circle 7px at 0 78%, transparent 98%, #000) left / 51% 100% no-repeat,
-    radial-gradient(circle 7px at 100% 78%, transparent 98%, #000) right / 51% 100% no-repeat;
-}
-
-.cine-ticket::after {
-  content: "";
-  position: absolute;
-  left: 9px;
-  right: 9px;
-  top: 78%;
-  border-top: 1.5px dashed rgb(255 255 255 / 0.55);
-  pointer-events: none;
-}
 
 /* Próximamente's countdown. */
 .cine-countdown {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--cine);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+  color: #e6e9ec;
   font-variant-numeric: tabular-nums;
 }
 
@@ -8164,7 +8008,6 @@ html[data-que-ver-lite] .poster-sheen {
     display: none;
   }
 
-  .cine-neon-on,
   .arrival-ribbon {
     animation: none;
   }
@@ -8176,14 +8019,14 @@ html[data-que-ver-lite] .poster-sheen {
 
 /* Year bars rise once, month after month; genre bars fill once. */
 .year-bar {
-  background: linear-gradient(180deg, var(--accent-hover), rgb(var(--accent-rgb) / 0.55));
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.92), rgb(255 255 255 / 0.42));
   transform-origin: 50% 100%;
   animation: bar-rise var(--duration-bar) var(--ease-cut) backwards;
   animation-delay: calc(var(--cascade-3) + var(--bar-i, 0) * var(--cascade-step));
 }
 
 .genre-bar {
-  background: rgb(var(--affinity-rgb) / 0.85);
+  background: rgb(255 255 255 / 0.8);
   transform-origin: 0 50%;
   animation: bar-fill var(--duration-bar) var(--ease-cut) backwards;
   animation-delay: calc(var(--cascade-last) + var(--bar-i, 0) * var(--cascade-step));
@@ -8212,10 +8055,8 @@ html[data-que-ver-lite] .poster-sheen {
   gap: 0.5rem;
   padding: 1.1rem 1.25rem;
   border-radius: var(--radius-card);
-  border: 1px solid rgb(var(--accent-rgb) / 0.22);
-  background:
-    radial-gradient(120% 90% at 0% 0%, rgb(var(--accent-rgb) / 0.18), transparent 60%),
-    var(--surface);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.035));
 }
 
 /* Universo: a thread traces under each island once; its people then twinkle softly. */
@@ -8226,7 +8067,7 @@ html[data-que-ver-lite] .poster-sheen {
   right: 1.25rem;
   top: 1.6rem;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgb(var(--accent-rgb) / 0.55), rgb(var(--affinity-rgb) / 0.5), transparent);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.3), transparent);
   transform-origin: 0 50%;
   animation: bar-fill var(--duration-thread) var(--ease-cut) backwards;
   animation-delay: calc(var(--island, 0) * var(--cascade-2));
@@ -8238,7 +8079,7 @@ html[data-que-ver-lite] .poster-sheen {
   position: absolute;
   inset: -3px;
   border-radius: inherit;
-  box-shadow: 0 0 10px 1px rgb(var(--accent-rgb) / 0.45);
+  box-shadow: 0 0 10px 1px rgb(255 255 255 / 0.4);
   opacity: 0;
   pointer-events: none;
   animation: universo-twinkle var(--duration-twinkle) ease-in-out infinite;
@@ -8301,12 +8142,14 @@ li:nth-child(3n) > .universo-node::after {
   top: 38%;
   z-index: 120;
   padding: 6px 14px;
-  border: 3px solid var(--success);
-  border-radius: 8px;
-  color: var(--success);
+  border: 2px solid rgb(255 255 255 / 0.85);
+  border-radius: 10px;
+  background: rgb(27 32 39 / 0.88);
+  color: #fff;
   font-weight: 800;
-  font-size: 22px;
-  letter-spacing: 0.16em;
+  font-size: 18px;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
   pointer-events: none;
   transform: translate3d(-50%, 0, 0) rotate(-8deg);
   animation: stamp-drop var(--duration-stamp) var(--ease-out) forwards;
@@ -8350,7 +8193,7 @@ li:nth-child(3n) > .universo-node::after {
  * No blur on the light: radial washes only, like the sala (FIL-14).
  */
 .inicio-marquesina {
-  --inicio-glow: var(--accent-rgb);
+  --inicio-glow: 150 160 172;
   position: relative;
   isolation: isolate;
   margin-inline: auto;
@@ -8475,9 +8318,9 @@ li:nth-child(3n) > .universo-node::after {
 .inicio-deck-card.is-ask {
   display: grid;
   place-items: center;
-  border-color: rgb(var(--accent-rgb) / 0.7);
-  background: rgb(var(--accent-rgb) / 0.08);
-  color: var(--accent);
+  border-color: rgb(255 255 255 / 0.5);
+  background: rgb(255 255 255 / 0.08);
+  color: #fff;
 }
 
 .inicio-text {
@@ -8617,7 +8460,7 @@ li:nth-child(3n) > .universo-node::after {
   place-items: center;
   background: rgb(40 46 54 / 0.95);
   color: var(--paper);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -8630,12 +8473,12 @@ li:nth-child(3n) > .universo-node::after {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  height: 22px;
+  height: 24px;
   padding-inline: 7px;
   border-radius: 999px;
   background: rgb(10 12 14 / 0.88);
   color: var(--paper);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -8652,7 +8495,7 @@ li:nth-child(3n) > .universo-node::after {
 
 .inicio-slot-imdb-star {
   color: var(--star);
-  font-size: 11px;
+  font-size: 14px;
 }
 
 .inicio-slot.is-center .inicio-slot-imdb {
@@ -8685,7 +8528,7 @@ li:nth-child(3n) > .universo-node::after {
 
 .inicio-rail-dot.is-on {
   width: 18px;
-  background: var(--accent);
+  background: #fff;
 }
 
 /* Top 10 en México and «Recién llegó» under the marquee (FIL-I85-3): the act's own blocks, no curtain. */
@@ -8713,75 +8556,42 @@ li:nth-child(3n) > .universo-node::after {
 }
 
 /*
- * «Cristal encendido» (FIL-I85-1, Jorge's pick): the primary button as glass that takes the
- * room's light, the accent as a glow inside and on the rim. `.btn-vidrio` is the plain glass
- * beside it. Solid fallback where backdrop-filter is missing.
+ * Inicio's own buttons as clear glass (FIL-148): the shared `.vidrio` and `.vidrio-fuerte` read
+ * over the deck's light, so they blur what is behind. No colour of their own.
  */
-.btn-cristal {
-  position: relative;
-  border: 1px solid rgb(255 185 150 / 0.62);
-  background:
-    radial-gradient(120% 180% at 50% -20%, rgb(255 150 100 / 0.72), rgb(var(--accent-rgb) / 0.24) 60%, rgb(var(--accent-rgb) / 0.12)),
-    rgb(52 34 28 / 0.92);
-  color: var(--paper);
-  text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.4),
-    inset 0 -1px 0 rgb(0 0 0 / 0.3),
-    0 0 0 1px rgb(var(--accent-rgb) / 0.22),
-    0 12px 32px -10px rgb(var(--accent-rgb) / 0.7);
-  transition:
-    transform var(--duration-press) var(--spring),
-    border-color var(--duration-hover) var(--ease-out);
-}
-
-.btn-cristal svg {
-  color: var(--accent-tint);
-}
-
+.btn-cristal,
 .btn-vidrio {
-  border: 1px solid rgb(255 255 255 / 0.2);
-  background: rgb(36 42 50 / 0.92);
+  position: relative;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  border-top-color: rgb(255 255 255 / 0.55);
+  color: #fff;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.11), rgb(255 255 255 / 0.045));
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: blur(24px) saturate(150%);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.22),
+    inset 0 -6px 12px -6px rgb(255 255 255 / 0.14);
   transition:
     transform var(--duration-press) var(--spring),
     border-color var(--duration-hover) var(--ease-out);
 }
 
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .btn-cristal {
-    background:
-      radial-gradient(120% 180% at 50% -20%, rgb(255 150 100 / 0.72), rgb(var(--accent-rgb) / 0.24) 60%, rgb(var(--accent-rgb) / 0.12)),
-      rgb(255 255 255 / 0.12);
-    -webkit-backdrop-filter: blur(24px) saturate(170%);
-    backdrop-filter: blur(24px) saturate(170%);
-  }
-
-  .btn-vidrio {
-    background: rgb(255 255 255 / 0.1);
-    -webkit-backdrop-filter: blur(24px) saturate(150%);
-    backdrop-filter: blur(24px) saturate(150%);
-  }
+.btn-cristal {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.15));
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
 }
 
 @media (hover: hover) {
-  .btn-cristal:hover {
-    border-color: rgb(255 210 185 / 0.85);
-  }
-
+  .btn-cristal:hover,
   .btn-vidrio:hover {
-    border-color: rgb(255 255 255 / 0.32);
+    border-color: rgb(255 255 255 / 0.7);
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .btn-cristal {
-    background: rgb(92 52 36);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-
+  .btn-cristal,
   .btn-vidrio {
-    background: rgb(36 42 50);
+    background: #39424c;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -8841,7 +8651,7 @@ li:nth-child(3n) > .universo-node::after {
 
 /*
  * Inicio: the notice and the «Hoy» tickets (FIL-I85-2). The notice is a glass capsule that takes
- * the accent when it is your move; a ticket is an image over a stub, with two notches cut by a
+ * more light when it is your move; a ticket is an image over a stub, with two notches cut by a
  * mask so whatever is behind shows through.
  */
 .inicio-aviso {
@@ -8852,7 +8662,8 @@ li:nth-child(3n) > .universo-node::after {
   gap: 0.75rem;
   padding: 0.6875rem 0.6875rem 0.6875rem 0.75rem;
   border-radius: 1.625rem;
-  border: 1px solid rgb(255 255 255 / 0.12);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-top-color: rgb(255 255 255 / 0.36);
   background: rgb(16 20 28 / 0.52);
   -webkit-backdrop-filter: blur(28px) saturate(120%);
   backdrop-filter: blur(28px) saturate(120%);
@@ -8864,12 +8675,11 @@ li:nth-child(3n) > .universo-node::after {
 }
 
 .inicio-aviso.is-lit {
-  border-color: rgb(var(--accent-rgb) / 0.5);
-  background: linear-gradient(120deg, rgb(var(--accent-rgb) / 0.2), rgb(16 20 28 / 0.52) 58%);
+  border-color: rgb(255 255 255 / 0.4);
+  background: linear-gradient(120deg, rgb(255 255 255 / 0.18), rgb(16 20 28 / 0.52) 58%);
   box-shadow:
     0 0 0 1px rgb(255 255 255 / 0.04),
     0 18px 40px -22px rgb(0 0 0 / 0.72),
-    0 32px 80px -36px rgb(var(--accent-rgb) / 0.3),
     inset 0 1px 0 rgb(255 255 255 / 0.1);
 }
 
@@ -8885,7 +8695,7 @@ li:nth-child(3n) > .universo-node::after {
 }
 
 .inicio-anillo.is-lit {
-  background: conic-gradient(var(--accent) 0 var(--pct, 0%), rgb(255 255 255 / 0.14) 0);
+  background: conic-gradient(#fff 0 var(--pct, 0%), rgb(255 255 255 / 0.2) 0);
 }
 
 /* A slow ring of light leaving the avatar: it is your move. Transform and opacity only. */
@@ -8894,7 +8704,7 @@ li:nth-child(3n) > .universo-node::after {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  border: 2px solid rgb(var(--accent-rgb) / 0.7);
+  border: 2px solid rgb(255 255 255 / 0.7);
   animation: inicio-pulse var(--duration-pulse) var(--ease-out) infinite;
 }
 
@@ -8905,7 +8715,7 @@ li:nth-child(3n) > .universo-node::after {
   height: 2.625rem;
   border-radius: 50%;
   border: 2.5px solid #14181e;
-  background: linear-gradient(135deg, #7a6cff, #4aa8d8);
+  background: linear-gradient(180deg, #4a545f, #2b323a);
   color: #fff;
   font-family: var(--font-serif);
   font-size: 1.1875rem;
@@ -8928,20 +8738,20 @@ li:nth-child(3n) > .universo-node::after {
 }
 
 .inicio-anillo.is-lit .inicio-anillo-marca {
-  color: var(--accent);
+  color: #fff;
 }
 
-/* The one ivory button of Inicio: the answer to a notice. */
+/* The answer to a notice: white glass. */
 .btn-marfil {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  min-height: 2.5rem;
-  padding: 0 0.875rem;
+  min-height: 2.75rem;
+  padding: 0 1rem;
   border-radius: 999px;
-  background: linear-gradient(180deg, #fff, #e6e9ec);
-  color: #0e1114;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.96), rgb(255 255 255 / 0.84));
+  color: #14181d;
   font-size: 0.875rem;
   font-weight: 600;
   box-shadow:
@@ -8993,8 +8803,8 @@ li:nth-child(3n) > .universo-node::after {
 
 .inicio-boleto-art.is-dibujo {
   background:
-    radial-gradient(90% 100% at 50% 0%, rgb(var(--accent-rgb) / 0.42), transparent 70%),
-    linear-gradient(160deg, #2a2024, #14181e);
+    radial-gradient(90% 100% at 50% 0%, rgb(255 255 255 / 0.16), transparent 70%),
+    linear-gradient(160deg, #232a32, #14181e);
 }
 
 /* The hand's own light: its middle poster, blurred wide behind the cards. */
@@ -9032,21 +8842,11 @@ li:nth-child(3n) > .universo-node::after {
   display: flex;
   align-items: center;
   gap: 5px;
-  color: var(--boleto-color, var(--accent));
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  line-height: 14px;
-  text-transform: uppercase;
-}
-
-.inicio-boleto-cat::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-  box-shadow: 0 0 8px currentColor;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.7);
 }
 
 .inicio-boleto-estado {
@@ -9059,27 +8859,12 @@ li:nth-child(3n) > .universo-node::after {
   background: rgb(10 12 15 / 0.72);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
-  color: var(--fog);
-  font-size: 11px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
+  color: #fff;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 14px;
+  line-height: 18px;
   white-space: nowrap;
-}
-
-[data-tono="fresh"] .inicio-boleto-estado {
-  color: var(--accent);
-}
-
-[data-tono="ok"] .inicio-boleto-estado {
-  color: var(--success);
-}
-
-[data-boleto="diaria"] {
-  --boleto-color: var(--star);
-}
-
-[data-boleto="estreno"] {
-  --boleto-color: var(--cine);
 }
 
 .inicio-boleto-perf {
@@ -9147,7 +8932,7 @@ li:nth-child(3n) > .universo-node::after {
   }
 
   .inicio-aviso.is-lit {
-    background: linear-gradient(120deg, #3a2a24, #171c22 58%);
+    background: linear-gradient(120deg, #39424c, #171c22 58%);
   }
 
   .inicio-boleto-estado {
@@ -9158,16 +8943,17 @@ li:nth-child(3n) > .universo-node::after {
 }
 
 /*
- * «Lo mejor de {año}» (FIL-I85-4): the card on Inicio and the open list with its podium. Cine's
- * magenta, the number one's own poster as the light, places still free dashed.
+ * «Lo mejor de {año}» (FIL-I85-4): the card on Inicio and the open list with its podium. Clear
+ * glass, the number one's own poster as the light, places still free dashed.
  */
 .mejor-card {
   position: relative;
   overflow: hidden;
   border-radius: 26px;
-  border: 1px solid rgb(255 79 158 / 0.3);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-top-color: rgb(255 255 255 / 0.36);
   background: #14181e;
-  box-shadow: 0 24px 50px -28px rgb(255 79 158 / 0.5);
+  box-shadow: 0 24px 50px -28px rgb(0 0 0 / 0.8);
 }
 
 .mejor-card-luz {
@@ -9180,26 +8966,26 @@ li:nth-child(3n) > .universo-node::after {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(110% 80% at 100% 0%, rgb(255 79 158 / 0.34), transparent 62%),
+    radial-gradient(110% 80% at 100% 0%, rgb(255 255 255 / 0.12), transparent 62%),
     linear-gradient(180deg, rgb(14 17 20 / 0.1), rgb(14 17 20 / 0.78) 78%);
 }
 
 .mejor-uno {
   flex: none;
   margin: 0 -14px 0 -4px;
-  color: rgb(255 79 158 / 0.2);
+  color: rgb(255 255 255 / 0.1);
   font-family: var(--font-serif);
   font-size: 150px;
   font-weight: 600;
   letter-spacing: -0.04em;
   line-height: 0.74;
-  -webkit-text-stroke: 2px var(--cine);
-  text-shadow: 0 0 30px rgb(255 79 158 / 0.45);
+  -webkit-text-stroke: 1.5px rgb(255 255 255 / 0.85);
+  text-shadow: 0 0 30px rgb(255 255 255 / 0.18);
 }
 
 .mejor-uno.is-hueco {
   color: transparent;
-  -webkit-text-stroke: 1.5px rgb(255 79 158 / 0.6);
+  -webkit-text-stroke: 1.5px rgb(255 255 255 / 0.5);
   text-shadow: none;
 }
 
@@ -9210,14 +8996,14 @@ li:nth-child(3n) > .universo-node::after {
 }
 
 .mejor-hueco {
-  border: 1.5px dashed rgb(255 79 158 / 0.55);
-  background: rgb(255 79 158 / 0.07);
+  border: 1.5px dashed rgb(255 255 255 / 0.5);
+  background: rgb(255 255 255 / 0.06);
 }
 
 /*
  * Lo mejor del año, rediseño (FIL-105): the podium is three tickets, the page uses a wide screen,
  * and «Agregar películas» is a grid of posters. Buttons are Cine's clear glass (`.cine-cristal`,
- * `.cine-vidrio`, `.cine-disco`); magenta stays the colour of the top.
+ * `.cine-vidrio`, `.cine-disco`); the top has no colour of its own (FIL-146).
  */
 .year-top {
   position: relative;
@@ -9242,7 +9028,6 @@ li:nth-child(3n) > .universo-node::after {
   top: -5rem;
   height: 622px;
   background:
-    radial-gradient(90% 60% at 92% 0%, rgb(255 79 158 / 0.32), transparent 65%),
     linear-gradient(180deg, rgb(14 17 20 / 0.25), rgb(14 17 20 / 0.4) 50%, var(--canvas) 96%);
   pointer-events: none;
 }
@@ -9470,8 +9255,11 @@ li:nth-child(3n) > .universo-node::after {
   height: 30px;
   padding: 0 12px;
   border-radius: 15px;
-  background: var(--cine);
-  color: #1c0410;
+  background: linear-gradient(180deg, rgb(48 56 66 / 0.82), rgb(20 24 29 / 0.82));
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.3),
+    inset 0 1px 1px rgb(255 255 255 / 0.4);
+  color: #fff;
   font-size: 14px;
   font-weight: 600;
 }
@@ -9500,7 +9288,6 @@ li:nth-child(3n) > .universo-node::after {
 }
 
 [data-podio="1"] .lm-uno {
-  --t: 255 110 176;
   left: 22px;
   bottom: 28px;
   font-size: 168px;
@@ -9568,10 +9355,10 @@ li:nth-child(3n) > .universo-node::after {
   border-radius: 14px;
   background: rgb(10 12 15 / 0.46);
   color: #f5cd62;
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 14px;
-  letter-spacing: 0.12em;
+  line-height: 16px;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
@@ -9633,9 +9420,9 @@ li:nth-child(3n) > .universo-node::after {
   position: relative;
   display: block;
   width: 100%;
-  border: 2px dashed rgb(255 143 192 / 0.7);
+  border: 2px dashed rgb(255 255 255 / 0.5);
   border-radius: var(--radio);
-  background: rgb(255 79 158 / 0.08);
+  background: rgb(255 255 255 / 0.06);
   color: var(--paper);
 }
 
@@ -9704,9 +9491,9 @@ li:first-child > .lm-fila,
   gap: 10px;
   height: 44px;
   color: #c4cad1;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -9824,7 +9611,7 @@ li:first-child > .lm-fila,
   display: none;
 }
 
-/* A poster of the grid. Its ring says where it stands: pink when it went in on this visit. */
+/* A poster of the grid. Its ring says where it stands: white when it went in on this visit. */
 .lm-pt {
   position: relative;
   /* Its number disc stays inside the poster: the notice over the grid is drawn above it. */
@@ -9842,7 +9629,7 @@ li:first-child > .lm-fila,
 .lm-pt.is-nueva {
   box-shadow:
     0 0 0 2px #12161b,
-    0 0 0 4.5px var(--cine);
+    0 0 0 4.5px #fff;
 }
 
 .lm-pt.is-fija img {
@@ -9871,11 +9658,6 @@ li:first-child > .lm-fila,
   font-variant-numeric: tabular-nums;
 }
 
-.lm-pt.is-nueva .lm-disco.is-numero {
-  background: var(--cine);
-  color: #1c0410;
-}
-
 .lm-chapa {
   position: absolute;
   left: 50%;
@@ -9893,14 +9675,14 @@ li:first-child > .lm-fila,
     0 4px 10px -3px #000;
   color: #f0f2f4;
   font-family: var(--font-serif);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .lm-chapa.is-nueva {
-  background: var(--cine);
-  color: #1c0410;
+  background: #f0f2f4;
+  color: #14181d;
 }
 
 .lm-aviso {
@@ -9948,7 +9730,7 @@ li:first-child > .lm-fila,
   height: 46px;
   padding: 4px;
   border-radius: 50%;
-  background: conic-gradient(var(--success) 0 var(--pct, 0%), rgb(255 255 255 / 0.14) 0);
+  background: conic-gradient(#fff 0 var(--pct, 0%), rgb(255 255 255 / 0.2) 0);
 }
 
 .inicio-ring-centro {
@@ -9959,8 +9741,8 @@ li:first-child > .lm-fila,
   border-radius: 50%;
   background: var(--canvas);
   color: var(--paper);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -9971,17 +9753,15 @@ li:first-child > .lm-fila,
   width: 112px;
   overflow: hidden;
   border-radius: 18px;
-  border: 1px solid rgb(255 255 255 / 0.1);
-  background: rgb(255 255 255 / 0.04);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-top-color: rgb(255 255 255 / 0.36);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.035));
   scroll-snap-align: start;
   animation-delay: calc(var(--i, 0) * var(--cascade-step));
 }
 
 .inicio-diaria.is-half {
-  border-color: transparent;
-  box-shadow:
-    0 0 0 1px rgb(var(--accent-rgb) / 0.5),
-    0 12px 26px -14px rgb(var(--accent-rgb) / 0.6);
+  border-color: rgb(255 255 255 / 0.6);
 }
 
 .inicio-diaria-art {
@@ -9992,14 +9772,17 @@ li:first-child > .lm-fila,
 }
 
 .inicio-diaria.is-half .inicio-diaria-art {
-  background: radial-gradient(90% 90% at 50% 0%, rgb(var(--accent-rgb) / 0.3), transparent);
+  background: radial-gradient(90% 90% at 50% 0%, rgb(255 255 255 / 0.2), transparent);
 }
 
 .inicio-empezar {
+  --fog: #b6bec5;
+  margin-bottom: 0.75rem;
   padding: 0.5rem 0.25rem;
   border-radius: 1.5rem;
-  border: 1px solid rgb(255 255 255 / 0.1);
-  background: rgb(255 255 255 / 0.04);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-top-color: rgb(255 255 255 / 0.36);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.035));
 }
 
 @media (min-width: 40rem) {
@@ -10036,7 +9819,8 @@ li:first-child > .lm-fila,
   flex: none;
   display: block;
   width: 236px;
-  height: 272px;
+  /* Room for a name of three lines under the posters, also with large letters. */
+  height: calc(260px + 1.75rem);
   overflow: hidden;
   border-radius: 22px;
   border: 1px solid rgb(255 255 255 / 0.12);
@@ -10220,11 +10004,11 @@ li:first-child > .lm-fila,
 
 .cine-rotulo {
   display: block;
-  color: #ffc9b1;
-  font-size: 11px;
+  color: #c4cad1;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 16px;
-  letter-spacing: 0.16em;
+  line-height: 18px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
@@ -10349,8 +10133,10 @@ li:first-child > .lm-fila,
 }
 
 .cine-carrusel {
+  /* The ticket's stub grows with the letter size; at 100 % it is 112px. */
+  --cine-pie: max(112px, 3.5rem + 56px);
   position: relative;
-  height: 472px;
+  height: calc(360px + var(--cine-pie));
   margin: 18px calc(-1 * max(1rem, env(safe-area-inset-left))) 0;
   overflow: hidden;
   touch-action: pan-y;
@@ -10371,7 +10157,7 @@ li:first-child > .lm-fila,
   position: relative;
   display: block;
   width: 300px;
-  height: 456px;
+  height: calc(344px + var(--cine-pie, 112px));
   overflow: hidden;
   border-radius: 24px;
   background: #171c22;
@@ -10401,7 +10187,7 @@ li:first-child > .lm-fila,
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 112px;
+  height: var(--cine-pie, 112px);
   padding: 0 14px 0 18px;
   overflow: hidden;
   color: var(--paper);
@@ -10425,12 +10211,10 @@ li:first-child > .lm-fila,
   height: 78px;
   border-radius: 14px;
   background: rgb(10 12 15 / 0.42);
-  color: #ffb99c;
-  font-size: 10px;
+  color: #dfe3e7;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 13px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  line-height: 16px;
 }
 
 .cine-boleto-fecha strong {
@@ -10454,7 +10238,7 @@ li:first-child > .lm-fila,
   padding: 0 24px;
   border: 2px dashed rgb(255 255 255 / 0.2);
   border-radius: 24px;
-  background: radial-gradient(80% 70% at 50% 30%, rgb(var(--accent-rgb) / 0.2), transparent 75%), rgb(255 255 255 / 0.03);
+  background: radial-gradient(80% 70% at 50% 30%, rgb(255 255 255 / 0.09), transparent 75%), rgb(255 255 255 / 0.03);
   text-align: center;
 }
 
@@ -10569,7 +10353,7 @@ li:first-child > .lm-fila,
 }
 
 .cine-mini.is-ya {
-  border-color: rgb(var(--accent-rgb) / 0.55);
+  border-color: rgb(255 255 255 / 0.5);
 }
 
 @media (min-width: 1024px) {
@@ -10664,8 +10448,8 @@ li:first-child > .lm-fila,
   }
 
   .cine-boletito.is-ya .cine-boletito-talon {
-    background: radial-gradient(130% 110% at 50% 0%, rgb(var(--accent-rgb) / 0.62), rgb(var(--accent-rgb) / 0.2) 75%);
-    color: #ffe3d8;
+    background: radial-gradient(130% 110% at 50% 0%, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.1) 75%);
+    color: #fff;
   }
 }
 
@@ -10700,8 +10484,8 @@ li:first-child > .lm-fila,
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 10px rgb(var(--accent-rgb) / 0.9);
+  background: #fff;
+  box-shadow: 0 0 10px rgb(255 255 255 / 0.6);
 }
 
 .cine-hilo::after {
@@ -10868,15 +10652,15 @@ li:first-child > .lm-fila,
   gap: 18px;
   padding: 20px 16px 16px;
   overflow: hidden;
-  border: 1px solid rgb(var(--accent-rgb) / 0.3);
+  border: 1px solid rgb(255 255 255 / 0.18);
   border-radius: 26px;
   background: #14181e;
-  box-shadow: 0 24px 50px -28px rgb(var(--accent-rgb) / 0.5);
+  box-shadow: 0 24px 50px -28px #000;
 }
 
 .cine-numero {
   width: 22px;
-  color: var(--accent-hover);
+  color: #e6e9ec;
   font-family: var(--font-fraunces), ui-serif, serif;
   font-size: 24px;
   font-weight: 600;
@@ -10886,12 +10670,12 @@ li:first-child > .lm-fila,
 .cine-numero.is-uno {
   width: auto;
   margin: 0 -14px 0 -4px;
-  color: rgb(var(--accent-rgb) / 0.18);
+  color: rgb(255 255 255 / 0.12);
   font-size: 150px;
   line-height: 0.74;
   letter-spacing: -0.04em;
-  -webkit-text-stroke: 2px var(--accent);
-  text-shadow: 0 0 30px rgb(var(--accent-rgb) / 0.45);
+  -webkit-text-stroke: 2px rgb(255 255 255 / 0.75);
+  text-shadow: none;
 }
 
 .cine-puesto {
@@ -11136,11 +10920,11 @@ body:has(.hoy-act-one) {
 }
 
 .act-two-head p {
-  font-size: 0.6875rem;
+  font-size: 0.875rem;
   color: var(--fog);
 }
 
-/* Ranking: the section takes the service's light. */
+/* Ranking: a clear light behind it, never the service's colour. */
 .act-two-ranking {
   position: relative;
   padding-top: 0.25rem;
@@ -11151,7 +10935,7 @@ body:has(.hoy-act-one) {
   pointer-events: none;
   position: absolute;
   inset: -1.25rem 0 30% 0;
-  background: radial-gradient(80% 60% at 30% 0, rgb(var(--svc) / 0.2), transparent 70%);
+  background: radial-gradient(80% 60% at 30% 0, rgb(255 255 255 / 0.07), transparent 70%);
   -webkit-mask-image: linear-gradient(180deg, transparent, #000 2.5rem);
   mask-image: linear-gradient(180deg, transparent, #000 2.5rem);
   transition: background var(--duration-sheet) var(--ease-out);
@@ -11174,24 +10958,10 @@ body:has(.hoy-act-one) {
   flex: none;
   align-items: center;
   gap: 0.4rem;
-  min-height: 2.25rem;
-  padding: 0.3rem 0.75rem 0.3rem 0.3rem;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--well);
-  font-size: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.95rem 0.3rem 0.6rem;
+  font-size: 0.875rem;
   font-weight: 600;
-  color: var(--fog);
-  transition:
-    color var(--duration-hover) var(--ease-out),
-    border-color var(--duration-hover) var(--ease-out),
-    background-color var(--duration-hover) var(--ease-out);
-}
-
-.act-two-service[aria-pressed="true"] {
-  color: var(--paper);
-  border-color: rgb(var(--svc) / 0.7);
-  background: rgb(var(--svc) / 0.16);
 }
 
 .act-two-kinds {
@@ -11200,23 +10970,21 @@ body:has(.hoy-act-one) {
   gap: 0.25rem;
   margin-inline: 1rem;
   padding: 0.2rem;
-  border: 1px solid var(--line);
+  border: 1px solid rgb(255 255 255 / 0.16);
   border-radius: 999px;
-  background: var(--well);
+  background: rgb(255 255 255 / 0.05);
 }
 
 .act-two-kind {
-  min-height: 2rem;
-  padding: 0.25rem 0.85rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 1rem;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 600;
-  color: var(--fog);
 }
 
-.act-two-kind[aria-pressed="true"] {
-  background: var(--chrome);
-  color: var(--paper);
+.act-two-kind[aria-pressed="false"] {
+  color: #d3d9de;
 }
 
 .act-two-rail {
@@ -11255,8 +11023,8 @@ body:has(.hoy-act-one) {
   line-height: 0.74;
   letter-spacing: -0.06em;
   color: transparent;
-  -webkit-text-stroke: 1.5px rgb(var(--svc) / 0.95);
-  text-shadow: 0 0 28px rgb(var(--svc) / 0.35);
+  -webkit-text-stroke: 1.5px rgb(255 255 255 / 0.85);
+  text-shadow: 0 0 28px rgb(255 255 255 / 0.18);
 }
 
 .act-two-rank:has(.act-two-numeral.is-wide) {
@@ -11280,7 +11048,7 @@ body:has(.hoy-act-one) {
   gap: 0.4rem;
   min-height: 1.1rem;
   padding-top: 0.35rem;
-  font-size: 0.625rem;
+  font-size: 0.875rem;
   color: var(--fog);
   white-space: nowrap;
 }
@@ -11290,17 +11058,9 @@ body:has(.hoy-act-one) {
   font-variant-numeric: tabular-nums;
 }
 
-.act-two-move.is-up {
-  color: var(--success);
-}
-
-.act-two-move.is-down {
-  color: #ff8a94;
-}
-
+.act-two-move.is-up,
 .act-two-move.is-new {
-  color: var(--accent);
-  letter-spacing: 0.06em;
+  color: var(--paper);
 }
 
 .act-two-status {
@@ -11310,22 +11070,19 @@ body:has(.hoy-act-one) {
   z-index: 2;
   display: grid;
   place-items: center;
-  width: 1.35rem;
-  height: 1.35rem;
+  width: 1.6rem;
+  height: 1.6rem;
   border-radius: 50%;
-  font-size: 0.7rem;
-  font-weight: 800;
-  box-shadow: 0 4px 10px rgb(0 0 0 / 0.55);
+  background: rgb(14 17 20 / 0.72);
+  color: #fff;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.34),
+    0 4px 10px rgb(0 0 0 / 0.55);
 }
 
-.act-two-status.is-watched {
-  background: var(--success);
-  color: #04130b;
-}
-
-.act-two-status.is-queued {
-  background: var(--accent);
-  color: #1b0a03;
+.act-two-status svg {
+  width: 0.9rem;
+  height: 0.9rem;
 }
 
 /* Switching service or kind: the posters rise in rank order. */
@@ -11472,7 +11229,7 @@ body:has(.hoy-act-one) {
 }
 
 .act-two-service.rl-all {
-  padding-left: 0.85rem;
+  padding-left: 0.95rem;
 }
 
 .rl-heroes {
@@ -11489,11 +11246,10 @@ body:has(.hoy-act-one) {
   align-items: start;
   overflow: hidden;
   padding: 0.75rem;
-  border: 1px solid rgb(var(--svc) / 0.35);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-top-color: rgb(255 255 255 / 0.36);
   border-radius: 1.1rem;
-  background:
-    radial-gradient(120% 90% at 0% 0%, rgb(var(--svc) / 0.22), transparent 60%),
-    var(--well);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.035));
 }
 
 .rl-hero.is-twin {
@@ -11521,24 +11277,21 @@ body:has(.hoy-act-one) {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.875rem;
+  font-weight: 500;
   color: var(--fog);
 }
 
 .rl-badge {
   display: inline-flex;
   align-items: center;
-  padding: 0.15rem 0.45rem;
+  padding: 0.1rem 0.55rem;
   border-radius: 999px;
-  background: var(--accent);
-  font-size: 0.625rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #1a0d06;
+  background: rgb(14 17 20 / 0.72);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.34);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #fff;
 }
 
 .rl-hero-name {
@@ -11553,23 +11306,20 @@ body:has(.hoy-act-one) {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   color: var(--fog);
 }
 
 .rl-imdb {
-  margin-left: 0.25rem;
-  padding: 0.1rem 0.4rem;
-  border-radius: 0.3rem;
-  background: #f5c518;
-  font-weight: 700;
-  color: #111;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--paper);
 }
 
 .rl-hero-overview {
   display: -webkit-box;
   overflow: hidden;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.45;
   color: var(--paper);
   opacity: 0.85;
@@ -11611,17 +11361,14 @@ body:has(.hoy-act-one) {
 }
 
 .rl-card-day {
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--accent);
+  font-size: 0.875rem;
+  color: var(--fog);
 }
 
 .rl-card-name {
   display: -webkit-box;
   overflow: hidden;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.25;
   color: var(--paper);
@@ -11631,20 +11378,19 @@ body:has(.hoy-act-one) {
 
 .rl-empty {
   padding-inline: 1rem;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--fog);
 }
 
 .rl-more {
   align-self: flex-start;
   margin-inline: 1rem;
-  padding: 0.55rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--well);
-  font-size: 0.8125rem;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.55rem 1.25rem;
+  font-size: 0.875rem;
   font-weight: 600;
-  color: var(--paper);
 }
 
 @media (min-width: 768px) {
@@ -11686,26 +11432,36 @@ body:has(.hoy-act-one) {
   min-width: 0;
 }
 
+/* The page's own margin is the only one (01-19); the platforms' row still reaches the screen's edge. */
 .rlp-head {
-  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
 }
 
-.rlp-back {
-  align-self: flex-start;
-  margin-bottom: 0.35rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 600;
+.rlp-head h1 {
+  font-size: 2rem;
+  line-height: 1.1;
+  color: var(--paper);
+}
+
+.rlp-head p {
+  margin-top: 0.15rem;
+  font-size: 0.875rem;
   color: var(--fog);
 }
 
-.rlp-chip-empty {
-  opacity: 0.55;
+.rlp .act-two-services.rlp-chips {
+  margin-inline: -1rem;
+}
+
+.rlp .act-two-kinds.rlp-chips {
+  margin-inline: 0;
 }
 
 .rlp-summary {
-  padding-inline: 1rem;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   color: var(--fog);
   font-variant-numeric: tabular-nums;
 }
@@ -11721,7 +11477,6 @@ body:has(.hoy-act-one) {
   display: flex;
   align-items: baseline;
   gap: 0.5rem;
-  padding-inline: 1rem;
   font-size: 1.3rem;
   font-weight: 500;
   color: var(--paper);
@@ -11729,13 +11484,12 @@ body:has(.hoy-act-one) {
 
 .rlp-group-title .rl-count {
   font-family: var(--font-sans, inherit);
-  font-size: 0.75rem;
+  font-size: 0.875rem;
 }
 
 .rlp-heroes {
   display: grid;
   gap: 0.75rem;
-  padding-inline: 1rem;
 }
 
 /* Days flow side by side on one shared grid: a day with one title does not take a whole row. */
@@ -11747,7 +11501,6 @@ body:has(.hoy-act-one) {
   flex-wrap: wrap;
   gap: 1.25rem var(--rlp-gap);
   margin-top: 0.5rem;
-  margin-inline: 1rem;
 }
 
 .rlp-day {
@@ -11770,7 +11523,7 @@ body:has(.hoy-act-one) {
 }
 
 .rlp-day-title .rl-count {
-  font-size: 0.6875rem;
+  font-size: 0.875rem;
 }
 
 .rlp-grid {
@@ -11796,7 +11549,7 @@ body:has(.hoy-act-one) {
 }
 
 .rlp-card-meta {
-  font-size: 0.6875rem;
+  font-size: 0.875rem;
   color: var(--fog);
 }
 
@@ -11816,12 +11569,13 @@ body:has(.hoy-act-one) {
   flex-direction: column;
   align-items: flex-start;
   gap: 0.45rem;
-  margin: 0.5rem 1rem 0;
+  margin: 0.5rem 0 0;
   padding: 1.25rem;
-  border: 1px dashed var(--line);
-  border-radius: 1.1rem;
-  background: var(--well);
-  font-size: 0.8125rem;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-top-color: rgb(255 255 255 / 0.36);
+  border-radius: 1.5rem;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.035));
+  font-size: 0.875rem;
   line-height: 1.45;
   color: var(--fog);
 }
@@ -12006,8 +11760,8 @@ body:has(.hoy-act-one) {
   width: 0.45rem;
   height: 0.45rem;
   border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 8px rgb(var(--accent-rgb) / 0.8);
+  background: #fff;
+  box-shadow: 0 0 8px rgb(255 255 255 / 0.7);
   pointer-events: none;
 }
 
@@ -12174,7 +11928,7 @@ html[data-que-ver-lite] .hoy-peek svg {
 /*
  * Perfil as an avatar (FIL-I60-1): the initial on the app icon's gradient. A hairline and a
  * soft shadow keep it readable over any poster (it floats over Hoy's deck); the current page
- * draws an accent ring outside it, like a lit tab.
+ * draws a white ring outside it, like a lit tab.
  */
 .profile-avatar-disc {
   display: inline-flex;
@@ -12205,7 +11959,7 @@ html[data-que-ver-lite] .hoy-peek svg {
 .profile-avatar-disc.is-current {
   box-shadow:
     0 0 0 2px var(--canvas),
-    0 0 0 3.5px var(--color-accent),
+    0 0 0 3.5px rgb(255 255 255 / 0.9),
     0 6px 18px -6px rgb(0 0 0 / 0.65);
 }
 

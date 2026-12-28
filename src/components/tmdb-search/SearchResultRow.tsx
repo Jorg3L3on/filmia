@@ -114,8 +114,8 @@ export const SearchResultRowBody = ({
         >
           {result.name}
         </span>
-        <OriginalTitle name={result.name} originalName={result.originalName} className="text-xs text-mist" />
-        <span className="block truncate text-[13px] text-fog">
+        <OriginalTitle name={result.name} originalName={result.originalName} className="text-sm text-paper/75" />
+        <span className="block truncate text-sm text-paper/75">
           {meta.join(" · ")}
           {detail ? <> · {detail}</> : null}
         </span>
@@ -131,7 +131,7 @@ export const SearchResultRowBody = ({
       {chevron ? (
         <svg
           viewBox="0 0 24 24"
-          className="size-4 shrink-0 text-faint transition-[transform,color] duration-[var(--duration-hover)] ease-[var(--ease-out)] group-hover:translate-x-0.5 group-hover:text-accent"
+          className="size-4 shrink-0 text-faint transition-[transform,color] duration-[var(--duration-hover)] ease-[var(--ease-out)] group-hover:translate-x-0.5 group-hover:text-white"
           fill="none"
           stroke="currentColor"
           strokeWidth={2}
@@ -173,15 +173,15 @@ const SearchFactsLine = ({ facts }: { facts: SearchResultFacts | null }) => {
   }
   if (facts.watched?.rating != null) {
     first.push(
-      <span key="mine" className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-semibold text-star">
+      <span key="mine" className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-semibold text-star">
         ★ {formatStarScore(facts.watched.rating)}
-        <span className="font-normal text-fog">tu nota</span>
+        <span className="font-normal text-paper/75">tu nota</span>
       </span>,
     );
   }
   if (facts.awardLabel) {
     second.push(
-      <span key="award" className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs text-star">
+      <span key="award" className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm text-paper">
         <LaurelIcon />
         {facts.awardLabel}
       </span>,
@@ -190,14 +190,14 @@ const SearchFactsLine = ({ facts }: { facts: SearchResultFacts | null }) => {
   // Yours first (FIL-I30-2): the logo and name of the one of your platforms it streams on.
   if (facts.minePlatform) {
     second.push(
-      <span key="platform" className="inline-flex min-w-0 items-center gap-1 text-xs text-paper/90">
+      <span key="platform" className="inline-flex min-w-0 items-center gap-1 text-sm text-paper/90">
         <PlatformLogo platform={facts.minePlatform} size={14} className="rounded-[3px]" />
         <span className="truncate">{PLATFORM_SERVICE_LABEL[facts.minePlatform]}</span>
       </span>,
     );
   } else if (facts.platform) {
     second.push(
-      <span key="platform" className="min-w-0 truncate text-xs text-paper/75">
+      <span key="platform" className="min-w-0 truncate text-sm text-paper/75">
         {facts.platform}
       </span>,
     );
@@ -218,7 +218,7 @@ const FactsRow = ({ bits }: { bits: ReactNode[] }) => (
   <span className="flex h-4 min-w-0 items-center gap-1.5 overflow-hidden">
     {bits.map((bit, index) => (
       <span key={index} className={cn("inline-flex items-center gap-1.5", index === bits.length - 1 ? "min-w-0" : "shrink-0")}>
-        {index > 0 ? <span className="text-xs text-faint" aria-hidden="true">·</span> : null}
+        {index > 0 ? <span className="text-sm text-paper/60" aria-hidden="true">·</span> : null}
         {bit}
       </span>
     ))}
@@ -229,7 +229,7 @@ const FactsRow = ({ bits }: { bits: ReactNode[] }) => (
 const TonightPill = () => (
   <span
     data-search-pinned
-    className="mt-0.5 inline-flex h-6 items-center gap-1.5 rounded-full bg-accent/15 px-2.5 text-xs font-medium text-accent-hover"
+    className="mt-0.5 inline-flex h-6 items-center gap-1.5 rounded-full bg-white/[0.14] px-2.5 text-sm font-medium text-paper"
   >
     <svg viewBox="0 0 24 24" className="size-3" fill="currentColor" stroke="currentColor" strokeWidth={1.8} strokeLinejoin="round" aria-hidden="true">
       <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5Z" />
@@ -242,8 +242,8 @@ const TonightPill = () => (
 const LibraryPill = ({ status, label }: { status: Exclude<SearchRowStatus, null>; label?: string }) => (
   <span
     className={cn(
-      "mt-0.5 inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium",
-      status === "watchlist" ? "bg-white/[0.12] text-white" : "bg-success-well text-success",
+      "mt-0.5 inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium",
+      status === "watchlist" ? "bg-white/[0.14] text-paper" : "bg-paper/90 text-ink",
     )}
   >
     <svg viewBox="0 0 24 24" className="size-3" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

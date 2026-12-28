@@ -166,10 +166,10 @@ const run = () => {
   );
   const diarioError = read("src/app/(diario)/error.tsx");
   assert(
-    diarioError.includes("danger-well") &&
+    diarioError.includes("vidrio-panel") &&
       diarioError.includes('variant="secondary"') &&
       diarioError.includes("Reintentar"),
-    "Diario error uses danger-well + secondary Reintentar",
+    "Inicio error uses the shared glass panel + a secondary way out (FIL-148)",
   );
   assert(
     read("src/components/DiaryCalendar.tsx").includes("abrir hoja del día"),
@@ -186,10 +186,10 @@ const run = () => {
 
   const watchlistError = read("src/app/watchlist/error.tsx");
   assert(
-    watchlistError.includes("danger-well") &&
+    watchlistError.includes("vidrio-panel") &&
       watchlistError.includes('variant="secondary"') &&
       watchlistError.includes("Reintentar"),
-    "Quiero ver error uses danger-well + secondary Reintentar",
+    "Quiero ver error uses the shared glass panel, with Reintentar and a way back to Inicio",
   );
   const watchlistSkeletons = read("src/components/PageSkeletons.tsx");
   assert(
@@ -236,10 +236,12 @@ const run = () => {
 
   const buscarError = read("src/app/buscar/error.tsx");
   assert(
-    buscarError.includes("danger-well") &&
+    // FIL-149: the same clear glass panel as the app's error page, no red box.
+    buscarError.includes("vidrio-panel") &&
       buscarError.includes('variant="secondary"') &&
-      buscarError.includes("Reintentar"),
-    "Buscar error uses danger-well + secondary Reintentar",
+      buscarError.includes("Reintentar") &&
+      buscarError.includes("Volver a Inicio"),
+    "Buscar error is the glass panel with Reintentar + Volver a Inicio",
   );
   assert(
     read("src/app/buscar/page.tsx").includes("TmdbSearchUnavailable") &&
@@ -249,9 +251,8 @@ const run = () => {
   const searchSkeletons = read("src/components/PageSkeletons.tsx");
   assert(
     searchSkeletons.includes("SearchResultsSkeleton") &&
-      searchSkeletons.includes("cn(skeletonWellClass") &&
       read("src/app/buscar/loading.tsx").includes("SearchBodySkeleton"),
-    "Buscar skeleton uses results well + route loading",
+    "Buscar skeleton keeps the results wall + route loading",
   );
   const searchResults = read("src/components/TmdbSearchResults.tsx");
   // FIL-I98: the results are a wall of poster tiles, not rows.
@@ -261,10 +262,10 @@ const run = () => {
       searchTile.includes("press-scale") &&
       searchTile.includes("line-clamp-2") &&
       searchResults.includes("buscar-entra") &&
-      searchResults.includes("danger-well") &&
+      searchResults.includes("vidrio-panel") &&
       searchResults.includes("Reintentar") &&
       searchResults.includes("SearchResultsSkeleton"),
-    "Buscar results use hover/press, danger-well retry, and in-flight skeleton",
+    "Buscar results use press, a glass retry card, and in-flight skeleton",
   );
   // FIL-I8: no preview sheet; the held row's menu carries the press/hover tokens.
   const rowMenu = read("src/components/tmdb-search/SearchRowMenu.tsx");
@@ -284,10 +285,10 @@ const run = () => {
 
   const fichaError = read("src/app/titulos/[id]/error.tsx");
   assert(
-    fichaError.includes("danger-well") &&
+    fichaError.includes("vidrio-panel") &&
       fichaError.includes('variant="secondary"') &&
       fichaError.includes("Reintentar"),
-    "Ficha error uses danger-well + secondary Reintentar",
+    "Ficha error uses the shared glass panel + secondary Reintentar",
   );
   const fichaSkeletons = read("src/components/PageSkeletons.tsx");
   assert(
@@ -337,18 +338,18 @@ const run = () => {
   );
 
 
-  const listasError = read("src/app/listas/error.tsx");
+  const listasError = read("src/app/listas/ListasErrorPanel.tsx");
   assert(
-    listasError.includes("danger-well") &&
+    listasError.includes("vidrio-panel") &&
       listasError.includes('variant="secondary"') &&
       listasError.includes("Reintentar"),
-    "Listas error uses danger-well + secondary Reintentar",
+    "Listas errors use the glass panel, Reintentar and a way out (FIL-146)",
   );
   assert(
-    read("src/app/listas/[id]/error.tsx").includes("danger-well") &&
-      read("src/app/listas/[id]/error.tsx").includes('variant="secondary"') &&
-      read("src/app/listas/[id]/error.tsx").includes("Reintentar"),
-    "Lista detail error uses danger-well + secondary Reintentar",
+    ["src/app/listas/error.tsx", "src/app/listas/[id]/error.tsx", "src/app/listas/[id]/editar/error.tsx"].every((file) =>
+      read(file).includes("<ListasErrorPanel"),
+    ),
+    "The three Listas errors share one panel",
   );
   const listsSkeletons = read("src/components/PageSkeletons.tsx");
   assert(
@@ -371,16 +372,16 @@ const run = () => {
     addCta.includes("SheetHandle") &&
       addCta.includes("sm:hidden") &&
       addCta.includes("CloseIcon") &&
-      addCta.includes("card-physics") &&
       addCta.includes("press-scale") &&
       addCta.includes("var(--duration-hover)") &&
-      addCta.includes("danger-well"),
-    "Agregar CTA sheet matches MarkWatched chrome + hover/press + danger-well",
+      addCta.includes("vidrio-aviso"),
+    "Agregar CTA sheet: handle, glass ✕, press, and errors in the shared notice (FIL-146)",
   );
   const pageHeader = read("src/components/PageHeader.tsx");
   assert(
     pageHeader.includes("sm:w-auto") &&
-      (pageHeader.includes("press-scale") || pageHeader.includes("glassIconClass")) &&
+      pageHeader.includes("BackDisc") &&
+      read("src/components/BackDisc.tsx").includes("glassIconClass") &&
       pageHeader.includes("sm:gap-4"),
     "PageHeader actions wrap full-width on mobile with press back",
   );
@@ -406,10 +407,11 @@ const run = () => {
 
   const perfilError = read("src/app/perfil/error.tsx");
   assert(
-    perfilError.includes("danger-well") &&
-      perfilError.includes('variant="secondary"') &&
+    // FIL-147: the same glass panel as every other error page.
+    perfilError.includes("vidrio-panel") &&
+      perfilError.includes("onClick={reset}") &&
       perfilError.includes("Reintentar"),
-    "Perfil error uses danger-well + secondary Reintentar",
+    "Perfil error uses the glass panel + Reintentar",
   );
   const perfilSkeletons = read("src/components/PageSkeletons.tsx");
   assert(
@@ -437,25 +439,18 @@ const run = () => {
     platforms.includes("press-scale") &&
       platforms.includes("var(--duration-hover)") &&
       platforms.includes("group") &&
-      platforms.includes("danger-well") &&
+      platforms.includes("vidrio-aviso") &&
       !platforms.includes("Guardar cambios"),
-    "Platform chips use press/hover + group; danger-well errors; auto-save",
+    "Platform chips use press/hover + group; glass error notice; auto-save",
   );
   assert(
     account.includes('role="alert"') &&
-      /\.profile-sheet input\[aria-invalid="true"\] \{\s*background-color: var\(--danger-well\)/.test(read("src/app/globals.css")) &&
+      /\.profile-sheet input\[aria-invalid="true"\] \{\s*background-color: rgb\(244 208 193/.test(read("src/app/globals.css")) &&
       read("src/components/AppChrome.tsx").includes("safe-area-inset-bottom"),
-    "Perfil sheet errors: alert text + danger-well field; chrome keeps safe-area",
+    "Perfil sheet errors: alert text + peach field; chrome keeps safe-area",
   );
   console.log("✓ Fase 3 Perfil lote: skeleton wells, error well, press/hover on logout/forms/chips");
 
-  const editListError = read("src/app/listas/[id]/editar/error.tsx");
-  assert(
-    editListError.includes("danger-well") &&
-      editListError.includes('variant="secondary"') &&
-      editListError.includes("Reintentar"),
-    "Editar lista error uses danger-well + secondary Reintentar",
-  );
   const editSkeletons = read("src/components/PageSkeletons.tsx");
   assert(
     editSkeletons.includes("EditListBodySkeleton") &&
@@ -486,8 +481,7 @@ const run = () => {
     "ListForm submit uses press/hover; fields in well; PageHeader kept",
   );
   assert(
-    (read("src/components/PageHeader.tsx").includes("press-scale") ||
-      read("src/components/PageHeader.tsx").includes("glassIconClass")) &&
+    read("src/components/BackDisc.tsx").includes("glassIconClass") &&
       read("src/components/AppChrome.tsx").includes("safe-area-inset-bottom"),
     "PageHeader keeps press back; chrome safe-area",
   );

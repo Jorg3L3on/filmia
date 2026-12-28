@@ -29,7 +29,7 @@ describe("which rows of Quiero ver are drawn (FIL-119)", () => {
     const css = readFileSync("src/app/globals.css", "utf8");
     const skipped = Number(css.match(/\.ficha-row \{[^}]*contain-intrinsic-size: auto (\d+)px/)?.[1]);
     const waiting = Number(css.match(/\.ficha-waiting \{[^}]*?\bheight: (\d+)px/)?.[1]);
-    assert.equal(waiting, skipped + 2, "118px plus the row's two 1px borders");
+    assert.equal(waiting, skipped + 2, "161px plus the row's two 1px borders");
   });
 });
 

@@ -6,8 +6,8 @@ import type { Diarias } from "@/lib/inicio/hoy";
 import { focusRing } from "@/lib/ui";
 
 const TONO = {
-  half: "bg-accent/[0.16] text-accent",
-  ok: "bg-success/[0.14] text-success",
+  half: "bg-white/95 text-[#14181d]",
+  ok: "bg-white/20 text-paper",
   new: "bg-white/[0.08] text-[#dfe3e7]",
 } as const;
 
@@ -24,7 +24,7 @@ export const DiariasHoy = ({ diarias }: { diarias: Diarias | null }) => {
           <h2 id="inicio-diarias" className="font-serif text-[1.4375rem] font-semibold leading-tight tracking-[-0.01em] text-paper">
             Las diarias de hoy
           </h2>
-          <p className="text-[0.8125rem] leading-5 text-fog tabular-nums text-pretty">{diarias.line}</p>
+          <p className="text-sm leading-5 text-fog tabular-nums text-pretty">{diarias.line}</p>
         </div>
         <span className="inicio-ring" role="img" aria-label={`${diarias.done} de ${diarias.total} diarias jugadas`} style={{ "--pct": `${Math.round((diarias.done / diarias.total) * 100)}%` } as CSSProperties}>
           <span className="inicio-ring-centro">
@@ -46,9 +46,9 @@ export const DiariasHoy = ({ diarias }: { diarias: Diarias | null }) => {
             <span className="inicio-diaria-art" aria-hidden="true">
               <Dibujo id={ficha.id} className="size-9" />
             </span>
-            <span className="flex min-h-[74px] flex-1 flex-col gap-1.5 px-2.5 pb-2.5 pt-2">
+            <span className="flex min-h-[82px] flex-1 flex-col gap-1.5 px-2.5 pb-2.5 pt-2">
               <span className="font-serif text-[0.9375rem] font-semibold leading-[1.12] text-balance text-paper">{ficha.name}</span>
-              <span className={cn("mt-auto inline-flex items-center gap-1 self-start rounded-full px-2 py-[3px] text-[11px] font-semibold leading-[14px] tabular-nums", TONO[ficha.tono])}>{ficha.estado}</span>
+              <span className={cn("mt-auto inline-flex items-center gap-1 self-start rounded-full px-2 py-[3px] text-sm font-semibold leading-[1.286] tabular-nums", TONO[ficha.tono])}>{ficha.estado}</span>
             </span>
           </Link>
         ))}
@@ -62,6 +62,6 @@ export const FinDeInicio = () => (
   <div className="inicio-enter mt-10 flex flex-col items-center gap-1.5 pb-2 text-center" data-inicio="fin">
     <span className="h-px w-9 bg-white/20" aria-hidden="true" />
     <p className="font-serif text-[1.1875rem] font-semibold text-paper">Eso es todo por hoy</p>
-    <p className="text-[0.8125rem] text-fog">Las diarias cambian a medianoche; el ranking, cada mañana.</p>
+    <p className="text-sm text-fog">Las diarias cambian a medianoche; el ranking, cada mañana.</p>
   </div>
 );

@@ -14,7 +14,7 @@ import { cn } from "@/lib/cn";
 import { PLATFORM_SERVICE_LABEL, PLATFORMS } from "@/lib/labels";
 import { SERIES_STATUS_FILTER_OPTIONS } from "@/lib/series";
 import { focusRing } from "@/lib/ui";
-import { durationLabel, yearsLabel } from "@/lib/watchlist-chips";
+import { durationLabel, durationUpTo, yearsLabel } from "@/lib/watchlist-chips";
 import { platformFacet, toggleValue, type WatchlistCounter } from "@/lib/watchlist-facets";
 import type { NumberRange, WatchlistQuery } from "@/lib/watchlist-query";
 
@@ -99,10 +99,9 @@ export const PlatformsSection = ({
               onClick={() => toggle(entry.platform)}
               className={cn("qv-tile press-scale", focusRing, selected && "is-on", inert && "is-empty")}
             >
-              {entry.mine ? <span className="qv-tile-mine">Tuya</span> : null}
               <PlatformLogo platform={entry.platform} size={26} className="rounded-full" />
-              <span className="w-full truncate text-[11px] text-paper">{name}</span>
-              <span className="text-[10.5px] tabular-nums text-mist">{entry.count}</span>
+              <span className="w-full truncate text-sm text-paper">{name}</span>
+              <span className="text-sm tabular-nums text-mist">{entry.mine ? `Tuya · ${entry.count}` : entry.count}</span>
             </button>
           );
         })}
@@ -121,7 +120,8 @@ export const PlatformsSection = ({
   );
 };
 
-/** The duration slider runs to 3 h; the end means «3 h o más». */
+/** The duration slider runs from 30 min (nothing is shorter) to 3 h; the end means «3 h o más». */
+const DURATION_MIN = 30;
 const DURATION_MAX = 180;
 const DURATION_BUCKETS: { label: string; range: NumberRange }[] = [
   { label: "100–150", range: { min: 100, max: 150 } },
@@ -132,26 +132,24 @@ const sameRange = (left: NumberRange | null, right: NumberRange) =>
   left?.min === right.min && left?.max === right.max;
 
 export const DurationSection = ({ draft, count, onChange, missingRuntime }: SectionProps & { missingRuntime: number }) => {
-  const high = draft.duration?.max ?? DURATION_MAX;
+  const high = Math.min(DURATION_MAX, Math.max(DURATION_MIN, draft.duration?.max ?? DURATION_MAX));
   return (
     <FilterSection title="Duración" aside={draft.duration ? durationLabel(draft.duration) : null}>
       <RangeSlider
         label="Duración máxima"
-        min={0}
+        min={DURATION_MIN}
         max={DURATION_MAX}
         step={5}
         value={[null, high]}
         ticks={[
-          { value: 0, label: "0" },
+          { value: DURATION_MIN, label: "30 min" },
           { value: 60, label: "1 h" },
           { value: 120, label: "2 h" },
           { value: 180, label: "3 h+" },
         ]}
         format={(value) => (value >= DURATION_MAX ? "Sin límite" : durationLabel({ min: null, max: value }))}
         onChange={([, max]) => {
-          const min = draft.duration?.min ?? null;
-          const next = max >= DURATION_MAX ? (min == null ? null : { min, max: null }) : { min, max };
-          onChange({ ...draft, duration: next });
+          onChange({ ...draft, duration: durationUpTo(draft.duration, max, DURATION_MAX) });
         }}
       />
       <ChipWrap label="Atajos de duración">
@@ -172,7 +170,7 @@ export const DurationSection = ({ draft, count, onChange, missingRuntime }: Sect
           );
         })}
       </ChipWrap>
-      <p className="text-xs text-mist">
+      <p className="text-sm text-mist">
         Las series cuentan por capítulo.
         {missingRuntime > 0
           ? ` ${missingRuntime} ${missingRuntime === 1 ? "título aún no tiene" : "títulos aún no tienen"} duración y no ${missingRuntime === 1 ? "entra" : "entran"} en este filtro.`
@@ -216,7 +214,7 @@ export const YearSection = ({
               count={count({ ...draft, years: range })}
               onClick={() => onChange({ ...draft, years: selected ? null : range })}
             >
-              {decade}s
+              {yearsLabel(range)}
             </FilterChip>
           );
         })}

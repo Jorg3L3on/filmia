@@ -9,6 +9,8 @@ type ListItemPayload = ListItem & {
 type ListTitlesViewProps = {
   /** Sin `listId` el mazo no ofrece «Quitar de la lista» (listas automáticas). */
   listId?: string;
+  /** Your other lists, for «Mover a otra lista». */
+  moveLists?: readonly { id: string; name: string }[];
   items: ListItemPayload[];
   platforms?: Platform[];
   /** `?carta=` from the page: the deck reopens on the card the user left. */
@@ -19,6 +21,7 @@ type ListTitlesViewProps = {
 
 export const ListTitlesView = ({
   listId,
+  moveLists,
   items,
   platforms,
   initialCardId = null,
@@ -41,6 +44,7 @@ export const ListTitlesView = ({
         : {}),
     }))}
     listId={listId}
+    moveLists={moveLists}
     footer="list"
     syncCardParam
     initialCardId={initialCardId}

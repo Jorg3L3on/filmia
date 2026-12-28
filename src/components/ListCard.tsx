@@ -7,9 +7,9 @@ import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 
 /** Wrapping 3-up grid for `layout="grid"` cards (Personalizadas). */
-/** Phone: three columns. From sm, as many 124 px cards as fit, so they do not float in wide cells (FIL-I44-15). */
+/** Phone: three columns, two with very large letters. From sm, as many 124 px cards as fit, so they do not float in wide cells (FIL-I44-15). */
 export const listCardGridClass =
-  "grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-[repeat(auto-fill,minmax(124px,1fr))] sm:gap-x-8 sm:gap-y-10";
+  "grid grid-cols-[repeat(auto-fill,minmax(max(4.4rem,calc((100%-1.5rem)/3)),1fr))] gap-x-3 gap-y-5 sm:grid-cols-[repeat(auto-fill,minmax(124px,1fr))] sm:gap-x-8 sm:gap-y-10";
 
 type ListCardProps = {
   href: string;
@@ -48,7 +48,7 @@ export const ListCard = ({
       href={href}
       className={cn(
         "block sm:w-full sm:min-w-0",
-        layout === "rail" ? "w-[110px] shrink-0 snap-start" : "w-full min-w-0",
+        layout === "rail" ? "w-[6.875rem] shrink-0 snap-start" : "w-full min-w-0",
         focusRing,
       )}
     >
@@ -56,8 +56,8 @@ export const ListCard = ({
         <PosterStack posters={posters} priority={priority} />
         {badge ? <div className="absolute right-1.5 top-1.5 z-40">{badge}</div> : null}
         <div className="absolute inset-x-0 bottom-0 z-40 rounded-b-2xl bg-gradient-to-t from-canvas via-canvas/90 to-transparent px-2.5 pb-2.5 pt-12 sm:hidden">
-          <h2 className="line-clamp-3 text-sm font-semibold leading-tight text-paper [overflow-wrap:anywhere] hyphens-auto">{name}</h2>
-          <p className="text-xs text-fog">{countLabel}</p>
+          <h2 className="line-clamp-3 text-[min(0.875rem,4.4vw)] font-semibold leading-tight text-paper [overflow-wrap:anywhere] hyphens-auto">{name}</h2>
+          <p className="text-[min(0.875rem,4.4vw)] text-fog">{countLabel}</p>
         </div>
       </FanOnView>
       <h2 className="mt-3 hidden line-clamp-2 text-base font-semibold leading-snug text-paper sm:block">

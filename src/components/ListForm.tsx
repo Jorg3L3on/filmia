@@ -22,7 +22,6 @@ export const ListForm = ({ list }: ListFormProps) => {
       defaultDescription={list?.description ?? ""}
       header={
         <PageHeader
-          eyebrow="Listas"
           title={list ? "Editar lista" : "Nueva lista"}
           backHref={list ? `/listas/${list.id}` : "/listas"}
           backLabel="Volver"

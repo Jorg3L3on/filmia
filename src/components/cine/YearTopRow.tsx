@@ -78,7 +78,7 @@ export const YearTopRow = ({
         className={cn(
           "w-11 shrink-0 text-right font-serif leading-none tabular-nums",
           rank < 10 ? "text-[2.1rem]" : rank < 100 ? "text-[1.75rem]" : "text-[1.4rem]",
-          rank <= 3 ? "cine-glow text-cine" : "text-paper/35",
+          rank <= 3 ? "font-semibold text-white" : "text-[#aeb6bf]",
         )}
         aria-label={`Número ${rank}`}
       >
@@ -88,10 +88,10 @@ export const YearTopRow = ({
         <PosterImage name={film.name} posterPath={film.posterPath} sizes="44px" tmdbSize="w185" />
       </div>
       <div className="min-w-0 flex-1">
-        <p title={film.name} className="truncate text-[15px] font-medium text-paper group-hover:text-cine">
+        <p title={film.name} className="truncate text-[15px] font-medium text-paper">
           {film.name}
         </p>
-        <p className="mt-0.5 flex items-center gap-1.5 text-xs text-mist">
+        <p className="mt-0.5 flex items-center gap-1.5 text-sm text-[#c4cad1]">
           <span className="rounded bg-imdb px-1 text-[10px] font-bold text-ink">IMDb</span>
           <span className="font-semibold text-paper">{imdbRating.toFixed(1)}</span>
           <span aria-hidden="true">·</span>
@@ -99,7 +99,7 @@ export const YearTopRow = ({
         </p>
       </div>
       {watched ? (
-        <span className="shrink-0 rounded-full bg-success/15 px-2 py-0.5 text-[11px] font-semibold text-success">Vista</span>
+        <span className="vidrio inline-flex h-7 shrink-0 items-center px-2.5 text-sm font-medium">Vista</span>
       ) : null}
     </Link>
   );

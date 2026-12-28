@@ -26,7 +26,8 @@ type ProfileAvatarLinkProps = {
 export const ProfileAvatarLink = ({ initial, placement, className }: ProfileAvatarLinkProps) => {
   const pathname = usePathname();
   const matchTab = useNavTabMatch();
-  if (!initial) {
+  // On Perfil itself the page already opens with the person's initial beside their name.
+  if (!initial || (placement === "float" && pathname === PROFILE_HREF)) {
     return null;
   }
   const current = matchTab(PROFILE_HREF, pathname);

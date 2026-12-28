@@ -36,7 +36,7 @@ const SagaSectionBlock = async ({ sagaPromise, userIdPromise }: SagaSlotProps) =
     saga.parts.map((part) => [
       part.tmdbId,
       <Suspense key={part.tmdbId} fallback={null}>
-        <SagaWhere userId={userId} tmdbId={part.tmdbId} />
+        <SagaWhere userId={userId} tmdbId={part.tmdbId} releaseDate={part.releaseDate} />
       </Suspense>,
     ]),
   );

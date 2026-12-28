@@ -117,6 +117,9 @@ export type SuggestionItem = {
   year: number | null;
   posterPath: string | null;
   platform: Platform | null;
+  /** For «¿Qué no ves nunca?». */
+  genreIds: number[];
+  originalLanguage: string | null;
 };
 
 const interleave = <T>(a: readonly T[], b: readonly T[]) => {
@@ -155,6 +158,8 @@ const buildPlatformSuggestions = async (platformsKey: string): Promise<Suggestio
     year: result.year,
     posterPath: result.posterPath,
     platform: null,
+    genreIds: result.genreIds,
+    originalLanguage: result.originalLanguage ?? null,
   }));
   if (platforms.length === 0) {
     return items;
@@ -182,7 +187,7 @@ const buildPlatformSuggestions = async (platformsKey: string): Promise<Suggestio
  */
 export const getPlatformSuggestions = (platforms: readonly Platform[]): Promise<SuggestionItem[]> => {
   const key = [...new Set(platforms)].sort().join(",");
-  return unstable_cache(buildPlatformSuggestions, ["onboarding-suggestions", "v2"], {
+  return unstable_cache(buildPlatformSuggestions, ["onboarding-suggestions", "v3"], {
     revalidate: 86400,
     tags: [TMDB_CACHE_TAG],
   })(key).catch(() => buildPlatformSuggestions(key));

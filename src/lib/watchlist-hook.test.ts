@@ -71,11 +71,10 @@ describe("watchlist-hook/chooseHook", () => {
     assert.equal(chooseHook({ ...base, reasons }), null);
   });
 
-  it("puts the clock between «acaba de llegar» and the user's note", () => {
+  it("puts the clock after «acaba de llegar»", () => {
     const reasons = [reason("taste_person", "Dirigida por X")];
     assert.equal(chooseHook({ ...base, reasons, fit: fits })?.text, "Termina a tiempo · acaba 23:37");
     assert.equal(chooseHook({ ...base, reasons, fit: fits, kind: "SERIES", runtimeMinutes: 50 })?.text, "Un capítulo termina a tiempo · acaba 23:37");
-    assert.equal(chooseHook({ ...base, reasons, queueNote: "Para un domingo largo." })?.kind, "note");
     assert.equal(chooseHook({ ...base, reasons: [reason("fresh_platform", "Acaba de llegar a MUBI")], fit: fits })?.kind, "fresh_platform");
   });
 
@@ -86,10 +85,18 @@ describe("watchlist-hook/chooseHook", () => {
     assert.equal(fitHook(fits, "MOVIE", null), null);
   });
 
-  it("a live snooze beats everything", () => {
+  it("the person's own note wins the line over every reason, the clock and a snooze", () => {
+    const queueNote = " Para un domingo largo. ";
+    const reasons = [reason("pinned", "Tu elegida"), reason("fresh_platform", "Acaba de llegar a MUBI")];
+    const hook = chooseHook({ ...base, reasons, fit: fits, queueNote, snoozedUntil: new Date(2026, 9, 19) });
+    assert.deepEqual(hook, { kind: "note", text: "Para un domingo largo." });
+    assert.equal(chooseHook({ ...base, reasons, queueNote: "  " })?.kind, "pinned");
+  });
+
+  it("a live snooze beats everything but the note", () => {
     const hook = chooseHook({ ...base, reasons: [reason("fresh_platform", "x")], snoozedUntil: new Date(2026, 9, 19) });
     assert.equal(hook?.kind, "snoozed");
-    assert.match(hook?.text ?? "", /^Ahora no · vuelve a Hoy el 19 oct/);
+    assert.match(hook?.text ?? "", /^Ahora no · vuelve a Inicio el 19 oct/);
     assert.equal(chooseHook({ ...base, reasons: [reason("fresh_platform", "x")], snoozedUntil: new Date(2026, 8, 1) })?.kind, "fresh_platform");
   });
 });

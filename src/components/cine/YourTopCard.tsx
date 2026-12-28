@@ -19,9 +19,10 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { saveYearTop } from "@/app/actions/cine";
 import { Button } from "@/components/Button";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { CineIcon } from "@/components/cine/CineUi";
 import { ListItemOrderControls } from "@/components/ListItemOrderControls";
 import { PosterImage } from "@/components/PosterImage";
@@ -31,8 +32,11 @@ import { startTopLabel, watchedOfYearCopy, YEAR_TOP_ADD_NUDGE, YEAR_TOP_MAX, you
 import type { UserYearTop, WatchedOfYear } from "@/lib/cine-top-store";
 import { cn } from "@/lib/cn";
 import { showToast } from "@/lib/toast";
-import { TOAST_COPY, toastPoster } from "@/lib/toast-alerts";
-import { eyebrowClass, focusRing, glassRowClass, posterFrame } from "@/lib/ui";
+import { toastPoster } from "@/lib/toast-alerts";
+import { buttonClass, focusRing, posterFrame } from "@/lib/ui";
+
+/** What closing the sheet would lose. */
+type Draft = "clean" | "changed" | "saving";
 
 type YourTopCardProps = {
   year: number;
@@ -47,26 +51,75 @@ type YourTopCardProps = {
   variant?: "card" | "row";
 };
 
-/** «Lo mejor de {año}» next to the IMDb top: armar, or the first three and «Editar». */
+/** «Tu lista de {año}» next to the IMDb top: armar, or the first three and «Editar». */
 export const YourTopCard = ({ year, top, watched, past = false, topHref = null, variant = "card" }: YourTopCardProps) => {
   const [open, setOpen] = useState(false);
   const titleId = useId();
   const films = top?.films ?? [];
   const label = yourTopLabel(year);
+  const [draft, setDraft] = useState<Draft>("clean");
+  const [asking, setAsking] = useState(false);
+  const dragFrom = useRef<number | null>(null);
+  const close = () => {
+    setAsking(false);
+    setDraft("clean");
+    setOpen(false);
+  };
+  /** Outside, Back, Escape, the handle and «Cancelar» all come here: what is not saved asks first. */
+  const leave = () => {
+    if (draft === "saving") {
+      return;
+    }
+    if (draft === "changed") {
+      setAsking(true);
+      return;
+    }
+    close();
+  };
   const sheet = (
-    <Sheet open={open} onClose={() => setOpen(false)} labelledBy={titleId} align="bottom" layer="top" portal>
-      <SheetHandle className="mt-3" />
-      {open ? (
-        <YearTopBuilder
-          key={top?.titleIds.join(",") ?? "new"}
-          year={year}
-          titleId={titleId}
-          initial={top?.titleIds ?? []}
-          watched={watched}
-          onDone={() => setOpen(false)}
-        />
-      ) : null}
-    </Sheet>
+    <>
+      <Sheet open={open} onClose={leave} labelledBy={titleId} align="bottom" layer="top" dragDismiss={draft === "clean"} portal>
+        {/* With changes the sheet stays put while it asks, so the handle only measures the pull. */}
+        <div
+          className="touch-none"
+          onPointerDown={(event) => {
+            dragFrom.current = draft === "changed" ? event.clientY : null;
+            if (draft === "changed") {
+              event.currentTarget.setPointerCapture(event.pointerId);
+            }
+          }}
+          onPointerUp={(event) => {
+            if (dragFrom.current != null && event.clientY - dragFrom.current > 60) {
+              leave();
+            }
+            dragFrom.current = null;
+          }}
+        >
+          <SheetHandle className="mt-3" />
+        </div>
+        {open ? (
+          <YearTopBuilder
+            key={top?.titleIds.join(",") ?? "new"}
+            year={year}
+            titleId={titleId}
+            initial={top?.titleIds ?? []}
+            watched={watched}
+            onDraft={setDraft}
+            onCancel={leave}
+            onDone={close}
+          />
+        ) : null}
+      </Sheet>
+      <ConfirmDialog
+        open={asking}
+        onClose={() => setAsking(false)}
+        title="¿Salir sin guardar?"
+        description={`Los cambios de tu lista de ${year} se van a perder.`}
+        cancelLabel="Seguir aquí"
+        confirmLabel="Descartar"
+        onConfirm={close}
+      />
+    </>
   );
 
   if (variant === "row") {
@@ -81,7 +134,7 @@ export const YourTopCard = ({ year, top, watched, past = false, topHref = null, 
           onClick={() => setOpen(true)}
           className={cn("flex min-h-12 min-w-0 flex-1 items-center gap-2 text-left text-sm font-medium lg:hidden", focusRing)}
         >
-          <CineIcon name="trophy" className="size-[17px] text-accent-hover" />
+          <CineIcon name="trophy" className="size-[17px]" />
           <span className="min-w-0 flex-1">{films.length > 0 ? `Editar tu lista de ${year}` : `Tu propia lista de ${year}`}</span>
           <CineIcon name="right" className="size-[17px]" />
         </button>
@@ -101,12 +154,12 @@ export const YourTopCard = ({ year, top, watched, past = false, topHref = null, 
   }
 
   return (
-    <div className={cn(glassRowClass, "space-y-3 p-4")}>
-      <div className="flex items-baseline justify-between gap-3">
-        <p className="font-serif text-lg text-paper">{label}</p>
+    <div className={"vidrio-panel space-y-3.5 p-4"}>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-serif text-xl font-semibold tracking-[-0.02em] text-paper">{label}</h2>
         {top && films.length > 0 ? (
-          <Link href={`/listas/${top.listId}`} className={cn("-my-3 py-3 text-xs text-mist hover:text-paper", focusRing)}>
-            Compartir <span aria-hidden="true">›</span>
+          <Link href={`/listas/${top.listId}`} className={buttonClass({ variant: "secondary", size: "sm", className: "shrink-0" })}>
+            Compartir
           </Link>
         ) : null}
       </div>
@@ -115,7 +168,7 @@ export const YourTopCard = ({ year, top, watched, past = false, topHref = null, 
         <ol className="space-y-2">
           {films.slice(0, 3).map((film, index) => (
             <li key={film.titleId} className="flex items-center gap-3">
-              <span className="w-5 text-right font-serif text-xl text-accent">{index + 1}</span>
+              <span className="w-5 text-right font-serif text-xl font-semibold tabular-nums text-white">{index + 1}</span>
               <div className={cn(posterFrame, "w-8 shrink-0")}>
                 <PosterImage name={film.name} posterPath={film.posterPath} sizes="32px" tmdbSize="w185" />
               </div>
@@ -124,31 +177,31 @@ export const YourTopCard = ({ year, top, watched, past = false, topHref = null, 
           ))}
         </ol>
       ) : watched.length === 0 ? (
-        <p className="text-sm text-fog">
+        <p className="text-sm leading-5 text-[#dfe3e7]">
           Aún no has visto películas de {year}.{" "}
           {past && topHref ? (
-            <a href={topHref} className={cn("font-medium text-accent", focusRing)}>
+            <a href={topHref} className={cn("font-semibold text-white underline decoration-white/40 underline-offset-4", focusRing)}>
               Mira el top de IMDb <span aria-hidden="true">↑</span>
             </a>
           ) : (
-            <Link href="/cine/cartelera" className={cn("font-medium text-accent", focusRing)}>
+            <Link href="/cine/cartelera" className={cn("font-semibold text-white underline decoration-white/40 underline-offset-4", focusRing)}>
               Mira la cartelera <span aria-hidden="true">›</span>
             </Link>
           )}
         </p>
       ) : (
-        <p className="text-sm text-fog">{watchedOfYearCopy(year, watched.length)}</p>
+        <p className="text-sm leading-5 text-[#dfe3e7]">{watchedOfYearCopy(year, watched.length)}</p>
       )}
 
-      {films.length > 0 && films.length < watched.length ? <p className="text-sm text-fog">{YEAR_TOP_ADD_NUDGE}</p> : null}
+      {films.length > 0 && films.length < watched.length ? <p className="text-sm leading-5 text-[#dfe3e7]">{YEAR_TOP_ADD_NUDGE}</p> : null}
 
       {watched.length > 0 ? (
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className={cn("-my-3 py-3 text-sm font-semibold text-accent hover:opacity-80", focusRing)}
+          className={buttonClass({ variant: "secondary" })}
         >
-          {films.length > 0 ? "Editar" : startTopLabel(watched.length)} <span aria-hidden="true">›</span>
+          {films.length > 0 ? "Editar" : startTopLabel(watched.length)}
         </button>
       ) : null}
 
@@ -163,18 +216,25 @@ const YearTopBuilder = ({
   titleId,
   initial,
   watched,
+  onDraft,
+  onCancel,
   onDone,
 }: {
   year: number;
   titleId: string;
   initial: string[];
   watched: WatchedOfYear[];
+  onDraft: (draft: Draft) => void;
+  onCancel: () => void;
   onDone: () => void;
 }) => {
   const router = useRouter();
-  const [picked, setPicked] = useState(() => initial.filter((id) => watched.some((film) => film.titleId === id)));
+  const [arrived] = useState(() => initial.filter((id) => watched.some((film) => film.titleId === id)));
+  const [picked, setPicked] = useState(arrived);
   const [error, setError] = useState<string | null>(null);
   const [pending, startSave] = useTransition();
+  const draft: Draft = pending ? "saving" : picked.join() === arrived.join() ? "clean" : "changed";
+  useEffect(() => onDraft(draft), [draft, onDraft]);
   const byId = new Map(watched.map((film) => [film.titleId, film]));
   const full = picked.length >= YEAR_TOP_MAX;
 
@@ -218,7 +278,7 @@ const YearTopBuilder = ({
       }
       const lead = watched.find((film) => film.titleId === picked[0]);
       showToast({
-        title: TOAST_COPY.topSaved,
+        title: picked.length > 0 ? "Lista guardada" : "Lista borrada",
         description: yourTopLabel(year),
         poster: toastPoster(lead?.posterPath),
       });
@@ -230,11 +290,10 @@ const YearTopBuilder = ({
   return (
     <div className="flex max-h-[80dvh] flex-col px-5 pb-6 pt-2" data-no-sheet-drag>
       <header className="space-y-1 pb-3">
-        <p className={eyebrowClass}>Tus años</p>
-        <h3 id={titleId} className="font-serif text-xl text-paper">
+        <h3 id={titleId} className="font-serif text-2xl font-semibold tracking-[-0.02em] text-paper">
           {yourTopLabel(year)}
         </h3>
-        <p className="text-sm text-fog">
+        <p className="text-sm leading-5 text-[#dfe3e7]">
           Toca para agregar las que quieras. Solo películas estrenadas en {year} que ya viste.
         </p>
       </header>
@@ -277,15 +336,15 @@ const YearTopBuilder = ({
                   aria-label={chosen ? `${film.name}, número ${position + 1}. Quitar` : `Agregar ${film.name}`}
                   className={cn("relative block w-full text-left disabled:opacity-40", focusRing)}
                 >
-                  <div className={cn(posterFrame, "relative", chosen && "ring-2 ring-accent")}>
+                  <div className={cn(posterFrame, "relative", chosen && "cine-elegida")}>
                     <PosterImage name={film.name} posterPath={film.posterPath} sizes="80px" tmdbSize="w185" />
                     {chosen ? (
-                      <span className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full bg-accent text-xs font-bold text-ink">
+                      <span className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full bg-white text-sm font-bold text-[#14181d]">
                         {position + 1}
                       </span>
                     ) : null}
                   </div>
-                  <span className="mt-1 line-clamp-1 block text-[11px] text-fog">{film.name}</span>
+                  <span className="mt-1 line-clamp-2 block text-sm leading-[1.214] text-[#dfe3e7]">{film.name}</span>
                 </button>
               </li>
             );
@@ -293,15 +352,14 @@ const YearTopBuilder = ({
         </ul>
       </div>
 
-      {error ? <p className="pt-3 text-sm text-danger">{error}</p> : null}
+      {error ? <p role="alert" className="vidrio-aviso mt-3">{error}</p> : null}
       <div className="flex items-center gap-2 pt-4">
-        <Button variant="ghost" onClick={onDone} className="flex-1">
+        <Button variant="secondary" onClick={onCancel} disabled={pending} className="flex-1">
           Cancelar
         </Button>
-        {/* Cine's glass, not the app's orange button (FIL-100). */}
-        <button type="button" onClick={save} disabled={pending} aria-busy={pending} className={cn("cine-cristal press-scale flex-1 !min-h-11 !text-sm", focusRing)}>
+        <Button onClick={save} disabled={pending} aria-busy={pending} className="flex-1">
           {pending ? "Guardando…" : "Guardar"}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -331,8 +389,8 @@ const SortableTopRow = ({
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
-        "flex items-center gap-2 rounded-xl bg-white/[0.04] py-1.5 pl-1 pr-1.5",
-        isDragging && "relative z-30 bg-white/[0.09] shadow-panel",
+        "cine-fila flex items-center gap-2 py-1.5 pl-1 pr-1.5",
+        isDragging && "z-30 shadow-panel",
       )}
     >
       <button
@@ -342,7 +400,7 @@ const SortableTopRow = ({
         {...listeners}
         aria-label={`Arrastrar ${film.name}`}
         className={cn(
-          "inline-flex h-10 w-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-mist hover:text-paper active:cursor-grabbing",
+          "inline-flex h-11 w-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-[#c4cad1] hover:text-paper active:cursor-grabbing",
           focusRing,
         )}
       >
@@ -355,7 +413,7 @@ const SortableTopRow = ({
           <circle cx="15" cy="18" r="1.6" />
         </svg>
       </button>
-      <span className="w-5 text-right font-serif text-xl text-accent">{position}</span>
+      <span className="w-5 text-right font-serif text-xl font-semibold tabular-nums text-white">{position}</span>
       <div className={cn(posterFrame, "w-8 shrink-0")}>
         <PosterImage name={film.name} posterPath={film.posterPath} sizes="32px" tmdbSize="w185" />
       </div>
@@ -365,7 +423,7 @@ const SortableTopRow = ({
         type="button"
         aria-label={`Quitar ${film.name}`}
         onClick={onRemove}
-        className={cn("flex size-8 items-center justify-center rounded-full text-mist hover:text-paper", focusRing)}
+        className={cn("vidrio vidrio-toque flex size-8 shrink-0 items-center justify-center", focusRing)}
       >
         <span aria-hidden="true">×</span>
       </button>

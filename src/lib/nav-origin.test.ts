@@ -47,7 +47,7 @@ describe("nav-origin/recordVisit", () => {
 
   it("same page with a new query replaces the top (Hoy's lens and card)", () => {
     const stack = visitAll(["/", "/?lente=terror&carta=t1", "/?lente=terror&carta=t7"]);
-    assert.deepEqual(stack, [{ href: "/?lente=terror&carta=t7", label: "Hoy" }]);
+    assert.deepEqual(stack, [{ href: "/?lente=terror&carta=t7", label: "Inicio" }]);
   });
 
   it("returning to the page below pops and hands back its entry (scroll)", () => {
@@ -166,7 +166,8 @@ describe("nav-origin/Buscar person view (FIL-I4-6)", () => {
 
 describe("nav-origin/labels", () => {
   it("default labels per page", () => {
-    assert.equal(defaultNavLabel("/?lente=terror"), "Hoy");
+    assert.equal(defaultNavLabel("/?lente=terror"), "Inicio");
+    assert.equal(defaultNavLabel("/recien-llego?pagina=2"), "Recién llegó");
     assert.equal(defaultNavLabel("/watchlist"), "Quiero ver");
     assert.equal(defaultNavLabel("/listas/xyz?carta=1"), "Listas");
     assert.equal(defaultNavLabel("/buscar?q=fincher"), "Buscar");
@@ -204,7 +205,7 @@ describe("nav-origin/backAction", () => {
     const stack = visitAll(["/titulos/a"]);
     assert.deepEqual(backAction(stack, 1), { kind: "push", href: "/" });
     assert.deepEqual(backAction(stack, 5), { kind: "push", href: "/" });
-    assert.equal(backLabel(stack), "Hoy");
+    assert.equal(backLabel(stack), "Inicio");
   });
 
   it("origin known but no browser history (copied tab): push the origin", () => {

@@ -51,7 +51,24 @@ export const useSavedViews = (initial: SavedView[]) => {
         },
       ),
     pin: (id: string, pinned: boolean) => run(() => pinWatchlistView(id, pinned)),
-    remove: (id: string) => run(() => deleteWatchlistView(id)),
+    /** «Deshacer» saves it again as it was: name, filters and pin. */
+    remove: (view: SavedView) => {
+      const putBack = () =>
+        run(
+          () => saveWatchlistView(view.name, view.query, view.pinned),
+          (result) => {
+            if (!result.ok) return;
+            showToast({ title: "Vista recuperada", description: view.name });
+          },
+        );
+      run(
+        () => deleteWatchlistView(view.id),
+        (result) => {
+          if (!result.ok) return;
+          showToast({ title: "Vista borrada", description: view.name, action: { label: "Deshacer", onClick: putBack } });
+        },
+      );
+    },
   };
 };
 

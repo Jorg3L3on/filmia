@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 import type { Platform, TitleKind } from "@/db/enums";
-import { MarqueeBulbs } from "@/components/cine/CineParts";
 import { FadeRail } from "@/components/cine/FadeRail";
 import { PlatformLogo } from "@/components/PlatformLogo";
 import { PosterImage } from "@/components/PosterImage";
@@ -14,10 +13,10 @@ import {
   arrivalDayLabel,
   hoyCartelera,
   RECIEN_LLEGO_WINDOW_DAYS,
+  recienLlegoHref,
   type PlatformCount,
   type RecentArrival,
 } from "@/lib/recien-llego";
-import { SERVICE_TINT } from "@/lib/service-charts";
 import { focusRing } from "@/lib/ui";
 
 const KIND_CHOICES: { value: TitleKind | null; label: string }[] = [
@@ -28,14 +27,6 @@ const KIND_CHOICES: { value: TitleKind | null; label: string }[] = [
 
 const kindWord = (kind: TitleKind) => (kind === "SERIES" ? "Serie" : "Película");
 
-const fullPageHref = (platform: Platform | null, kind: TitleKind | null) => {
-  const params = new URLSearchParams();
-  if (platform) params.set("plataforma", platform);
-  if (kind) params.set("tipo", kind);
-  const query = params.toString();
-  return query ? `/recien-llego?${query}` : "/recien-llego";
-};
-
 /** The big one: poster, synopsis, platform and IMDb (FIL-I75-2). */
 const Estreno = ({ title, now, twin }: { title: RecentArrival; now: Date; twin?: boolean }) => {
   const { hrefFor } = useActTwoActions();
@@ -43,7 +34,6 @@ const Estreno = ({ title, now, twin }: { title: RecentArrival; now: Date; twin?:
     <Link
       href={hrefFor(title)}
       className={cn("rl-hero press-scale", twin && "is-twin", focusRing)}
-      style={{ "--svc": SERVICE_TINT[title.platform] } as CSSProperties}
       data-recien-llego="estreno"
     >
       <div className="rl-hero-poster">
@@ -93,19 +83,16 @@ const Cartel = ({ title, now, twin, index }: { title: RecentArrival; now: Date; 
 /**
  * «Recién llegó» on Hoy as a billboard (FIL-I75-2): the newest premiere big, a reel of large
  * posters with their arrival day, chips per platform with counts and Todo / Películas / Series.
- * Never more than 12; «Ver las N» opens the full page.
+ * Never more than 12; «Ver los N» opens the full page.
  */
 export const RecienLlego = ({
   arrivals,
   platforms,
   now,
-  bulbs = true,
 }: {
   arrivals: RecentArrival[];
   platforms: PlatformCount[];
   now: Date;
-  /** The row of bulbs over the title; Inicio leaves it out (FIL-I85-3). */
-  bulbs?: boolean;
 }) => {
   const [platform, setPlatform] = useState<Platform | null>(null);
   const [kind, setKind] = useState<TitleKind | null>(null);
@@ -125,7 +112,6 @@ export const RecienLlego = ({
 
   return (
     <section className="act-two-block rl" aria-labelledby="act-two-arrivals-title" data-act-two="arrivals">
-      {bulbs ? <MarqueeBulbs count={8} className="px-1" /> : null}
       <div className="act-two-head">
         <h2 id="act-two-arrivals-title" className="font-serif">
           Recién <em>llegó</em>
@@ -141,8 +127,7 @@ export const RecienLlego = ({
             type="button"
             aria-pressed={platform === null}
             onClick={() => setPlatform(null)}
-            className={cn("act-two-service rl-all press-scale", focusRing)}
-            style={{ "--svc": "240 242 244" } as CSSProperties}
+            className={cn("act-two-service vidrio rl-all press-scale", platform === null && "vidrio-elegido", focusRing)}
           >
             Todas <span className="rl-count">{kindTotal}</span>
           </button>
@@ -152,8 +137,7 @@ export const RecienLlego = ({
               type="button"
               aria-pressed={chip.platform === platform}
               onClick={() => setPlatform(chip.platform === platform ? null : chip.platform)}
-              className={cn("act-two-service press-scale", focusRing)}
-              style={{ "--svc": SERVICE_TINT[chip.platform] } as CSSProperties}
+              className={cn("act-two-service vidrio press-scale", chip.platform === platform && "vidrio-elegido", focusRing)}
             >
               <PlatformLogo platform={chip.platform} size={22} className="rounded-[7px]" />
               {PLATFORM_SERVICE_LABEL[chip.platform]} <span className="rl-count">{chip.count}</span>
@@ -169,7 +153,7 @@ export const RecienLlego = ({
               type="button"
               aria-pressed={choice.value === kind}
               onClick={() => setKind(choice.value)}
-              className={cn("act-two-kind", focusRing)}
+              className={cn("act-two-kind", choice.value === kind && "vidrio vidrio-elegido", focusRing)}
             >
               {choice.label}
             </button>
@@ -192,8 +176,8 @@ export const RecienLlego = ({
         </FadeRail>
       ) : null}
       {total > shown.length ? (
-        <Link href={fullPageHref(platform, kind)} className={cn("rl-more press-scale", focusRing)}>
-          Ver las {total}
+        <Link href={recienLlegoHref({ platform: platform ?? undefined, kind: kind ?? undefined })} className={cn("rl-more vidrio press-scale", focusRing)}>
+          Ver los {total}
         </Link>
       ) : null}
     </section>

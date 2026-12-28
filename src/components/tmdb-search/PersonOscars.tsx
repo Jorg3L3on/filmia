@@ -20,7 +20,7 @@ const FilmAwards = ({ film, onOpen }: { film: OscarFilm; onOpen: () => void }) =
     <span className="min-w-0 flex-1">
       <span className="block text-base leading-snug font-semibold text-paper">
         {film.title && film.tmdbId ? (
-          <Link href={previewFichaHref("MOVIE", film.tmdbId)} prefetch={false} onClick={onOpen} className={cn("rounded-sm hover:text-star", focusRing)}>
+          <Link href={previewFichaHref("MOVIE", film.tmdbId)} prefetch={false} onClick={onOpen} className={cn("rounded-sm underline-offset-4 hover:underline", focusRing)}>
             {film.title}
           </Link>
         ) : (
@@ -31,14 +31,14 @@ const FilmAwards = ({ film, onOpen }: { film: OscarFilm; onOpen: () => void }) =
       {film.awards.map((award) => (
         <span key={award.key} className="mt-1 flex justify-between gap-3 text-[0.9375rem] leading-snug text-paper/85">
           <span className="min-w-0">{award.categoryEs}</span>
-          <span className={cn("shrink-0", award.won ? "font-semibold text-star" : "text-paper/68")}>{award.won ? "Ganó" : "Nominada"}</span>
+          <span className={cn("shrink-0", award.won ? "font-semibold text-paper" : "text-paper/68")}>{award.won ? "Ganó" : "Nominada"}</span>
         </span>
       ))}
     </span>
   </li>
 );
 
-/** The person's own Óscar in one gold line; each film and category lives in its sheet (FIL-99). */
+/** The person's own Óscar in one line (gold is only for ratings); each film and category lives in its sheet (FIL-99). */
 export const PersonOscars = ({ oscars }: { oscars: PersonOscarsData }) => {
   const [open, setOpen] = useState(false);
   const header = oscarsHeader(oscars);
@@ -49,19 +49,19 @@ export const PersonOscars = ({ oscars }: { oscars: PersonOscarsData }) => {
         type="button"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
-        className={cn("press-scale inline-flex min-h-11 items-center gap-2 rounded-full text-[0.9375rem] font-semibold text-star", focusRing)}
+        className={cn("press-scale inline-flex min-h-11 items-center gap-2 rounded-full text-[0.9375rem] font-semibold text-paper", focusRing)}
       >
         <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M8 4h8v6a4 4 0 0 1-8 0Z" />
           <path d="M8 6H4.5A3.5 3.5 0 0 0 8 10M16 6h3.5A3.5 3.5 0 0 1 16 10M12 14v5M8.5 20h7" />
         </svg>
         {won ? header.wins : oscarNominationsLine(oscars.nominations)}
-        {won && header.nominations ? <span className="font-normal text-star/85">{header.nominations}</span> : null}
+        {won && header.nominations ? <span className="font-normal text-paper/80">{header.nominations}</span> : null}
         <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="m9 6 6 6-6 6" />
         </svg>
       </button>
-      <Sheet open={open} onClose={() => setOpen(false)} label="Sus Óscar" panelClassName="persona-sheet">
+      <Sheet open={open} onClose={() => setOpen(false)} label="Sus Óscar">
         <div className="flex justify-center pt-2.5">
           <SheetHandle className="mb-0" />
         </div>
@@ -69,7 +69,7 @@ export const PersonOscars = ({ oscars }: { oscars: PersonOscarsData }) => {
           <h3 className="font-serif text-[1.4375rem] leading-tight font-semibold text-paper">
             {won ? (
               <>
-                <span className="text-star">{header.wins}</span>
+                {header.wins}
                 {header.nominations ? `, ${header.nominations}` : null}
               </>
             ) : (

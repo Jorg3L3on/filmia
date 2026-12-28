@@ -25,7 +25,7 @@ export const MissingStreamingDataNote = ({
 
   return (
     <p
-      className="rounded-xl border border-line/70 bg-surface/30 px-3 py-2 text-xs text-mist"
+      className="qv-note"
       role="status"
     >
       {message}

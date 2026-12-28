@@ -55,7 +55,7 @@ export const SearchListPicker = ({
       <header className="space-y-1">
         <p className={eyebrowClass}>Listas</p>
         <h3 className="font-serif text-xl text-paper">¿Dónde la guardas?</h3>
-        <p className="text-sm text-fog">Elige una o varias y confirma.</p>
+        <p className="text-sm text-paper/75">Elige una o varias y confirma.</p>
       </header>
 
       <ListChipGroup
@@ -79,11 +79,11 @@ export const SearchListPicker = ({
           size="md"
         />
       ) : (
-        <p className="text-sm text-mist">
+        <p className="text-sm text-paper/75">
           Aún no hay colecciones propias.{" "}
           <Link
             href="/listas/nueva"
-            className={`text-accent underline-offset-2 hover:underline ${focusRing}`}
+            className={`relative inline-flex min-h-11 items-center font-medium text-paper underline underline-offset-4 ${focusRing}`}
           >
             Crear una lista
           </Link>
@@ -93,25 +93,25 @@ export const SearchListPicker = ({
       {error ? (
         <p
           role="alert"
-          className="rounded-xl border border-danger-line bg-danger-well px-3 py-2 text-sm text-danger"
+          className="vidrio-aviso"
         >
           {error}
         </p>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-3">
-        <Button type="button" variant="ghost" onClick={onCancel} disabled={pending}>
+      <div className="grid grid-cols-[auto_1fr] gap-3">
+        <Button type="button" variant="secondary" onClick={onCancel} disabled={pending}>
           Volver
         </Button>
         <Button
           type="button"
-          // «Sin cambios» reads as a quiet ghost, not a dead primary (FIL-I22-7).
-          variant={diff.changed ? "primary" : "ghost"}
+          // «Sin cambios» reads as quiet glass, not a dead primary (FIL-I22-7).
+          variant={diff.changed ? "primary" : "secondary"}
           onClick={() => onConfirm(selected)}
           disabled={!diff.changed}
           pending={pending}
           pendingLabel="Guardando…"
-          className="press-scale"
+          className="press-scale whitespace-nowrap"
         >
           {listSelectionConfirmLabel(diff, editableIds.length)}
         </Button>

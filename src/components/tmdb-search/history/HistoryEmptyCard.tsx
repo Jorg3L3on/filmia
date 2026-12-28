@@ -10,7 +10,7 @@ export const HistoryEmptyCard = () => (
     data-history="vacio"
     id="buscar-historial-vacio"
     aria-labelledby="buscar-historial-vacio-titulo"
-    className="relative overflow-hidden rounded-2xl border border-white/10 bg-surface/70 p-5 sm:p-6"
+    className="vidrio-panel relative overflow-hidden p-5 sm:p-6"
   >
     <div className="pointer-events-none absolute -right-6 -top-6 flex gap-1.5 opacity-40" aria-hidden="true">
       {[0, 1, 2].map((index) => (
@@ -21,7 +21,7 @@ export const HistoryEmptyCard = () => (
         />
       ))}
     </div>
-    <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-mist">Tu historial</p>
+    <p className="text-sm font-semibold text-paper/75">Tu historial</p>
     <h2 id="buscar-historial-vacio-titulo" className="mt-2 max-w-[18rem] font-serif text-xl text-paper sm:max-w-none">
       Aquí aparecerá lo que vayas viendo
     </h2>

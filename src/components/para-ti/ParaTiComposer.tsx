@@ -5,7 +5,7 @@ import { SendIcon } from "@/components/para-ti/icons";
 import { Sheet, SheetHandle, useOpenGeneration } from "@/components/Sheet";
 import { cn } from "@/lib/cn";
 import { PIDE_TEXT_MAX } from "@/lib/pide/request";
-import { focusRing } from "@/lib/ui";
+import { buttonClass, focusRing } from "@/lib/ui";
 
 /**
  * Para ti's one place to ask (FIL-128): a glass field under the deck that opens a sheet. In a
@@ -91,10 +91,10 @@ const Form = ({
       </h2>
       {refining ? (
         <div className="pt-segmento" role="group" aria-label="Qué hacer con lo que escribas">
-          <button type="button" className={cn("pt-segmento-item", focusRing)} aria-pressed={afinar} onClick={() => onMode("afinar")}>
+          <button type="button" className={cn("pt-segmento-item", afinar && "vidrio vidrio-elegido", focusRing)} aria-pressed={afinar} onClick={() => onMode("afinar")}>
             <span className="pt-segmento-text">Afinar «{refining}»</span>
           </button>
-          <button type="button" className={cn("pt-segmento-item", focusRing)} aria-pressed={!afinar} onClick={() => onMode("nuevo")}>
+          <button type="button" className={cn("pt-segmento-item", !afinar && "vidrio vidrio-elegido", focusRing)} aria-pressed={!afinar} onClick={() => onMode("nuevo")}>
             <span className="pt-segmento-text">Pedido nuevo</span>
           </button>
         </div>
@@ -104,7 +104,7 @@ const Form = ({
       </label>
       <input
         id={`${titleId}-campo`}
-        className="pt-campo"
+        className="vidrio-campo pt-campo"
         value={text}
         onChange={(event) => setText(event.target.value)}
         maxLength={PIDE_TEXT_MAX}
@@ -118,7 +118,7 @@ const Form = ({
         <p className="pt-sheet-label">{afinar ? "Atajos" : "Ideas"}</p>
         <div className="pt-atajos">
           {(afinar ? REFINES : EXAMPLES).map((item) => (
-            <button key={item} type="button" className={cn("pt-atajo", focusRing)} onClick={() => onAsk(item, mode)}>
+            <button key={item} type="button" className={cn("vidrio pt-atajo", focusRing)} onClick={() => onAsk(item, mode)}>
               {item}
             </button>
           ))}
@@ -128,7 +128,7 @@ const Form = ({
         <p className="pt-sheet-label">Qué buscar</p>
         <div className="pt-filtros is-sheet">{switches}</div>
       </div>
-      <button type="submit" className={cn("cine-cristal pt-sheet-go press-scale", focusRing)} disabled={afinar && !words} data-para-ti="enviar">
+      <button type="submit" className={buttonClass({ size: "lg", className: "w-full press-scale" })} disabled={afinar && !words} data-para-ti="enviar">
         {afinar ? "Afinar" : words ? "Pedir" : "Sorpréndeme"}
       </button>
       <p className="pt-sheet-note">{afinar ? "Lo que ya te propuso se queda en el hilo." : "Queda en «Tus pedidos», solo para ti, y lo puedes borrar."}</p>

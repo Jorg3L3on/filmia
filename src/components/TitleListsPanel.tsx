@@ -8,7 +8,8 @@ import { isFixedListSlug, isSeriesStatusListSlug, listHref } from "@/lib/list-sl
 import { sameIdList, useStickyOptimistic } from "@/lib/use-optimistic-action";
 import { showToast } from "@/lib/toast";
 import { TOAST_COPY, toastPoster } from "@/lib/toast-alerts";
-import { eyebrowClass, focusRing, wellClass } from "@/lib/ui";
+import { sectionTitleClass } from "@/components/ficha/section-title";
+import { eyebrowClass, focusRing } from "@/lib/ui";
 
 export type AssignableList = {
   id: string;
@@ -60,10 +61,10 @@ export const TitleListsPanel = ({
   };
 
   return (
-    <section className={`${wellClass} space-y-4 p-5`}>
+    <section className="ficha-panel space-y-4">
       <header className="space-y-1">
         <p className={eyebrowClass}>Listas</p>
-        <h2 className="font-serif text-xl text-paper">¿Dónde la guardas?</h2>
+        <h2 className={sectionTitleClass}>¿Dónde la guardas?</h2>
         <p className="text-sm text-fog">
           Quiero ver, Favoritas y Por rewatch van con un toque. Las
           personalizadas también.
@@ -93,7 +94,7 @@ export const TitleListsPanel = ({
           Aún no hay colecciones propias.{" "}
           <Link
             href="/listas/nueva"
-            className={`text-accent underline-offset-2 hover:underline ${focusRing}`}
+            className={`relative inline-flex min-h-11 items-center font-medium text-paper underline underline-offset-4 ${focusRing}`}
           >
             Crear una lista
           </Link>
@@ -101,13 +102,13 @@ export const TitleListsPanel = ({
       )}
 
       {error ? (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="vidrio-aviso">
           {error}
         </p>
       ) : null}
 
       {custom.length > 0 ? (
-        <Button href="/listas/nueva" variant="ghost">
+        <Button href="/listas/nueva" variant="secondary">
           Nueva lista
         </Button>
       ) : null}
@@ -127,7 +128,7 @@ export const splitAssignableLists = <T extends AssignableList>(lists: readonly T
 });
 
 const statusChipClass =
-  "inline-flex rounded-full border border-dashed border-chrome px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-fog";
+  "vidrio vidrio-toque inline-flex min-h-9 items-center px-3.5 text-sm font-medium";
 
 /**
  * «Series en progreso» / «Series abandonadas» en las que ya está el título:
@@ -147,7 +148,7 @@ export const StatusListGroup = ({
 
   return (
     <div className="space-y-2">
-      <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-mist">
+      <p className={eyebrowClass}>
         Por estado
       </p>
       <ul className="flex flex-wrap gap-2">
@@ -156,11 +157,7 @@ export const StatusListGroup = ({
             {linked ? (
               <Link
                 href={listHref(list)}
-                className={cn(
-                  statusChipClass,
-                  "hover:border-line-hover hover:text-paper",
-                  focusRing,
-                )}
+                className={cn(statusChipClass, focusRing)}
               >
                 {list.name}
               </Link>
@@ -170,7 +167,7 @@ export const StatusListGroup = ({
           </li>
         ))}
       </ul>
-      <p className="text-xs text-mist">Se actualiza sola con el estado de la serie.</p>
+      <p className="text-sm text-mist">Se actualiza sola con el estado de la serie.</p>
     </div>
   );
 };
@@ -183,7 +180,6 @@ export const ListChipGroup = ({
   isPending = () => false,
   onToggle,
   showOpenLink = true,
-  size = "sm",
 }: {
   title: string;
   lists: AssignableList[];
@@ -192,12 +188,12 @@ export const ListChipGroup = ({
   onToggle: (listId: string) => void;
   /** «ver» next to included chips; off where the selection is not saved yet. */
   showOpenLink?: boolean;
-  /** md = 36 px chips for a sheet picked with a thumb (Buscar, FIL-I22-5). */
+  /** No longer used: every chip has 36 px and 44 px for the finger (FIL-145). Kept for Buscar's picker. */
   size?: "sm" | "md";
 }) => {
   return (
     <div className="space-y-2">
-      <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-mist">
+      <p className={eyebrowClass}>
         {title}
       </p>
       <ul className="flex flex-wrap gap-2">
@@ -218,12 +214,9 @@ export const ListChipGroup = ({
                     : `Añadir a ${list.name}`
                 }
                 className={cn(
-                  "press-scale tab-transition inline-flex min-w-0 max-w-full items-center rounded-full border text-left text-[11px] font-medium uppercase tracking-[0.14em] [overflow-wrap:anywhere]",
-                  size === "md" ? "min-h-9 px-3.5 py-1.5" : "px-3 py-1.5",
+                  "vidrio vidrio-toque press-scale tab-transition inline-flex min-h-9 min-w-0 max-w-full items-center px-3.5 py-1.5 text-left text-sm font-medium [overflow-wrap:anywhere]",
                   focusRing,
-                  included
-                    ? "border-white bg-white text-[#14181d]"
-                    : "border-chrome text-fog hover:border-line-hover hover:text-paper",
+                  included && "vidrio-elegido",
                 )}
               >
                 {list.name}
@@ -231,7 +224,7 @@ export const ListChipGroup = ({
               {included && showOpenLink ? (
                 <Link
                   href={href}
-                  className={`rounded-full px-1 text-[10px] text-mist hover:text-paper ${focusRing}`}
+                  className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-sm text-paper underline underline-offset-4 ${focusRing}`}
                   aria-label={`Abrir ${list.name}`}
                 >
                   ver

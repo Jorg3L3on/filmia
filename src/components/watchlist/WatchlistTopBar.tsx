@@ -33,6 +33,12 @@ export const WatchlistCount = ({ shown, total, narrowed, unknown = false }: Watc
 export const countSpoken = (shown: number, total: number, narrowed: boolean) =>
   narrowed ? `Quiero ver, ${shown} de ${total} títulos` : `Quiero ver, ${total} ${total === 1 ? "título" : "títulos"}`;
 
+/** VoiceOver: «Filtros, 1 activo. Abre las opciones». */
+export const filtersSpoken = (filterCount: number) =>
+  filterCount > 0
+    ? `Filtros, ${filterCount} ${filterCount === 1 ? "activo" : "activos"}. Abre las opciones`
+    : "Filtros. Abre las opciones";
+
 export const FunnelIcon = ({ className = "h-[18px] w-[18px]" }: { className?: string }) => (
   <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
     <path strokeLinecap="round" strokeLinejoin="round" d="M5 6h14l-5.2 6.4V17l-3.6 2v-6.6Z" />
@@ -88,15 +94,15 @@ export const WatchlistTopBar = ({
   onFilters,
 }: WatchlistTopBarProps) => (
   <div className="page-header flex items-center gap-2">
-    <h1 className="flex min-w-0 flex-1 items-baseline gap-2 font-serif text-[1.75rem] leading-7 tracking-tight text-paper">
-      <span className="truncate">Quiero ver</span>
+    <h1 className="flex min-w-0 flex-1 items-baseline gap-2 font-serif text-[min(1.75rem,7.5vw)] leading-none tracking-tight text-paper">
+      <span className="min-w-0">Quiero ver</span>
       <WatchlistCount shown={shown} total={total} narrowed={narrowed} unknown={disabled} />
       <span className="sr-only" role="status" aria-live="polite">
         {disabled ? "" : countSpoken(shown, total, narrowed)}
       </span>
     </h1>
     <WatchlistRoundButton
-      label={filterCount > 0 ? `Filtros, ${filterCount} ${filterCount === 1 ? "activo" : "activos"}. Abre las opciones` : "Filtros. Abre las opciones"}
+      label={filtersSpoken(filterCount)}
       badge={filterCount}
       disabled={disabled}
       haspopup

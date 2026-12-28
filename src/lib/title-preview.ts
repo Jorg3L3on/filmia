@@ -1,4 +1,5 @@
 import type { TitleKind } from "@/db";
+import { isFutureDiaryDate } from "@/lib/diary-date";
 import { isoDateToUtcNoon, monthFromIsoDate, parseOptionalIsoDate, WEEKDAY_LABELS_SHORT } from "@/lib/dates";
 
 /**
@@ -36,7 +37,8 @@ export const parseDiaryLog = (params: {
 }): DiaryLog | null => {
   const date = parseOptionalIsoDate(params.fecha);
   if (date) {
-    return { date };
+    // A day that has not arrived cannot be logged: the ficha offers today instead (FIL-145).
+    return { date: isFutureDiaryDate(isoDateToUtcNoon(date)) ? null : date };
   }
   return params.destino === "visto" ? { date: null } : null;
 };

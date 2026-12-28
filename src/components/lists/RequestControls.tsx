@@ -5,14 +5,10 @@ import { cancelMyRequest, decideRequests, dismissMyRequest } from "@/app/actions
 import { cn } from "@/lib/cn";
 import { showToast } from "@/lib/toast";
 import { showActionError, TOAST_COPY } from "@/lib/toast-alerts";
-import { focusRing } from "@/lib/ui";
+import { buttonClass, focusRing } from "@/lib/ui";
 
-const pill = cn(
-  "press-scale inline-flex h-9 items-center justify-center rounded-full px-4 text-sm font-semibold transition disabled:opacity-60",
-  focusRing,
-);
-export const approveClass = cn(pill, "bg-accent text-ink hover:bg-accent-hover");
-export const rejectClass = cn(pill, "border border-white/15 bg-white/[0.06] text-paper hover:bg-white/10");
+export const approveClass = buttonClass({ variant: "primary", className: "press-scale" });
+export const rejectClass = buttonClass({ variant: "secondary", className: "press-scale" });
 
 /** Canvas 3·1/3·2: approve or reject one or several requests of a list. */
 export const DecideButtons = ({
@@ -88,7 +84,7 @@ export const MyRequestButton = ({ requestId, kind }: { requestId: string; kind: 
           }
         })
       }
-      className={cn("text-sm text-fog underline-offset-4 hover:text-paper hover:underline", focusRing)}
+      className={cn("press-scale inline-flex min-h-11 shrink-0 items-center rounded-full px-2 text-sm font-semibold text-paper/85 hover:text-paper disabled:opacity-60", focusRing)}
     >
       {kind === "cancel" ? "Cancelar solicitud" : "Entendido"}
     </button>

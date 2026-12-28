@@ -6,6 +6,7 @@ import { useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { clearOpenedFichas, forgetOpenedFicha, restoreOpenedFichas } from "@/app/actions/history-fichas";
 import { PosterImage } from "@/components/PosterImage";
 import { ARRIVAL_POSTER } from "@/components/tmdb-search/BuscarStartExtras";
+import { captionClass, rowActionClass, rowTitleClass, smallDiscClass, subcaptionClass } from "@/components/tmdb-search/estilos";
 import { actionErrorMessage } from "@/lib/action-answer";
 import type { RecentFicha } from "@/lib/history/types";
 import { cn } from "@/lib/cn";
@@ -21,6 +22,15 @@ import { focusRing } from "@/lib/ui";
 const fichaKey = (ficha: Pick<RecentFicha, "kind" | "tmdbId">) => `${ficha.kind}:${ficha.tmdbId}`;
 const byNewest = (a: RecentFicha, b: RecentFicha) => b.openedAt.localeCompare(a.openedAt);
 const LONG_PRESS_MS = 450;
+
+/** These saves can also answer «no» without failing on the way: that is a failure too. */
+const saved = async <T extends { ok: boolean }>(ask: Promise<T>): Promise<T> => {
+  const answer = await ask;
+  if (!answer.ok) {
+    throw new Error("Intenta de nuevo.");
+  }
+  return answer;
+};
 
 /** Películas and Series narrow the row (the chip lives in `?tipo=`, kept by replaceState). */
 const ofKind = (fichas: RecentFicha[], tipo: string | null) => {
@@ -58,7 +68,7 @@ export const OpenedFichasRow = ({ fichas }: { fichas: RecentFicha[] }) => {
 
   const putBack = (back: RecentFicha[]) => {
     showAgain(back);
-    void restoreOpenedFichas(back).catch((caught) => {
+    void saved(restoreOpenedFichas(back)).catch((caught) => {
       const gone = new Set(back.map(fichaKey));
       setShown((current) => current.filter((ficha) => !gone.has(fichaKey(ficha))));
       showActionError({ title: TOAST_COPY.couldNotUndo, description: actionErrorMessage(caught) });
@@ -73,7 +83,7 @@ export const OpenedFichasRow = ({ fichas }: { fichas: RecentFicha[] }) => {
   const forget = (ficha: RecentFicha) => {
     setArmed(null);
     setShown((current) => current.filter((other) => fichaKey(other) !== fichaKey(ficha)));
-    void forgetOpenedFicha({ kind: ficha.kind, tmdbId: ficha.tmdbId }).then(
+    void saved(forgetOpenedFicha({ kind: ficha.kind, tmdbId: ficha.tmdbId })).then(
       () =>
         showToast({
           key: "historial-fichas",
@@ -90,14 +100,14 @@ export const OpenedFichasRow = ({ fichas }: { fichas: RecentFicha[] }) => {
     const before = shown;
     setArmed(null);
     setShown([]);
-    const result = await clearOpenedFichas().catch((caught: unknown) => {
+    const result = await saved(clearOpenedFichas()).catch((caught: unknown) => {
       stillThere(before, caught);
       return null;
     });
     if (!result) {
       return;
     }
-    const removed = result.ok && result.removed.length > 0 ? result.removed : before;
+    const removed = result.removed.length > 0 ? result.removed : before;
     showToast({
       key: "historial-fichas",
       title: "Borraste «Abriste hace poco»",
@@ -117,6 +127,8 @@ export const OpenedFichasRow = ({ fichas }: { fichas: RecentFicha[] }) => {
       return;
     }
     cancelPress();
+    // A new finger: a hold that ended without a click (iPhone) leaves nothing to swallow.
+    swallowClick.current = false;
     pressTimer.current = setTimeout(() => {
       swallowClick.current = true;
       setArmed(key);
@@ -124,27 +136,29 @@ export const OpenedFichasRow = ({ fichas }: { fichas: RecentFicha[] }) => {
   };
 
   const onOpen = (key: string) => (event: MouseEvent) => {
-    // A long press shows the ✕ instead of opening; a tap on an armed poster hides it again.
-    if (swallowClick.current || armed === key) {
+    // A long press shows the ✕ instead of opening, and lifting the finger leaves it there.
+    if (swallowClick.current) {
       event.preventDefault();
       swallowClick.current = false;
-      if (armed === key && !pressTimer.current) {
-        setArmed(null);
-      }
+      return;
+    }
+    // A later tap on an armed poster hides it again.
+    if (armed === key) {
+      event.preventDefault();
+      setArmed(null);
     }
   };
 
   return (
     <section data-history="fichas" id="buscar-historial-fichas" aria-labelledby="buscar-historial-fichas-titulo" className="space-y-3">
       <div className="flex items-baseline justify-between">
-        <h2 id="buscar-historial-fichas-titulo" className="text-[11px] font-medium uppercase tracking-[0.2em] text-mist">
+        <h2 id="buscar-historial-fichas-titulo" className={rowTitleClass}>
           Abriste hace poco
         </h2>
         <button
           type="button"
           onClick={clearAll}
-          // A 44 px box around a small word, like «Recientes»' Borrar.
-          className={cn("-my-3 -mr-2 flex h-11 items-center rounded-md px-2 text-xs text-fog hover:text-paper", focusRing)}
+          className={rowActionClass}
         >
           Borrar
         </button>
@@ -168,8 +182,8 @@ export const OpenedFichasRow = ({ fichas }: { fichas: RecentFicha[] }) => {
                 <span className="relative block overflow-hidden rounded-xl ring-1 ring-white/10">
                   <PosterImage name={ficha.name} posterPath={ficha.posterPath} sizes={ARRIVAL_POSTER.sizes} tmdbSize={ARRIVAL_POSTER.tmdbSize} className="rounded-xl" />
                 </span>
-                <span className="line-clamp-2 text-xs leading-snug text-paper">{ficha.name}</span>
-                <span className="-mt-1.5 truncate text-[11px] text-mist" suppressHydrationWarning>
+                <span className={captionClass}>{ficha.name}</span>
+                <span className={cn(subcaptionClass, "whitespace-normal")} suppressHydrationWarning>
                   {relativeTimeEs(ficha.openedAt)}
                 </span>
               </Link>
@@ -178,17 +192,19 @@ export const OpenedFichasRow = ({ fichas }: { fichas: RecentFicha[] }) => {
                 onClick={() => forget(ficha)}
                 aria-label={`Quitar ${ficha.name} de «Abriste hace poco»`}
                 className={cn(
-                  "absolute right-0 top-0 flex size-8 items-center justify-center rounded-full border border-white/20 bg-canvas/85 text-paper shadow-[0_4px_12px_rgb(0_0_0/0.5)] backdrop-blur",
-                  "transition-[opacity,transform] duration-[var(--duration-hover)] ease-[var(--ease-out)] hover:bg-chrome",
+                  "absolute right-0 top-0 flex size-11 items-center justify-center rounded-full",
+                  "transition-[opacity,transform] duration-[var(--duration-hover)] ease-[var(--ease-out)]",
                   isArmed
                     ? "scale-100 opacity-100"
                     : "pointer-events-none scale-90 opacity-0 group-hover/ficha:pointer-events-auto group-hover/ficha:scale-100 group-hover/ficha:opacity-100 focus-visible:pointer-events-auto focus-visible:scale-100 focus-visible:opacity-100",
                   focusRing,
                 )}
               >
-                <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden="true">
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
+                <span className={cn(smallDiscClass, "size-8")}>
+                  <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden="true">
+                    <path d="M6 6l12 12M18 6L6 18" />
+                  </svg>
+                </span>
               </button>
             </li>
           );

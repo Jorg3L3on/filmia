@@ -51,6 +51,7 @@ const render = (total: number, displayIds?: string[]) =>
         fichas: Array.from({ length: total }, (_, index) => ficha(index + 1)),
         displayIds,
         listId: "l1",
+        queue: { value: Array.from({ length: total }, (_, index) => `t${index + 1}`), isPending: false, run() {} },
         nightEnds: parseNightEnds(null),
       }),
     ),

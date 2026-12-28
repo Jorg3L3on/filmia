@@ -42,6 +42,10 @@ export type OverlayEnv = {
     requestAnimationFrame: (callback: () => void) => number;
     cancelAnimationFrame: (handle: number) => void;
     innerHeight: number;
+    /** Where the page behind is, and how to put it back. Tests may leave them out. */
+    scrollY?: number;
+    scrollTo?: (options: { top: number; behavior: "instant" }) => void;
+    location?: { pathname: string };
     visualViewport?: {
       height: number;
       offsetTop: number;
@@ -63,11 +67,12 @@ export type OverlaySessionOptions = {
 const sheetStack: symbol[] = [];
 let scrollLocks = 0;
 let savedOverflow: { html: string; body: string } | null = null;
+let savedPlace: { top: number; path: string | undefined } | null = null;
 
 const canFocus = (value: unknown): value is Focusable & { isConnected?: boolean } =>
   !!value && typeof value === "object" && typeof (value as Focusable).focus === "function";
 
-const lockScroll = (doc: OverlayEnv["document"]) => {
+const lockScroll = ({ document: doc, window: win }: OverlayEnv) => {
   scrollLocks += 1;
   if (scrollLocks > 1) {
     return;
@@ -76,12 +81,13 @@ const lockScroll = (doc: OverlayEnv["document"]) => {
     html: doc.documentElement.style.overflow,
     body: doc.body.style.overflow,
   };
+  savedPlace = win.scrollY == null ? null : { top: win.scrollY, path: win.location?.pathname };
   // iOS ignores overflow on <body> alone; locking <html> too stops the page behind.
   doc.documentElement.style.overflow = "hidden";
   doc.body.style.overflow = "hidden";
 };
 
-const unlockScroll = (doc: OverlayEnv["document"]) => {
+const unlockScroll = ({ document: doc, window: win }: OverlayEnv) => {
   scrollLocks = Math.max(0, scrollLocks - 1);
   if (scrollLocks > 0 || !savedOverflow) {
     return;
@@ -89,6 +95,13 @@ const unlockScroll = (doc: OverlayEnv["document"]) => {
   doc.documentElement.style.overflow = savedOverflow.html;
   doc.body.style.overflow = savedOverflow.body;
   savedOverflow = null;
+  // Typing in a sheet makes iOS push the locked page up to show the field, and it stays there when
+  // the keyboard goes (FIL-152): the page returns to where it was, unless it is another page now.
+  const place = savedPlace;
+  savedPlace = null;
+  if (place && place.path === win.location?.pathname && win.scrollY !== place.top) {
+    win.scrollTo?.({ top: place.top, behavior: "instant" });
+  }
 };
 
 const trapTab = (
@@ -131,7 +144,7 @@ export const openOverlaySession = ({
   const { document: doc, window: win } = resolved;
   const id = Symbol("overlay");
   sheetStack.push(id);
-  lockScroll(doc);
+  lockScroll(resolved);
 
   const root = doc.documentElement;
   const previouslyFocused = canFocus(doc.activeElement) ? doc.activeElement : null;
@@ -199,7 +212,7 @@ export const openOverlaySession = ({
       sheetStack.splice(index, 1);
     }
     releaseBack?.();
-    unlockScroll(doc);
+    unlockScroll(resolved);
     win.removeEventListener("keydown", handleKeyDown);
     viewport?.removeEventListener("resize", syncKeyboardInset);
     viewport?.removeEventListener("scroll", syncKeyboardInset);
@@ -217,4 +230,5 @@ export const resetOverlaySessionForTests = () => {
   sheetStack.length = 0;
   scrollLocks = 0;
   savedOverflow = null;
+  savedPlace = null;
 };

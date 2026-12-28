@@ -129,7 +129,7 @@ export const GenreCoverflow = ({
       onPointerMove={handlePointerMove}
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
-      className="genre-coverflow relative mx-auto flex w-full max-w-lg touch-pan-y select-none flex-col items-center justify-center gap-0 rounded-2xl px-1 outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+      className="genre-coverflow relative mx-auto flex w-full max-w-lg touch-pan-y select-none flex-col items-center justify-center gap-0 rounded-2xl px-1 outline-none focus-visible:ring-2 focus-visible:ring-white/50"
     >
       <div className="genre-coverflow-glow" aria-hidden />
 

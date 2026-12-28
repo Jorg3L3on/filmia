@@ -381,6 +381,13 @@ export const dismissErrorToasts = () => {
   }
 };
 
+/** Take back the toast placed under `key`, if it is still there. */
+export const dismissToastByKey = (key: string) => {
+  for (const item of items.filter((item) => item.key === key)) {
+    dismissToast(item.id);
+  }
+};
+
 export const dismissToast = (id: number) => {
   const next = items.filter((item) => item.id !== id);
   if (next.length === items.length) {

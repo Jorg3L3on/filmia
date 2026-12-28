@@ -6,16 +6,17 @@ import { FunnelIcon } from "@/components/CatalogMoreFilters";
 import { CatalogFilterSheet } from "@/components/catalog-filters/CatalogFilterSheet";
 import { CatalogSortSheet } from "@/components/catalog-filters/CatalogSortSheet";
 import { useCatalogFiltersState } from "@/components/catalog-filters/useCatalogFiltersState";
+import { MenuDisc, menuRowClass, MenuRowText } from "@/components/lists/MenuRow";
 import { ShareListSheet } from "@/components/lists/ShareListSheet";
 import { Sheet, SheetHandle } from "@/components/Sheet";
 import { ShareButton, ShareIcon } from "@/components/share/ShareButton";
 import { ChevronIcon, DotsIcon, PenIcon, SortIcon } from "@/components/watchlist/icons";
 import type { ListRole, Platform } from "@/db/enums";
-import { CATALOG_ORDER_OPTIONS } from "@/lib/catalog-filters";
+import { LIST_ORDER_OPTIONS } from "@/lib/catalog-filters";
 import type { CatalogKindFilter } from "@/lib/catalog-href";
 import { cn } from "@/lib/cn";
 import type { SeriesStatusFilter } from "@/lib/series";
-import { focusRing, glassIconClass } from "@/lib/ui";
+import { glassIconClass } from "@/lib/ui";
 
 type ListShare =
   | {
@@ -52,24 +53,6 @@ type ListHeaderActionsProps = {
   };
 };
 
-const rowClass = cn(
-  "press-scale flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[15px] font-medium text-paper hover:bg-chrome/60",
-  focusRing,
-);
-
-const Disc = ({ children }: { children: ReactNode }) => (
-  <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-white/[0.12] text-white ring-1 ring-white/25">
-    {children}
-  </span>
-);
-
-const RowText = ({ title, hint }: { title: string; hint?: string }) => (
-  <span className="min-w-0 flex-1">
-    {title}
-    {hint ? <span className="block truncate text-xs font-normal text-fog">{hint}</span> : null}
-  </span>
-);
-
 type Panel = "menu" | "sort" | "filters" | "share" | null;
 
 /**
@@ -100,7 +83,7 @@ export const ListHeaderActions = ({ add, share, edit, membersHref, filters }: Li
   });
   // Tipo lives only in the sheet here, so it counts like the other filters.
   const activeCount = sheetActiveCount + (applied.kind !== "ALL" ? 1 : 0);
-  const sortLabel = CATALOG_ORDER_OPTIONS.find((option) => option.id === applied.sort)?.label ?? "Como la armaste";
+  const sortLabel = LIST_ORDER_OPTIONS.find((option) => option.id === applied.sort)?.label;
 
   const closeMenu = () => setPanel(null);
   // One panel at a time: the menu slides away while the chosen sheet rises.
@@ -131,7 +114,7 @@ export const ListHeaderActions = ({ add, share, edit, membersHref, filters }: Li
         {activeCount > 0 ? (
           <span
             aria-hidden="true"
-            className="absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1 text-[11px] font-bold text-[#14181d]"
+            className="absolute -right-1 -top-1 inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-white px-1 text-sm font-bold text-[#14181d]"
           >
             {activeCount}
           </span>
@@ -154,14 +137,14 @@ export const ListHeaderActions = ({ add, share, edit, membersHref, filters }: Li
           </h2>
         </div>
         <div role="menu" aria-labelledby={headingId} className="space-y-0.5 px-3 pb-2 pt-3" data-no-sheet-drag>
-          <button type="button" role="menuitem" onClick={() => goTo("sort")} className={rowClass}>
-            <Disc><SortIcon size={18} /></Disc>
-            <RowText title="Ordenar" hint={sortLabel} />
+          <button type="button" role="menuitem" onClick={() => goTo("sort")} className={menuRowClass}>
+            <MenuDisc><SortIcon size={18} /></MenuDisc>
+            <MenuRowText title="Ordenar" hint={sortLabel} />
             <span aria-hidden="true" className="-rotate-90 text-fog"><ChevronIcon /></span>
           </button>
-          <button type="button" role="menuitem" onClick={() => goTo("filters")} className={rowClass}>
-            <Disc><FunnelIcon /></Disc>
-            <RowText
+          <button type="button" role="menuitem" onClick={() => goTo("filters")} className={menuRowClass}>
+            <MenuDisc><FunnelIcon /></MenuDisc>
+            <MenuRowText
               title="Filtrar"
               hint={activeCount > 0 ? activeLabel : "Tipo y plataforma"}
             />
@@ -173,9 +156,9 @@ export const ListHeaderActions = ({ add, share, edit, membersHref, filters }: Li
           ) : null}
 
           {share?.mode === "invite" ? (
-            <button type="button" role="menuitem" onClick={() => goTo("share")} className={rowClass}>
-              <Disc><ShareIcon className="size-[18px]" /></Disc>
-              <RowText title="Compartir" hint="Invita a alguien o manda la vista pública" />
+            <button type="button" role="menuitem" onClick={() => goTo("share")} className={menuRowClass}>
+              <MenuDisc><ShareIcon className="size-[18px]" /></MenuDisc>
+              <MenuRowText title="Compartir" hint="Invita a alguien o manda la vista pública" />
             </button>
           ) : share?.mode === "public" ? (
             <div role="none" onClick={closeMenu}>
@@ -185,30 +168,30 @@ export const ListHeaderActions = ({ add, share, edit, membersHref, filters }: Li
                 text={share.text}
                 fileName={share.fileName}
                 ariaLabel="Compartir lista"
-                className={rowClass}
+                className={menuRowClass}
               >
-                <Disc><ShareIcon className="size-[18px]" /></Disc>
-                <RowText title="Compartir" hint="Manda la vista pública" />
+                <MenuDisc><ShareIcon className="size-[18px]" /></MenuDisc>
+                <MenuRowText title="Compartir" hint="Manda la vista pública" />
               </ShareButton>
             </div>
           ) : null}
           {edit ? (
-            <Link role="menuitem" href={edit.href} onClick={closeMenu} className={rowClass}>
-              <Disc><PenIcon /></Disc>
-              <RowText title={edit.label} />
+            <Link role="menuitem" href={edit.href} onClick={closeMenu} className={menuRowClass}>
+              <MenuDisc><PenIcon /></MenuDisc>
+              <MenuRowText title={edit.label} />
             </Link>
           ) : null}
           {membersHref ? (
-            <Link role="menuitem" href={membersHref} onClick={closeMenu} className={rowClass}>
-              <Disc><PeopleIcon /></Disc>
-              <RowText title="Miembros y links" />
+            <Link role="menuitem" href={membersHref} onClick={closeMenu} className={menuRowClass}>
+              <MenuDisc><PeopleIcon /></MenuDisc>
+              <MenuRowText title="Miembros y links" />
             </Link>
           ) : null}
         </div>
       </Sheet>
 
       <CatalogSortSheet
-        options={CATALOG_ORDER_OPTIONS}
+        options={LIST_ORDER_OPTIONS}
         current={applied.sort}
         onSelect={handleSortSelect}
         open={panel === "sort"}

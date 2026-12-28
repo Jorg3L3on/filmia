@@ -49,15 +49,15 @@ const Tarjeta = ({ film, mine, lead }: { film: CineCard; mine: readonly Platform
           <FaceLine face={film.known} className={cn("mt-2.5", lead ? "flex" : "hidden lg:flex")} />
         ) : null}
         {director && !film.known ? (
-          <p className={cn("mt-2.5 text-sm leading-[18px] text-[#c4cad1]", !lead && "hidden lg:block")}>De {director.name}</p>
+          <p className={cn("mt-2.5 text-sm leading-[1.286] text-[#c4cad1]", !lead && "hidden lg:block")}>De {director.name}</p>
         ) : null}
         {platform ? (
           <>
-            {lead ? null : <p className="mt-[5px] truncate text-[13px] font-semibold leading-[17px] text-[#ffb08c] min-[390px]:text-sm min-[390px]:leading-[17px] lg:hidden">En {PLATFORM_SERVICE_LABEL[platform]}</p>}
+            {lead ? null : <p className="mt-[5px] text-sm font-semibold leading-[1.214] text-[#e6e9ec] lg:hidden">{PLATFORM_SERVICE_LABEL[platform]}</p>}
             <VerAhora film={film} platform={platform} className={cn("z-[2] mt-4", !lead && "!hidden lg:!inline-flex")} />
           </>
         ) : null}
-        {director && !lead ? <p className="mt-0.5 truncate text-[13px] leading-4 text-[#c4cad1] lg:hidden">{shortDirectorName(director.name)}</p> : null}
+        {director && !lead ? <p className="mt-0.5 truncate text-sm leading-[1.214] text-[#c4cad1] lg:hidden">{shortDirectorName(director.name)}</p> : null}
       </div>
     </div>
   );

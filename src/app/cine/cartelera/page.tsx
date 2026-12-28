@@ -1,8 +1,10 @@
 import type { CSSProperties } from "react";
 import { Suspense } from "react";
+import { CambioProvider } from "@/components/cine/Cambio";
+import { FixedOrder } from "@/components/cine/FixedOrder";
 import { CarteleraOrderToggle } from "@/components/cine/CarteleraOrderToggle";
 import { CineActionsProvider } from "@/components/cine/CineActions";
-import { CineMarquee, CineRail, CineSection, railItemClass } from "@/components/cine/CineParts";
+import { CineHeader, CineRail, CineSection, railItemClass } from "@/components/cine/CineParts";
 import { CinePoster, PremiereTag } from "@/components/cine/CinePoster";
 import { CarteleraSkeleton } from "@/components/cine/CineSkeleton";
 import { loadCineActions } from "@/app/cine/cine-data";
@@ -50,7 +52,7 @@ const Cartelera = async ({ searchParams }: { searchParams: Promise<SearchParams>
       memberships={actions.memberships}
       pinnedTitleId={actions.pinnedTitleId}
     >
-      <CineMarquee
+      <CineHeader
         title="En cines"
         subtitle={films.length > 0 ? `${plural(films.length, "película", "películas")} en México` : "Películas en México"}
         backHref="/cine"
@@ -66,19 +68,25 @@ const Cartelera = async ({ searchParams }: { searchParams: Promise<SearchParams>
               aside={`${plural(thisWeek.length, "estreno", "estrenos")} · desde el ${stub.weekday.toLowerCase()} ${formatShortDay(weekStart)}`}
             >
               <CineRail label="Esta semana">
-                {thisWeek.map((film, index) => {
-                  const tag = premiereTag(film.mxReleaseDate, today);
-                  return (
-                    <div key={film.catalogId} role="listitem" className={railItemClass}>
-                      <CinePoster
-                        film={film}
-                        priority={index < 3}
-                        badge={tag ? <PremiereTag label={tag} /> : null}
-                        caption={`Desde ${formatShortDay(film.mxReleaseDate)}`}
-                      />
-                    </div>
-                  );
-                })}
+                <FixedOrder
+                  name="semana"
+                  items={thisWeek.map((film, index) => {
+                    const tag = premiereTag(film.mxReleaseDate, today);
+                    return {
+                      id: film.catalogId,
+                      node: (
+                        <div role="listitem" className={railItemClass}>
+                          <CinePoster
+                            film={film}
+                            priority={index < 3}
+                            badge={tag ? <PremiereTag label={tag} /> : null}
+                            caption={`Desde ${formatShortDay(film.mxReleaseDate)}`}
+                          />
+                        </div>
+                      ),
+                    };
+                  })}
+                />
               </CineRail>
             </CineSection>
           ) : null}
@@ -90,19 +98,28 @@ const Cartelera = async ({ searchParams }: { searchParams: Promise<SearchParams>
               // With no «Esta semana» above, this is every film: the subtitle already counts them (FIL-I44-16).
               aside={thisWeek.length > 0 ? plural(rest.length, "película", "películas") : undefined}
             >
-              <CarteleraOrderToggle order={order} />
-              <ul className="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-5 sm:gap-x-4">
-                {rest.map((film, index) => (
-                  <li key={film.catalogId} className="min-w-0 stagger-in" style={{ "--stagger": Math.min(index, 14) } as CSSProperties}>
-                    <CinePoster
-                      film={film}
-                      priority={index < 6}
-                      sizes="(max-width: 640px) 31vw, 180px"
-                      caption={`Desde ${formatShortDay(film.mxReleaseDate)}`}
-                    />
-                  </li>
-                ))}
-              </ul>
+              <CambioProvider value={order} className="space-y-4">
+                <CarteleraOrderToggle order={order} />
+                <ul data-cambia className="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-5 sm:gap-x-4">
+                  <FixedOrder
+                    key={order}
+                    name={order}
+                    items={rest.map((film, index) => ({
+                      id: film.catalogId,
+                      node: (
+                        <li className="min-w-0 stagger-in" style={{ "--stagger": Math.min(index, 14) } as CSSProperties}>
+                          <CinePoster
+                            film={film}
+                            priority={index < 6}
+                            sizes="(max-width: 640px) 31vw, 180px"
+                            caption={`Desde ${formatShortDay(film.mxReleaseDate)}`}
+                          />
+                        </li>
+                      ),
+                    }))}
+                  />
+                </ul>
+              </CambioProvider>
             </CineSection>
           ) : null}
         </div>

@@ -26,7 +26,7 @@ export default async function GustoPage() {
         backLabel="Volver a Perfil"
       />
       <GustoScreen view={view} languages={languages} few={view.size < GUSTO_MIN_TITLES} />
-      <p className="text-[12px] leading-snug text-mist">
+      <p className="text-sm leading-snug text-fog">
         Para entenderte, Filmia lee tu historial: lo que viste, cómo lo calificaste y lo que guardaste.
       </p>
     </div>

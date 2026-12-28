@@ -13,7 +13,7 @@ import { reportLeaveFailure, reportMemberChangeFailure } from "@/lib/alert-retry
 import { isGone } from "@/lib/action-gone";
 import { showToast } from "@/lib/toast";
 import { TOAST_COPY } from "@/lib/toast-alerts";
-import { focusRing } from "@/lib/ui";
+import { buttonClass, focusRing } from "@/lib/ui";
 
 export type PanelPerson = {
   id: string;
@@ -34,20 +34,16 @@ export type PanelInvite = {
 };
 
 const ROLE_LABEL: Record<PanelPerson["role"], string> = {
-  OWNER: "Dueño",
+  OWNER: "Creó la lista",
   EDITOR: "Puede editar",
   VIEWER: "Solo ver",
 };
 
 const rowClass = "flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left";
-const dangerClass = cn(
-  "press-scale flex h-12 w-full items-center justify-center rounded-full border border-danger-line bg-danger-well text-base font-semibold text-danger",
-  focusRing,
-);
-const quietClass = cn(
-  "flex h-11 w-full items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-sm font-semibold text-paper",
-  focusRing,
-);
+const dangerClass = buttonClass({ variant: "danger", size: "lg", className: "press-scale w-full" });
+const quietClass = buttonClass({ variant: "secondary", size: "lg", className: "press-scale w-full" });
+const sectionClass = "text-base font-semibold text-paper";
+const panelClass = "vidrio-panel divide-y divide-white/[0.08]";
 
 const daysLeft = (expiresAt: string) => {
   const days = Math.ceil((new Date(expiresAt).getTime() - Date.now()) / 86_400_000);
@@ -116,10 +112,10 @@ export const MembersPanel = ({
     <div className="space-y-8">
       <section className="space-y-2" aria-labelledby="miembros-title">
         {/* «Personas»: the page title already says «Miembros» (FIL-I44-17). */}
-        <h2 id="miembros-title" className="text-sm font-semibold uppercase tracking-[0.14em] text-fog">
+        <h2 id="miembros-title" className={sectionClass}>
           Personas
         </h2>
-        <ul className="divide-y divide-white/[0.06] rounded-3xl border border-white/10 bg-white/[0.03]">
+        <ul className={panelClass}>
           {people.map((person) => {
             const you = person.id === viewerId;
             const tappable = isOwner && person.role !== "OWNER";
@@ -131,15 +127,17 @@ export const MembersPanel = ({
                     {person.name?.trim() || "Sin nombre"}
                     {you ? <span className="font-normal text-fog"> (tú)</span> : null}
                   </span>
-                  <span className="block text-xs text-fog">
+                  <span className="block text-sm text-fog">
                     {person.role === "OWNER"
-                      ? "Creó la lista"
+                      ? ROLE_LABEL.OWNER
                       : person.joinedAt
                         ? `Se unió ${relativeTimeEs(person.joinedAt)}`
                         : ""}
                   </span>
                 </span>
-                <span className="text-xs font-semibold text-paper/80">{ROLE_LABEL[person.role]}</span>
+                {person.role === "OWNER" ? null : (
+                  <span className="shrink-0 text-sm font-semibold text-paper/85">{ROLE_LABEL[person.role]}</span>
+                )}
                 {tappable ? <span aria-hidden="true" className="text-fog">›</span> : null}
               </>
             );
@@ -160,17 +158,17 @@ export const MembersPanel = ({
 
       {isOwner && liveInvites.length > 0 ? (
         <section className="space-y-2" aria-labelledby="links-title">
-          <h2 id="links-title" className="text-sm font-semibold uppercase tracking-[0.14em] text-fog">
+          <h2 id="links-title" className={sectionClass}>
             Links activos
           </h2>
-          <ul className="divide-y divide-white/[0.06] rounded-3xl border border-white/10 bg-white/[0.03]">
+          <ul className={panelClass}>
             {liveInvites.map((invite) => (
               <li key={invite.id} className={rowClass}>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[15px] font-semibold text-paper">
                     {invite.kind === "GROUP" ? "Link de grupo" : "Para una persona"}
                   </span>
-                  <span className="block text-xs text-fog">
+                  <span className="block text-sm text-fog">
                     {ROLE_LABEL[invite.role]} ·{" "}
                     {invite.kind === "GROUP"
                       ? `${invite.usedCount} de ${invite.maxUses} lugares`
@@ -194,15 +192,15 @@ export const MembersPanel = ({
                       )
                     }
                     className={cn(
-                      "relative h-7 w-12 rounded-full transition-colors",
-                      invite.status === "active" ? "bg-accent" : "bg-white/15",
+                      "relative h-7 w-12 shrink-0 rounded-full border border-white/35 transition-colors after:absolute after:-inset-x-1 after:-inset-y-2.5",
+                      invite.status === "active" ? "bg-white/90" : "bg-white/10",
                       focusRing,
                     )}
                   >
                     <span
                       className={cn(
-                        "absolute top-0.5 size-6 rounded-full bg-white shadow transition-[left]",
-                        invite.status === "active" ? "left-[1.375rem]" : "left-0.5",
+                        "absolute top-0.5 size-[22px] rounded-full shadow transition-[left] duration-[var(--duration-hover)] ease-[var(--ease-out)] motion-reduce:transition-none",
+                        invite.status === "active" ? "left-[1.375rem] bg-[#14181d]" : "left-0.5 bg-white",
                       )}
                     />
                   </button>
@@ -211,7 +209,7 @@ export const MembersPanel = ({
                     type="button"
                     disabled={isPending}
                     onClick={() => run(() => toggleInvite(listId, invite.id, true), TOAST_COPY.linkRevoked)}
-                    className={cn("text-sm font-semibold text-danger", focusRing)}
+                    className={cn("press-scale -my-2 inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-sm font-semibold text-[#ffa3ad] disabled:opacity-60", focusRing)}
                   >
                     Revocar
                   </button>
@@ -241,7 +239,7 @@ export const MembersPanel = ({
                 <h2 id={headingId} className="font-serif text-xl text-paper">
                   {selected.name?.trim() || "Sin nombre"}
                 </h2>
-                <p className="text-xs text-fog">
+                <p className="text-sm text-fog">
                   {selected.joinedAt ? `Se unió ${relativeTimeEs(selected.joinedAt)}` : ""} · agregó {selected.added}{" "}
                   {selected.added === 1 ? "película" : "películas"}
                 </p>
@@ -268,13 +266,13 @@ export const MembersPanel = ({
                       );
                     }}
                     className={cn(
-                      "flex w-full flex-col items-start rounded-2xl border px-4 py-3 text-left",
-                      selected.role === role ? "border-white/70 bg-white/[0.14]" : "border-white/10 bg-white/[0.04]",
+                      "vidrio press-scale flex w-full flex-col items-start !rounded-2xl px-4 py-3 text-left",
+                      selected.role === role && "vidrio-elegido",
                       focusRing,
                     )}
                   >
-                    <span className="text-[15px] font-semibold text-paper">{ROLE_LABEL[role]}</span>
-                    <span className="text-xs text-fog">
+                    <span className="text-base font-semibold">{ROLE_LABEL[role]}</span>
+                    <span className="text-sm font-normal opacity-80">
                       {role === "EDITOR" ? "Agrega y quita películas." : "Ve la lista y quién agregó qué. No cambia nada."}
                     </span>
                   </button>

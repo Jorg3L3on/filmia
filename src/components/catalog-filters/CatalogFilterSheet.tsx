@@ -119,7 +119,7 @@ export const CatalogFilterSheet = ({
               Elige tus plataformas en el{" "}
               <Link
                 href="/perfil"
-                className={`text-accent underline-offset-2 hover:underline ${focusRing}`}
+                className={`font-semibold text-paper underline underline-offset-2 ${focusRing}`}
               >
                 perfil
               </Link>{" "}

@@ -12,9 +12,9 @@ export const SERIES_STATUS_LABEL: Record<SeriesStatus, string> = {
 };
 
 export const SERIES_STATUS_CLASS: Record<SeriesStatus, string> = {
-  WATCHING: "bg-accent text-ink",
-  FINISHED: "bg-chrome text-paper",
-  DROPPED: "border border-danger-line bg-danger-well text-danger",
+  WATCHING: "bg-[#f4f6f8] text-[#14181d]",
+  FINISHED: "bg-[rgb(12_16_20/0.82)] text-paper ring-1 ring-white/30",
+  DROPPED: "bg-[rgb(12_16_20/0.82)] text-[#f4d0c1] ring-1 ring-[#f4d0c1]/45",
 };
 
 export const PLATFORM_LABEL: Record<Platform, string> = {

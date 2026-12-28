@@ -5,7 +5,7 @@ import {
   LIST_NAME_MAX,
   LIST_NAME_TOO_LONG,
 } from "@/lib/text-limits";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { db, listItems, lists } from "@/db";
 import { DomainError } from "@/lib/domain-error";
 import { parseRequiredName } from "@/lib/form-data";
@@ -13,6 +13,7 @@ import { canOnList, type ListAction } from "@/lib/list-access-core";
 import { LIST_FORBIDDEN, LIST_NOT_FOUND, listAccessFor } from "@/lib/list-access";
 import { catalogIdOfOwnTitle, catalogIdsOfOwnTitles } from "@/lib/list-items";
 import { hasDuplicateListName, isRenameBlocked, LIST_NAME_TAKEN_MESSAGE } from "@/lib/list-names";
+import type { RemovedListItem } from "@/lib/list-undo";
 import { isReservedListSlug, isSeriesStatusListSlug } from "@/lib/lists";
 import { refreshAfterSharedWrite } from "@/lib/refresh-after-save";
 import { slugify } from "@/lib/labels";
@@ -147,9 +148,40 @@ export const removeFromListFor = async (userId: string, listId: string, id: stri
     ? await db
         .delete(listItems)
         .where(and(eq(listItems.listId, listId), eq(listItems.catalogId, catalogId)))
-        .returning({ listId: listItems.listId })
+        .returning()
     : [];
   refreshAfterSharedWrite();
   scheduleTonightRecompute(userId);
-  return { list, removed: removed.length > 0 };
+  return { list, removed: removed.length > 0, row: removed[0] ?? null };
+};
+
+/**
+ * Puts back a title that was just taken off, as it was: same place, note, date and who added it. If
+ * someone added it again meanwhile, theirs stays. `row` must come from `readListUndo`.
+ */
+export const restoreToListFor = async (userId: string, row: RemovedListItem) => {
+  const { list } = await listAccessOrThrow(userId, row.listId, "edit_items");
+  if (isSeriesStatusListSlug(list.slug)) throw new DomainError("validation", SERIES_LIST_AUTOMATIC);
+
+  // «Vamos con esta» is one per list: another film chosen meanwhile keeps it.
+  const chosen = row.chosenAt
+    ? await db.query.listItems.findFirst({ where: and(eq(listItems.listId, row.listId), isNotNull(listItems.chosenAt)) })
+    : null;
+  const keepsChoice = row.chosenAt != null && !chosen;
+  await db
+    .insert(listItems)
+    .values({
+      listId: row.listId,
+      catalogId: row.catalogId,
+      addedByUserId: row.addedByUserId,
+      position: row.position,
+      queueNote: row.queueNote,
+      addedAt: new Date(row.addedAt),
+      chosenAt: keepsChoice && row.chosenAt ? new Date(row.chosenAt) : null,
+      chosenByUserId: keepsChoice ? row.chosenByUserId : null,
+    })
+    .onConflictDoNothing();
+  refreshAfterSharedWrite();
+  scheduleTonightRecompute(userId);
+  return { list };
 };

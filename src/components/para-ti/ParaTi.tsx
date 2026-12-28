@@ -19,7 +19,7 @@ import { foundFirst, isPedidoId, pedidoChipLabel, type PedidoSummary } from "@/l
 import { kindFitsPrefs, kindOfPrefs, scopeOfPrefs, togglePref, type ParaTiPrefs } from "@/lib/pide/prefs";
 import { PIDE_SHOWN_MAX } from "@/lib/pide/request";
 import { showActionError, TOAST_COPY } from "@/lib/toast-alerts";
-import { focusRing } from "@/lib/ui";
+import { buttonClass, focusRing } from "@/lib/ui";
 
 /**
  * FIL-128 · Para ti, as a deck. It opens on «Hoy» (Claude's picks for today) drawn like Inicio's
@@ -385,6 +385,7 @@ export const ParaTi = ({ platforms, aiOn, hoy, prefs: storedPrefs, pedidos: stor
           breakdown={[rent > 0 ? `${rent} en renta` : null, other > 0 ? `${other} en ${other === 1 ? "otro servicio" : "otros servicios"}` : null].filter(Boolean).join(" · ")}
           shown={visibleCount}
           canAsk={aiOn}
+          canRetry={aiOn || activeId === HOY}
           onShowAll={() => {
             const first = elsewhere[0]?.key;
             patch(activeId, (before) => ({ ...before, showAll: true }));
@@ -406,9 +407,10 @@ export const ParaTi = ({ platforms, aiOn, hoy, prefs: storedPrefs, pedidos: stor
   const onHold = useCallback((title: PideTitle) => decision.tonight(asDecisionTitle(title)), [decision]);
 
   // ── The conversations on top ──────────────────────────────────────────────────────────
+  /** What its deck shows with the switches as they are: the number always matches the cards. */
   const countOf = (id: string, fallback: number) => {
     const of = threads[id];
-    return of?.loaded ? of.titles.filter((title) => !removed.has(title.key)).length : fallback;
+    return of?.loaded ? of.titles.filter((title) => fits(title, of, { threads, prefs, removed, hasPlatforms, cards })).length : fallback;
   };
   const chips = pedidos.filter((pedido, index) => index < CHIPS_MAX || pedido.id === activeId);
   const arrived = active.run?.count ?? 0;
@@ -467,11 +469,6 @@ export const ParaTi = ({ platforms, aiOn, hoy, prefs: storedPrefs, pedidos: stor
         </div>
         <div className="pt-filtros">{switches}</div>
       </div>
-      {!aiOn ? (
-        <p className="pt-aviso" role="status">
-          Claude está en pausa. Mientras vuelve, esto sale de lo que mejor calificaste.
-        </p>
-      ) : null}
       <div className="pt-mazo">
         <ParaTiDeck slides={slides} activeId={centerId} onActive={onActive} onHold={onHold} deckKey={activeId} />
         {pending ? (
@@ -489,17 +486,24 @@ export const ParaTi = ({ platforms, aiOn, hoy, prefs: storedPrefs, pedidos: stor
             {active.loaded && (center?.type === "ghost" || pending) ? <p className="pt-pensando">Claude está armando tu mazo. Las cartas llegan una por una.</p> : null}
           </div>
         )}
-        <ParaTiComposer
-          open={composer.open}
-          onOpen={openComposer}
-          onClose={() => setComposer((before) => ({ ...before, open: false }))}
-          refining={activeId === HOY || !threads[activeId] ? null : pedidoChipLabel(active.steps, 18)}
-          mode={composer.mode}
-          onMode={(mode) => setComposer({ open: true, mode })}
-          onAsk={ask}
-          blocked={!aiOn ? "Claude está en pausa por ahora" : active.run ? "Claude sigue buscando…" : null}
-          switches={switches}
-        />
+        {aiOn ? (
+          <ParaTiComposer
+            open={composer.open}
+            onOpen={openComposer}
+            onClose={() => setComposer((before) => ({ ...before, open: false }))}
+            refining={activeId === HOY || !threads[activeId] ? null : pedidoChipLabel(active.steps, 18)}
+            mode={composer.mode}
+            onMode={(mode) => setComposer({ open: true, mode })}
+            onAsk={ask}
+            blocked={active.run ? "Claude sigue buscando…" : null}
+            switches={switches}
+          />
+        ) : (
+          // In the field's own place: while Claude is paused there is nothing to write in.
+          <p className="pt-aviso" role="status" data-para-ti="en-pausa">
+            Claude está en pausa y por ahora no recibe pedidos. Mientras vuelve, esto sale de lo que mejor calificaste.
+          </p>
+        )}
       </div>
       <ParaTiPedidos
         open={listOpen}
@@ -523,29 +527,35 @@ type CierreProps = {
   hidden: number;
   breakdown: string;
   shown: number;
+  /** Claude is working: asking for more, or for something else, makes sense. */
   canAsk: boolean;
+  /** Today's deck also comes without Claude, so it can always be tried again. */
+  canRetry: boolean;
   onShowAll: () => void;
   onMore: () => void;
   onAsk: () => void;
 };
 
 /** The deck's last card: what is left outside the person's platforms, or what to do next. */
-const Cierre = ({ error, hidden, breakdown, shown, canAsk, onShowAll, onMore, onAsk }: CierreProps) => {
-  const button = cn("pt-panel-btn", focusRing);
+const Cierre = ({ error, hidden, breakdown, shown, canAsk, canRetry, onShowAll, onMore, onAsk }: CierreProps) => {
+  const main = buttonClass({ className: "pt-panel-btn" });
+  const other = buttonClass({ variant: "secondary", className: "pt-panel-btn" });
   if (error) {
     return (
       <>
         <p className="pt-panel-titulo">No salió</p>
         <p className="pt-panel-text">{error}</p>
         <span className="pt-panel-acciones">
-          {canAsk ? (
-            <button type="button" className={cn(button, "is-main")} onClick={onMore} data-deck-focus data-para-ti="reintentar">
-              Intentar otra vez
+          {canRetry ? (
+            <button type="button" className={main} onClick={onMore} data-deck-focus data-para-ti="reintentar">
+              Reintentar
             </button>
           ) : null}
-          <button type="button" className={button} onClick={onAsk}>
-            Pedir otra cosa
-          </button>
+          {canAsk ? (
+            <button type="button" className={other} onClick={onAsk}>
+              Pedir otra cosa
+            </button>
+          ) : null}
         </span>
       </>
     );
@@ -557,15 +567,15 @@ const Cierre = ({ error, hidden, breakdown, shown, canAsk, onShowAll, onMore, on
         <p className="pt-panel-text">{shown > 0 ? "más, fuera de tus plataformas" : hidden === 1 ? "fuera de tus plataformas" : "todas fuera de tus plataformas"}</p>
         {breakdown ? <p className="pt-panel-detalle">{breakdown}</p> : null}
         <span className="pt-panel-acciones">
-          <button type="button" className={cn(button, "is-main")} onClick={onShowAll} data-deck-focus data-para-ti="ver-fuera">
+          <button type="button" className={main} onClick={onShowAll} data-deck-focus data-para-ti="ver-fuera">
             {hidden === 1 ? "Verla" : `Ver las ${hidden}`}
           </button>
-          {shown > 0 && canAsk ? (
-            <button type="button" className={button} onClick={onMore} data-para-ti="mas-mias">
+          {!canAsk ? null : shown > 0 ? (
+            <button type="button" className={other} onClick={onMore} data-para-ti="mas-mias">
               Más de las mías
             </button>
           ) : (
-            <button type="button" className={button} onClick={onAsk}>
+            <button type="button" className={other} onClick={onAsk}>
               Pedir otra cosa
             </button>
           )}
@@ -576,16 +586,18 @@ const Cierre = ({ error, hidden, breakdown, shown, canAsk, onShowAll, onMore, on
   return (
     <>
       <p className="pt-panel-titulo">{shown > 0 ? "Eso es todo por ahora" : "Nada por aquí"}</p>
-      <p className="pt-panel-text">{shown > 0 ? "¿Seguimos buscando?" : "Cambia lo que buscas arriba o pide otra cosa."}</p>
+      <p className="pt-panel-text">{canAsk ? (shown > 0 ? "¿Seguimos buscando?" : "Cambia lo que buscas arriba o pide otra cosa.") : shown > 0 ? "Cuando Claude vuelva, podrás pedirle más." : "Cambia lo que buscas arriba."}</p>
       <span className="pt-panel-acciones">
         {canAsk ? (
-          <button type="button" className={cn(button, "is-main")} onClick={onMore} data-deck-focus data-para-ti="otra-tanda">
-            Otra tanda
-          </button>
+          <>
+            <button type="button" className={main} onClick={onMore} data-deck-focus data-para-ti="otra-tanda">
+              Otra tanda
+            </button>
+            <button type="button" className={other} onClick={onAsk} data-para-ti="pedir-otra">
+              Pedir otra cosa
+            </button>
+          </>
         ) : null}
-        <button type="button" className={button} onClick={onAsk} data-para-ti="pedir-otra">
-          Pedir otra cosa
-        </button>
       </span>
     </>
   );

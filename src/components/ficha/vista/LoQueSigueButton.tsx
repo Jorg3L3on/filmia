@@ -50,7 +50,7 @@ export default function LoQueSigueButton({
       >
         {shown ? on : off}
       </button>
-      <span role="status" className="text-xs text-fog">
+      <span role="status" className="text-sm text-fog">
         {failed ? "No se pudo guardar. Intenta de nuevo." : ""}
       </span>
     </div>

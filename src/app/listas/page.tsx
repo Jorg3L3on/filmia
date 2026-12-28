@@ -103,7 +103,7 @@ const ListsBody = async () => {
       <OwnerRequestsNotice requests={requests} />
       <section className="space-y-4">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-paper">
-          <span className="text-accent">
+          <span className="text-paper">
             <SectionIcon name="daily" />
           </span>
           Listas diarias
@@ -133,7 +133,7 @@ const ListsBody = async () => {
 
       <section className="space-y-4 pt-2">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-paper">
-          <span className="text-accent">
+          <span className="text-paper">
             <SectionIcon name="custom" />
           </span>
           Personalizadas
@@ -176,7 +176,7 @@ const ListsBody = async () => {
 
       <section id="tus-anos" className="scroll-mt-20 space-y-4 pt-2">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-paper">
-          <span className="text-cine">
+          <span className="text-paper">
             <SectionIcon name="years" />
           </span>
           Tus años

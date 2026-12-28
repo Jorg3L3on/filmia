@@ -4,7 +4,8 @@ import { PosterImage } from "@/components/PosterImage";
 import { PosterRail } from "@/components/PosterRail";
 import { SharedPoster } from "@/components/SharedPoster";
 import { cn } from "@/lib/cn";
-import { eyebrowClass, focusRing, posterFrame } from "@/lib/ui";
+import { sectionTitleClass } from "@/components/ficha/section-title";
+import { focusRing, posterFrame } from "@/lib/ui";
 
 type RailTitle = {
   id: string;
@@ -30,7 +31,7 @@ export const TitlePosterRail = ({
 
   return (
     <section className="ficha-panel space-y-3">
-      <h2 className={eyebrowClass}>{title}</h2>
+      <h2 className={sectionTitleClass}>{title}</h2>
       <PosterRail ariaLabel={ariaLabel}>
         {titles.map((item, index) => (
           <Link
@@ -52,7 +53,7 @@ export const TitlePosterRail = ({
                 className={posterFrame}
               />
             </SharedPoster>
-            <p className="mt-1.5 truncate font-serif text-xs text-paper">{item.name}</p>
+            <p className="mt-1.5 break-words font-serif text-sm leading-tight text-paper">{item.name}</p>
           </Link>
         ))}
       </PosterRail>

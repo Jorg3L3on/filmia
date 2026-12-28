@@ -50,13 +50,13 @@ export const DeckFooter = ({
         <h2 className="truncate px-6 font-serif text-xl text-paper">
           <Link
             href={`/titulos/${activeTitle.id}`}
-            className="hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             {activeTitle.name}
           </Link>
         </h2>
-        <OriginalTitle name={activeTitle.name} originalName={activeTitle.originalName} className="px-6 text-xs text-mist" />
-        <p className="text-xs text-fog">
+        <OriginalTitle name={activeTitle.name} originalName={activeTitle.originalName} className="px-6 text-sm text-fog" />
+        <p className="text-sm text-fog">
           {[
             activeTitle.year ? String(activeTitle.year) : null,
             TITLE_KIND_LABEL[activeTitle.kind],
@@ -98,12 +98,12 @@ export const DeckFooter = ({
           <h2 className="deck-footer-title font-serif text-[1.55rem] font-semibold leading-tight tracking-normal text-paper sm:text-3xl md:text-4xl">
             <Link
               href={`/titulos/${activeTitle.id}`}
-              className="hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               {activeTitle.name}
             </Link>
           </h2>
-          <OriginalTitle name={activeTitle.name} originalName={activeTitle.originalName} className="text-[13px] text-paper/70" />
+          <OriginalTitle name={activeTitle.name} originalName={activeTitle.originalName} className="text-sm text-paper/70" />
           <p className="deck-footer-meta text-base font-medium tracking-normal text-paper sm:text-base">
             {metaParts.map((part, index) => (
               <span key={`${part}-${index}`}>
@@ -125,12 +125,12 @@ export const DeckFooter = ({
         <h2 className="font-serif text-2xl text-paper sm:text-3xl">
           <Link
             href={`/titulos/${activeTitle.id}`}
-            className="hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             {activeTitle.name}
           </Link>
         </h2>
-        <OriginalTitle name={activeTitle.name} originalName={activeTitle.originalName} className="text-[13px] text-fog" />
+        <OriginalTitle name={activeTitle.name} originalName={activeTitle.originalName} className="text-sm text-fog" />
         {activePlatform ? (
           <div className="flex items-center justify-center gap-1.5">
             <PlatformLogo
@@ -149,16 +149,16 @@ export const DeckFooter = ({
         </p>
         <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
           {activeTitle.imdbRating != null ? (
-            <span className="rounded-full border border-chrome bg-well px-2.5 py-1 text-xs text-star">
-              ★ {formatImdbRating(activeTitle.imdbRating)}
+            <span className="vidrio inline-flex h-8 items-center px-3 text-sm">
+              {formatImdbRating(activeTitle.imdbRating)}
             </span>
           ) : null}
           {formatRating(activeTitle.rating) !== "Sin nota" ? (
-            <span className="rounded-full border border-chrome bg-well px-2.5 py-1 text-xs text-paper">
+            <span className="vidrio inline-flex h-8 items-center px-3 text-sm text-star">
               {formatRating(activeTitle.rating)}
             </span>
           ) : null}
-          <Button href={`/titulos/${activeTitle.id}`} variant="ghost" size="sm">
+          <Button href={`/titulos/${activeTitle.id}`} variant="secondary" size="sm">
             Ver ficha
           </Button>
         </div>

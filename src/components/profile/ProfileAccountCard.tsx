@@ -82,7 +82,7 @@ export const ProfileAccountCard = ({ name, email, hasPassword, googleLinked }: P
           icon={(name?.trim() || email).charAt(0).toUpperCase()}
           iconClassName="perfil-initial-sm"
           label="Nombre"
-          value={name ?? <span className="text-mist">Añade tu nombre</span>}
+          value={name ?? "Añade tu nombre"}
           onClick={() => open("name")}
           ariaLabel={name ? `Nombre: ${name}. Cambiar` : "Añadir nombre"}
         />
@@ -100,7 +100,7 @@ export const ProfileAccountCard = ({ name, email, hasPassword, googleLinked }: P
             value={
               <>
                 <span className="tracking-[0.12em]">••••••••</span>
-                <span className="ml-2 text-accent">Cambiar</span>
+                <span className="ml-2 text-paper">Cambiar</span>
               </>
             }
             onClick={() => open("password")}
@@ -115,7 +115,7 @@ export const ProfileAccountCard = ({ name, email, hasPassword, googleLinked }: P
             iconClassName="bg-paper text-ink"
             label="Google"
             value={
-              <span className="inline-flex items-center gap-1.5 text-success">
+              <span className="inline-flex items-center gap-1.5 text-[#d9ead0]">
                 <CheckIcon className="size-3.5" />
                 Vinculada
               </span>
@@ -220,7 +220,7 @@ const AccountFieldForm = ({
         )}
       </div>
       {error ? (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="vidrio-aviso">
           {error}
         </p>
       ) : null}
@@ -293,7 +293,7 @@ const PasswordForm = ({ titleId, onDone }: { titleId: string; onDone: () => void
           onChange={(event) => setNext(event.target.value)}
           error={generalError}
         >
-          <span className={cn("flex items-center gap-1.5 text-xs transition-colors duration-[var(--duration-tab)]", longEnough ? "text-success" : "text-mist")}>
+          <span className={cn("flex items-center gap-1.5 text-sm transition-colors duration-[var(--duration-tab)]", longEnough ? "text-[#d9ead0]" : "text-fog")}>
             {longEnough ? <CheckIcon className="size-3.5" /> : null}
             Mínimo 8 caracteres
           </span>
