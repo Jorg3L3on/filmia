@@ -70,7 +70,10 @@ export const expireRetos = async (userId: string, now = new Date()) => {
 /** Open retos (sent or still being played by the sender) from one account toward another. */
 export const countOpenToward = async (fromUserId: string, toUserId: string, now = new Date()) => {
   const [row] = await db
-    .select({ count: sql<number>`count(*)::int` })
+    .select({
+      sent: sql<number>`count(${juegoRetos.sentAt})::int`,
+      unsent: sql<number>`count(*) filter (where ${juegoRetos.sentAt} is null)::int`,
+    })
     .from(juegoRetos)
     .where(
       and(
@@ -80,7 +83,7 @@ export const countOpenToward = async (fromUserId: string, toUserId: string, now 
         gt(juegoRetos.expiresAt, now),
       ),
     );
-  return row?.count ?? 0;
+  return { sent: row?.sent ?? 0, unsent: row?.unsent ?? 0 };
 };
 
 /** Refuses a target the sender does not know (or that is not onboarded). Run it before reading anything about them. */
@@ -97,8 +100,9 @@ const isChallengeable = async (fromUserId: string, toUserId: string) =>
 
 /**
  * A new reto. `sent` means the sender's side is already played (a finished partida): the 48 hours
- * start now. Otherwise the sender plays first and `sendReto` starts them; meanwhile the reto still
- * counts toward the cap and expires 48 hours after it was made if never sent.
+ * start now. Otherwise the sender plays first and `sendReto` starts them; meanwhile nobody else sees
+ * it, it does not count toward the cap of retos sent (FIL-142) and it expires 48 hours after it was
+ * made. The ones left half played have the same cap of their own, so they cannot be piled up and sent together.
  */
 export const createReto = async (input: {
   fromUserId: string;
@@ -117,8 +121,12 @@ export const createReto = async (input: {
   if (input.toUserId) {
     if (input.toUserId === input.fromUserId) throw new RetoError("No puedes retarte a ti.", "self");
     await assertChallengeable(input.fromUserId, input.toUserId);
-    if ((await countOpenToward(input.fromUserId, input.toUserId, now)) >= RETO_MAX_OPEN_TO_SAME) {
+    const open = await countOpenToward(input.fromUserId, input.toUserId, now);
+    if (open.sent >= RETO_MAX_OPEN_TO_SAME) {
       throw new RetoError(`Ya tienes ${RETO_MAX_OPEN_TO_SAME} retos abiertos con esa persona. Espera a que juegue.`, "cap");
+    }
+    if (!input.sent && open.unsent >= RETO_MAX_OPEN_TO_SAME) {
+      throw new RetoError(`Tienes ${RETO_MAX_OPEN_TO_SAME} duelos a medias con esa persona. Termina uno o descártalo en Duelos.`, "cap");
     }
   }
   const row = {
@@ -157,6 +165,18 @@ export const sendReto = async (retoId: string, now = new Date()): Promise<RetoRo
     .where(and(eq(juegoRetos.id, retoId), isNull(juegoRetos.sentAt), eq(juegoRetos.status, "abierto"), gt(juegoRetos.expiresAt, now)))
     .returning();
   return row ?? null;
+};
+
+/**
+ * Throws away a duel its owner started and never finished: nobody else ever saw it, so nothing is
+ * left of it. False when it is not theirs, was already sent, or is gone.
+ */
+export const discardUnsentReto = async (userId: string, retoId: string) => {
+  const gone = await db
+    .delete(juegoRetos)
+    .where(and(eq(juegoRetos.id, retoId), eq(juegoRetos.fromUserId, userId), isNull(juegoRetos.sentAt), eq(juegoRetos.status, "abierto")))
+    .returning({ id: juegoRetos.id });
+  return gone.length === 1;
 };
 
 /** The receiver's partida; only the first one counts (a second tab gets the same one). */
@@ -330,8 +350,10 @@ export type Retable = {
   initial: string;
   /** «Van 3 a 2 a tu favor» or «Nunca han jugado». */
   line: string;
-  /** Already at the cap of open retos toward this person. */
+  /** Already at the cap of retos sent to this person that they have not played. */
   full: boolean;
+  /** Duels toward this person the person started and has not finished. */
+  unsent: number;
 };
 
 /**
@@ -354,21 +376,22 @@ export const listRetables = async (userId: string, now = new Date(), filter?: (i
     .map((person) => {
       const between = mine.filter((row) => row.fromUserId === person.id || row.toUserId === person.id);
       const h2h = headToHead(between, userId);
-      const open = between.filter((row) => row.fromUserId === userId && isRetoOpen(row, now)).length;
+      const open = between.filter((row) => row.fromUserId === userId && isRetoOpen(row, now));
       const name = names.get(person.id) ?? "Alguien";
       return {
         userId: person.id,
         name,
         initial: initialOf(name),
         line: headToHeadLine(h2h),
-        full: open >= RETO_MAX_OPEN_TO_SAME,
+        full: open.filter((row) => row.sentAt).length >= RETO_MAX_OPEN_TO_SAME,
+        unsent: open.filter((row) => !row.sentAt).length,
         lastAt: between[0]?.createdAt.getTime() ?? 0,
       };
     });
   // People played with recently first, then by name.
   return out
     .sort((a, b) => b.lastAt - a.lastAt || a.name.localeCompare(b.name, "es"))
-    .map((row) => ({ userId: row.userId, name: row.name, initial: row.initial, line: row.line, full: row.full }));
+    .map((row) => ({ userId: row.userId, name: row.name, initial: row.initial, line: row.line, full: row.full, unsent: row.unsent }));
 };
 
 export type MyRetoItem = {
@@ -378,17 +401,24 @@ export type MyRetoItem = {
   otherName: string;
   initial: string;
   mine: "from" | "to";
-  state: "esperando" | "te-toca" | "ganaste" | "perdiste" | "empate" | "jugando";
+  state: "esperando" | "te-toca" | "ganaste" | "perdiste" | "empate" | "jugando" | "cancelado";
   line: string;
 };
 
-/** The person's latest retos for Duelos: open ones and the finished ones (expired ones are gone). */
+/** How long a cancelled duel stays in the list, so nobody wonders where it went. */
+const CANCELLED_VISIBLE_MS = RETO_MS;
+
+/** The person's latest retos for Duelos: open ones, the finished ones and what was just cancelled (expired ones are gone). */
 export const listMyRetos = async (userId: string, now = new Date(), limit = 12): Promise<MyRetoItem[]> => {
   await expireRetos(userId, now);
   const rows = await retosWithScores(
     and(
       or(eq(juegoRetos.fromUserId, userId), eq(juegoRetos.toUserId, userId)),
-      or(eq(juegoRetos.status, "jugado"), and(eq(juegoRetos.status, "abierto"), gt(juegoRetos.expiresAt, now))),
+      or(
+        eq(juegoRetos.status, "jugado"),
+        and(eq(juegoRetos.status, "abierto"), gt(juegoRetos.expiresAt, now)),
+        and(eq(juegoRetos.status, "cancelado"), gt(juegoRetos.finishedAt, new Date(now.getTime() - CANCELLED_VISIBLE_MS))),
+      ),
     ),
   )
     .orderBy(desc(juegoRetos.createdAt))
@@ -410,6 +440,9 @@ export const listMyRetos = async (userId: string, now = new Date(), limit = 12):
       const theirs = mine === "from" ? toScore : row.fromScore;
       state = myScore === theirs ? "empate" : myScore > theirs ? "ganaste" : "perdiste";
       line = `${myScore} a ${theirs}`;
+    } else if (row.status === "cancelado") {
+      state = "cancelado";
+      line = "No cuenta para nadie";
     } else if (mine === "from" && !row.sentAt) {
       state = "jugando";
       line = "Te falta terminar tu parte";

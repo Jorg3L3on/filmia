@@ -34,12 +34,16 @@ const toastBuscarClass = "bottom-[calc(1.5rem+env(safe-area-inset-bottom))] sm:b
  */
 const toastBienvenidaClass = "bottom-[calc(5.5rem+0.75rem+max(env(safe-area-inset-bottom),1rem))]";
 
+/** The screens played with a thumb: Para ti, every game and duel, the rooms and a reto's link. */
+const isDecidedBelow = (pathname: string | null) =>
+  pathname != null && /^\/(para-ti|sala\/|reto\/|extras\/(?!quinielas))/.test(pathname);
+
 export const ToastHost = () => {
   const toasts = useSyncExternalStore(subscribeToasts, getToasts, getToastsSnapshot);
   const pathname = usePathname();
   const dockOnTop = pathname?.startsWith("/buscar") ?? false;
-  /** Para ti decides card after card with the buttons at the bottom: the toast goes on top. */
-  const onTop = pathname?.startsWith("/para-ti") ?? false;
+  /** Para ti and the games decide with the buttons at the bottom: the toast goes on top. */
+  const onTop = isDecidedBelow(pathname);
   const overActions = pathname?.startsWith("/bienvenida") ?? false;
   const regionRef = useRef<HTMLElement>(null);
   const [keyboardOpen, setKeyboardOpen] = useState(false);

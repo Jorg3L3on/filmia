@@ -1,18 +1,21 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useState } from "react";
 import { answerGustosPair } from "@/app/actions/retos";
 import { Encabezado } from "@/components/juegos/piezas/Encabezado";
-import { Squares } from "@/components/juegos/Piezas";
+import { Tira } from "@/components/juegos/piezas/Piezas";
+import { AbreResultado } from "@/components/juegos/VerResultado";
 import { Elenco, Monstruito } from "@/components/juegos/monstruitos/Monstruito";
 import { critterDe } from "@/components/juegos/monstruitos/quien";
 import { PosterImage } from "@/components/PosterImage";
 import { cn } from "@/lib/cn";
 import { DUELOS_PATH } from "@/lib/juegos/retos/core";
 import type { GustosCard, GustosView } from "@/lib/juegos/retos/gustos";
+import { dismissErrorToasts } from "@/lib/toast";
 import { showActionError } from "@/lib/toast-alerts";
-import { buttonClass, focusRing } from "@/lib/ui";
+import { focusRing } from "@/lib/ui";
+import "@/components/juegos/portada/extras.css";
 
 type Reveal = { pick: string; correct: boolean; ra: number; rb: number; pair: { a: GustosCard; b: GustosCard } };
 
@@ -21,16 +24,16 @@ type Reveal = { pick: string; correct: boolean; ra: number; rb: number; pair: { 
  * they like more? No rating shows before the answer; after it, both of theirs.
  */
 export const GustosGame = ({ initialView, rival }: { initialView: GustosView; rival: { name: string; initial: string } }) => {
-  const router = useRouter();
   const [view, setView] = useState(initialView);
   const [reveal, setReveal] = useState<Reveal | null>(null);
-  const [pending, setPending] = useState(false);
+  /** The film just tapped, marked at once while the answer travels. */
+  const [saving, setSaving] = useState<string | null>(null);
 
   const pair = reveal?.pair ?? view.pair;
 
   const pick = async (catalogId: string) => {
-    if (!view.pair || pending || reveal) return;
-    setPending(true);
+    if (!view.pair || saving || reveal) return;
+    setSaving(catalogId);
     try {
       const outcome = await answerGustosPair(view.partidaId, view.index, catalogId);
       if (!outcome.ok) {
@@ -38,50 +41,58 @@ export const GustosGame = ({ initialView, rival }: { initialView: GustosView; ri
         showActionError({ title: "No se pudo contestar", description: outcome.error });
         return;
       }
+      dismissErrorToasts();
       setReveal({ pick: catalogId, correct: outcome.correct, ra: outcome.ra, rb: outcome.rb, pair: view.pair });
       setView(outcome.view);
     } catch {
       showActionError({ title: "Sin conexión", description: "Tu duelo sigue guardado. Vuelve a intentarlo." });
     } finally {
-      setPending(false);
+      setSaving(null);
     }
   };
 
-  useEffect(() => {
-    if (!view.finished) return;
-    const timer = window.setTimeout(() => router.refresh(), reveal ? 1800 : 0);
-    return () => window.clearTimeout(timer);
-  }, [view.finished, reveal, router]);
-
-  const card = (film: GustosCard, rating: number | null, winner: boolean | null) => (
-    <button
-      key={film.catalogId}
-      type="button"
-      onClick={() => pick(film.catalogId)}
-      disabled={pending || reveal != null || view.cancelled}
-      className={cn("flex min-w-0 flex-col items-center gap-2 rounded-2xl p-1 text-center", winner === false && "opacity-55", focusRing)}
-      data-gustos-carta={film.catalogId}
-    >
-      <span
-        className={cn(
-          "block aspect-[2/3] w-full overflow-hidden rounded-2xl shadow-[0_26px_50px_-22px_rgba(0,0,0,.95),0_0_0_1px_rgba(255,255,255,.08)]",
-          winner === true && "ring-[3px] ring-success",
-        )}
+  const card = (film: GustosCard, rating: number | null, liked: boolean | null) => {
+    const mine = (reveal?.pick ?? saving) === film.catalogId;
+    const tone = !mine || !reveal ? undefined : reveal.correct ? "bien" : "mal";
+    return (
+      <button
+        key={film.catalogId}
+        type="button"
+        onClick={() => pick(film.catalogId)}
+        disabled={saving != null || reveal != null || view.cancelled}
+        className={cn("ex-toca", focusRing)}
+        aria-pressed={mine}
+        data-gustos-carta={film.catalogId}
+        data-tuya={mine ? (tone ?? "") : undefined}
+        data-gusta={liked ? "" : undefined}
+        data-no={liked === false || (saving != null && !mine) ? "" : undefined}
       >
-        <PosterImage name={film.name} posterPath={film.posterPath} sizes="170px" tmdbSize="w342" ratio="fill" priority />
-      </span>
-      <span className="line-clamp-2 min-h-[2.6em] text-[15px] font-semibold leading-tight text-paper">{film.name}</span>
-      {rating != null ? (
-        <>
-          <span className={cn("font-serif text-[1.9rem] font-semibold leading-none tabular-nums", winner ? "text-success" : "text-fog")}>{rating}</span>
-          <span className="text-xs text-fog">la nota de {rival.name}</span>
-        </>
-      ) : null}
-    </button>
-  );
+        <span className="ex-gustos-poster">
+          <PosterImage name={film.name} posterPath={film.posterPath} sizes="170px" tmdbSize="w342" ratio="fill" priority />
+          {mine ? (
+            <em className="ex-gustos-tuya not-italic" data-tono={tone}>
+              Tu respuesta
+            </em>
+          ) : null}
+        </span>
+        <b>{film.name}</b>
+        {rating != null ? (
+          <>
+            <span className="ex-sf ex-num ex-gustos-nota">{rating}</span>
+            <span className="ex-nota">la nota de {rival.name}</span>
+          </>
+        ) : null}
+      </button>
+    );
+  };
 
   return (
-    <div className="flex flex-1 flex-col gap-4" data-gustos={view.cancelled ? "cancelado" : view.finished ? "fin" : reveal ? "contestado" : "par"}>
+    <div
+      className="ex ex-pagina jg flex-1"
+      data-tinte="duelos"
+      data-gustos={view.cancelled ? "cancelado" : view.finished ? "fin" : reveal ? "contestado" : saving ? "guardando" : "par"}
+    >
+      <div className="ex-ambiente" aria-hidden="true" />
       <Encabezado
         titulo="Duelo de gustos"
         detalle={`${Math.min(view.index + (reveal ? 0 : 1), view.total)} de ${view.total}`}
@@ -89,41 +100,49 @@ export const GustosGame = ({ initialView, rival }: { initialView: GustosView; ri
         volverLabel="Salir del duelo"
         derecha={
           <>
-            Llevas {view.score}
             <Elenco critters={[critterDe(rival.name)]} />
             <Monstruito critter={critterDe(rival.name)} seat={1} size={44} />
           </>
         }
       />
       {view.cancelled ? (
-        <p className="rounded-2xl border border-line bg-surface px-4 py-4 text-[15px] text-fog">
-          Este duelo se canceló: alguien dejó de compartir sus notas en juegos. No cuenta para nadie.
-        </p>
+        <>
+          <p className="ex-panel is-texto">Este duelo se canceló: alguien dejó de compartir sus notas en juegos. No cuenta para nadie.</p>
+          <Link href={DUELOS_PATH} className={cn("ex-cristal ex-boton is-libre w-full", focusRing)}>
+            Volver a Duelos
+          </Link>
+        </>
       ) : pair ? (
         <>
-          <p className="font-serif text-[1.55rem] font-semibold leading-tight text-paper">
-            ¿Cuál le gustó más a <span className="italic text-affinity">{rival.name}</span>?
+          <p className="ex-sf ex-gustos-pregunta">
+            ¿Cuál le gustó más a <em>{rival.name}</em>?
           </p>
-          <div className="relative grid grid-cols-2 items-start gap-3.5">
+          <div className="ex-gustos">
             {card(pair.a, reveal ? reveal.ra : null, reveal ? reveal.ra > reveal.rb : null)}
             {card(pair.b, reveal ? reveal.rb : null, reveal ? reveal.rb > reveal.ra : null)}
           </div>
         </>
       ) : null}
-      <div className="flex-1" />
       {reveal ? (
-        <p className="text-center text-sm text-fog" aria-live="polite">
+        <p className="ex-dicho text-center" data-tono={reveal.correct ? undefined : "mal"} role="status">
           {reveal.correct ? "Acertaste." : `No: ${rival.name} prefirió la otra.`}
         </p>
       ) : null}
-      <div className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-3.5 py-2.5">
-        <span className="text-sm text-fog">Tú adivinando a {rival.name}</span>
-        <Squares answers={view.answered.map((item) => item.correct)} total={view.total} small />
-      </div>
+      {view.cancelled ? null : (
+        <div className="ex-panel is-texto mt-auto flex flex-col gap-3">
+          <span className="flex flex-wrap justify-between gap-x-3">
+            <span>Tú adivinando a {rival.name}</span>
+            <b className="ex-num font-semibold text-white">Llevas {view.score}</b>
+          </span>
+          <Tira results={view.answered.map((item) => item.correct)} total={view.total} label={`${view.score} aciertos en ${view.answered.length} de ${view.total}`} />
+        </div>
+      )}
       {view.finished ? (
-        <p className="pb-2 text-center text-sm text-fog">Contando tus aciertos…</p>
+        <div className="ex-nota flex justify-center text-center">
+          <AbreResultado ms={reveal ? 1800 : 0}>Contando tus aciertos…</AbreResultado>
+        </div>
       ) : reveal ? (
-        <button type="button" onClick={() => setReveal(null)} className={buttonClass({ variant: "primary", size: "lg", className: "w-full" })} data-gustos="siguiente">
+        <button type="button" onClick={() => setReveal(null)} className={cn("ex-cristal ex-boton is-libre w-full", focusRing)} data-gustos="siguiente">
           Siguiente par
         </button>
       ) : null}

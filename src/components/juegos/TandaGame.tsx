@@ -9,8 +9,10 @@ import { JUEGOS_PATH } from "@/lib/juegos/core";
 import { corteHeadline, epochLabel, epochOfTomorrow, isSeenAnswer, TANDA_ANSWER_LABEL, type TandaAnswer } from "@/lib/juegos/tanda/core";
 import type { TandaCard, TandaCorte, TandaState } from "@/lib/juegos/tanda/store";
 import { usePrefersReducedMotion } from "@/lib/motion";
+import { dismissErrorToasts } from "@/lib/toast";
 import { showActionError, TOAST_COPY, toastPoster } from "@/lib/toast-alerts";
 import { focusRing } from "@/lib/ui";
+import "@/components/juegos/portada/extras.css";
 import { TandaWeek } from "./tanda/TandaWeek";
 
 type Direction = "right" | "left" | "down" | "up";
@@ -33,18 +35,18 @@ const RETURN_EASE = "cubic-bezier(.32,.72,0,1)";
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
 
 const FRAME_CLASS: Record<TandaAnswer, string> = {
-  liked: "bg-success",
-  loved: "bg-star",
-  meh: "bg-[#ff8a96]",
-  no: "bg-white/15",
-  want: "bg-white/15",
+  liked: "bg-white",
+  loved: "bg-white",
+  meh: "bg-white/65",
+  no: "bg-white/30",
+  want: "bg-white/30",
 };
 
 const STAMP_CLASS: Record<StampAnswer, string> = {
-  liked: "border-success text-success -rotate-12 left-4 top-7",
+  liked: "border-[#d9ead0] text-[#d9ead0] -rotate-12 left-4 top-7",
   no: "border-paper/80 text-paper rotate-12 right-4 top-7",
-  meh: "border-[#ff8a96] text-[#ff8a96] left-1/2 top-6 -translate-x-1/2 -rotate-[4deg]",
-  loved: "border-star text-star left-1/2 bottom-7 -translate-x-1/2 -rotate-[4deg]",
+  meh: "border-[#f4d0c1] text-[#f4d0c1] left-1/2 top-6 -translate-x-1/2 -rotate-[4deg]",
+  loved: "border-[#d9ead0] text-[#d9ead0] left-1/2 bottom-7 -translate-x-1/2 -rotate-[4deg]",
 };
 
 type Drag = { x: number; y: number; t: number; id: number };
@@ -75,11 +77,12 @@ const AnswerIcon = ({ answer }: { answer: StampAnswer }) => (
 
 const ARROW: Record<StampAnswer, string> = { no: "←", meh: "↓", loved: "↑", liked: "→" };
 const BUTTON_ORDER: StampAnswer[] = ["no", "meh", "loved", "liked"];
-const BUTTON_TONE: Record<StampAnswer, string> = {
-  no: "text-paper",
-  meh: "text-[#ff8a96]",
-  loved: "text-star",
-  liked: "text-success",
+/** The color comes only with the choice. */
+const CHOSEN_TONE: Record<StampAnswer, string> = {
+  no: "!bg-white/90 !text-[#14181d]",
+  meh: "!bg-[#f4d0c1] !text-[#14181d]",
+  loved: "!bg-[#d9ead0] !text-[#14181d]",
+  liked: "!bg-[#d9ead0] !text-[#14181d]",
 };
 
 const Strip = ({ cards, current }: { cards: TandaCard[]; current: number }) => {
@@ -95,7 +98,7 @@ const Strip = ({ cards, current }: { cards: TandaCard[]; current: number }) => {
           key={card.catalogId}
           className={cn(
             "h-1.5 flex-1 rounded-full transition-colors",
-            card.answer ? FRAME_CLASS[card.answer] : index === current ? "bg-accent" : "bg-line",
+            card.answer ? FRAME_CLASS[card.answer] : index === current ? "bg-white/55 shadow-[0_0_0_2px_rgb(255_255_255/.3)]" : "bg-white/15",
           )}
         />
       ))}
@@ -108,15 +111,15 @@ const TopBar = ({ eyebrow, title, onUndo, canUndo }: { eyebrow: string; title: s
     <Link
       href={JUEGOS_PATH}
       aria-label="Volver a Extras"
-      className={cn("relative flex size-11 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-paper", focusRing)}
+      className={cn("relative flex size-11 shrink-0 items-center justify-center rounded-full ex-vidrio", focusRing)}
     >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-5">
         <path d="M15 5l-7 7 7 7" />
       </svg>
     </Link>
     <div className="min-w-0 flex-1">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-fog">{eyebrow}</p>
-      <h1 className="truncate font-serif text-[1.45rem] font-semibold leading-tight text-paper">{title}</h1>
+      <p className="ex-rotulo">{eyebrow}</p>
+      <h1 className="ex-sf text-[1.5rem] leading-tight">{title}</h1>
     </div>
     {onUndo ? (
       <button
@@ -125,7 +128,7 @@ const TopBar = ({ eyebrow, title, onUndo, canUndo }: { eyebrow: string; title: s
         disabled={!canUndo}
         aria-label="Deshacer la última respuesta"
         className={cn(
-          "relative flex size-11 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-paper transition-opacity disabled:opacity-35",
+          "relative flex size-11 shrink-0 items-center justify-center rounded-full ex-vidrio transition-opacity disabled:opacity-35",
           focusRing,
         )}
       >
@@ -142,13 +145,13 @@ const NO_MORE_TODAY = "Por hoy no hay más, mañana llegan cinco nuevas.";
 
 /** A failed call, said plainly, with the one button that tries again. */
 const Retry = ({ message, onRetry, busy, label = "Reintentar" }: { message: string; onRetry: () => void; busy: boolean; label?: string }) => (
-  <div className="flex items-center gap-3 rounded-2xl border border-[#ff8a96]/40 bg-[#ff8a96]/10 px-4 py-3" role="alert" data-tanda="sin-conexion">
-    <p className="min-w-0 flex-1 text-sm leading-snug text-paper">{message}</p>
+  <div className="ex-panel flex flex-wrap items-center gap-3 px-4 py-3" role="alert" data-tanda="sin-conexion">
+    <p className="ex-aviso min-w-[11rem] flex-1">{message}</p>
     <button
       type="button"
       onClick={onRetry}
       disabled={busy}
-      className={cn("inline-flex h-10 shrink-0 items-center rounded-full bg-paper px-4 text-sm font-semibold text-ink disabled:opacity-60", focusRing)}
+      className={cn("ex-cristal ex-boton is-chico", focusRing)}
     >
       {busy ? "Intentando…" : label}
     </button>
@@ -167,7 +170,7 @@ const Dealing = () => (
         />
       ))}
     </div>
-    <p className="text-sm text-fog">Repartiendo cinco cartas…</p>
+    <p className="ex-nota">Repartiendo cinco cartas…</p>
   </div>
 );
 
@@ -202,10 +205,10 @@ const Corte = ({ cards, round, epoch, corte, onMore, dealing, exhausted, day, co
     <div className="flex flex-col gap-5" data-tanda="corte">
       <TopBar eyebrow={`Corte · ${eyebrowOf(round, epoch)}`} title="Las que todos vimos" />
       <div className="text-center">
-        <p className="font-serif text-[4.2rem] font-semibold leading-none text-paper">
-          {seenCards.length} <span className="text-[2.2rem] font-medium italic text-fog">de</span> {cards.length}
+        <p className="ex-sf ex-num text-[4.2rem] leading-none">
+          {seenCards.length} <span className="text-[2.2rem] font-medium italic text-[#dfe3e7]">de</span> {cards.length}
         </p>
-        <p className="mt-1 text-fog">{seenCards.length === 0 ? "Ninguna esta vez" : "las viste"}</p>
+        <p className="ex-lema mt-1">{seenCards.length === 0 ? "Ninguna esta vez" : "las viste"}</p>
         <span className="sr-only">{corteHeadline(seenCards.length, cards.length)}</span>
       </div>
       <div className="flex justify-center">
@@ -213,7 +216,7 @@ const Corte = ({ cards, round, epoch, corte, onMore, dealing, exhausted, day, co
           <Strip cards={cards} current={cards.length} />
         </div>
       </div>
-      {legend.length > 0 ? <p className="-mt-2 text-center text-xs text-fog">{legend.join(" · ")}</p> : null}
+      {legend.length > 0 ? <p className="ex-nota -mt-2 text-center">{legend.join(" · ")}</p> : null}
       {seenCards.length > 0 ? (
         <ul className="flex justify-center pl-3.5" aria-label="Las que viste">
           {seenCards.slice(0, 6).map((card, index) => (
@@ -227,24 +230,24 @@ const Corte = ({ cards, round, epoch, corte, onMore, dealing, exhausted, day, co
           ))}
         </ul>
       ) : null}
-      <section className="rounded-2xl border border-line bg-surface p-4" aria-labelledby="tanda-cambio">
-        <h2 id="tanda-cambio" className="text-base font-semibold text-paper">
+      <section className="ex-panel is-texto" aria-labelledby="tanda-cambio">
+        <h2 id="tanda-cambio" className="ex-sf ex-subtitulo text-white">
           Lo que cambió
         </h2>
         {corte ? (
-          <ul className="mt-3 flex flex-col gap-3 text-sm">
+          <ul className="mt-3 flex flex-col gap-3">
             <li>
-              <b className="text-paper">{corte.library} en tu filmoteca.</b>{" "}
-              <span className="text-fog">{corte.added > 0 ? `+${corte.added} de esta tanda, sin fecha en tu diario.` : "Esta vez no sumaste."}</span>
+              <b className="font-semibold text-white">{corte.library} en tu filmoteca.</b>{" "}
+              <span className="ex-num">{corte.added > 0 ? `+${corte.added} de esta tanda, sin fecha en tu diario.` : "Esta vez no sumaste."}</span>
             </li>
             {corte.seen > 0 ? (
               <li>
-                <b className="text-paper">Hoy barajó de nuevo.</b> <span className="text-fog">Tu mazo ya usa estas respuestas.</span>
+                <b className="font-semibold text-white">Hoy barajó de nuevo.</b> <span className="text-[#dfe3e7]">Tu mazo ya usa estas respuestas.</span>
               </li>
             ) : null}
             <li>
-              <b className="text-paper">Tu universo.</b>{" "}
-              <span className="text-fog">
+              <b className="font-semibold text-white">Tu universo.</b>{" "}
+              <span className="text-[#dfe3e7]">
                 {people.length > 0
                   ? `${people.length === 1 ? "Apareció" : "Aparecieron"} ${people.length === 1 ? people[0] : `${people.slice(0, -1).join(", ")} y ${people.at(-1)}`}.`
                   : "Sin gente nueva esta vez."}
@@ -264,7 +267,7 @@ const Corte = ({ cards, round, epoch, corte, onMore, dealing, exhausted, day, co
       </section>
       <TandaWeek today={day} played={[...(corte?.daysPlayed ?? []), day]} tomorrowEpoch={epochLabel(epochOfTomorrow(day))} />
       {exhausted ? (
-        <p className="rounded-2xl border border-line bg-surface px-4 py-3 text-center text-sm text-paper" role="status" data-tanda="sin-cartas">
+        <p className="ex-panel is-texto text-center" role="status" data-tanda="sin-cartas">
           {NO_MORE_TODAY}
         </p>
       ) : null}
@@ -278,7 +281,7 @@ const Corte = ({ cards, round, epoch, corte, onMore, dealing, exhausted, day, co
             disabled={dealing}
             data-tanda-more
             className={cn(
-              "inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-[var(--radius-button)] bg-accent font-semibold text-ink transition-opacity hover:bg-accent-hover disabled:opacity-60",
+              "ex-cristal ex-boton flex-1",
               focusRing,
             )}
           >
@@ -288,8 +291,8 @@ const Corte = ({ cards, round, epoch, corte, onMore, dealing, exhausted, day, co
         <Link
           href="/"
           className={cn(
-            "inline-flex h-12 flex-1 items-center justify-center rounded-[var(--radius-button)] font-semibold",
-            exhausted ? "bg-accent text-ink hover:bg-accent-hover" : "border border-line bg-chrome text-paper",
+            "ex-boton flex-1",
+            exhausted ? "ex-cristal" : "ex-vidrio",
             focusRing,
           )}
         >
@@ -403,6 +406,7 @@ export const TandaGame = ({ initialState, initialCorte }: { initialState: TandaS
       void answerTandaCard(target.catalogId, answer)
         .then((outcome) => {
           if (!outcome.ok) comeBack(outcome.error);
+          else dismissErrorToasts();
         })
         .catch(() => comeBack("Revisa tu conexión."));
     },
@@ -424,7 +428,10 @@ export const TandaGame = ({ initialState, initialCorte }: { initialState: TandaS
     setCorte(null);
     void undoTandaAnswer()
       .then((outcome) => {
-        if (outcome.ok) return;
+        if (outcome.ok) {
+          dismissErrorToasts();
+          return;
+        }
         setOrder((list) => [...list, lastId]);
         setAnswer(lastId, previous?.answer ?? null);
         showActionError({ title: "No se pudo deshacer", description: outcome.error });
@@ -449,6 +456,7 @@ export const TandaGame = ({ initialState, initialCorte }: { initialState: TandaS
           showActionError({ title: "No se pudo repartir", description: outcome.error });
           return;
         }
+        dismissErrorToasts();
         if (outcome.exhausted) {
           setExhausted(true);
           return;
@@ -514,12 +522,12 @@ export const TandaGame = ({ initialState, initialCorte }: { initialState: TandaS
             }}
           />
         ) : (
-          <div className="rounded-2xl border border-line bg-surface px-4 py-5" role="status" data-tanda="sin-cartas">
-            <p className="text-[15px] leading-snug text-paper">{NO_MORE_TODAY}</p>
-            <p className="mt-2 text-sm text-fog">Mañana: {epochLabel(epochOfTomorrow(initialState.day))}</p>
+          <div className="ex-panel is-texto" role="status" data-tanda="sin-cartas">
+            <p>{NO_MORE_TODAY}</p>
+            <p className="ex-nota mt-2">Mañana: {epochLabel(epochOfTomorrow(initialState.day))}</p>
           </div>
         )}
-        <Link href={JUEGOS_PATH} className={cn("self-start text-sm font-semibold text-accent", focusRing)}>
+        <Link href={JUEGOS_PATH} className={cn("ex-enlace", focusRing)}>
           Volver a Extras
         </Link>
       </div>
@@ -576,8 +584,8 @@ export const TandaGame = ({ initialState, initialCorte }: { initialState: TandaS
       <TopBar eyebrow={eyebrowOf(round, epoch)} title="Las que todos vimos" onUndo={undo} canUndo={order.length > 0 && !busyUndo} />
       <div className="mt-3 flex items-center gap-3">
         <Strip cards={cards} current={current} />
-        <span className="shrink-0 text-sm tabular-nums text-fog">
-          <b className="text-paper">{current + 1}</b> de {cards.length}
+        <span className="ex-nota ex-num shrink-0">
+          <b className="font-semibold text-white">{current + 1}</b> de {cards.length}
         </span>
       </div>
       <p className="sr-only" aria-live="polite">
@@ -623,8 +631,8 @@ export const TandaGame = ({ initialState, initialCorte }: { initialState: TandaS
       </div>
 
       <div className="mt-3 px-2 text-center">
-        <h2 className="line-clamp-2 font-serif text-[1.35rem] font-semibold leading-tight text-paper">{card!.name}</h2>
-        <p className="mt-0.5 text-sm text-fog">{[card!.year, card!.director].filter(Boolean).join(" · ")}</p>
+        <h2 className="ex-sf line-clamp-2 text-[1.35rem] leading-tight">{card!.name}</h2>
+        <p className="ex-nota mt-0.5">{[card!.year, card!.director].filter(Boolean).join(" · ")}</p>
       </div>
 
       <div className="mt-auto grid grid-cols-4 gap-2 pt-3" role="group" aria-label="Tu respuesta">
@@ -635,13 +643,12 @@ export const TandaGame = ({ initialState, initialCorte }: { initialState: TandaS
             onClick={() => answerCurrent(answer)}
             disabled={Boolean(motion.leaving)}
             className={cn(
-              "press-scale relative flex min-h-[4.25rem] flex-col items-center justify-center gap-1 rounded-2xl border border-line bg-surface px-1 text-xs font-semibold",
-              BUTTON_TONE[answer],
-              answer === "liked" && "border-success/40 bg-success-well",
+              "ex-vidrio press-scale flex min-h-[4.25rem] flex-col items-center justify-center gap-1 !rounded-[20px] px-1 text-sm font-semibold leading-tight",
+              motion.leaving === answer && CHOSEN_TONE[answer],
               focusRing,
             )}
           >
-            <span aria-hidden="true" className="absolute right-2 top-1 text-[10px] text-fog">
+            <span aria-hidden="true" className="absolute right-2 top-1 text-xs text-[#dfe3e7]">
               {ARROW[answer]}
             </span>
             <AnswerIcon answer={answer} />
@@ -653,7 +660,7 @@ export const TandaGame = ({ initialState, initialCorte }: { initialState: TandaS
         type="button"
         onClick={() => answerCurrent("want")}
         disabled={Boolean(motion.leaving)}
-        className={cn("mx-auto mt-1 inline-flex min-h-11 items-center px-3 text-sm font-medium text-fog hover:text-paper", focusRing)}
+        className={cn("mx-auto mt-1 inline-flex min-h-11 items-center px-3 text-sm font-semibold text-[#dfe3e7] hover:text-white", focusRing)}
       >
         No la vi, quiero verla
       </button>

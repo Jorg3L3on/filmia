@@ -1,15 +1,16 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { placeLineaCard } from "@/app/actions/diarias";
 import { Encabezado, Juego, Lavado } from "@/components/juegos/piezas/Encabezado";
 import { Ic } from "@/components/juegos/piezas/Ic";
 import { useSuena } from "@/components/juegos/piezas/Sonido";
+import { VerResultado } from "@/components/juegos/VerResultado";
 import { PosterImage } from "@/components/PosterImage";
 import { gapLabel } from "@/lib/juegos/diarias/linea";
 import type { LineaView } from "@/lib/juegos/diarias/linea-store";
 import { tmdbPosterUrl } from "@/lib/tmdb-images";
+import { dismissErrorToasts } from "@/lib/toast";
 import { showActionError } from "@/lib/toast-alerts";
 
 /** The placed card stays on the line before the next one comes. */
@@ -63,7 +64,6 @@ export const LineaFinal = ({ line }: { line: LineaView["line"] }) => (
  * after that; a miss costs a life and the film goes to where it belonged.
  */
 export const LineaGame = ({ initialView }: { initialView: LineaView }) => {
-  const router = useRouter();
   const son = useSuena();
   const [view, setView] = useState(initialView);
   const [pending, setPending] = useState<number | null>(null);
@@ -96,6 +96,7 @@ export const LineaGame = ({ initialView }: { initialView: LineaView }) => {
           showActionError({ title: outcome.error });
           return;
         }
+        dismissErrorToasts();
         if (outcome.correct) son("acierto", { paso: Math.min(outcome.view.score, 6), k: 0 });
         else son("fallo", { k: 0 });
         setLast({ card, year: outcome.year, correct: outcome.correct });
@@ -164,9 +165,7 @@ export const LineaGame = ({ initialView }: { initialView: LineaView }) => {
         </section>
         <footer className="jg-tiempo-pie">
           {view.finished || !card ? (
-            <button type="button" onClick={() => router.refresh()} className="jg-cristal jg-press">
-              Ver resultado
-            </button>
+            <VerResultado />
           ) : last ? (
             <button type="button" onClick={siguiente} className="jg-vidrio jg-press">
               Siguiente película

@@ -382,7 +382,7 @@ export const APocoExistePantalla = ({
                 <span className="ape-voto-nombres">
                   {juntar(view.seats.map((seat) => seat.name))}
                 </span>
-                <span className="ape-voto-nota" data-tono="oro">
+                <span className="ape-voto-nota" data-tono="suave">
                   Cuando estén listos, toquen «Empezar» en cualquier teléfono.
                 </span>
               </div>

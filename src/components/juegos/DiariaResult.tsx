@@ -1,8 +1,10 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { Encabezado, Juego } from "@/components/juegos/piezas/Encabezado";
 import { Resultado } from "@/components/juegos/Resultado";
 import { diariaNumber, DIARIAS, type DiariaId } from "@/lib/juegos/diarias/core";
 import type { DiariaTable } from "@/lib/juegos/diarias/store";
+import { MAYOR_PATH } from "@/lib/juegos/mayor/core";
 import type { DayTableRow } from "@/lib/juegos/partidas";
 
 /** A daily's result (FIL-I54) in the shape every daily shares (`Resultado`). */
@@ -38,6 +40,15 @@ export const DiariaUnavailable = ({ id, failed }: { id: DiariaId; failed: boolea
           ? "No pudimos abrir la diaria ahora. Vuelve a intentarlo en un momento."
           : "Hoy no hay suficientes películas conocidas para armar esta diaria. Mañana lo intentamos otra vez."}
       </p>
+      {/* A plain link reads the page again; the free streak never needs a round. */}
+      {failed ? (
+        <a href={DIARIAS[id].path} className="jg-cristal jg-press">
+          Intentar otra vez
+        </a>
+      ) : null}
+      <Link href={MAYOR_PATH} className={failed ? "jg-vidrio jg-press" : "jg-cristal jg-press"}>
+        Jugar racha libre
+      </Link>
     </main>
   </Juego>
 );

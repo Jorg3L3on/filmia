@@ -47,18 +47,18 @@ export const LensSheet = ({ open, onClose, current, records }: { open: boolean; 
                 </span>
                 {best > 0 ? (
                   <span className="flex shrink-0 flex-col items-end">
-                    <span className="jg-sf jg-num text-[26px] leading-none text-[#ffd874]">{best}</span>
-                    <span className="text-[13px] text-[#c4cad1]">récord</span>
+                    <span className="jg-sf jg-num text-[26px] leading-none text-[#e2c47e]">{best}</span>
+                    <span className="text-sm text-[#c4cad1]">récord</span>
                   </span>
                 ) : (
-                  <span className="shrink-0 text-[15px] font-semibold text-[#ffd874]">Estrénalo</span>
+                  <span className="shrink-0 text-[15px] font-semibold text-[#dfe3e7]">Estrénalo</span>
                 )}
               </Link>
             </li>
           );
         })}
       </ul>
-      <p className="mt-2 text-center text-[13px] text-[#c4cad1]">Cada dato guarda su propio récord.</p>
+      <p className="mt-2 text-center text-sm text-[#c4cad1]">Cada dato guarda su propio récord.</p>
     </div>
   </Sheet>
 );

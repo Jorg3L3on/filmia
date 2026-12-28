@@ -4,13 +4,18 @@
  * Phone under 760 px, a row for the streak up to 980 px, and the ticket stub from there.
  */
 
-.ex {
-  --p: 1px;
+/* The colors, also for the pieces of Extras drawn inside a game's own screen. */
+.ex,
+.ex-pieza {
   --ex-bien: #d9ead0;
   --ex-mal: #f4d0c1;
   --ex-oro: #e2c47e;
   --ex-suave: #b4bbc3;
   --ex-claro: #e3e7ea;
+}
+
+.ex {
+  --p: 1px;
   position: relative;
   isolation: isolate;
   display: flex;
@@ -570,4 +575,139 @@ button.ex-hueco:not(:disabled):hover, a.ex-hueco:hover { background: rgb(255 255
   .ex-juntos { gap: 14px }
   .ex-juntos-pila { --w: 52px }
   .ex-juntos .ex-boton { padding: 0 13px }
+}
+
+/* --- One page inside Extras (FIL-142) ------------------------------------------ */
+.ex-pagina { gap: 20px; max-width: 28rem; margin-inline: auto; padding-bottom: 40px }
+.ex-pagina-cabeza { display: flex; align-items: center; gap: 12px }
+.ex-pagina-cabeza h1 { font-size: 2rem; line-height: 1.08; overflow-wrap: anywhere }
+.ex-rotulo { font-size: 0.875rem; line-height: 1.3; font-weight: 600; color: var(--ex-claro) }
+.ex-lema { font-size: 1.0625rem; line-height: 1.4; color: var(--ex-claro) }
+.ex-nota { font-size: 0.875rem; line-height: 1.45; color: var(--ex-claro) }
+.ex-subtitulo { font-size: 1.25rem; line-height: 1.2 }
+.ex-enlace { display: inline-flex; align-items: center; align-self: flex-start; min-height: 44px; font-size: 1rem; font-weight: 600; text-decoration: underline; text-underline-offset: 4px }
+/* A long label goes down a line instead of leaving the button. */
+.ex-boton.is-libre { padding-block: 12px; white-space: normal; text-align: center; text-wrap: balance }
+.ex-boton:is(:disabled, [aria-disabled="true"]) { opacity: 0.55 }
+/* What went wrong, said where it happened. */
+.ex-aviso { font-size: 1rem; line-height: 1.35; color: var(--ex-mal) }
+
+/* A box of clear glass: no blur, so a long page scrolls well. */
+.ex-panel {
+  position: relative;
+  border-radius: 24px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.04));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.24), 0 14px 30px -18px rgb(0 0 0 / 0.7);
+}
+.ex-panel.is-texto { padding: 18px; font-size: 1rem; line-height: 1.45; color: var(--ex-claro) }
+
+.ex-pasos { padding: 4px 18px }
+.ex-pasos > li { display: flex; gap: 14px; padding: 14px 0 }
+.ex-pasos > li + li { border-top: 1px solid rgb(255 255 255 / 0.12) }
+.ex-pasos > li > :first-child { flex: none; width: 1ch; font-size: 1.625rem; line-height: 1 }
+.ex-pasos b { display: block; font-size: 1.0625rem; line-height: 1.3; font-weight: 600 }
+.ex-pasos b + span { display: block; margin-top: 3px; font-size: 0.9375rem; line-height: 1.4; color: var(--ex-claro) }
+
+/* A row of people: a table, a list of duels. */
+.ex-gente { padding: 4px 16px }
+.ex-gente > li > :is(a, div), .ex-gente > li.is-fila { display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 8px 0 }
+.ex-gente > li + li { border-top: 1px solid rgb(255 255 255 / 0.12) }
+.ex-gente .jg-mon, .ex-personas .jg-mon { display: block; flex: none; width: 44px; height: 44px }
+.ex-gente-texto { flex: 1; min-width: 0 }
+.ex-gente-texto > b { display: block; overflow: hidden; font-size: 1.0625rem; line-height: 1.25; font-weight: 600; text-overflow: ellipsis; white-space: nowrap }
+.ex-gente-texto > span { display: block; font-size: 0.875rem; line-height: 1.35; color: var(--ex-claro) }
+.ex-gente-lugar { flex: none; width: 1.4em; font-size: 1.125rem; text-align: center }
+.ex-gente-puntos { flex: none; font-size: 1.375rem; text-align: right }
+.ex-gente-puntos > small { font-family: var(--font-sans, inherit); font-size: 0.875rem; font-weight: 400; letter-spacing: 0; color: var(--ex-claro) }
+.ex-estado.is-libre { height: auto; min-height: 28px; padding-block: 4px; white-space: normal; text-align: center }
+.ex-estado[data-tono] { background: rgb(255 255 255 / 0.12) }
+.ex-gente :is(.ex-estado, .ex-boton) { flex: none }
+
+/* Two to four options of the same weight; what is chosen is white glass. */
+.ex-opciones { display: flex; flex-wrap: wrap; gap: 8px }
+.ex-opciones > * { flex: 1 1 auto; min-height: 44px; padding: 0 14px; font-size: 1rem }
+.ex-elegida, .ex-vidrio.ex-elegida, .ex-panel.ex-elegida {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.97), rgb(255 255 255 / 0.84));
+  color: #14181d;
+  text-shadow: none;
+}
+
+/* Bingo: nine squares. */
+.ex-bingo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px }
+.ex-bingo a { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 100%; aspect-ratio: 1 / 1.12; overflow: hidden; border-radius: 18px; padding: 10px; font-size: 0.875rem; font-weight: 600; line-height: 1.22; overflow-wrap: anywhere; hyphens: auto }
+.ex-bingo a[data-ticked="1"]::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.24) }
+.ex-bingo-velo { position: absolute; inset: 0; background: linear-gradient(0deg, rgb(8 10 13 / 0.92), rgb(8 10 13 / 0.6) 46%, transparent 84%) }
+.ex-bingo-si { display: grid; place-items: center; width: 24px; height: 24px; margin-bottom: 5px; border-radius: 50%; background: var(--ex-bien); color: #14181d }
+.ex-pelis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; margin-top: 12px }
+.ex-pelis a { display: flex; flex-direction: column; gap: 6px; border-radius: 12px; font-size: 0.875rem; line-height: 1.25 }
+.ex-pelis b { display: -webkit-box; overflow: hidden; font-weight: 600; -webkit-box-orient: vertical; -webkit-line-clamp: 2 }
+.ex-pelis b + span { color: var(--ex-claro) }
+
+/* Quiniela de estrenos: one card per release. */
+.ex-estrenos { display: flex; flex-direction: column; gap: 12px }
+.ex-estrenos > li { padding: 16px }
+.ex-estreno-cabeza { display: flex; align-items: flex-start; gap: 14px }
+.ex-estreno-cabeza > .ex-poster { position: relative; flex: none; width: 60px; height: 90px }
+.ex-estreno-cabeza b { display: block; font-size: 1.125rem; line-height: 1.2; font-weight: 600; overflow-wrap: anywhere }
+.ex-estreno-cabeza p { margin-top: 8px; font-size: 0.9375rem; line-height: 1.4; color: var(--ex-claro) }
+.ex-estreno-cabeza p b { display: inline; font-size: inherit; color: #fff }
+.ex-estreno-cabeza .ex-estado { margin-top: 8px }
+.ex-estreno-voto { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px }
+.ex-pasador { display: flex; align-items: center; gap: 6px }
+.ex-pasador button { display: grid; place-items: center; width: 44px; height: 44px; font-size: 24px; line-height: 1 }
+.ex-pasador button:disabled { opacity: 0.45 }
+.ex-pasador output { min-width: 4.2rem; text-align: center; font-size: 2.25rem; line-height: 1 }
+.ex-estreno-gente { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 14px }
+.ex-estreno-gente li { display: flex; align-items: center; gap: 7px; font-size: 1rem }
+.ex-estreno-gente .jg-mon { display: block; width: 30px; height: 30px }
+.ex-estrenos .ex-nota { margin-top: 14px }
+
+/* Who to challenge: one row each, the chosen one in white glass. */
+.ex-disco { flex: none; display: grid; place-items: center; width: 44px; height: 44px }
+.ex-racha { flex: none; font-size: 3.25rem; line-height: 1; color: #fff }
+.ex-personas { display: flex; flex-direction: column; gap: 10px }
+.ex-personas > button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 9px 16px; border-radius: 22px; text-align: left }
+.ex-personas > button:disabled { opacity: 0.6 }
+.ex-elegida .ex-gente-texto > span { color: #4a525b }
+
+/* Duelo de gustos: two posters, one tap. */
+.ex-gustos-pregunta { font-size: 1.6rem; line-height: 1.15 }
+.ex-gustos { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 14px }
+.ex-gustos > button { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; border-radius: 20px; text-align: center }
+.ex-gustos-poster { position: relative; display: block; width: 100%; aspect-ratio: 2 / 3; border-radius: 18px; overflow: hidden; box-shadow: 0 26px 50px -22px rgb(0 0 0 / 0.95), 0 0 0 1px rgb(255 255 255 / 0.1) }
+.ex-gustos > [data-tuya] .ex-gustos-poster { box-shadow: 0 0 0 3px #fff, 0 26px 50px -22px rgb(0 0 0 / 0.95) }
+.ex-gustos > [data-gusta] .ex-gustos-poster { box-shadow: 0 0 0 4px var(--ex-bien), 0 26px 50px -22px rgb(0 0 0 / 0.95) }
+.ex-gustos > [data-no] .ex-gustos-poster > * { opacity: 0.5 }
+.ex-gustos > [data-tuya="mal"] .ex-gustos-poster { box-shadow: 0 0 0 3px var(--ex-mal), 0 26px 50px -22px rgb(0 0 0 / 0.95) }
+.ex-gustos-tuya { position: absolute; left: 50%; bottom: 10px; translate: -50% 0; padding: 5px 12px; border-radius: 999px; background: rgb(255 255 255 / 0.94); color: #14181d; font-size: 0.875rem; font-weight: 600; white-space: nowrap }
+.ex-gustos-tuya[data-tono="bien"] { background: var(--ex-bien) }
+.ex-gustos-tuya[data-tono="mal"] { background: var(--ex-mal) }
+.ex-gustos > button > b { display: -webkit-box; min-height: 2.5em; overflow: hidden; font-size: 1rem; font-weight: 600; line-height: 1.25; -webkit-box-orient: vertical; -webkit-line-clamp: 2 }
+.ex-gustos-nota { font-size: 1.9rem; line-height: 1 }
+.ex-gustos [data-gusta] .ex-gustos-nota { color: var(--ex-bien) }
+
+/* La cuadrícula. */
+.ex-cuadri { display: grid; grid-template-columns: 5.125rem repeat(3, minmax(0, 1fr)); gap: 8px }
+.ex-cuadri-col { display: flex; align-items: center; justify-content: center; min-height: 40px; font-size: 0.875rem; font-weight: 600; line-height: 1.15; text-align: center; overflow-wrap: anywhere; hyphens: auto; color: var(--ex-claro) }
+.ex-cuadri-fila { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; font-size: 0.875rem; font-weight: 600; line-height: 1.15; text-align: center; overflow-wrap: anywhere; hyphens: auto; letter-spacing: -0.02em; color: var(--ex-claro) }
+.ex-cuadri-casilla { position: relative; display: grid; place-items: center; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 14px; color: #fff }
+.ex-cuadri-casilla.is-vacia { background: rgb(255 255 255 / 0.05); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14); color: var(--ex-claro) }
+.ex-cuadri-rareza { position: absolute; left: 6px; bottom: 6px; padding: 2px 8px; border-radius: 999px; background: rgb(14 17 20 / 0.82); font-size: 0.875rem; font-weight: 600 }
+.ex-intentos { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; font-size: 0.875rem; font-weight: 400; color: var(--ex-claro) }
+.ex-intentos > span:first-child { display: flex; gap: 4px }
+.ex-intentos i { width: 8px; height: 8px; border-radius: 50%; background: #fff }
+.ex-intentos i[data-gastado] { background: rgb(255 255 255 / 0.24) }
+.ex-dicho { font-size: 1rem; font-weight: 600; line-height: 1.35; color: var(--ex-bien) }
+.ex-dicho[data-tono="mal"] { color: var(--ex-mal) }
+.ex-medida { display: block; height: 7px; overflow: hidden; border-radius: 4px; background: rgb(255 255 255 / 0.16) }
+.ex-medida > b { display: block; height: 100%; border-radius: inherit; background: var(--ex-oro) }
+
+/* What a duel says when it is over or could not go on, and any small form of Extras. */
+.ex-reglas > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 1rem }
+.ex-reglas dt { color: var(--ex-claro) }
+.ex-reglas dd { flex: none; font-weight: 600 }
+
+@media (prefers-reduced-transparency: reduce) {
+  .ex-panel:not(.ex-elegida) { background: #262d35 }
+  .ex-vidrio.ex-elegida { background: #f3f4f5 }
 }

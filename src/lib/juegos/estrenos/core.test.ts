@@ -10,6 +10,7 @@ import {
   mayRevealOthers,
   monthBounds,
   parseGuess,
+  votesLine,
   pickEstrenos,
   previousMonth,
   ratingToTenths,
@@ -88,5 +89,13 @@ describe("Quiniela de estrenos · rules (FIL-I55-1)", () => {
     const later = pickEstrenos({ month: "2026-12", today: "2026-12-10", existing: ["b"], candidates });
     assert.deepEqual(later.map((pick) => pick.catalogId), ["c", "d"]);
     assert.deepEqual(pickEstrenos({ month: "2026-12", today: "2026-12-01", existing: ["a", "b", "c"], candidates }), []);
+  });
+
+  it("one's own forecast is never counted as somebody else's (09-5)", () => {
+    assert.equal(votesLine(0, false), "Nadie ha votado todavía.");
+    assert.equal(votesLine(1, true), "Hasta ahora solo has votado tú.");
+    assert.match(votesLine(1, false), /^1 persona ya votó/);
+    assert.match(votesLine(2, true), /^1 persona más ya votó/);
+    assert.match(votesLine(3, false), /^3 personas ya votaron/);
   });
 });

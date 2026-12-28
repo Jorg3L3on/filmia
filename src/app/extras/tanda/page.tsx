@@ -1,3 +1,4 @@
+import "@/components/juegos/portada/extras.css";
 import { NavLabel } from "@/components/NavOriginTracker";
 import { TandaGame } from "@/components/juegos/TandaGame";
 import { epochLabel, epochsOfDay, mondayOf, tandaDayOf } from "@/lib/juegos/tanda/core";
@@ -19,9 +20,12 @@ export default async function TandaPage() {
   // A finished tanda opens on its Corte.
   const corte = finished ? await tandaCorte(userId, now).catch(() => null) : null;
   return (
-    <div className="tanda-screen mx-auto flex w-full max-w-md flex-1 flex-col">
+    <div className="tanda-screen flex w-full flex-1 flex-col">
       <NavLabel label="La tanda" />
-      <TandaGame key={state.day} initialState={state} initialCorte={corte} />
+      <div className="ex ex-pagina flex-1 !pb-0" data-tinte="tanda">
+        <div className="ex-ambiente" aria-hidden="true" />
+        <TandaGame key={state.day} initialState={state} initialCorte={corte} />
+      </div>
     </div>
   );
 }

@@ -1,16 +1,17 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { answerDetalleStep } from "@/app/actions/diarias";
 import { DiariaTitleSearch } from "@/components/juegos/DiariaTitleSearch";
 import { Encabezado, Juego } from "@/components/juegos/piezas/Encabezado";
 import { Escalera, Fallos } from "@/components/juegos/piezas/Piezas";
 import { useSuena } from "@/components/juegos/piezas/Sonido";
+import { VerResultado } from "@/components/juegos/VerResultado";
 import { PosterImage } from "@/components/PosterImage";
 import type { TitleGuess } from "@/lib/juegos/diarias/core";
 import { DETALLE_LEVELS, DETALLE_POSTERS, detallePoints } from "@/lib/juegos/diarias/detalle";
 import type { DetallePosterView, DetalleView } from "@/lib/juegos/diarias/detalle-store";
+import { dismissErrorToasts } from "@/lib/toast";
 import { showActionError } from "@/lib/toast-alerts";
 
 /** The crop the server cut, whole at its width, over its own colors. The one before stays under it while the next one opens. */
@@ -42,7 +43,6 @@ const Recorte = ({ partidaId, poster }: { partidaId: string; poster: DetallePost
  * once solved or failed. After the third one «Ver resultado» refreshes the page into the day table.
  */
 export const DetalleGame = ({ initialView }: { initialView: DetalleView }) => {
-  const router = useRouter();
   const son = useSuena();
   const [view, setView] = useState(initialView);
   /** The poster that just ended, shown until «Siguiente póster». */
@@ -63,6 +63,7 @@ export const DetalleGame = ({ initialView }: { initialView: DetalleView }) => {
           showActionError({ title: outcome.error });
           return;
         }
+        dismissErrorToasts();
         const after = outcome.view.posters[before]!;
         if (after.status === "solved") son("acierto", { paso: Math.min(after.points, 6), k: 0 });
         else if (guess || after.status === "failed") son("fallo", { k: 0 });
@@ -114,9 +115,13 @@ export const DetalleGame = ({ initialView }: { initialView: DetalleView }) => {
             <p className="jg-detalle-llevas">
               {ended.reveal?.year ? `${ended.reveal.year} · ` : ""}Llevas {view.score} de {view.total}
             </p>
-            <button type="button" onClick={() => (view.finished ? router.refresh() : setEnded(null))} className="jg-cristal jg-press" autoFocus>
-              {view.finished ? "Ver resultado" : "Siguiente póster"}
-            </button>
+            {view.finished ? (
+              <VerResultado autoFocus />
+            ) : (
+              <button type="button" onClick={() => setEnded(null)} className="jg-cristal jg-press" autoFocus>
+                Siguiente póster
+              </button>
+            )}
           </>
         ) : current ? (
           <>
@@ -131,9 +136,7 @@ export const DetalleGame = ({ initialView }: { initialView: DetalleView }) => {
             </button>
           </>
         ) : (
-          <button type="button" onClick={() => router.refresh()} className="jg-cristal jg-press">
-            Ver resultado
-          </button>
+          <VerResultado />
         )}
       </main>
     </Juego>

@@ -43,7 +43,7 @@ export const EnTemporada = ({ temporada, abierta }: { temporada: Temporada; abie
         <h2 className="ex-sf">{award ? `${award.name} ${temporada.year}` : "Quinielas de premios"}</h2>
         <p>
           {daysLeft > 0 && !abierta
-            ? `Ya hay nominadas. La ceremonia es el ${fecha(temporada.ceremonyOn)}.`
+            ? `La boleta abre con las nominaciones. La ceremonia es el ${fecha(temporada.ceremonyOn)}.`
             : daysLeft > 0
             ? `Llena tu boleta y sigue tus aciertos en vivo el ${fecha(temporada.ceremonyOn)}.`
             : daysLeft === 0
