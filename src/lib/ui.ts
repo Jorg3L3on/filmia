@@ -4,7 +4,7 @@ export const focusRing =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 export const fieldClass =
-  "vidrio-campo min-h-11 w-full rounded-xl px-3.5 py-2.5 text-base text-paper placeholder:text-[#aab2ba] aria-invalid:border-danger sm:text-sm";
+  "vidrio-campo min-h-11 w-full rounded-xl px-3.5 py-2.5 text-base text-paper placeholder:text-[#b6bec5] aria-invalid:border-danger sm:text-sm";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "success";
 export type ButtonSize = "sm" | "md" | "lg";
