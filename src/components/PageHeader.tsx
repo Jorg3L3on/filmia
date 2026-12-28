@@ -1,35 +1,8 @@
-import Link from "next/link";
+import { BackDisc } from "@/components/BackDisc";
 import { cn } from "@/lib/cn";
-import { eyebrowClass, glassIconClass } from "@/lib/ui";
+import { eyebrowClass } from "@/lib/ui";
 
-/**
- * The one «atrás» of every sub-page (FIL-I44-17): a 44 px glass disc.
- * PageHeader, Cine's sub-pages and ¿La viste? share it.
- */
-export const BackDisc = ({ href, label, className }: { href: string; label: string; className?: string }) => (
-  <Link
-    href={href}
-    aria-label={label}
-    className={cn(
-      glassIconClass,
-      "group size-11 shrink-0",
-      className,
-    )}
-  >
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className="size-5 transition-transform duration-[var(--duration-hover)] group-hover:-translate-x-0.5"
-    >
-      <path d="M19 12H5M11 6l-6 6 6 6" />
-    </svg>
-  </Link>
-);
+export { BackDisc };
 
 type PageHeaderProps = {
   eyebrow?: string;
@@ -68,7 +41,7 @@ export const PageHeader = ({
             {title}
           </h1>
           {description ? (
-            <p className="line-clamp-2 text-sm leading-relaxed text-fog">
+            <p className="text-sm leading-relaxed text-fog">
               {description}
             </p>
           ) : null}

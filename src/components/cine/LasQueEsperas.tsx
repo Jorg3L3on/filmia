@@ -5,18 +5,14 @@ import { useState } from "react";
 import { cineLinkClass } from "@/components/cine/CineParts";
 import { HorariosSheet } from "@/components/cine/HorariosSheet";
 import { CineFilmLink, CineHeading, CineIcon, FaceLine, PosterWash } from "@/components/cine/CineUi";
+import { TeAvisamos } from "@/components/cine/TeAvisamos";
+import { useVisita } from "@/components/cine/useVisita";
 import { PosterImage } from "@/components/PosterImage";
 import type { CineCard } from "@/lib/cine-page";
 import { daysUntilPremiere, formatLongDay, weeksInTheaters } from "@/lib/cine-core";
 import { shortDirectorName } from "@/lib/cine-directors";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
-
-const TeAvisamos = () => (
-  <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-accent-hover">
-    <CineIcon name="bell" className="size-3.5" /> Te avisamos
-  </span>
-);
 
 /** A long word sets the size: it has to fit whole beside the poster. */
 const longestWord = (name: string) => Math.max(...name.split(/\s+/u).map((word) => word.length));
@@ -41,7 +37,7 @@ const Grande = ({ film, today }: { film: CineCard; today: string }) => {
           <span className="cine-rotulo">{now ? "Ya puedes ir" : "La próxima"}</span>
           <span className={cn("mt-1 line-clamp-3 font-serif font-semibold leading-none tracking-[-0.02em]", film.name.length > 16 || longestWord(film.name) > 8 ? "text-[25px] xl:text-[42px]" : "text-[38px] xl:text-[56px]")}>{film.name}</span>
           {film.face ? <FaceLine face={film.face} className="mb-3.5 mt-3 lg:my-[18px] lg:text-sm" /> : <span className="block h-3" />}
-          {now ? null : <TeAvisamos />}
+          {now ? null : <TeAvisamos film={film} />}
         </span>
       </span>
       <span className="cine-espera-talon">
@@ -66,8 +62,8 @@ const Chica = ({ film, today }: { film: CineCard; today: string }) => {
       </span>
       <span className="relative min-w-0">
         <span className={cn("line-clamp-3 font-serif font-semibold tracking-[-0.02em]", film.name.length > 11 || longestWord(film.name) > 8 ? "text-[15px] leading-[17px]" : "text-[17px] leading-[19px]")}>{film.name}</span>
-        <span className="mt-[5px] block whitespace-nowrap text-[13px] font-semibold leading-[17px] tabular-nums text-[#ffb08c] min-[390px]:text-sm min-[390px]:leading-[17px]">{now ? "Ya en cines" : `${big} ${unit}`}</span>
-        {director ? <span className="mt-0.5 block truncate text-[13px] leading-4 text-[#c4cad1]">{shortDirectorName(director.name)}</span> : null}
+        <span className="mt-[5px] block whitespace-nowrap text-sm font-semibold leading-[17px] tabular-nums text-[#e6e9ec]">{now ? "Ya en cines" : `${big} ${unit}`}</span>
+        {director ? <span className="mt-0.5 block truncate text-sm leading-4 text-[#c4cad1]">{shortDirectorName(director.name)}</span> : null}
       </span>
     </CineFilmLink>
   );
@@ -90,27 +86,27 @@ const Boletito = ({ film, today }: { film: CineCard; today: string }) => {
           <CineFilmLink film={film} className="cine-casa-enlace">
             <span className="line-clamp-2 font-serif text-xl font-semibold leading-[1.1] tracking-[-0.02em]">{film.name}</span>
           </CineFilmLink>
-          <span className="text-[13px] leading-[17px] text-[#dfe3e7]">{now ? weeksInTheaters(film.mxReleaseDate, today) : formatLongDay(film.mxReleaseDate)}</span>
-          {director ? <span className="max-w-full truncate text-[13px] leading-[17px] text-[#b4bbc3]">De {director.name}</span> : null}
+          <span className="text-sm leading-[17px] text-[#dfe3e7]">{now ? weeksInTheaters(film.mxReleaseDate, today) : formatLongDay(film.mxReleaseDate)}</span>
+          {director ? <span className="max-w-full truncate text-sm leading-[17px] text-[#b4bbc3]">De {director.name}</span> : null}
           {now ? (
             <button
               type="button"
               aria-haspopup="dialog"
               aria-label={`Ver horarios de ${film.name}`}
               onClick={() => setHorarios(true)}
-              className={cn("relative z-[2] -mb-2 inline-flex min-h-8 items-center gap-1 text-[13px] font-semibold text-[#e6e9ec] hover:text-white", focusRing)}
+              className={cn("relative z-[2] -mb-2 inline-flex min-h-8 items-center gap-1 text-sm font-semibold text-[#e6e9ec] hover:text-white", focusRing)}
             >
               Ver horarios <CineIcon name="out" className="size-3.5" />
             </button>
           ) : (
             <span className="mt-[5px]">
-              <TeAvisamos />
+              <TeAvisamos film={film} />
             </span>
           )}
         </div>
         <span className="cine-boletito-talon">
           <span className="font-serif text-[40px] font-semibold leading-none tracking-[-0.02em] tabular-nums">{big}</span>
-          <span className="mt-[3px] text-[13px] font-medium">{unit}</span>
+          <span className="mt-[3px] text-sm font-medium">{unit}</span>
         </span>
       </div>
       {now ? <HorariosSheet open={horarios} onClose={() => setHorarios(false)} mxReleaseDate={film.mxReleaseDate} titleName={film.name} /> : null}
@@ -119,7 +115,7 @@ const Boletito = ({ film, today }: { film: CineCard; today: string }) => {
 };
 
 /** From Quiero ver: the next premiere as a big ticket that counts the days, and two more. */
-export const LasQueEsperas = ({ films, today }: { films: CineCard[]; today: string }) => {
+const LasQueEsperas = ({ films, today }: { films: CineCard[]; today: string }) => {
   if (films.length === 0) {
     return null;
   }
@@ -154,11 +150,20 @@ export const LasQueEsperas = ({ films, today }: { films: CineCard[]; today: stri
   );
 };
 
+/**
+ * The premieres you had in Quiero ver when Cine opened (FIL-151). Saving another one refreshes the
+ * page's data; a section that appears or grows above would push away the poster under the finger.
+ */
+export const Esperas = ({ films: arrived, today, invite }: { films: CineCard[]; today: string; invite: boolean }) => {
+  const films = useVisita("esperas", arrived);
+  return films.length > 0 ? <LasQueEsperas films={films} today={today} /> : invite ? <EsperasVacias /> : null;
+};
+
 /** No cartelera and nothing saved: what this section will do, and the way to start. */
-export const EsperasVacias = () => (
+const EsperasVacias = () => (
   <section aria-labelledby="esperas-h" data-cine="esperas" className="mx-auto w-full max-w-md">
     <CineHeading id="esperas-h" title="Las que esperas" />
-    <p className="mt-3.5 rounded-[18px] border-2 border-dashed border-white/15 bg-white/[0.03] px-4 py-6 text-pretty text-sm leading-5 text-[#dfe3e7]">
+    <p className="vidrio-panel mt-3.5 px-4 py-6 text-pretty text-sm leading-5 text-[#dfe3e7]">
       Guarda un estreno en Quiero ver y aquí verás cuántos días le faltan.
     </p>
     <Link href="/buscar" className={cn("cine-cristal press-scale mt-4 w-full", focusRing)}>

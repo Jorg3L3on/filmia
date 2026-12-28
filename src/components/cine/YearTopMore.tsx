@@ -14,7 +14,7 @@ export const YearTopMore = ({ step, children }: { step: number; children: ReactN
       {rows.slice(0, shown)}
       {next > 0 ? (
         <li className="flex items-center justify-between gap-3 pt-3">
-          <p className="text-xs text-mist">
+          <p className="text-sm text-[#c4cad1]">
             {shown} de {rows.length}
           </p>
           <Button

@@ -8,6 +8,7 @@ import {
   isGone,
   isPremiereWeek,
   judgeCinemaCandidate,
+  keepOrder,
   mergeRelease,
   monthHeading,
   mxToday,
@@ -303,5 +304,17 @@ describe("upcomingHorizon (FIL-94)", () => {
     assert.equal(monthHeading("2026-12-25", "2026-12-22"), "diciembre");
     assert.equal(monthHeading("2027-01-07", "2026-12-22"), "enero 2027");
     assert.equal(monthHeading("2027-01-07"), "enero");
+  });
+});
+
+describe("keepOrder", () => {
+  const ids = (items: { id: string }[]) => items.map((item) => item.id).join("");
+
+  it("keeps the order of arrival when a saved film moves to the front", () => {
+    assert.equal(ids(keepOrder(["a", "b", "c"], [{ id: "c" }, { id: "a" }, { id: "b" }])), "abc");
+  });
+
+  it("puts what arrived later at the end and forgets what left", () => {
+    assert.equal(ids(keepOrder(["a", "b", "c"], [{ id: "x" }, { id: "c" }, { id: "a" }, { id: "y" }])), "acxy");
   });
 });

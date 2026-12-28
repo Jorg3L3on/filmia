@@ -30,7 +30,7 @@ const fixture = (
 });
 
 const FIXTURES: ToastItem[] = [
-  fixture(9101, "success", "Añadida a tu diario", "Dune: Parte dos", {
+  fixture(9101, "success", "Añadida a tu diario", "Duna: Parte dos", {
     poster: "/filmia-mark.png",
     action: { label: "Deshacer", onClick: noop },
     durationMs: 7000,
@@ -52,7 +52,7 @@ const ZONE_BOARDS: { id: string; label: string; items: ToastItem[] }[] = [
     id: "zona-a",
     label: "Zona (a) · Diario y ficha",
     items: [
-      fixture(9201, "success", "Añadida a tu diario", "Dune: Parte dos", {
+      fixture(9201, "success", "Añadida a tu diario", "Duna: Parte dos", {
         poster: "/filmia-mark.png",
         action: { label: "Deshacer", onClick: noop },
         durationMs: 7000,
@@ -89,7 +89,7 @@ const ZONE_BOARDS: { id: string; label: string; items: ToastItem[] }[] = [
         durationMs: null,
         remainingMs: null,
       }),
-      fixture(9214, "success", "No te la volveremos a sugerir", "Dune: Parte dos", {
+      fixture(9214, "success", "No te la volveremos a sugerir", "Duna: Parte dos", {
         poster: "/filmia-mark.png",
         action: { label: "Deshacer", onClick: noop },
         durationMs: 7000,
@@ -102,7 +102,7 @@ const ZONE_BOARDS: { id: string; label: string; items: ToastItem[] }[] = [
     id: "zona-c",
     label: "Zona (c) · Listas y compartidas",
     items: [
-      fixture(9221, "success", "Añadida a la lista", "Dune: Parte dos", { poster: "/filmia-mark.png" }),
+      fixture(9221, "success", "Añadida a la lista", "Duna: Parte dos", { poster: "/filmia-mark.png" }),
       fixture(9222, "error", "No se pudo agregar", "Puedes volver a intentarlo.", {
         poster: "/filmia-mark.png",
         action: { label: "Reintentar", onClick: noop },
@@ -116,7 +116,7 @@ const ZONE_BOARDS: { id: string; label: string; items: ToastItem[] }[] = [
   },
   {
     id: "zona-d",
-    label: "Zona (d) · Onboarding, perfil y compartir",
+    label: "Zona (d) · Bienvenida, perfil y compartir",
     items: [
       fixture(9231, "success", "Añadida a Quiero ver", "", { count: 3 }),
       fixture(9232, "error", "No se pudo guardar", "Esa película no está en el catálogo.", {
@@ -134,7 +134,7 @@ const ZONE_BOARDS: { id: string; label: string; items: ToastItem[] }[] = [
 const POSITIONS = [
   {
     id: "movil",
-    label: "Móvil · 12 px sobre el dock",
+    label: "Móvil · 12 px sobre la barra",
     bottom: "bottom-[5.5rem]",
   },
   {
@@ -144,7 +144,7 @@ const POSITIONS = [
   },
   {
     id: "buscar",
-    label: "Buscar · dock arriba, 1.5 rem",
+    label: "Buscar · barra arriba, 24 px",
     bottom: "bottom-6",
   },
 ] as const;
@@ -162,6 +162,14 @@ const FIT_SUBS = [
   "Pégalo donde quieras compartirlo.",
   "Se está guardando la fecha vista.",
 ];
+
+const VARIANT_LABEL: Record<ToastItem["variant"], string> = {
+  success: "Listo",
+  info: "Dato",
+  progress: "En marcha",
+  warning: "Atención",
+  error: "Error",
+};
 
 const SHEETS = [
   { id: "listas", title: "Agregar a listas", primary: "Guardar" },
@@ -212,9 +220,8 @@ export const ToastBench = () => {
   return (
     <div className="space-y-10">
       <header className="space-y-2">
-        <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-fog">FIL-I27</p>
-        <h1 className="font-serif text-3xl text-paper">Banco de alertas · Cristal sala</h1>
-        <p className="max-w-2xl text-sm text-fog">
+        <h1 className="font-serif text-3xl text-paper">Banco de alertas</h1>
+        <p className="max-w-2xl text-sm text-[#dfe3e7]">
           Cinco tipos por tres posiciones. Solo existe en desarrollo; en producción esta ruta no está.
         </p>
       </header>
@@ -222,12 +229,12 @@ export const ToastBench = () => {
       <div className="flex flex-wrap gap-2">
         {FIXTURES.map((item) => (
           <button
-            key={item.variant}
+            key={VARIANT_LABEL[item.variant]}
             type="button"
             className={btnSecondary}
             onClick={() => handleShow(item.variant)}
           >
-            {item.variant}
+            {VARIANT_LABEL[item.variant]}
           </button>
         ))}
         <button
@@ -235,7 +242,7 @@ export const ToastBench = () => {
           className={btnSecondary}
           onClick={() => {
             showToast({ title: "Añadida a la lista", description: "Para ver en casa" });
-            showToast({ title: "Nota guardada", description: "Dune: Parte dos" });
+            showToast({ title: "Nota guardada", description: "Duna: Parte dos" });
             showToast({ title: "Añadida a Quiero ver", description: "Aftersun" });
           }}
         >
@@ -250,7 +257,7 @@ export const ToastBench = () => {
             showToast({ title: "Añadida a Quiero ver", poster: "/posters/carta.jpg" });
           }}
         >
-          Ráfaga · Dune, Aftersun y Carta
+          Ráfaga · Duna, Aftersun y Carta
         </button>
         <button
           type="button"
@@ -268,7 +275,7 @@ export const ToastBench = () => {
         {ZONE_BOARDS.map((zone) => (
           <section key={zone.id} id={zone.id} aria-label={zone.label} className="space-y-2">
             <h2 className="text-sm font-semibold text-paper">{zone.label}</h2>
-            <div className="flex flex-col gap-2 rounded-[28px] border border-white/10 bg-canvas p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <div className="flex flex-col gap-2 vidrio-panel rounded-[28px] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
               {zone.items.map((item) => (
                 <ToastCard key={item.id} toast={item} announce={false} />
               ))}
@@ -282,7 +289,7 @@ export const ToastBench = () => {
           <section key={position.id} aria-label={position.label} className="w-full max-w-[420px] space-y-2">
             <h2 className="text-sm font-semibold text-paper">{position.label}</h2>
             <div
-              className={`relative h-[720px] overflow-hidden rounded-[28px] border border-white/10 bg-canvas ${position.id === "escritorio" ? "w-[420px] max-w-full" : "w-full"}`}
+              className={`relative h-[720px] overflow-hidden vidrio-panel rounded-[28px] ${position.id === "escritorio" ? "w-[420px] max-w-full" : "w-full"}`}
             >
               {position.id === "buscar" ? (
                 <div className="absolute inset-x-3 top-3 h-12 rounded-full border border-white/15 bg-white/10" />
@@ -297,9 +304,9 @@ export const ToastBench = () => {
         ))}
       </div>
 
-      <section id="toast-fit" aria-label="Copy sin elipsis" className="space-y-2">
-        <h2 className="text-sm font-semibold text-paper">Copy real · el título cabe a 375</h2>
-        <div className="flex flex-col gap-2 rounded-[28px] border border-white/10 bg-canvas p-3">
+      <section id="toast-fit" aria-label="Textos completos" className="space-y-2">
+        <h2 className="text-sm font-semibold text-paper">Textos reales · el título cabe a 375 px</h2>
+        <div className="flex flex-col gap-2 vidrio-panel rounded-[28px] p-3">
           {FIT_TITLES.map((title, index) => (
             <ToastCard
               key={title}
@@ -318,11 +325,11 @@ export const ToastBench = () => {
 
       <section className="space-y-3" aria-labelledby="contraste-avisos">
         <h2 id="contraste-avisos" className="text-sm font-semibold text-paper">
-          Contraste medido (composición del cristal)
+          Contraste medido sobre el vidrio
         </h2>
         <div className="flex flex-wrap gap-2">
           <button type="button" className={plate === "glass" ? btnPrimary : btnSecondary} onClick={() => handlePlate("glass")}>
-            Cristal
+            Vidrio
           </button>
           <button type="button" className={plate === "solid" ? btnPrimary : btnSecondary} onClick={() => handlePlate("solid")}>
             Sólido
@@ -346,7 +353,7 @@ export const ToastBench = () => {
           </div>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-fog">
+          <table className="w-full text-left text-sm text-[#dfe3e7]">
             <thead>
               <tr className="text-paper">
                 <th className="py-2 pr-3 font-semibold">Superficie</th>
@@ -390,7 +397,7 @@ export const ToastBench = () => {
         <Sheet key={item.id} open={sheet === item.id} onClose={() => setSheet(null)} label={item.title}>
           <SheetHandle className="mt-3" />
           <h2 className="font-serif text-2xl text-paper">{item.title}</h2>
-          <p className="mt-2 text-sm text-fog">Una ficha de ejemplo. El botón de abajo tiene que quedar libre.</p>
+          <p className="mt-2 text-sm text-[#dfe3e7]">Una ficha de ejemplo. El botón de abajo tiene que quedar libre.</p>
           <div className="mt-6">
             <button type="button" className={`${btnPrimary} w-full`} onClick={() => setSheet(null)}>
               {item.primary}
@@ -399,7 +406,7 @@ export const ToastBench = () => {
         </Sheet>
       ))}
 
-      <p className="text-xs text-faint">
+      <p className="text-sm text-[#dfe3e7]">
         <kbd className={focusRing}>Alt</kbd>+<kbd className={focusRing}>T</kbd> lleva a la región. Esc cierra el aviso más nuevo.
       </p>
     </div>

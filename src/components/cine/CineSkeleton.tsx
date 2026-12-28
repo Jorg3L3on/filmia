@@ -1,23 +1,30 @@
-import { MarqueeBulbs, railItemClass } from "@/components/cine/CineParts";
+import { railItemClass } from "@/components/cine/CineParts";
 import { PosterRailSkeleton, ShimmerBlock } from "@/components/PageSkeletons";
 
-/** Cine loading: the marquee stays, sections shimmer (never a full-screen spinner). */
+/** The back disc, the title and its line. */
+const HeaderShape = () => (
+  <div className="flex items-start gap-3">
+    <ShimmerBlock className="size-11 shrink-0 rounded-full" />
+    <div className="space-y-2.5 pt-1.5">
+      <ShimmerBlock className="h-8 w-40 rounded-xl" />
+      <ShimmerBlock className="h-4 w-52 rounded-full" />
+    </div>
+  </div>
+);
+
+/** Cine loading: the header stays, sections shimmer (never a full-screen spinner). */
 export const CineSkeleton = ({
   sections = 3,
   label = "Cargando Cine",
-  marquee = true,
+  header = true,
 }: {
   sections?: number;
   label?: string;
-  marquee?: boolean;
+  header?: boolean;
 }) => (
   <div className="space-y-10" aria-busy="true" aria-label={label}>
-    {marquee ? (
-      <div className="space-y-3">
-        <MarqueeBulbs />
-        <ShimmerBlock className="h-10 w-32 rounded-xl" />
-        <ShimmerBlock className="h-4 w-44 rounded-full" />
-      </div>
+    {header ? (
+      <HeaderShape />
     ) : null}
     {Array.from({ length: sections }, (_, index) => (
       <div key={index} className="space-y-3.5">
@@ -41,15 +48,10 @@ export const CineGridSkeleton = ({ count = 12 }: { count?: number }) => (
   </div>
 );
 
-/** The cartelera's own loading.tsx: marquee, the «Esta semana» rail and the grid of twelve. */
+/** The cartelera's own loading.tsx: its header, the «Esta semana» rail and the grid of twelve. */
 export const CarteleraSkeleton = () => (
   <div className="space-y-8" aria-busy="true" aria-label="Cargando la cartelera">
-    <div className="space-y-3">
-      <MarqueeBulbs />
-      <ShimmerBlock className="h-3 w-12 rounded-full" />
-      <ShimmerBlock className="h-10 w-40 rounded-xl" />
-      <ShimmerBlock className="h-4 w-52 rounded-full" />
-    </div>
+    <HeaderShape />
     <div className="space-y-3.5">
       <ShimmerBlock className="h-6 w-44 rounded-lg" />
       <PosterRailSkeleton count={4} itemClassName={railItemClass} className="gap-3 sm:gap-4" />

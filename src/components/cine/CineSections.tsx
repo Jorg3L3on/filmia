@@ -1,4 +1,5 @@
 import { CinePoster, PremiereCountdown } from "@/components/cine/CinePoster";
+import { FixedOrder } from "@/components/cine/FixedOrder";
 import { GhostPoster, TicketStub, weekCountLabel } from "@/components/cine/CineParts";
 import { FadeRail } from "@/components/cine/FadeRail";
 import type { CineFilm } from "@/lib/cine";
@@ -23,7 +24,7 @@ export const UpcomingTimeline = ({
 }) => {
   if (films.length === 0) {
     return (
-      <div className="flex items-center gap-4 rounded-2xl border border-white/8 bg-white/[0.02] p-4">
+      <div className="flex items-center gap-4 vidrio-panel p-4">
         <GhostPoster className="w-14 shrink-0" />
         <p className="text-sm text-fog">Aún no hay estrenos anunciados.</p>
       </div>
@@ -32,7 +33,7 @@ export const UpcomingTimeline = ({
 
   const weeks = groupByWeek(films);
   return (
-    <ol className="space-y-5">
+    <ol>
       {weeks.map((week, index) => {
         const lead = leadDay(week.items);
         // By year and month: with a horizon over a year long, two Decembers can be neighbors (FIL-94).
@@ -42,30 +43,36 @@ export const UpcomingTimeline = ({
         return (
           <li key={week.week} id={weekAnchor(week.week)} className="scroll-mt-24 space-y-3">
             {newMonth ? (
-              <h3 className="text-[11px] font-semibold uppercase tracking-[0.22em] text-cine">{monthHeading(week.items[0]?.mxReleaseDate ?? week.week, today)}</h3>
+              <h2 className="cine-mes pt-3">{monthHeading(week.items[0]?.mxReleaseDate ?? week.week, today)}</h2>
             ) : null}
             <div className="flex gap-3">
-              <div className="flex shrink-0 flex-col items-center gap-2 pt-1">
+              <div className="flex w-[3.75rem] shrink-0 flex-col items-center gap-2">
                 <TicketStub day={lead} />
-                <span className="text-[10px] tabular-nums text-mist">{weekCountLabel(week.items.length)}</span>
+                <span className="text-center text-sm leading-4 tabular-nums text-[#c4cad1]">{weekCountLabel(week.items.length)}</span>
                 <span aria-hidden="true" className="w-px flex-1 bg-gradient-to-b from-white/15 to-transparent" />
               </div>
               <FadeRail
                 label={`Semana del ${formatShortDay(week.week)}`}
                 className="-mr-4 flex min-w-0 flex-1 snap-x gap-3 overflow-x-auto overscroll-x-contain pb-1 pr-4 touch-pan-x"
               >
-                {watchlistFirst(week.items, watchlist).map((film, itemIndex) => (
-                  <div key={film.catalogId} role="listitem" className="w-[26vw] max-w-[8.5rem] shrink-0 snap-start sm:w-[8.5rem]">
-                    <CinePoster
-                      film={film}
-                      priority={index === 0 && itemIndex < 3}
-                      sizes="(max-width: 640px) 28vw, 140px"
-                      compact
-                      caption={film.mxReleaseDate === lead ? undefined : formatShortDay(film.mxReleaseDate)}
-                      after={today ? <PremiereCountdown key="countdown" film={film} label={countdownLabel(film.mxReleaseDate, today)} /> : null}
-                    />
-                  </div>
-                ))}
+                <FixedOrder
+                  name={week.week}
+                  items={watchlistFirst(week.items, watchlist).map((film, itemIndex) => ({
+                    id: film.catalogId,
+                    node: (
+                      <div role="listitem" className="w-[31vw] max-w-[9rem] shrink-0 snap-start sm:w-[9rem]">
+                        <CinePoster
+                          film={film}
+                          priority={index === 0 && itemIndex < 3}
+                          sizes="(max-width: 640px) 32vw, 144px"
+                          bell
+                          caption={film.mxReleaseDate === lead ? undefined : formatShortDay(film.mxReleaseDate)}
+                          after={today ? <PremiereCountdown key="countdown" film={film} label={countdownLabel(film.mxReleaseDate, today)} /> : null}
+                        />
+                      </div>
+                    ),
+                  }))}
+                />
               </FadeRail>
             </div>
           </li>
