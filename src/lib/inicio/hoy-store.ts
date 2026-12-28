@@ -1,5 +1,5 @@
-import { and, eq } from "drizzle-orm";
-import { db, listItems, lists, pickEvents } from "@/db";
+import { and, eq, isNotNull } from "drizzle-orm";
+import { catalog, db, listItems, lists, pickEvents, titles } from "@/db";
 import { addDays, mxToday } from "@/lib/cine-core";
 import { getNowShowing } from "@/lib/cine";
 import { DAILY_JUEGO_IDS, JUEGOS, mxDayStart, portadaOf } from "@/lib/juegos/core";
@@ -47,7 +47,7 @@ const cierranEn = (now: Date) => {
 
 /** Whether the account ever answered a card of a tanda, and whether it has a top of that year: what «Para empezar» asks. */
 export const loadEmpezar = async (userId: string, year: number) => {
-  const [answered, top] = await Promise.all([
+  const [answered, top, seen] = await Promise.all([
     db.select({ id: pickEvents.id }).from(pickEvents).where(and(eq(pickEvents.userId, userId), eq(pickEvents.kind, TANDA_ANSWERED_KIND))).limit(1),
     db
       .select({ id: listItems.catalogId })
@@ -55,8 +55,15 @@ export const loadEmpezar = async (userId: string, year: number) => {
       .innerJoin(lists, eq(lists.id, listItems.listId))
       .where(and(eq(lists.userId, userId), eq(lists.kind, "YEAR_TOP"), eq(lists.year, year)))
       .limit(1),
+    // «Lo mejor del año» of the Bienvenida marks films as seen: that is this step, done (FIL-144).
+    db
+      .select({ id: titles.id })
+      .from(titles)
+      .innerJoin(catalog, eq(catalog.id, titles.catalogId))
+      .where(and(eq(titles.userId, userId), isNotNull(titles.watchedAt), eq(catalog.year, year), eq(catalog.kind, "MOVIE")))
+      .limit(1),
   ]);
-  return { tandaEver: answered.length > 0, hasTop: top.length > 0 };
+  return { tandaEver: answered.length > 0, hasTop: top.length > 0, marked: seen.length > 0 };
 };
 
 /** Today's premiere in Mexican theatres: the one with the most pull when several open the same day. */

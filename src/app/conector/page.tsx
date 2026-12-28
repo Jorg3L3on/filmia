@@ -9,7 +9,7 @@ import { MCP_ERROR_CODES } from "@/lib/mcp/errors";
 import { mcpToolDefinitions } from "@/lib/mcp/server";
 import { getMcpResourceUrl, isMcpEnabled } from "@/lib/mcp-oauth/config";
 import { RATE_LIMITS } from "@/lib/rate-limit";
-import { eyebrowClass, focusRing, glassRowClass } from "@/lib/ui";
+import { focusRing, glassRowClass } from "@/lib/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -51,14 +51,14 @@ export default function ConnectorGuidePage() {
     <main className="mx-auto w-full min-w-0 max-w-2xl space-y-10 px-4 pt-[max(2rem,env(safe-area-inset-top))] pb-16">
       <header className="space-y-4">
         <Logo size="lg" />
-        <p className={eyebrowClass}>Conector MCP</p>
+        <p className="text-sm text-fog">Conector MCP</p>
         <h1 className="font-serif text-4xl tracking-tight text-paper">Filmia en tu asistente</h1>
         <p className="text-[15px] leading-relaxed text-fog">
           Pregúntale a Claude, ChatGPT, Grok o Cursor qué ver hoy, si ya tienes una película, dónde verla en México o qué
           viste este mes. Con tu permiso también puede agregar a Quiero ver, marcar vistas, calificar y armar listas.
         </p>
         <div className={cn(glassRowClass, "space-y-2 p-4")}>
-          <p className="text-xs font-medium uppercase tracking-wide text-fog">URL del conector</p>
+          <p className="text-sm text-fog">URL del conector</p>
           <code className="block break-all font-mono text-sm text-paper">{url}</code>
         </div>
       </header>
@@ -69,7 +69,7 @@ export default function ConnectorGuidePage() {
             <li key={guide.id} className={cn(glassRowClass, "space-y-2 p-4")}>
               <p className="text-[15px] font-medium text-paper">
                 {guide.name}{" "}
-                <span className="text-xs font-normal text-mist">
+                <span className="text-sm font-normal text-fog">
                   {guide.auth === "oauth" ? "· inicio de sesión OAuth" : "· token personal"}
                 </span>
               </p>
@@ -79,7 +79,7 @@ export default function ConnectorGuidePage() {
                 ))}
               </ol>
               {guide.snippet ? (
-                <pre className="overflow-x-auto rounded-xl bg-well p-3 font-mono text-xs text-paper">
+                <pre className="overflow-x-auto rounded-xl bg-black/25 p-3 font-mono text-sm text-paper">
                   {fillGuide(guide.snippet, url)}
                 </pre>
               ) : null}
@@ -100,8 +100,8 @@ export default function ConnectorGuidePage() {
               <li key={tool.name} className="space-y-1 px-4 py-3">
                 <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                   <code className="font-mono text-sm text-paper">{tool.name}</code>
-                  <span className="text-xs text-mist">{tool.scope === "read" ? "lectura" : "cambios"}</span>
-                  {annotations.destructiveHint ? <span className="text-xs text-danger">sobrescribe o quita</span> : null}
+                  <span className="text-sm text-fog">{tool.scope === "read" ? "lectura" : "cambios"}</span>
+                  {annotations.destructiveHint ? <span className="text-sm text-[#f4d0c1]">sobrescribe o quita</span> : null}
                 </p>
                 <p className="text-sm leading-relaxed text-fog">{tool.description}</p>
               </li>
@@ -141,8 +141,11 @@ export default function ConnectorGuidePage() {
       <Section id="revocar" title="Cómo desconectar">
         <p className="text-sm leading-relaxed text-fog">
           En{" "}
-          <Link href="/perfil/conexiones" className={cn("text-accent hover:text-accent-hover", focusRing)}>
-            Perfil → Conexiones
+          <Link href="/perfil/conexiones" className={cn("inline-flex min-h-11 items-center gap-0.5 font-semibold text-paper", focusRing)}>
+            Perfil, Conexiones
+            <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m9 5 7 7-7 7" />
+            </svg>
           </Link>{" "}
           ves qué apps están conectadas, qué hizo cada una y puedes desconectarlas o revocar tokens. Cambiar tu contraseña
           desconecta todas.

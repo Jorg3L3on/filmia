@@ -8,9 +8,8 @@ import {
   useEffect,
   useRef,
   useState,
-  useTransition,
 } from "react";
-import { finishOnboarding, saveOnboardingStep } from "@/app/actions/onboarding";
+import { finishOnboarding, saveOnboardingStep, type FinishOnboardingResult } from "@/app/actions/onboarding";
 import { logoutUser } from "@/app/actions/auth";
 import { updateStreamingPlatforms } from "@/app/actions/profile";
 import { Button } from "@/components/Button";
@@ -23,8 +22,9 @@ import { PayoffStep } from "@/components/onboarding/PayoffStep";
 import { NeverStep } from "@/components/onboarding/NeverStep";
 import { PlatformsStep } from "@/components/onboarding/PlatformsStep";
 import { WatchlistStep } from "@/components/onboarding/WatchlistStep";
-import { YearStep, type YearTitleRef } from "@/components/onboarding/YearStep";
+import { YearStep } from "@/components/onboarding/YearStep";
 import { flowTitleKey, type FlowTitle } from "@/components/onboarding/types";
+import { useOnboardingPicks } from "@/components/onboarding/useOnboardingPicks";
 import type { Platform } from "@/db/enums";
 import { answerOr } from "@/lib/action-answer";
 import { cn } from "@/lib/cn";
@@ -43,10 +43,10 @@ import {
   stepDirection,
   type OnboardingStepId,
 } from "@/lib/onboarding/steps";
-import type { YearGridSelection } from "@/lib/onboarding/year-grid";
+import { dismissToast, getToasts } from "@/lib/toast";
 import { showActionError, TOAST_COPY } from "@/lib/toast-alerts";
 import type { NightEnds } from "@/lib/tonight/types";
-import { btnLink, focusRing } from "@/lib/ui";
+import { btnLink, glassIconClass } from "@/lib/ui";
 import { useKeyboardInset } from "@/lib/use-keyboard-inset";
 import { sameIdList, useStickyOptimistic } from "@/lib/use-optimistic-action";
 
@@ -57,8 +57,10 @@ type OnboardingFlowProps = {
   platforms: Platform[];
   nightEnds: NightEnds;
   library: LibraryEntry[];
+  /** What «¿Qué no ves nunca?» already has marked (entry keys). */
+  never: string[];
   tmdbConfigured: boolean;
-  /** Where finishing lands: Hoy, or the page the person was headed to (FIL-41). Already same-origin. */
+  /** Where finishing lands: Inicio, or the page the person was headed to (FIL-41). Already same-origin. */
   returnTo?: string;
 };
 
@@ -69,6 +71,9 @@ const TRANSITION_TYPES = {
 } as const;
 
 const SEARCH_STEPS: OnboardingStepId[] = ["favorita", "anio", "quiero-ver", QUICK_PICK_STEP];
+
+/** The next page did not come: the button works again. */
+const ENTER_RELEASE_MS = 10_000;
 
 const favoriteFromLibrary = (library: LibraryEntry[]): { title: FlowTitle; ambient: string | null } | null => {
   const [entry] = library
@@ -104,6 +109,8 @@ const queueFromLibrary = (library: LibraryEntry[]): FlowTitle[] =>
       createdByFlow: false,
     }));
 
+const FINISH_FAILED = "No pudimos abrir Filmia";
+
 export const OnboardingFlow = ({
   initialStep,
   userName,
@@ -111,6 +118,7 @@ export const OnboardingFlow = ({
   platforms: initialPlatforms,
   nightEnds: initialNightEnds,
   library,
+  never: initialNever,
   tmdbConfigured,
   returnTo = "/",
 }: OnboardingFlowProps) => {
@@ -122,24 +130,33 @@ export const OnboardingFlow = ({
   const announcement = stepAnnouncement(step);
 
   const initialFavorite = favoriteFromLibrary(library);
-  const [favorite, setFavorite] = useState<FlowTitle | null>(initialFavorite?.title ?? null);
   const [ambient, setAmbient] = useState<string | null>(initialFavorite?.ambient ?? null);
   const [ambientPoster, setAmbientPoster] = useState<string | null>(initialFavorite?.title.posterPath ?? null);
 
-  const [yearSelection, setYearSelection] = useState<YearGridSelection | null>(null);
-  const [yearRefs, setYearRefs] = useState<Map<number, YearTitleRef>>(new Map());
+  // What is tapped and what is saved, kept equal however fast the taps are (FIL-144).
+  const { picks, favorite, isSavingFavorite, yearSelection, queue, savingQueue } = useOnboardingPicks({
+    favorite: initialFavorite?.title ?? null,
+    queue: queueFromLibrary(library),
+    library,
+    onAmbient: (nextAmbient, posterPath) => {
+      if (nextAmbient) {
+        setAmbient(nextAmbient);
+      }
+      if (posterPath) {
+        setAmbientPoster(posterPath);
+      }
+    },
+  });
   const [extraYearItems, setExtraYearItems] = useState<YearGridItem[]>([]);
 
   const platformsState = useStickyOptimistic(initialPlatforms, sameIdList);
   // «¿Qué no ves nunca?» (FIL-I64-2): each chip writes at once; this only drives the chips.
-  const [never, setNever] = useState<ReadonlySet<string>>(() => new Set());
+  const [never, setNever] = useState<ReadonlySet<string>>(() => new Set(initialNever));
   const libraryTmdbIds = library.map((entry) => entry.tmdbId);
-  const [queue, setQueue] = useState<FlowTitle[]>(() => queueFromLibrary(library));
-  const updateQueue = (update: (current: FlowTitle[]) => FlowTitle[]) => setQueue(update);
   const [suggestions, setSuggestions] = useState<SuggestionItem[] | null>(null);
   const [nightEnds, setNightEnds] = useState<NightEnds>(initialNightEnds);
   const [payoff, setPayoff] = useState<PayoffPayload | null>(null);
-  const [isFinishing, startFinish] = useTransition();
+  const [isFinishing, setIsFinishing] = useState(false);
   /** Where «Elige 3» was reached from when the person tried to leave early (skip or finish). */
   const [detourFrom, setDetourFrom] = useState<OnboardingStepId | null>(null);
 
@@ -150,6 +167,14 @@ export const OnboardingFlow = ({
     ...[...(yearSelection?.seen ?? [])].map((tmdbId) => flowTitleKey({ kind: "MOVIE", tmdbId })),
     ...queue.map(flowTitleKey),
   ]);
+
+  // A platform that was not saved says so where every other step does, even far down the grid.
+  const platformsError = platformsState.error;
+  useEffect(() => {
+    if (platformsError) {
+      showActionError({ title: TOAST_COPY.couldNotSave, description: platformsError });
+    }
+  }, [platformsError]);
 
   useKeyboardInset(SEARCH_STEPS.includes(step));
 
@@ -180,23 +205,37 @@ export const OnboardingFlow = ({
   };
 
   const finish = () => {
-    startFinish(async () => {
-      try {
-        const result = await finishOnboarding();
-        if (!result.ok) {
-          // The server counted fewer than three titles: pick them before Hoy.
-          detour();
+    setIsFinishing(true);
+    // A new try: the notice of the last one does not follow the person into Inicio.
+    for (const item of getToasts()) {
+      if (item.title === FINISH_FAILED) {
+        dismissToast(item.id);
+      }
+    }
+    void (async () => {
+      // The last taps first: once the Bienvenida is closed they can no longer be undone.
+      await picks.idle();
+      const result = await answerOr<FinishOnboardingResult | { ok: false; reason: "failed"; error: string }>(
+        () => finishOnboarding(),
+        (error) => ({ ok: false, reason: "failed", error }),
+      );
+      if (!result.ok) {
+        setIsFinishing(false);
+        if (result.reason === "failed") {
+          showActionError({ title: FINISH_FAILED, description: result.error });
           return;
         }
-      } catch {
-        // The gate stays; the proxy will bring them back here on the next request.
+        // The server counted fewer than three titles: pick them before Inicio.
+        detour();
+        return;
       }
       router.push(returnTo);
       router.refresh();
-    });
+      window.setTimeout(() => setIsFinishing(false), ENTER_RELEASE_MS);
+    })();
   };
 
-  /** «Saltar a lo mínimo» and «Entrar a Filmia»: Hoy only with three titles in the account. */
+  /** «Saltar a lo mínimo» and «Entrar a Filmia»: Inicio only with three titles in the account. */
   const leave = () => {
     if (resolveLeave(titleCount) === "finish") {
       finish();
@@ -276,14 +315,10 @@ export const OnboardingFlow = ({
             favorite={favorite}
             tmdbConfigured={tmdbConfigured}
             headingRef={headingRef}
-            onFavorite={(title, nextAmbient) => {
-              setFavorite(title);
-              if (title) {
-                setAmbientPoster(title.posterPath);
-              }
-              if (nextAmbient) {
-                setAmbient(nextAmbient);
-              }
+            isSaving={isSavingFavorite}
+            onPick={(title) => {
+              setAmbientPoster(title.posterPath);
+              picks.pickFavorite(title);
             }}
           />
         );
@@ -294,10 +329,9 @@ export const OnboardingFlow = ({
             extraItems={extraYearItems}
             onExtraItem={(item) => setExtraYearItems((current) => (current.some((entry) => entry.tmdbId === item.tmdbId) ? current : [...current, item]))}
             selection={yearSelection}
-            onSelection={setYearSelection}
-            titleRefs={yearRefs}
-            onTitleRefs={setYearRefs}
-            library={library}
+            onStart={picks.startYear}
+            onKnow={picks.knowYear}
+            onTap={picks.tapYear}
             tmdbConfigured={tmdbConfigured}
             headingRef={headingRef}
           />
@@ -308,7 +342,6 @@ export const OnboardingFlow = ({
             value={platformsState.value}
             onChange={setPlatforms}
             isPending={platformsState.isPending}
-            error={platformsState.error}
             headingRef={headingRef}
           />
         );
@@ -320,7 +353,8 @@ export const OnboardingFlow = ({
             platforms={platformsState.value}
             libraryTmdbIds={libraryTmdbIds}
             queue={queue}
-            onQueue={updateQueue}
+            saving={savingQueue}
+            onToggle={picks.toggleQueue}
             suggestions={suggestions}
             onSuggestions={setSuggestions}
             tmdbConfigured={tmdbConfigured}
@@ -336,7 +370,8 @@ export const OnboardingFlow = ({
             platforms={platformsState.value}
             libraryTmdbIds={libraryTmdbIds}
             queue={queue}
-            onQueue={updateQueue}
+            saving={savingQueue}
+            onToggle={picks.toggleQueue}
             suggestions={suggestions}
             onSuggestions={setSuggestions}
             tmdbConfigured={tmdbConfigured}
@@ -351,6 +386,7 @@ export const OnboardingFlow = ({
             payload={payoff}
             onPayload={setPayoff}
             headingRef={headingRef}
+            ready={picks.idle}
             onAmbient={(nextAmbient, posterPath) => {
               if (nextAmbient) {
                 setAmbient(nextAmbient);
@@ -374,7 +410,7 @@ export const OnboardingFlow = ({
         <div className="mx-auto flex w-full max-w-xl items-center justify-between gap-4">
           <FilmStripProgress step={step} />
           {step !== "intro" && step !== "primera-noche" && step !== QUICK_PICK_STEP ? (
-            <button type="button" onClick={() => leave()} className={cn(btnLink, "text-mist")}>
+            <button type="button" onClick={() => leave()} className={cn(btnLink, "shrink-0")}>
               Saltar a lo mínimo
             </button>
           ) : null}
@@ -395,13 +431,20 @@ export const OnboardingFlow = ({
       >
         <div className="mx-auto flex w-full max-w-xl items-center gap-3">
           {previous && step !== "primera-noche" ? (
-            <Button variant="ghost" size="lg" onClick={() => go(previous, { back: true })} aria-label="Paso anterior" className="px-4">
-              Atrás
-            </Button>
+            <button
+              type="button"
+              onClick={() => go(previous, { back: true })}
+              aria-label="Paso anterior"
+              className={cn(glassIconClass, "size-[50px]")}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m14.5 5.5-6.5 6.5 6.5 6.5" />
+              </svg>
+            </button>
           ) : null}
           <Button
             size="lg"
-            className={cn("flex-1 shadow-[0_12px_30px_-12px_rgb(var(--accent-rgb)/0.8)]", step === "intro" && "bienvenida-cta-pulse")}
+            className="press-scale flex-1"
             onClick={onPrimary}
             disabled={quickPickBlocked}
             pending={isFinishing}
@@ -411,14 +454,11 @@ export const OnboardingFlow = ({
           </Button>
         </div>
         {step === "intro" ? (
-          <div className="mx-auto mt-3 flex w-full max-w-xl items-center justify-center gap-4 text-xs">
-            <button type="button" onClick={() => leave()} className={cn(btnLink, "text-mist")}>
+          <div className="mx-auto mt-1 flex w-full max-w-xl items-center justify-center gap-6">
+            <button type="button" onClick={() => leave()} className={btnLink}>
               Saltar a lo mínimo
             </button>
-            <span className="text-faint" aria-hidden="true">
-              ·
-            </span>
-            <button type="button" onClick={() => void answerOr(() => logoutUser(), (error) => showActionError({ title: TOAST_COPY.couldNotLeave, description: error }))} className={cn("text-xs text-faint hover:text-paper", focusRing)}>
+            <button type="button" onClick={() => void answerOr(() => logoutUser(), (error) => showActionError({ title: TOAST_COPY.couldNotLeave, description: error }))} className={btnLink}>
               Salir
             </button>
           </div>

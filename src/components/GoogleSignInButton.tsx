@@ -19,6 +19,7 @@ export const GoogleSignInButton = ({
     href={googleSignInHref(next)}
     className={buttonClass({
       variant: "secondary",
+      size: "lg",
       className:
         "w-full gap-2.5 press-scale transition-[transform,background-color] duration-[var(--duration-hover)] ease-[var(--ease-out)]",
     })}
@@ -30,7 +31,7 @@ export const GoogleSignInButton = ({
 
 /** Separator between the Google button and the email form. */
 export const AuthDivider = ({ label }: { label: string }) => (
-  <div className="flex items-center gap-3 text-xs text-mist" aria-hidden="true">
+  <div className="flex items-center gap-3 text-sm text-fog" aria-hidden="true">
     <span className="h-px flex-1 bg-line" />
     {label}
     <span className="h-px flex-1 bg-line" />

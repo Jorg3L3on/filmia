@@ -358,6 +358,30 @@ body {
     outline: none;
   }
 
+  /* The clear panel of a screen of its own: login, the Bienvenida, consent, error pages (FIL-144). */
+  .vidrio-panel {
+    --fog: #b6bec5;
+    --mist: #b6bec5;
+    border: 1px solid rgb(255 255 255 / 0.16);
+    border-top-color: rgb(255 255 255 / 0.36);
+    border-radius: 1.5rem;
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.035));
+    box-shadow:
+      inset 0 1px 1px rgb(255 255 255 / 0.14),
+      0 24px 50px -30px rgb(0 0 0 / 0.8);
+  }
+
+  /* What went wrong, next to the form: peach on glass, never a red box. */
+  .vidrio-aviso {
+    border: 1px solid rgb(244 208 193 / 0.45);
+    border-radius: 1rem;
+    background: rgb(244 208 193 / 0.1);
+    padding: 0.7rem 0.95rem;
+    color: #f4d0c1;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+
   @media (hover: hover) {
     .vidrio:not(.vidrio-fuerte, .vidrio-elegido):hover {
       background: linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.1));
@@ -375,6 +399,11 @@ body {
 
     .vidrio-campo {
       background: #20262c;
+    }
+
+    .vidrio-panel,
+    .vidrio-aviso {
+      background: #1a1f25;
     }
   }
 }
@@ -2473,12 +2502,13 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   view-transition-name: diary-month;
 }
 
+/* Clear glass while something loads, not grey blocks (FIL-144). */
 .shimmer {
   background: linear-gradient(
     110deg,
-    var(--well) 0%,
-    var(--surface) 40%,
-    var(--well) 80%
+    rgb(255 255 255 / 0.055) 0%,
+    rgb(255 255 255 / 0.13) 40%,
+    rgb(255 255 255 / 0.055) 80%
   );
   background-size: 200% 100%;
   animation: shimmer var(--duration-sweep) ease-in-out infinite;
@@ -2615,11 +2645,9 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 }
 
 .confirm-danger {
-  background: linear-gradient(180deg, #ff7d8b, #e5485a);
-  color: #14060a;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.4),
-    0 10px 24px -8px rgb(255 107 122 / 0.7);
+  background: linear-gradient(180deg, #f8dfd4, #f4d0c1);
+  color: #14181d;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6);
 }
 
 .confirm-fade-in {
@@ -4437,6 +4465,22 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   animation: none;
 }
 
+/* Grey text has to read over the poster's light too. */
+.bienvenida-shell {
+  --fog: #b6bec5;
+  --mist: #b6bec5;
+}
+
+/* The step scrolls under the strip: it fades away there instead of mixing with it. */
+.bienvenida-chrome-top::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -1rem;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgb(14 17 20 / 0.92), rgb(14 17 20 / 0.82) 62%, transparent);
+}
+
 .bienvenida-step {
   min-height: 0;
 }
@@ -4457,13 +4501,13 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   background:
     radial-gradient(
       ellipse 80% 55% at 50% 12%,
-      rgb(var(--que-ver-glow, var(--accent-rgb)) / 0.42),
-      rgb(var(--que-ver-glow, var(--accent-rgb)) / 0.14) 40%,
+      rgb(var(--que-ver-glow, 104 124 114) / 0.42),
+      rgb(var(--que-ver-glow, 104 124 114) / 0.14) 40%,
       transparent 72%
     ),
     radial-gradient(
       ellipse 90% 45% at 50% 100%,
-      rgb(var(--que-ver-glow, var(--accent-rgb)) / 0.18),
+      rgb(var(--que-ver-glow, 104 124 114) / 0.18),
       transparent 60%
     );
   filter: blur(48px);
@@ -4525,22 +4569,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   }
 }
 
-.bienvenida-cta-pulse {
-  animation: bienvenida-cta-pulse 2.8s var(--ease-out) 900ms infinite;
-}
-
-@keyframes bienvenida-cta-pulse {
-  0%,
-  100% {
-    box-shadow: 0 12px 30px -12px rgb(var(--accent-rgb) / 0.8);
-  }
-  45% {
-    box-shadow:
-      0 12px 30px -12px rgb(var(--accent-rgb) / 0.8),
-      0 0 0 6px rgb(var(--accent-rgb) / 0.12);
-  }
-}
-
 /* Film strip progress: sprocket holes. */
 .film-strip {
   display: inline-flex;
@@ -4565,17 +4593,15 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 }
 
 .film-hole.is-done {
-  background: rgb(var(--accent-rgb) / 0.55);
+  background: rgb(255 255 255 / 0.45);
 }
 
 .film-hole.is-current {
-  background: var(--accent);
-  box-shadow:
-    0 0 0 3px rgb(var(--accent-rgb) / 0.22),
-    0 0 14px rgb(var(--accent-rgb) / 0.75);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.18);
 }
 
-/* Poster tiles: stamp, crown, check. */
+/* Poster tiles: white glass check (seen, queued) and star (favourite). */
 .year-tile {
   aspect-ratio: 2 / 3;
   isolation: isolate;
@@ -4596,18 +4622,11 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   filter: brightness(0.68) saturate(0.9);
 }
 
-.year-tile.is-favorite {
-  box-shadow:
-    0 0 0 2px var(--star),
-    0 12px 30px -8px rgb(0 0 0 / 0.7),
-    0 0 26px -4px rgb(245 197 24 / 0.45);
-}
-
+.year-tile.is-favorite,
 .year-tile.is-selected {
   box-shadow:
-    0 0 0 2px var(--accent),
-    0 12px 30px -8px rgb(0 0 0 / 0.7),
-    0 0 24px -6px rgb(var(--accent-rgb) / 0.7);
+    0 0 0 2px rgb(255 255 255 / 0.95),
+    0 12px 30px -8px rgb(0 0 0 / 0.7);
 }
 
 .year-tile.is-pending {
@@ -4645,17 +4664,8 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   pointer-events: none;
 }
 
-.visto-stamp.is-tile {
-  font-size: 13px;
-  padding: 3px 7px;
-  border-width: 2px;
-  letter-spacing: 0.14em;
-  box-shadow:
-    0 0 0 1px rgb(19 38 28 / 0.6),
-    0 6px 18px rgb(0 0 0 / 0.5);
-}
-
-.year-crown {
+.year-crown,
+.year-check {
   position: absolute;
   top: 0.35rem;
   right: 0.35rem;
@@ -4666,33 +4676,20 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   width: 1.75rem;
   height: 1.75rem;
   border-radius: 9999px;
-  background: var(--star);
-  color: var(--ink);
-  box-shadow:
-    0 0 0 2px rgb(14 17 20 / 0.6),
-    0 6px 16px rgb(0 0 0 / 0.5);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.96), rgb(255 255 255 / 0.84));
+  color: #14181d;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.5);
   animation: spring-pop var(--duration-pop) var(--spring) both;
   pointer-events: none;
 }
 
-.year-check {
-  position: absolute;
-  top: 0.35rem;
-  right: 0.35rem;
-  z-index: 3;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.6rem;
-  height: 1.6rem;
-  border-radius: 9999px;
-  background: var(--accent);
-  color: var(--ink);
-  box-shadow:
-    0 0 0 2px rgb(14 17 20 / 0.6),
-    0 6px 16px rgb(0 0 0 / 0.5);
-  animation: spring-pop var(--duration-pop) var(--spring) both;
-  pointer-events: none;
+/* The same two marks in the step's legend. */
+.year-crown.is-leyenda,
+.year-check.is-leyenda {
+  position: static;
+  width: 1.5rem;
+  height: 1.5rem;
+  animation: none;
 }
 
 /* Favorite hero: stars light up one by one. */
@@ -4733,8 +4730,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 }
 
 .quick-pick-meter > span.is-filled {
-  background: var(--accent);
-  box-shadow: 0 0 12px rgb(var(--accent-rgb) / 0.55);
+  background: #fff;
 }
 
 /* Quiero ver counter: the digit rolls in. */
@@ -4761,8 +4757,8 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   background:
     linear-gradient(
       180deg,
-      color-mix(in oklab, #1b2250 calc(var(--elev) * 100%), #4a2a52) 0%,
-      color-mix(in oklab, #0b0e1c calc(var(--elev) * 100%), #1d1a3a) 60%,
+      color-mix(in oklab, #1c2228 calc(var(--elev) * 100%), #36404a) 0%,
+      color-mix(in oklab, #12161a calc(var(--elev) * 100%), #20272e) 60%,
       var(--ficha-bg, var(--canvas)) 100%
     );
   transition: background var(--duration-morph) var(--ease-out);
@@ -4802,19 +4798,19 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 
 .hour-drum-frame {
   position: relative;
-  padding-block: 0.25rem;
+  padding-block: 0.25rem 0.6rem;
 }
 
+/* Under the number, never over it. */
 .hour-drum-needle {
   position: absolute;
-  top: 0;
   bottom: 0;
   left: 50%;
-  width: 2px;
+  width: 1.75rem;
+  height: 3px;
   transform: translateX(-50%);
-  border-radius: 2px;
-  background: var(--accent);
-  box-shadow: 0 0 14px rgb(var(--accent-rgb) / 0.7);
+  border-radius: 3px;
+  background: #fff;
   pointer-events: none;
   z-index: 2;
 }
@@ -4842,7 +4838,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   align-items: center;
   justify-content: flex-end;
   gap: 0.35rem;
-  height: 3.4rem;
+  height: 3.65rem;
   cursor: pointer;
   user-select: none;
 }
@@ -4857,10 +4853,10 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 }
 
 .hour-tick-label {
-  min-height: 1rem;
-  font-size: 11px;
+  min-height: 1.25rem;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
-  color: rgb(255 255 255 / 0.55);
+  color: rgb(255 255 255 / 0.72);
   transition: color var(--duration-tab) var(--ease-out);
 }
 
@@ -4869,7 +4865,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 }
 
 .hour-tick.is-active .hour-tick-mark {
-  background: var(--accent);
+  background: #fff;
   transform: scaleY(1.25);
 }
 
@@ -7309,7 +7305,6 @@ body:has([data-persona-view]) {
 @media (prefers-reduced-motion: reduce) {
   .bienvenida-glow,
   .bienvenida-poster-wash,
-  .bienvenida-cta-pulse,
   .favorite-hero,
   .favorite-stars span,
   .queue-counter-num,
@@ -12253,8 +12248,9 @@ html[data-que-ver-lite] .hoy-peek svg {
 }
 
 .para-ti-option[aria-checked="true"] {
-  border-color: rgb(255 255 255 / 0.85);
-  background: rgb(255 255 255 / 0.12);
+  border-color: rgb(255 255 255 / 0.96);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.96), rgb(255 255 255 / 0.84));
+  color: #14181d;
 }
 
 .para-ti-option[data-empty] {

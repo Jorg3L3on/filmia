@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { isInvitePath } from "@/lib/invite-path";
 import { useRef, useState } from "react";
-import { AuthScreen } from "@/components/AuthScreen";
+import { AuthLink, AuthScreen } from "@/components/AuthScreen";
 import { Button } from "@/components/Button";
 import { AuthDivider, GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { PasswordField } from "@/components/PasswordField";
@@ -44,10 +44,10 @@ const fieldValidators: Record<SignupField, (value: string) => string | undefined
 
 const STRENGTH_BAR_CLASS = [
   "",
-  "bg-danger",
-  "bg-star",
-  "bg-success",
-  "bg-success",
+  "bg-[#f4d0c1]",
+  "bg-white/70",
+  "bg-[#d9ead0]",
+  "bg-[#d9ead0]",
 ] as const;
 
 export const SignupForm = ({ googleEnabled }: SignupFormProps) => {
@@ -155,7 +155,7 @@ export const SignupForm = ({ googleEnabled }: SignupFormProps) => {
         return;
       }
 
-      // A fresh account opens the Bienvenida; finishing it lands on Hoy. Coming from a list
+      // A fresh account opens the Bienvenida; finishing it lands on Inicio. Coming from a list
       // invite, it goes back to the invite first (public, so the gate lets it through).
       router.push(isInvitePath(next) ? next : onboardingHref(next));
       router.refresh();
@@ -170,23 +170,17 @@ export const SignupForm = ({ googleEnabled }: SignupFormProps) => {
 
   return (
     <AuthScreen
-      title="Crear cuenta en Filmia"
+      title="Crea tu cuenta"
       footer={
-        <p className="text-center text-sm text-mist">
-          Ya tengo cuenta{" "}
-          <Link
-            href={loginHref}
-            className={`text-accent underline underline-offset-2 hover:text-accent-hover ${focusRing}`}
-          >
-            → Entrar
-          </Link>
-        </p>
+        <AuthLink href={loginHref} lead="¿Ya tienes cuenta?">
+          Entrar
+        </AuthLink>
       }
     >
       {formError ? (
         <p
           role="alert"
-          className="rounded-xl border border-danger-line bg-danger-well px-3 py-2 text-sm text-danger"
+          className="vidrio-aviso"
         >
           {formError}
         </p>
@@ -201,15 +195,15 @@ export const SignupForm = ({ googleEnabled }: SignupFormProps) => {
 
       <form onSubmit={handleSubmit} noValidate className="space-y-6">
         <label className="block space-y-1.5">
-          <span className="text-xs font-medium uppercase tracking-wide text-fog">
-            Nombre <span className="normal-case tracking-normal text-fog">(opcional)</span>
+          <span className="text-sm font-medium text-fog">
+            Nombre <span className="font-normal">(opcional)</span>
           </span>
           <input
             ref={nameRef}
             type="text"
             name="name"
             autoComplete="name"
-            className={fieldClass}
+            className={cn(fieldClass, "min-h-[50px]")}
             placeholder="Tu nombre"
             aria-invalid={fieldErrors.name ? true : undefined}
             aria-describedby={fieldErrors.name ? "signup-name-error" : undefined}
@@ -217,14 +211,14 @@ export const SignupForm = ({ googleEnabled }: SignupFormProps) => {
             onChange={handleChange("name")}
           />
           {fieldErrors.name ? (
-            <span id="signup-name-error" className="block text-xs text-danger">
+            <span id="signup-name-error" className="block text-sm text-[#f4d0c1]">
               {fieldErrors.name}
             </span>
           ) : null}
         </label>
 
         <label className="block space-y-1.5">
-          <span className="text-xs font-medium uppercase tracking-wide text-fog">Correo</span>
+          <span className="text-sm font-medium text-fog">Correo</span>
           <input
             ref={emailRef}
             type="email"
@@ -233,7 +227,7 @@ export const SignupForm = ({ googleEnabled }: SignupFormProps) => {
             inputMode="email"
             autoCapitalize="none"
             spellCheck={false}
-            className={fieldClass}
+            className={cn(fieldClass, "min-h-[50px]")}
             placeholder="tu@correo.com"
             aria-invalid={fieldErrors.email ? true : undefined}
             aria-describedby={
@@ -243,24 +237,24 @@ export const SignupForm = ({ googleEnabled }: SignupFormProps) => {
             onChange={handleChange("email")}
           />
           {fieldErrors.email ? (
-            <span id="signup-email-error" className="block text-xs text-danger">
+            <span id="signup-email-error" className="block text-sm text-[#f4d0c1]">
               {fieldErrors.email}
               {existingAccount ? (
                 <>
                   {" "}
-                  <Link href={loginHref} className={cn("font-medium underline", focusRing)}>
+                  <Link href={loginHref} className={cn("inline-flex min-h-11 items-center font-semibold text-paper underline underline-offset-2", focusRing)}>
                     Entrar
                   </Link>
                 </>
               ) : null}
             </span>
           ) : emailFix ? (
-            <span id="signup-email-fix" className="block text-xs text-mist">
+            <span id="signup-email-fix" className="block text-sm text-fog">
               ¿Quisiste decir{" "}
               <button
                 type="button"
                 onClick={applyEmailFix}
-                className={cn("font-medium text-accent hover:text-accent-hover", focusRing)}
+                className={cn("min-h-11 font-semibold text-paper underline underline-offset-2", focusRing)}
               >
                 {emailFix}
               </button>
@@ -286,16 +280,16 @@ export const SignupForm = ({ googleEnabled }: SignupFormProps) => {
                   key={segment}
                   className={cn(
                     "h-1 flex-1 rounded-full transition-colors duration-[var(--duration-hover)]",
-                    segment <= strength.level ? STRENGTH_BAR_CLASS[strength.level] : "bg-line",
+                    segment <= strength.level ? STRENGTH_BAR_CLASS[strength.level] : "bg-white/15",
                   )}
                 />
               ))}
             </span>
-            <span className="w-16 text-right text-xs text-mist">{strength.label}</span>
+            <span className="w-20 text-right text-sm text-fog">{strength.label}</span>
           </span>
         </PasswordField>
 
-        <Button type="submit" pending={isLoading} pendingLabel="Creando…" className="w-full">
+        <Button type="submit" size="lg" pending={isLoading} pendingLabel="Creando…" className="w-full">
           Crear cuenta
         </Button>
       </form>

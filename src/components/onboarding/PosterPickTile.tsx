@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 import { staggerStyle } from "@/lib/motion-style";
 import { focusRing } from "@/lib/ui";
 
-export type PosterTileState = "none" | "seen" | "favorite" | "selected" | "pending";
+export type PosterTileState = "none" | "seen" | "favorite" | "selected";
 
 type PosterPickTileProps = {
   name: string;
@@ -19,12 +19,14 @@ type PosterPickTileProps = {
   /** Corner badge: IMDb score, platform logo… */
   badge?: ReactNode;
   caption?: string | null;
+  /** The last tap is still being saved. */
+  saving?: boolean;
   disabled?: boolean;
   priority?: boolean;
   className?: string;
 };
 
-/** Poster button for the Bienvenida grids: VISTO stamp when seen, crown when favorite, check when queued. */
+/** Poster button for the Bienvenida grids: white glass check when seen or queued, star when favourite. */
 export const PosterPickTile = ({
   name,
   posterPath,
@@ -35,6 +37,7 @@ export const PosterPickTile = ({
   index = 0,
   badge,
   caption,
+  saving = false,
   disabled = false,
   priority = false,
   className,
@@ -53,42 +56,41 @@ export const PosterPickTile = ({
         state === "favorite" && "is-favorite",
         state === "seen" && "is-seen",
         state === "selected" && "is-selected",
-        state === "pending" && "is-pending",
+        (saving || disabled) && "is-pending",
         focusRing,
       )}
     >
       <PosterImage name={name} posterPath={posterPath} priority={priority} sizes="(max-width: 640px) 33vw, 160px" />
       <span className="year-tile-scrim" aria-hidden="true" />
-      {state === "seen" || state === "favorite" ? (
-        <span className="visto-stamp is-tile" aria-hidden="true">
-          Visto
-        </span>
-      ) : null}
       {state === "favorite" ? (
         <span className="year-crown" aria-hidden="true">
-          <CrownIcon />
+          <StarIcon />
         </span>
       ) : null}
-      {state === "selected" ? (
+      {state === "selected" || state === "seen" ? (
         <span className="year-check" aria-hidden="true">
-          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
-            <path d="m5 12.5 4.5 4.5L19 7.5" />
-          </svg>
+          <CheckIcon />
         </span>
       ) : null}
       {badge ? <span className="year-tile-badge">{badge}</span> : null}
       <span className="year-tile-caption">
-        <span className="block truncate text-[12px] font-semibold leading-tight text-paper">{name}</span>
+        <span className="block truncate text-sm font-semibold leading-tight text-paper">{name}</span>
         {caption ?? year ? (
-          <span className="block truncate text-[11px] text-paper/70">{caption ?? year}</span>
+          <span className="block truncate text-sm text-paper/80">{caption ?? year}</span>
         ) : null}
       </span>
     </button>
   </li>
 );
 
-const CrownIcon = () => (
+export const CheckIcon = () => (
+  <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="m5 12.5 4.5 4.5L19 7.5" />
+  </svg>
+);
+
+export const StarIcon = () => (
   <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" aria-hidden="true">
-    <path d="M3 8.5 7.5 12 12 5l4.5 7L21 8.5 19.5 18h-15L3 8.5Zm1.5 11h15v1.5h-15Z" />
+    <path d="m12 3.2 2.7 5.5 6.1.9-4.4 4.3 1 6-5.4-2.8-5.4 2.8 1-6L3.2 9.6l6.1-.9L12 3.2Z" />
   </svg>
 );

@@ -55,6 +55,13 @@ export const cycleYearPick = (
   };
 };
 
+/** What to save to go from one selection to another; the crown goes last, after the old one is off. */
+export const yearChanges = (from: YearGridSelection, to: YearGridSelection): YearPickChange[] =>
+  [...new Set([...from.seen, ...to.seen])]
+    .map((tmdbId) => ({ tmdbId, to: yearPickStateOf(to, tmdbId) }))
+    .filter((change) => yearPickStateOf(from, change.tmdbId) !== change.to)
+    .sort((a, b) => Number(a.to === "favorite") - Number(b.to === "favorite"));
+
 export const YEAR_PICK_LABEL: Record<YearPickState, string> = {
   none: "sin marcar",
   seen: "la viste",

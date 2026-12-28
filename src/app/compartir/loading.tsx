@@ -1,17 +1,12 @@
+/** The shape every shared page has: the mark, a poster, the name and two lines. */
 export default function Loading() {
   return (
-    <div
-      className="mx-auto max-w-lg space-y-4 rounded-2xl border border-line bg-well p-6"
-      aria-busy="true"
-      aria-label="Cargando"
-    >
-      <div className="shimmer h-3 w-24 rounded-full" />
-      <div className="shimmer h-40 rounded-xl" />
-      <div className="shimmer h-24 rounded-xl" />
-      <div className="flex gap-3">
-        <div className="shimmer h-10 flex-1 rounded-[var(--radius-button)]" />
-        <div className="shimmer h-10 w-24 rounded-[var(--radius-button)]" />
-      </div>
+    <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-6 px-4 pt-[max(1.5rem,env(safe-area-inset-top))]" aria-busy="true" aria-label="Cargando">
+      <div className="shimmer h-8 w-24 rounded-full" />
+      <div className="shimmer aspect-[2/3] w-[52vw] max-w-[220px] rounded-poster" />
+      <div className="shimmer h-4 w-28 rounded-full" />
+      <div className="shimmer h-10 w-56 rounded-2xl" />
+      <div className="shimmer h-16 w-full max-w-prose rounded-2xl" />
     </div>
   );
 }
