@@ -17,6 +17,6 @@ export const OnboardingSkeleton = ({ label = "Cargando la bienvenida" }: { label
       <ShimmerBlock className="mx-auto h-24 w-full max-w-sm rounded-2xl" />
       <ShimmerBlock className="mx-auto h-4 w-64 rounded-full" />
     </div>
-    <ShimmerBlock className="h-12 w-full rounded-[var(--radius-button)]" />
+    <ShimmerBlock className="h-[50px] w-full rounded-full" />
   </div>
 );

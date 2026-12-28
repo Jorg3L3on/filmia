@@ -1,16 +1,17 @@
 "use client";
 
 import type { RefObject } from "react";
-import { useState, useTransition } from "react";
-import { answerNever } from "@/app/actions/gusto";
+import { answerNever, type GustoActionResult } from "@/app/actions/gusto";
 import { StepHeader } from "@/components/onboarding/StepHeader";
+import { answerOr } from "@/lib/action-answer";
 import { cn } from "@/lib/cn";
 import { COMMON_ENTRIES, entryKey, entryLabel } from "@/lib/gusto/never-list";
+import { showActionError, TOAST_COPY } from "@/lib/toast-alerts";
 import { focusRing } from "@/lib/ui";
 
 type NeverStepProps = {
   value: ReadonlySet<string>;
-  onChange: (next: ReadonlySet<string>) => void;
+  onChange: (update: (current: ReadonlySet<string>) => ReadonlySet<string>) => void;
   headingRef: RefObject<HTMLHeadingElement | null>;
 };
 
@@ -20,25 +21,27 @@ type NeverStepProps = {
  * leaving the step or skipping it needs no extra save.
  */
 export const NeverStep = ({ value, onChange, headingRef }: NeverStepProps) => {
-  const [error, setError] = useState<string | null>(null);
-  const [, startTransition] = useTransition();
-
-  const toggle = (type: string, entryValue: string, key: string) => {
-    const on = !value.has(key);
-    const next = new Set(value);
-    if (on) next.add(key);
-    else next.delete(key);
-    onChange(next);
-    setError(null);
-    startTransition(async () => {
-      try {
-        const result = await answerNever(type, entryValue, on ? "confirm" : "remove");
-        if (!result.ok) throw new Error(result.error);
-      } catch {
-        onChange(value);
-        setError("No se guardó. Inténtalo otra vez.");
-      }
+  const mark = (key: string, on: boolean) =>
+    onChange((current) => {
+      const next = new Set(current);
+      if (on) next.add(key);
+      else next.delete(key);
+      return next;
     });
+
+  // Plain async, no transition: the next step never waits for a chip. A failure gives back this
+  // chip alone, not the others tapped meanwhile.
+  const toggle = async (type: string, entryValue: string, key: string) => {
+    const on = !value.has(key);
+    mark(key, on);
+    const result = await answerOr<GustoActionResult>(
+      () => answerNever(type, entryValue, on ? "confirm" : "remove"),
+      (error) => ({ ok: false, error }),
+    );
+    if (!result.ok) {
+      mark(key, !on);
+      showActionError({ title: TOAST_COPY.couldNotSave, description: result.error });
+    }
   };
 
   return (
@@ -46,18 +49,9 @@ export const NeverStep = ({ value, onChange, headingRef }: NeverStepProps) => {
       <StepHeader
         headingRef={headingRef}
         eyebrow="Opcional"
-        title={
-          <>
-            ¿Qué no ves <span className="text-accent">nunca</span>?
-          </>
-        }
-        lede="Lo que marques no aparecerá en Hoy ni en Para ti. Puedes cambiarlo cuando quieras en Perfil › Tu gusto."
+        title="¿Qué no ves nunca?"
+        lede="Lo que marques no aparecerá en Inicio ni en Para ti. Puedes cambiarlo cuando quieras en Perfil › Tu gusto."
       />
-      {error ? (
-        <p role="alert" className="rounded-xl border border-danger-line bg-danger-well px-3 py-2 text-sm text-danger">
-          {error}
-        </p>
-      ) : null}
       <div className="flex flex-wrap gap-2" role="group" aria-label="Lo que nunca ves">
         {COMMON_ENTRIES.map((entry) => {
           const key = entryKey(entry);
@@ -68,7 +62,7 @@ export const NeverStep = ({ value, onChange, headingRef }: NeverStepProps) => {
               role="checkbox"
               aria-checked={value.has(key)}
               className={cn("para-ti-option", focusRing)}
-              onClick={() => toggle(entry.type, entry.value, key)}
+              onClick={() => void toggle(entry.type, entry.value, key)}
             >
               {entryLabel(entry)}
             </button>

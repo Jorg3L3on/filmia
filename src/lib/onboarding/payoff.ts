@@ -22,6 +22,8 @@ export type PayoffCard = {
   /** «acaba a las 23:19» — only when a runtime is known. */
   endsAt: string | null;
   overflowMinutes: number;
+  /** Tonight's hour is already behind: «se pasa X min» would only be the length of the film (FIL-144). */
+  pastBedtime: boolean;
   night: boolean;
   nightEndsAt: string;
 };
@@ -35,15 +37,15 @@ export type PayoffPayload =
 export const PAYOFF_EMPTY_COPY: Record<PayoffEmptyKind, { title: string; description: string }> = {
   "no-platforms": {
     title: "Elige tus plataformas",
-    description: "Hoy solo muestra lo incluido en tus suscripciones de México. Puedes indicarlas en Perfil.",
+    description: "Inicio solo muestra lo incluido en tus suscripciones de México. Puedes indicarlas en Perfil.",
   },
   "empty-queue": {
     title: "Aún no hay nada en Quiero ver",
-    description: "Añade títulos desde Buscar o desde una ficha y Hoy elegirá por ti.",
+    description: "Añade títulos desde Buscar o desde una ficha e Inicio elegirá por ti.",
   },
   "nothing-on-platforms": {
     title: "Tu mazo está vacío",
-    description: "Hoy solo cuenta lo incluido en tus plataformas. Renta y compra no cuentan.",
+    description: "Inicio solo cuenta lo incluido en tus plataformas. Renta y compra no cuentan.",
   },
 };
 
@@ -91,6 +93,7 @@ export const pickPayoffCard = (decks: TonightDecks, now: Date): PayoffCard | nul
     reason: personal?.text ?? null,
     endsAt: top.runtimeMinutes ? top.fit.endsAt : null,
     overflowMinutes: top.fit.overflowMinutes,
+    pastBedtime: top.fit.remainingMinutes === 0,
     night,
     nightEndsAt: nightEndsLabel(now, decks.nightEnds),
   };

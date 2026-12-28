@@ -112,7 +112,7 @@ export const BedtimeDial = ({ value, onChange, initialTarget = "weekday" }: Bedt
 
   return (
     <div className="space-y-6">
-      <div role="tablist" aria-label="Qué noches" className="mx-auto flex w-fit items-center gap-1 rounded-full border border-white/10 bg-white/[0.05] p-1 backdrop-blur-xl">
+      <div role="tablist" aria-label="Qué noches" className="mx-auto flex w-fit items-center gap-1 rounded-full border border-white/15 bg-white/[0.05] p-1">
         {TARGETS.map((item) => (
           <button
             key={item}
@@ -121,8 +121,8 @@ export const BedtimeDial = ({ value, onChange, initialTarget = "weekday" }: Bedt
             aria-selected={target === item}
             onClick={() => setTarget(item)}
             className={cn(
-              "tab-transition rounded-full px-4 py-1.5 text-sm font-medium",
-              target === item ? "bg-accent text-ink shadow" : "text-fog hover:text-paper",
+              "tab-transition inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold",
+              target === item ? "vidrio vidrio-elegido" : "text-paper/80 hover:text-paper",
               focusRing,
             )}
           >
@@ -131,7 +131,7 @@ export const BedtimeDial = ({ value, onChange, initialTarget = "weekday" }: Bedt
         ))}
       </div>
 
-      <section className="bedtime-sky relative overflow-hidden rounded-3xl border border-white/10" style={skyStyle} aria-label="Hora a la que terminas de ver">
+      <section className="bedtime-sky relative overflow-hidden rounded-3xl border border-white/15" style={skyStyle} aria-label="Hora a la que terminas de ver">
         <div className="bedtime-stars" aria-hidden="true" />
         <div className="bedtime-moon" aria-hidden="true">
           <svg viewBox="0 0 24 24" className="size-9" fill="currentColor">
@@ -139,7 +139,7 @@ export const BedtimeDial = ({ value, onChange, initialTarget = "weekday" }: Bedt
           </svg>
         </div>
         <div className="relative z-10 flex flex-col items-center gap-1 px-4 pt-6 pb-3 text-center">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-paper/70">{BEDTIME_TARGET_LABEL[target]}</p>
+          <p className="text-sm font-medium text-paper/80">{BEDTIME_TARGET_LABEL[target]}</p>
           <p className="bedtime-value font-serif text-6xl leading-none tracking-tight text-paper" aria-live="polite" aria-atomic="true">
             <span key={current} className="bedtime-digits inline-block">
               {current}

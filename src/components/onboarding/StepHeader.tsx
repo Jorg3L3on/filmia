@@ -2,7 +2,6 @@
 
 import type { ReactNode, RefObject } from "react";
 import { cn } from "@/lib/cn";
-import { eyebrowClass } from "@/lib/ui";
 
 type StepHeaderProps = {
   eyebrow: string;
@@ -15,7 +14,7 @@ type StepHeaderProps = {
 
 export const StepHeader = ({ eyebrow, title, lede, headingRef, align = "left", size = "md" }: StepHeaderProps) => (
   <header className={cn("space-y-2", align === "center" && "text-center")}>
-    <p className={cn(eyebrowClass, "fade-up")}>{eyebrow}</p>
+    <p className="fade-up text-sm text-fog">{eyebrow}</p>
     <h1
       ref={headingRef}
       tabIndex={-1}
