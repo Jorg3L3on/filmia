@@ -34,10 +34,14 @@ type SearchRowMenuProps = {
   logDate: string | null;
   /** «Ver esta noche» is offered (not watched, not logging). */
   canPin: boolean;
+  /** Already out: «Vi esto» is offered. */
+  released?: boolean;
   /** This result is tonight's pin already. */
   pinned: boolean;
   onClose: () => void;
   onWatchlist: () => void;
+  /** Given: a tap on «En Quiero ver» takes it off. */
+  onRemoveWatchlist?: () => void;
   onWatched: () => void;
   onPin: () => void;
   onLists: () => void;
@@ -89,9 +93,11 @@ export const SearchRowMenu = ({
   logMode,
   logDate,
   canPin,
+  released = true,
   pinned,
   onClose,
   onWatchlist,
+  onRemoveWatchlist,
   onWatched,
   onPin,
   onLists,
@@ -163,23 +169,29 @@ export const SearchRowMenu = ({
   const { result, anchor } = target;
   const watched = status === "watched";
   const inWatchlist = status === "watchlist";
+  // «Quiero ver» adds, «En Quiero ver» takes off when the page allows it; watched films have neither.
+  const tapWatchlist = watched ? undefined : inWatchlist ? onRemoveWatchlist : onWatchlist;
   const items: ReactNode[] = [
     <MenuItem
       key="watchlist"
       label={inWatchlist ? "En Quiero ver" : "Quiero ver"}
       hint={watched ? null : watchlistHint}
       icon={<BookmarkIcon filled={inWatchlist} />}
-      disabled={inWatchlist || watched}
-      onSelect={onWatchlist}
-    />,
-    <MenuItem
-      key="watched"
-      label={logMode ? `Registrar vista · ${diaryDayLabel(logDate)}` : watched ? "La viste" : "Vi esto"}
-      icon={logMode || watched ? <CheckIcon /> : <EyeIcon />}
-      disabled={watched && !logMode}
-      onSelect={onWatched}
+      disabled={!tapWatchlist}
+      onSelect={() => tapWatchlist?.()}
     />,
   ];
+  if (released) {
+    items.push(
+      <MenuItem
+        key="watched"
+        label={logMode ? `Registrar vista · ${diaryDayLabel(logDate)}` : watched ? "La viste" : "Vi esto"}
+        icon={logMode || watched ? <CheckIcon /> : <EyeIcon />}
+        disabled={watched && !logMode}
+        onSelect={onWatched}
+      />,
+    );
+  }
   if (canPin) {
     items.push(
       <MenuItem
@@ -261,24 +273,26 @@ export const SearchRowMenu = ({
               type="button"
               className={cn("cine-cristal is-buscar press-scale", focusRing)}
               aria-pressed={inWatchlist}
-              aria-disabled={inWatchlist || watched || undefined}
-              onClick={inWatchlist || watched ? undefined : onWatchlist}
+              aria-disabled={!tapWatchlist || undefined}
+              onClick={tapWatchlist}
               data-peek-action="watchlist"
             >
               <BookmarkIcon filled={inWatchlist} />
               <span className="truncate">{inWatchlist ? "En Quiero ver" : "Quiero ver"}</span>
             </button>
-            <button
-              type="button"
-              className={cn("cine-cristal is-buscar press-scale", focusRing)}
-              aria-pressed={watched && !logMode}
-              aria-disabled={(watched && !logMode) || undefined}
-              onClick={watched && !logMode ? undefined : onWatched}
-              data-peek-action="watched"
-            >
-              {logMode || watched ? <CheckIcon /> : <EyeIcon />}
-              <span className="truncate">{logMode ? "Registrar vista" : watched ? "La viste" : "Vi esto"}</span>
-            </button>
+            {released ? (
+              <button
+                type="button"
+                className={cn("cine-cristal is-buscar press-scale", focusRing)}
+                aria-pressed={watched && !logMode}
+                aria-disabled={(watched && !logMode) || undefined}
+                onClick={watched && !logMode ? undefined : onWatched}
+                data-peek-action="watched"
+              >
+                {logMode || watched ? <CheckIcon /> : <EyeIcon />}
+                <span className="truncate">{logMode ? "Registrar vista" : watched ? "La viste" : "Vi esto"}</span>
+              </button>
+            ) : null}
           </div>
           <div className="-mx-2 mt-2.5 border-t border-white/10 pt-1.5">
             {canPin ? (
