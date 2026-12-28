@@ -10,7 +10,8 @@ import type { DiaryCalendarTitle } from "@/components/diary-types";
 import { Sheet, SheetHandle } from "@/components/Sheet";
 import { formatDaySheetParts } from "@/lib/dates";
 import { TitleKind } from "@/db/enums";
-import { focusRing } from "@/lib/ui";
+import { cn } from "@/lib/cn";
+import { focusRing, glassIconClass } from "@/lib/ui";
 
 type DayLogSheetProps = {
   open: boolean;
@@ -60,26 +61,16 @@ export const DayLogSheet = ({ open, isoDate, titles, onClose }: DayLogSheetProps
     >
       <div className="flex flex-col items-center px-5 pt-3">
         <SheetHandle />
-        <div className="flex w-full items-start justify-between gap-3 pt-1">
-          <div className="min-w-0 space-y-1">
-            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-fog">
-              Ese día
-            </p>
+        <div className="flex w-full items-center justify-between gap-3 pt-1">
+          <div className="min-w-0">
             <h2 id={titleDomId} className="min-w-0 font-serif text-xl text-paper sm:text-2xl">
               <span>{parts?.heading}</span>
-              <span className="text-accent"> · {parts?.countLabel}</span>
+              <span className="text-fog"> · {parts?.countLabel}</span>
             </h2>
           </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onClose}
-            aria-label="Cerrar"
-            className="h-9 w-9 shrink-0 px-0"
-          >
+          <button type="button" onClick={onClose} aria-label="Cerrar" className={cn(glassIconClass, "size-11")}>
             <CloseIcon />
-          </Button>
+          </button>
         </div>
       </div>
 

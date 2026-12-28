@@ -17,7 +17,7 @@ const HAND: Record<number, [number, number, number, number][]> = {
 
 /** The game's own drawing, large, for a ticket with no poster to show. */
 export const Dibujo = ({ id, className = "size-12" }: { id: string; className?: string }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" className={cn("relative text-[var(--accent-tint)] drop-shadow-[0_6px_14px_rgb(0_0_0/0.5)]", className)} aria-hidden="true">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" className={cn("relative text-paper drop-shadow-[0_6px_14px_rgb(0_0_0/0.5)]", className)} aria-hidden="true">
     {id === "mayor" ? (
       <path d="M7 10l5-5 5 5M7 14l5 5 5-5" />
     ) : id === "linea" ? (
@@ -78,7 +78,7 @@ const Imagen = ({ boleto }: { boleto: Boleto }) => {
 };
 
 const Flecha = ({ activo }: { activo: boolean }) => (
-  <span className={cn("grid size-[34px] shrink-0 place-items-center rounded-full", activo ? "btn-cristal" : "border border-white/[0.12] bg-white/[0.07] text-fog")} aria-hidden="true">
+  <span className={cn("grid size-[34px] shrink-0 place-items-center rounded-full", activo ? "vidrio vidrio-elegido" : "vidrio")} aria-hidden="true">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" className="size-[17px]">
       <path d="M9 6l6 6-6 6" />
     </svg>
@@ -104,7 +104,7 @@ const BoletoCard = ({ boleto, index }: { boleto: Boleto; index: number }) => (
       <span className="absolute inset-x-0 bottom-0 flex h-[72px] items-center gap-2 pl-3 pr-2.5">
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="line-clamp-2 font-serif text-[1.0625rem] font-semibold leading-[1.15] text-paper [overflow-wrap:anywhere]">{boleto.name}</span>
-          <span className="mt-0.5 truncate text-xs leading-4 text-[#aab1b9] tabular-nums">{boleto.linea}</span>
+          <span className="mt-0.5 truncate text-sm leading-[18px] text-[#b6bec5] tabular-nums">{boleto.linea}</span>
         </span>
         <Flecha activo={boleto.activo} />
       </span>

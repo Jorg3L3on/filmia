@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { DayLogSheet } from "@/components/DayLogSheet";
-import { EmptyState } from "@/components/EmptyState";
+import { DiaryEmpty } from "@/components/DiaryEmpty";
 import { SharedPoster } from "@/components/SharedPoster";
 import { PosterImage } from "@/components/PosterImage";
 import type { DiaryCalendarTitle } from "@/components/diary-types";
@@ -20,11 +20,7 @@ import {
 } from "@/lib/dates";
 import { dayCellOpensSheet, extraDayBadge } from "@/lib/diary-day";
 import { staggerStyle, useLongPress } from "@/lib/motion";
-import type { CatalogKindFilter } from "@/lib/catalog-href";
-import type { SeriesStatusFilter } from "@/lib/series";
-import type { CatalogSort } from "@/lib/catalog-href";
 import { focusRing } from "@/lib/ui";
-import type { Platform } from "@/db/enums";
 
 export type { DiaryCalendarTitle };
 
@@ -32,11 +28,6 @@ type DiaryCalendarProps = {
   titles: DiaryCalendarTitle[];
   month: string;
   selectedDay: string | null;
-  minePlatforms?: boolean;
-  seriesStatus?: SeriesStatusFilter;
-  kind?: CatalogKindFilter;
-  platforms?: Platform[];
-  sort?: CatalogSort | null;
   hasActiveFilters?: boolean;
   hasAnyTitles?: boolean;
   clearHref: string;
@@ -68,7 +59,7 @@ const DayCellPosters = ({ titles }: { titles: DiaryCalendarTitle[] }) => {
       ))}
       <div className="absolute inset-0 bg-gradient-to-t from-canvas-deep/80 via-transparent to-canvas-deep/20" />
       {badge ? (
-        <span className="absolute right-0.5 bottom-1.5 z-10 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold text-ink shadow-[0_2px_6px_rgba(0,0,0,0.45)]">
+        <span className="absolute right-0.5 bottom-1.5 z-10 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white/95 px-1 text-[14px] leading-none font-semibold tabular-nums text-[#14181d] shadow-[0_2px_6px_rgba(0,0,0,0.45)]">
           {badge}
         </span>
       ) : null}
@@ -94,16 +85,20 @@ export const DiaryCalendar = ({
   const sheetTitles = sheetDay ? (byDay.get(sheetDay) ?? []) : [];
 
   return (
-    <div className="space-y-5 px-0">
+    <div className="space-y-4">
+      {/* Above the month: under it the bar covered half of the message (01-18). */}
+      {monthTitles.length === 0 ? (
+        <DiaryEmpty month={month} hasActiveFilters={hasActiveFilters} hasAnyTitles={diaryHasTitles} clearHref={clearHref} />
+      ) : null}
       <section
-        className="glass-panel liquid-glass relative overflow-hidden rounded-2xl border p-2 sm:p-3"
+        className="vidrio-panel relative overflow-hidden p-2 sm:p-3"
         aria-label={`Calendario de ${monthName}`}
       >
         <div className="grid grid-cols-7 gap-1.5 px-0">
           {WEEKDAY_LABELS_SHORT.map((label) => (
             <p
               key={label}
-              className="px-1 pb-1 text-center text-caption font-medium uppercase tracking-[0.12em] text-mist"
+              className="pb-1 text-center text-[14px] font-medium leading-5 text-mist"
             >
               {label}
             </p>
@@ -126,32 +121,6 @@ export const DiaryCalendar = ({
             );
           })}
         </div>
-
-        {monthTitles.length === 0 ? (
-          <EmptyState
-            variant="historial"
-            title={
-              hasActiveFilters
-                ? "Nada con esos filtros"
-                : diaryHasTitles
-                  ? `Nada visto en ${monthName}`
-                  : "Tu historial está vacío"
-            }
-            description={
-              hasActiveFilters
-                ? "Prueba otra combinación o quita filtros."
-                : diaryHasTitles
-                  ? `Registra tu primera de ${monthName}.`
-                  : "Registra lo que viste y aparecerá en el mazo."
-            }
-            actionHref={
-              hasActiveFilters
-                ? clearHref
-                : `/buscar?fecha=${month}-01&destino=visto`
-            }
-            actionLabel={hasActiveFilters ? "Quitar filtros" : "Buscar título"}
-          />
-        ) : null}
       </section>
 
       <DayLogSheet
@@ -193,10 +162,10 @@ const CalendarDayCell = ({
 
   const dateLabel = formatWatchedDate(isoDateToUtcNoon(cell.isoDate), "long");
   const countLabel =
-    titles.length === 1 ? "1 visionado" : `${titles.length} visionados`;
+    titles.length === 1 ? "1 título visto" : `${titles.length} títulos vistos`;
   const ariaLabel = [
     dateLabel,
-    hasEntries ? countLabel : "sin visionados",
+    hasEntries ? countLabel : "sin títulos vistos",
     isToday ? "hoy" : null,
     opensSheet ? "abrir hoja del día" : null,
   ]
@@ -208,8 +177,9 @@ const CalendarDayCell = ({
     focusRing,
     "calendar-cell",
     !cell.inMonth && "opacity-40",
-    selected && "ring-2 ring-accent",
-    isToday && !hasEntries && !selected && "ring-1 ring-accent/40",
+    "diario-dia",
+    isToday && "is-hoy",
+    selected && "is-elegido",
   );
 
   const inner = (
@@ -217,11 +187,11 @@ const CalendarDayCell = ({
       {hasEntries ? <DayCellPosters titles={titles} /> : null}
       <span
         className={cn(
-          "absolute top-1 left-1 z-10 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-medium",
+          "absolute top-1 left-1 z-10 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[14px] font-medium leading-none tabular-nums",
           isToday
-            ? "bg-accent font-bold text-ink shadow-glow"
+            ? "bg-white/95 font-bold text-[#14181d]"
             : hasEntries
-              ? "bg-canvas/80 text-paper"
+              ? "bg-[rgb(10_12_15/0.78)] text-paper"
               : "text-mist",
         )}
       >

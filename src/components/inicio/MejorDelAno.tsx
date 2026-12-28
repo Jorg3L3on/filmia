@@ -22,7 +22,7 @@ const Ordenar = ({ className }: { className?: string }) => (
   </svg>
 );
 
-const eyebrow = "flex items-center gap-1.5 text-[11px] font-semibold uppercase leading-4 tracking-[0.16em] text-cine";
+const eyebrow = "flex items-center gap-1.5 text-sm font-medium leading-5 text-paper/85";
 const buttonBase = "press-scale inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold text-paper";
 
 /**
@@ -84,7 +84,7 @@ export const MejorDelAno = ({ mejor }: { mejor: Mejor }) => {
             <span id="inicio-mejor" role="heading" aria-level={2} className="font-serif text-[1.75rem] font-semibold leading-[1.02] tracking-[-0.02em] text-balance text-paper">
               {mejor.title}
             </span>
-            <span className="text-[0.8125rem] leading-4 text-[#dfe3e7] tabular-nums">{mejor.line}</span>
+            <span className="text-sm leading-5 text-[#dfe3e7] tabular-nums">{mejor.line}</span>
           </span>
         </span>
         <span className="mt-5 flex items-start gap-1 pb-[22px]" aria-hidden="true">
@@ -93,15 +93,15 @@ export const MejorDelAno = ({ mejor }: { mejor: Mejor }) => {
               <span className="block aspect-[2/3] overflow-hidden rounded-[5px] shadow-[0_6px_12px_-6px_#000]">
                 <PosterImage name="" posterPath={lugar.film.posterPath} sizes="31px" tmdbSize="w185" ratio="fill" />
               </span>
-              <span className="absolute inset-x-0 -bottom-[17px] text-center font-serif text-[11.5px] font-semibold leading-4 tabular-nums text-[#c9ced4]">{lugar.rank}</span>
+              <span className="absolute inset-x-0 -bottom-[17px] text-center font-serif text-sm font-semibold leading-4 tabular-nums text-[#c9ced4]">{lugar.rank}</span>
             </span>
           ))}
           {mejor.mas > 0 ? (
-            <span className="mejor-hueco flex aspect-[2/3] min-w-0 flex-1 max-w-[31px] items-center justify-center rounded-[5px] font-serif text-[11px] font-semibold tabular-nums text-cine">+{mejor.mas}</span>
+            <span className="mejor-hueco flex aspect-[2/3] min-w-0 flex-1 max-w-[31px] items-center justify-center rounded-[5px] font-serif text-sm font-semibold tabular-nums text-paper">+{mejor.mas}</span>
           ) : null}
         </span>
       </Link>
-      {mejor.invitacion ? <p className="relative px-4 pt-1 text-[0.8125rem] leading-4 text-[#dfe3e7]">{mejor.invitacion}</p> : null}
+      {mejor.invitacion ? <p className="relative px-4 pt-1 text-sm leading-5 text-[#dfe3e7]">{mejor.invitacion}</p> : null}
       <div className="relative flex gap-2.5 px-4 pb-4 pt-3.5">
         <Link href={mejor.addHref} className={cn(buttonBase, "btn-cristal flex-1", focusRing)}>
           <Mas className="size-4" />

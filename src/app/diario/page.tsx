@@ -1,9 +1,10 @@
+import "./diario.css";
 import { Suspense } from "react";
 import { CatalogFilters } from "@/components/CatalogFilters";
 import { DiaryCalendar } from "@/components/DiaryCalendar";
+import { DiaryEmpty } from "@/components/DiaryEmpty";
 import { DiaryStrip } from "@/components/DiaryStrip";
 import { DiaryViewHeader } from "@/components/DiaryViewHeader";
-import { EmptyState } from "@/components/EmptyState";
 import {
   MinePlatformsEmpty,
   MinePlatformsSetupCta,
@@ -26,6 +27,7 @@ import {
   parseMonthParam,
   titlesInMonth,
 } from "@/lib/dates";
+import { clampDiaryMonth } from "@/lib/diary-month";
 import { DIARY_HISTORIAL_PATH } from "@/lib/diary-picks";
 import { HISTORIAL_DEFAULT_VIEW, type DeckViewMode } from "@/lib/diary-view";
 import {
@@ -64,7 +66,7 @@ export default function DiarioPage({
   searchParams: Promise<DiarioSearchParams>;
 }) {
   return (
-    <div className="space-y-6">
+    <div className="diario space-y-6">
       <PageHeader title="Tu diario" backHref="/perfil" backLabel="Volver a Perfil" />
       <Suspense fallback={<DiaryBodySkeleton mode="calendar" label="Cargando tu diario" />}>
         <HistorialHome searchParams={searchParams} />
@@ -85,7 +87,8 @@ const HistorialHome = async ({
   const kindFilter = parseKindFilter(params.kind);
   const platforms = parsePlatformFilters(params.platform);
   const sort = parseCatalogOrder(params.sort);
-  const requestedMonth = parseMonthParam(params.month);
+  // The diary goes forward only up to the current month, whatever the address or a wrong date says.
+  const requestedMonth = clampDiaryMonth(parseMonthParam(params.month));
   const explicitMonth = hasExplicitMonthParam(params.month);
   const canScopeMonth = !minePlatforms && platforms.length === 0;
   const titleFilters = {
@@ -113,7 +116,7 @@ const HistorialHome = async ({
       getLatestWatchedMonth(titleFilters),
       getUserStreamingPlatforms(),
     ]);
-    month = latestWatchedMonth ?? requestedMonth;
+    month = latestWatchedMonth ? clampDiaryMonth(latestWatchedMonth) : requestedMonth;
     watchedTitles = await getTitles({ ...titleFilters, watchedMonth: month });
   } else {
     [watchedTitles, userPlatforms] = await Promise.all([
@@ -134,7 +137,7 @@ const HistorialHome = async ({
   if (!canScopeMonth) {
     month = explicitMonth
       ? requestedMonth
-      : latestMonthWithEntries(titles, requestedMonth);
+      : clampDiaryMonth(latestMonthWithEntries(titles, requestedMonth));
   }
   const selectedDay = parseDayParam(params.day, month);
   const monthTitles = titlesInMonth(titles, month);
@@ -145,8 +148,7 @@ const HistorialHome = async ({
     minePlatforms ||
     Boolean(seriesStatus) ||
     kindFilter !== "ALL" ||
-    platforms.length > 0 ||
-    Boolean(sort);
+    platforms.length > 0;
   const queryExtra = {
     kind: kindFilter,
     platforms,
@@ -202,6 +204,8 @@ const HistorialHome = async ({
         kind={kindFilter}
         platforms={platforms}
         sort={sort ?? undefined}
+        // Calendario and Tira go by date: another order would do nothing there (01-4).
+        showSort={view === "deck" || view === "grid"}
       />
 
       <div className="diary-stage space-y-5">
@@ -222,11 +226,6 @@ const HistorialHome = async ({
                 titles={monthTitles}
                 month={month}
                 selectedDay={selectedDay}
-                minePlatforms={minePlatforms}
-                seriesStatus={seriesStatus}
-                kind={kindFilter}
-                platforms={platforms}
-                sort={sort}
                 hasActiveFilters={hasActiveFilters}
                 hasAnyTitles={hasAnyTitles}
                 clearHref={clearHref}
@@ -242,27 +241,13 @@ const HistorialHome = async ({
               hasFilters={Boolean(seriesStatus)}
             />
           </>
-        ) : titles.length === 0 ? (
-          <EmptyState
-            variant="historial"
-            title={
-              hasActiveFilters
-                ? "Nada con esos filtros"
-                : "Tu historial está vacío"
-            }
-            description={
-              hasActiveFilters
-                ? "Prueba otra combinación o quita filtros. El estado de serie ignora películas."
-                : "Registra lo que viste y aparecerá en el mazo."
-            }
-            actionHref={hasActiveFilters ? clearHref : "/buscar?destino=visto"}
-            actionLabel={hasActiveFilters ? "Quitar filtros" : "Buscar título"}
-          />
+        ) : monthTitles.length === 0 ? (
+          <DiaryEmpty month={month} hasActiveFilters={hasActiveFilters} hasAnyTitles={hasAnyTitles} clearHref={clearHref} />
         ) : (
           <>
             <MissingStreamingDataNote count={catalog.missingCache} />
             <TitleDeckView
-              titles={monthTitles.length > 0 ? monthTitles : titles}
+              titles={monthTitles}
               mode={view}
               showToggle={false}
               userPlatforms={userPlatforms}
