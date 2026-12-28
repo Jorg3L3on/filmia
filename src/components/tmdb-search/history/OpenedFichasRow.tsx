@@ -183,7 +183,7 @@ export const OpenedFichasRow = ({ fichas }: { fichas: RecentFicha[] }) => {
                   <PosterImage name={ficha.name} posterPath={ficha.posterPath} sizes={ARRIVAL_POSTER.sizes} tmdbSize={ARRIVAL_POSTER.tmdbSize} className="rounded-xl" />
                 </span>
                 <span className={captionClass}>{ficha.name}</span>
-                <span className={subcaptionClass} suppressHydrationWarning>
+                <span className={cn(subcaptionClass, "whitespace-normal")} suppressHydrationWarning>
                   {relativeTimeEs(ficha.openedAt)}
                 </span>
               </Link>

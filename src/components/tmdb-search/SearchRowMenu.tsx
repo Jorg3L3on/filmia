@@ -240,7 +240,7 @@ export const SearchRowMenu = ({
 
   if (peek) {
     return createPortal(
-      <div className="search-menu fixed inset-0 z-[80]" data-search-peek {...ownGesture}>
+      <div className="search-menu fixed inset-0 z-[80] select-none [-webkit-touch-callout:none]" data-search-peek {...ownGesture}>
         {scrim}
         <div
           ref={liftRef}
@@ -300,7 +300,7 @@ export const SearchRowMenu = ({
   }
 
   return createPortal(
-    <div className="search-menu fixed inset-0 z-[80]" {...ownGesture}>
+    <div className="search-menu fixed inset-0 z-[80] select-none [-webkit-touch-callout:none]" {...ownGesture}>
       {scrim}
       {lifted ? (
         <div

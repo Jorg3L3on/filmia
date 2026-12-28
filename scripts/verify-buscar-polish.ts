@@ -66,6 +66,11 @@ const reduced = css.slice(css.indexOf(".buscar-shiny {"));
 assert(/prefers-reduced-motion: reduce\)\s*\{\s*\.buscar-shiny/.test(reduced), "Reduced motion stops the shiny text");
 assert(/prefers-reduced-motion: reduce\)\s*\{\s*\.buscar-entra,\s*\.buscar-vistazo\s*\{\s*animation: none/.test(css), "Reduced motion: the wall and the peek sheet appear in place");
 assert(/\.search-menu-panel\s*\{\s*animation: none/.test(reduced), "Reduced motion keeps the held-row menu still");
+assert(
+  (read("src/components/tmdb-search/SearchRowMenu.tsx").match(/search-menu fixed inset-0 z-\[80\] select-none/g) ?? []).length === 2 &&
+    read("src/components/tmdb-search/SearchRowMenu.tsx").includes("pressedInsideRef"),
+  "The hold that opens the menu selects nothing on iPhone and presses nothing when the finger lifts (FIL-149)",
+);
 assert(read("docs/motion.md").includes("buscar-filtro") && read("docs/motion.md").includes("buscar-vistazo"), "docs/motion.md documents the Buscar wall");
 
 // FIL-I22 · Buscar pulido (canvas https://claude.ai/artifact/FmK4trqhXrqydNESCz71aT).

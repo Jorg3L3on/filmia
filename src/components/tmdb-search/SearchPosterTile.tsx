@@ -104,7 +104,8 @@ export const SearchFactsBlock = ({
     result.year ? String(result.year) : null,
     TITLE_KIND_LABEL[result.kind],
     facts?.genre ?? null,
-    formatRuntime(facts?.runtimeMinutes ?? null),
+    // «2 h 49 min» stays in one piece when the line wraps.
+    formatRuntime(facts?.runtimeMinutes ?? null)?.replaceAll(" ", "\u00a0"),
   ].filter(Boolean);
   const mine = facts?.watched?.rating ?? null;
   return (
