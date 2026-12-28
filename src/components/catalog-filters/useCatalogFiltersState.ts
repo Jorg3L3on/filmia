@@ -94,7 +94,7 @@ export const useCatalogFiltersState = ({
     minePlatforms,
   });
 
-  const handleSortSelect = (nextSort: CatalogSort) => {
+  const handleSortSelect = (nextSort: CatalogSort | null) => {
     router.push(hrefFor({ ...applied, sort: nextSort }));
   };
 

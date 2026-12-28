@@ -17,7 +17,7 @@ export const CoverflowIndicators = ({
         key={title.id}
         className={cn(
           "h-1.5 rounded-full",
-          index === activeIndex ? "w-4 bg-accent" : "w-1.5 bg-chrome",
+          index === activeIndex ? "w-4 bg-white" : "w-1.5 bg-chrome",
         )}
       />
     ))}

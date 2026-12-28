@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useSyncExternalStore, useTransition } from "react";
+import { useSyncExternalStore, useTransition } from "react";
 import { setFilmiaListFollow } from "./actions";
 import { answerOr } from "@/lib/action-answer";
+import { showActionError, TOAST_COPY } from "@/lib/toast-alerts";
 
 /**
  * «Seguir» lives in two places on a Filmia list (the header, and the «⋯» menu once the header has
@@ -27,21 +28,19 @@ export const useFilmiaListFollow = (slug: string, initial: boolean) => {
     () => values.get(slug) ?? initial,
     () => initial,
   );
-  const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const toggle = () => {
-    const next = !following;
-    setError(null);
+  const save = (next: boolean) =>
     startTransition(async () => {
       const result = await answerOr(() => setFilmiaListFollow(slug, next), (error) => ({ ok: false as const, error }));
       if (!result.ok) {
-        setError(result.error);
+        // In the toast, not beside the button: there it pushed «⋯» off the phone.
+        showActionError({ title: TOAST_COPY.couldNotSave, description: result.error, retry: () => save(next) });
         return;
       }
       set(slug, result.following);
     });
-  };
+  const toggle = () => save(!following);
 
-  return { following, pending, error, toggle };
+  return { following, pending, toggle };
 };

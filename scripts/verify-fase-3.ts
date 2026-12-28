@@ -337,18 +337,18 @@ const run = () => {
   );
 
 
-  const listasError = read("src/app/listas/error.tsx");
+  const listasError = read("src/app/listas/ListasErrorPanel.tsx");
   assert(
-    listasError.includes("danger-well") &&
+    listasError.includes("vidrio-panel") &&
       listasError.includes('variant="secondary"') &&
       listasError.includes("Reintentar"),
-    "Listas error uses danger-well + secondary Reintentar",
+    "Listas errors use the glass panel, Reintentar and a way out (FIL-146)",
   );
   assert(
-    read("src/app/listas/[id]/error.tsx").includes("danger-well") &&
-      read("src/app/listas/[id]/error.tsx").includes('variant="secondary"') &&
-      read("src/app/listas/[id]/error.tsx").includes("Reintentar"),
-    "Lista detail error uses danger-well + secondary Reintentar",
+    ["src/app/listas/error.tsx", "src/app/listas/[id]/error.tsx", "src/app/listas/[id]/editar/error.tsx"].every((file) =>
+      read(file).includes("<ListasErrorPanel"),
+    ),
+    "The three Listas errors share one panel",
   );
   const listsSkeletons = read("src/components/PageSkeletons.tsx");
   assert(
@@ -371,11 +371,10 @@ const run = () => {
     addCta.includes("SheetHandle") &&
       addCta.includes("sm:hidden") &&
       addCta.includes("CloseIcon") &&
-      addCta.includes("card-physics") &&
       addCta.includes("press-scale") &&
       addCta.includes("var(--duration-hover)") &&
-      addCta.includes("danger-well"),
-    "Agregar CTA sheet matches MarkWatched chrome + hover/press + danger-well",
+      addCta.includes("vidrio-aviso"),
+    "Agregar CTA sheet: handle, glass ✕, press, and errors in the shared notice (FIL-146)",
   );
   const pageHeader = read("src/components/PageHeader.tsx");
   assert(
@@ -449,13 +448,6 @@ const run = () => {
   );
   console.log("✓ Fase 3 Perfil lote: skeleton wells, error well, press/hover on logout/forms/chips");
 
-  const editListError = read("src/app/listas/[id]/editar/error.tsx");
-  assert(
-    editListError.includes("danger-well") &&
-      editListError.includes('variant="secondary"') &&
-      editListError.includes("Reintentar"),
-    "Editar lista error uses danger-well + secondary Reintentar",
-  );
   const editSkeletons = read("src/components/PageSkeletons.tsx");
   assert(
     editSkeletons.includes("EditListBodySkeleton") &&

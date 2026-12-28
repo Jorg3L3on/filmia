@@ -36,21 +36,21 @@ export const FilmiaListHeader = ({ list, nav }: { list: FilmiaListView; nav?: Re
         </div>
       ) : null}
 
-      {nav ? <div className="mb-6 flex items-center justify-between gap-3">{nav}</div> : null}
+      {nav ? <div className="mb-6 flex min-w-0 items-center justify-between gap-3">{nav}</div> : null}
 
       <div className="flex items-center gap-2">
         <span
           aria-hidden="true"
-          className={cn("grid size-5 shrink-0 place-items-center rounded-full text-[10px] font-bold", said ? "bg-white/15 text-paper" : "bg-accent text-ink")}
+          className={"grid size-5 shrink-0 place-items-center rounded-full bg-white/15 text-[10px] font-bold text-paper"}
         >
           {said ? initials(list.saidBy!) : "F"}
         </span>
-        <p className="truncate text-[11px] font-semibold tracking-[0.16em] text-paper/80 uppercase">{attributionLabel(list)}</p>
+        <p className="truncate text-sm font-semibold text-paper/85">{attributionLabel(list)}</p>
       </div>
       <h1 className="mt-2.5 font-serif text-[2rem] leading-[1.02] tracking-[-0.015em] text-paper [text-wrap:balance] sm:text-6xl">{list.name}</h1>
       {list.description ? <ClampedDescription text={list.description} className="mt-2.5 max-w-xl sm:mt-3" /> : null}
 
-      <div className="mt-3 flex items-center gap-3 text-[13px] text-fog sm:mt-4">
+      <div className="mt-3 flex items-center gap-3 text-sm text-fog sm:mt-4">
         <span className="flex items-center gap-2 whitespace-nowrap" data-part="filmia-list-seen">
           <ProgressRing value={total ? seen / total : 0} />
           <span className="tabular-nums">
@@ -76,7 +76,7 @@ const ProgressRing = ({ value }: { value: number }) => {
   return (
     <svg aria-hidden width="18" height="18" viewBox="0 0 18 18" className="-rotate-90">
       <circle cx="9" cy="9" r={r} fill="none" stroke="currentColor" strokeOpacity="0.18" strokeWidth="2.5" />
-      <circle cx="9" cy="9" r={r} fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - value)} />
+      <circle cx="9" cy="9" r={r} fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - value)} />
     </svg>
   );
 };

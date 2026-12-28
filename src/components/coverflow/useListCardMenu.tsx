@@ -1,15 +1,14 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { removeTitleFromList } from "@/app/actions/lists";
+import { useState } from "react";
 import { ListCardMenu } from "@/components/coverflow/ListCardMenu";
 import type { CoverflowTitle } from "@/components/coverflow/types";
-import { showToast } from "@/lib/toast";
-import { retryAfterRevert, showActionError, TOAST_COPY, toastPoster } from "@/lib/toast-alerts";
+import { removeFromListWithUndo } from "@/lib/list-remove-toast";
+import { toastPoster } from "@/lib/toast-alerts";
 
 /**
  * List deck card menu (hold the hero or tap «⋯»): Ver ficha · Mover · Quitar de la lista.
- * Quitar is optimistic — hides the card, toasts, and restores it if the server call fails.
+ * Quitar is optimistic: hides the card, says so with «Deshacer», and restores it if the save fails.
  * Disabled (no handler, no sheet) without a `listId` — automatic lists can't be edited.
  */
 export const useListCardMenu = ({
@@ -24,7 +23,6 @@ export const useListCardMenu = ({
   onRestore: (titleId: string) => void;
 }) => {
   const [menuTitle, setMenuTitle] = useState<CoverflowTitle | null>(null);
-  const [, startTransition] = useTransition();
   const active = enabled && Boolean(listId);
 
   const handleRemove = (title: CoverflowTitle) => {
@@ -32,28 +30,13 @@ export const useListCardMenu = ({
       return;
     }
     setMenuTitle(null);
-    const poster = toastPoster(title.posterPath);
-    const removed = () => showToast({ title: TOAST_COPY.removedList, description: title.name, poster });
-    onHide(title.id);
-    removed();
-    startTransition(async () => {
-      try {
-        await removeTitleFromList(listId, title.id);
-      } catch {
-        onRestore(title.id);
-        showActionError({
-          title: TOAST_COPY.couldNotRemove,
-          poster,
-          retry: async () => {
-            await retryAfterRevert(
-              () => onHide(title.id),
-              () => onRestore(title.id),
-              () => removeTitleFromList(listId, title.id),
-            );
-            removed();
-          },
-        });
-      }
+    void removeFromListWithUndo({
+      listId,
+      titleId: title.id,
+      name: title.name,
+      poster: toastPoster(title.posterPath),
+      hide: () => onHide(title.id),
+      show: () => onRestore(title.id),
     });
   };
 

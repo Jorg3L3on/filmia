@@ -5,7 +5,7 @@ import { unstable_rethrow, useRouter } from "next/navigation";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { cn } from "@/lib/cn";
 import { showToast } from "@/lib/toast";
-import { focusRing } from "@/lib/ui";
+import { buttonClass } from "@/lib/ui";
 import { actionErrorMessage } from "@/lib/use-optimistic-action";
 
 type DeleteCollectionButtonProps = {
@@ -106,8 +106,8 @@ export const DeleteCollectionButton = ({
         type="button"
         onClick={handleOpen}
         className={cn(
-          "press-scale group inline-flex h-11 min-h-11 items-center gap-2 rounded-full px-3 text-sm font-medium text-fog transition-colors duration-[var(--duration-hover)] hover:text-danger",
-          focusRing,
+          buttonClass({ variant: "danger" }),
+          "press-scale gap-2",
         )}
       >
         <TrashIcon className="size-4" />
