@@ -1,6 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
+import Link from "next/link";
 import { useActionState, useState, useTransition } from "react";
 import {
   createGroupAction,
@@ -14,45 +15,77 @@ import { ShareButton } from "@/components/share/ShareButton";
 import { QUINIELA_GROUP_NAME_MAX } from "@/lib/quinielas/group-limits";
 import { showToast } from "@/lib/toast";
 import { showActionError, TOAST_COPY } from "@/lib/toast-alerts";
-import { buttonClass, fieldClass } from "@/lib/ui";
 
 const initial: GroupActionState = { error: null };
 
-/** «Crear un grupo»: optional name, then the group's page with its link. */
-export const QuinielaGroupCreate = ({ ceremonyId, ownerFirstName }: { ceremonyId: string; ownerFirstName: string }) => {
-  const [state, action, pending] = useActionState(createGroupAction, initial);
-  return (
-    <form action={action} className="flex flex-col gap-3" data-quiniela-create>
-      <input type="hidden" name="ceremonyId" value={ceremonyId} />
-      <label className="flex flex-col gap-1.5 text-sm text-fog">
-        Nombre del grupo (opcional)
-        <input
-          name="name"
-          maxLength={QUINIELA_GROUP_NAME_MAX}
-          placeholder={`La quiniela de ${ownerFirstName}`}
-          className={fieldClass}
-          autoComplete="off"
-        />
-      </label>
-      {state.error ? (
-        <p role="alert" className="text-sm text-danger">
-          {state.error}
-        </p>
-      ) : null}
-      <button type="submit" disabled={pending} className={buttonClass({ size: "lg", pending, className: "bg-star hover:bg-star/90" })}>
-        {pending ? "Creando…" : "Crear grupo"}
+/** Without connection the call itself fails: it is an error to read here, not a broken page. The redirect after a save goes through. */
+const orOffline = async (run: () => Promise<GroupActionState>, error: string): Promise<GroupActionState> => {
+  try {
+    return await run();
+  } catch (thrown) {
+    unstable_rethrow(thrown);
+    return { error };
+  }
+};
+
+/** A new group: optional name, then its page with its link. Behind a button when there are groups already. */
+export const QuinielaGroupCreate = ({ ceremonyId, ownerFirstName, another }: { ceremonyId: string; ownerFirstName: string; another: boolean }) => {
+  const [open, setOpen] = useState(!another);
+  const [name, setName] = useState("");
+  const [state, action, pending] = useActionState(
+    (previous: GroupActionState, formData: FormData) =>
+      orOffline(() => createGroupAction(previous, formData), "No se creó el grupo. Revisa tu conexión e inténtalo otra vez."),
+    initial,
+  );
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="ex-vidrio ex-boton ex-toca" data-quiniela-another>
+        Crear otro grupo
       </button>
-    </form>
+    );
+  }
+  return (
+    <section aria-labelledby="nuevo-grupo" className={another ? "ex-tarjeta is-lisa qn-otro" : "ex-tarjeta"}>
+      <form action={action} className="qn-cuerpo" data-quiniela-create>
+        <h2 id="nuevo-grupo" className="ex-sf">
+          {another ? "Otro grupo" : "Tu grupo"}
+        </h2>
+        <input type="hidden" name="ceremonyId" value={ceremonyId} />
+        <label className="qn-campo">
+          Nombre (opcional)
+          <input
+            name="name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            maxLength={QUINIELA_GROUP_NAME_MAX}
+            placeholder={`La quiniela de ${ownerFirstName}`}
+            autoComplete="off"
+            autoFocus={another}
+          />
+        </label>
+        {state.error ? (
+          <p role="alert" className="qn-error">
+            {state.error}
+          </p>
+        ) : null}
+        <div className="qn-botones">
+          <button type="submit" disabled={pending} className="ex-cristal ex-boton ex-toca">
+            {pending ? "Creando…" : "Crear grupo"}
+          </button>
+        </div>
+      </form>
+    </section>
   );
 };
 
-/** The owner's invite: share or copy the link; «Nuevo enlace» retires the old one. */
+/** The owner's invite: share or copy the link; «Cambiar el enlace» retires the old one. */
 export const QuinielaGroupInvite = ({
   groupId,
   path,
   groupName,
   ceremonyId,
   ceremonyTitle,
+  withBallot,
 }: {
   groupId: string;
   path: string;
@@ -60,6 +93,8 @@ export const QuinielaGroupInvite = ({
   ceremonyId: string;
   /** «Quiniela del Óscar 2027». */
   ceremonyTitle: string;
+  /** The owner voted: their ballot goes along as an image. Without votes, the link alone. */
+  withBallot: boolean;
 }) => {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
@@ -77,48 +112,47 @@ export const QuinielaGroupInvite = ({
   const regenerate = () =>
     startTransition(async () => {
       const next = await regenerateGroupLinkAction(groupId).catch(() => null);
-      setConfirming(false);
       if (!next) {
-        showActionError({ title: "No se pudo cambiar el enlace" });
+        showActionError({ title: "No se pudo cambiar el enlace", description: "El de antes sigue sirviendo." });
         return;
       }
+      setConfirming(false);
       showToast({ title: "Enlace nuevo", description: "El anterior ya no sirve." });
       router.refresh();
     });
 
   return (
-    <div className="flex flex-col gap-3" data-quiniela-invite>
-      <p className="truncate rounded-xl border border-chrome bg-well px-3 py-2 font-mono text-xs text-fog" data-invite-link={path}>
-        {path}
-      </p>
-      <div className="flex gap-2.5">
+    <div className="qn-confirma" data-quiniela-invite data-invite-link={path}>
+      <div className="qn-botones">
         <ShareButton
           path={path}
-          imagePath={`/extras/quinielas/${ceremonyId}/imagen`}
+          imagePath={withBallot ? `/extras/quinielas/${ceremonyId}/imagen` : null}
           fileName={`quiniela-${ceremonyId}.png`}
           title={groupName}
           text={`Te reto en Filmia: ${ceremonyTitle}, «${groupName}».`}
-          className={buttonClass({ size: "lg", className: "flex-1 bg-star hover:bg-star/90" })}
+          className="ex-cristal ex-boton ex-toca"
         >
           Invitar
         </ShareButton>
-        <button type="button" onClick={copy} className={buttonClass({ variant: "ghost", size: "lg", className: "border border-chrome" })}>
+        <button type="button" onClick={copy} className="ex-vidrio ex-boton ex-toca">
           Copiar enlace
         </button>
       </div>
       {confirming ? (
-        <div className="flex flex-wrap items-center gap-2 text-sm text-fog" role="group" aria-label="Cambiar el enlace">
-          <span>El enlace anterior dejará de servir.</span>
-          <button type="button" onClick={regenerate} disabled={pending} className={buttonClass({ size: "sm" })}>
-            {pending ? "Cambiando…" : "Cambiar enlace"}
-          </button>
-          <button type="button" onClick={() => setConfirming(false)} className={buttonClass({ variant: "ghost", size: "sm" })}>
-            Cancelar
-          </button>
+        <div className="qn-confirma" role="group" aria-label="Cambiar el enlace">
+          <p className="qn-dice">El enlace de antes dejará de servir. Quien ya entró se queda.</p>
+          <div className="qn-botones">
+            <button type="button" onClick={regenerate} disabled={pending} className="ex-cristal ex-boton is-chico ex-toca">
+              {pending ? "Cambiando…" : "Cambiar enlace"}
+            </button>
+            <button type="button" onClick={() => setConfirming(false)} disabled={pending} className="ex-vidrio ex-boton is-chico ex-toca">
+              Cancelar
+            </button>
+          </div>
         </div>
       ) : (
-        <button type="button" onClick={() => setConfirming(true)} className="self-start text-sm text-fog underline-offset-2 hover:text-paper hover:underline">
-          Nuevo enlace
+        <button type="button" onClick={() => setConfirming(true)} className="qn-callado">
+          Cambiar el enlace
         </button>
       )}
     </div>
@@ -132,32 +166,44 @@ export const QuinielaGroupLeave = ({ groupId, owner }: { groupId: string; owner:
   const [error, setError] = useState<string | null>(null);
   const run = () =>
     startTransition(async () => {
-      const result = await (owner ? deleteGroupAction(groupId) : leaveGroupAction(groupId));
+      const result = await orOffline(
+        () => (owner ? deleteGroupAction(groupId) : leaveGroupAction(groupId)),
+        `${owner ? "El grupo no se borró" : "Sigues en el grupo"}. Revisa tu conexión e inténtalo otra vez.`,
+      );
       setError(result.error);
     });
   const label = owner ? "Borrar el grupo" : "Salir del grupo";
+  if (!confirming) {
+    return (
+      <button type="button" onClick={() => setConfirming(true)} className="qn-callado">
+        {label}
+      </button>
+    );
+  }
   return (
-    <div className="flex flex-col gap-2">
-      {confirming ? (
-        <div className="flex flex-wrap items-center gap-2 text-sm text-fog" role="group" aria-label={label}>
-          <span>{owner ? "Se borra para todos." : "Puedes volver con el enlace."}</span>
-          <button type="button" onClick={run} disabled={pending} className={buttonClass({ variant: "danger", size: "sm" })}>
-            {pending ? "…" : label}
-          </button>
-          <button type="button" onClick={() => setConfirming(false)} className={buttonClass({ variant: "ghost", size: "sm" })}>
-            Cancelar
-          </button>
-        </div>
-      ) : (
-        <button type="button" onClick={() => setConfirming(true)} className="self-start text-sm text-fog underline-offset-2 hover:text-paper hover:underline">
-          {label}
-        </button>
-      )}
+    <div className="qn-confirma" role="group" aria-label={label}>
+      <p className="qn-dice">{owner ? "Se borra para todos y no se puede deshacer. Los votos de cada quien se quedan." : "Puedes volver a entrar con el enlace."}</p>
       {error ? (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="qn-error">
           {error}
         </p>
       ) : null}
+      <div className="qn-botones">
+        <button type="button" onClick={run} disabled={pending} className="ex-cristal ex-boton is-chico ex-toca">
+          {pending ? (owner ? "Borrando…" : "Saliendo…") : label}
+        </button>
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => {
+            setConfirming(false);
+            setError(null);
+          }}
+          className="ex-vidrio ex-boton is-chico ex-toca"
+        >
+          Cancelar
+        </button>
+      </div>
     </div>
   );
 };
@@ -167,25 +213,28 @@ export const QuinielaGroupJoin = ({ token }: { token: string }) => {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   return (
-    <div className="flex w-full flex-col gap-2">
+    <>
+      {error ? (
+        <p role="alert" className="qn-error">
+          {error}
+        </p>
+      ) : null}
       <button
         type="button"
         disabled={pending}
         onClick={() =>
           startTransition(async () => {
-            const result = await joinGroupAction(token);
+            const result = await orOffline(() => joinGroupAction(token), "No entraste al grupo. Revisa tu conexión e inténtalo otra vez.");
             setError(result.error);
           })
         }
-        className={buttonClass({ size: "lg", pending, className: "w-full bg-star hover:bg-star/90" })}
+        className="ex-cristal ex-boton ex-toca"
       >
         {pending ? "Entrando…" : "Entrar al grupo"}
       </button>
-      {error ? (
-        <p role="alert" className="text-sm text-danger">
-          {error}
-        </p>
-      ) : null}
-    </div>
+      <Link href="/extras/quinielas" className="ex-vidrio ex-boton ex-toca">
+        Ahora no
+      </Link>
+    </>
   );
 };

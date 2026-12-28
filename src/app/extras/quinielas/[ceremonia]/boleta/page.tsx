@@ -1,11 +1,13 @@
 import { notFound } from "next/navigation";
 import { NavLabel } from "@/components/NavOriginTracker";
+import { Marco } from "@/components/quinielas/Marco";
 import { QuinielaBallotSummary } from "@/components/quinielas/QuinielaBallotSummary";
 import { QuinielaSoon } from "@/components/quinielas/QuinielaSoon";
-import { loadBallot } from "@/lib/quinielas/ballot-load";
-import { getCeremony } from "@/lib/quinielas/ceremonies";
+import { loadBallot, loadCategories } from "@/lib/quinielas/ballot-load";
+import { getCeremony, quinielaToday } from "@/lib/quinielas/ceremonies";
 import { ceremonyInfo } from "@/lib/quinielas/hub-core";
-import { formatClose } from "@/lib/quinielas/view";
+import { getWinners, winnerIds } from "@/lib/quinielas/store";
+import { ballotPosters, formatClose } from "@/lib/quinielas/view";
 import { requireUserId } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -21,20 +23,24 @@ export default async function BoletaPage({ params }: { params: Promise<{ ceremon
   }
   const ceremony = ceremonyInfo(file);
   const { season, categories, votes } = await loadBallot(userId, file.id);
+  const winners = season.phase === "cerrada" ? await getWinners(file.id) : {};
+  const closed = season.phase === "pronto" || categories.length === 0;
+  const nominees = closed ? ((await loadCategories(file.id)) ?? []) : categories;
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col">
+    <Marco fondo={ballotPosters(nominees, 1)[0]}>
       <NavLabel label="Tu boleta" />
-      {season.phase === "pronto" || categories.length === 0 ? (
-        <QuinielaSoon ceremony={ceremony} nominationsOn={file.nominationsOn} />
+      {closed ? (
+        <QuinielaSoon ceremony={ceremony} dates={file} today={quinielaToday()} categories={nominees} />
       ) : (
         <QuinielaBallotSummary
           ceremony={ceremony}
           categories={categories}
           votes={votes}
+          winners={winnerIds(winners)}
           open={season.phase === "abierta"}
           closesLabel={season.closesAt ? formatClose(season.closesAt) : ""}
         />
       )}
-    </div>
+    </Marco>
   );
 }

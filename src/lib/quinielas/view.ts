@@ -100,6 +100,60 @@ const CLOSE_FORMAT = new Intl.DateTimeFormat("es-MX", {
 /** «domingo 10 de marzo, 5:00 p.m.» in Mexico City time. */
 export const formatClose = (closesAt: Date) => CLOSE_FORMAT.format(closesAt);
 
+const DAY_FORMAT = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "long", timeZone: "UTC" });
+
+/** «10 de enero» for a `YYYY-MM-DD` date. */
+export const dayLabel = (iso: string) => DAY_FORMAT.format(new Date(`${iso}T12:00:00Z`));
+
+/** Days from `today` to `iso`, negative once it passed. */
+export const daysUntil = (today: string, iso: string) =>
+  Math.round((Date.parse(`${iso}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
+
+/** Different posters of the ballot, in order: the art of its screens (FIL-137). */
+export const ballotPosters = (categories: readonly BallotCategory[], count = 5): string[] => {
+  const found = new Set<string>();
+  for (const category of categories) {
+    for (const { posterPath } of category.nominees) {
+      if (posterPath) found.add(posterPath);
+      if (found.size >= count) return [...found];
+    }
+  }
+  return [...found];
+};
+
+export type SoonState =
+  /** The nominees are not out yet. */
+  | "proxima"
+  /** Nominees out; the ballot is not open yet. */
+  | "nominadas"
+  /** The ceremony passed and its ballot never opened. */
+  | "pasada";
+
+export const soonState = (dates: { nominationsOn: string; ceremonyOn: string }, today: string): SoonState =>
+  today < dates.nominationsOn ? "proxima" : today > dates.ceremonyOn ? "pasada" : "nominadas";
+
+// ── The group's ballots (FIL-I51-13, FIL-137) ────────────────────────────
+
+export type GroupPick = {
+  nominee: BallotNominee;
+  /** Indexes in `members`. */
+  voters: number[];
+};
+
+/** Who chose what in a category: the most chosen first, ties in ballot order. */
+export const groupPicks = (category: BallotCategory, ballots: readonly Readonly<Record<string, string>>[]): GroupPick[] =>
+  category.nominees
+    .map((nominee) => ({
+      nominee,
+      voters: ballots.flatMap((ballot, index) => (ballot[category.id] === nominee.id ? [index] : [])),
+    }))
+    .filter((pick) => pick.voters.length > 0)
+    .sort((a, b) => b.voters.length - a.voters.length);
+
+/** «Tú, Ana y Luis». */
+export const joinNames = (names: readonly string[]) =>
+  names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} y ${names[names.length - 1]}`;
+
 // ── La noche (FIL-I51-4) ─────────────────────────────────────────────────
 
 export type NightAnnouncement = {
@@ -115,8 +169,8 @@ export type NightSummary = {
   total: number;
   remaining: number;
   finished: boolean;
-  /** Per category in ballot order: «y» hit, «n» miss, «p» pending. */
-  marks: ("y" | "n" | "p")[];
+  /** Per category in ballot order: «y» hit, «n» miss, «o» announced without a vote of yours, «p» pending. */
+  marks: ("y" | "n" | "o" | "p")[];
   /** Newest first. */
   latest: NightAnnouncement[];
   /** The first category still to be announced, in ballot order, with your vote. */
@@ -134,7 +188,7 @@ export const nightSummary = (
     id ? (category.nominees.find((nominee) => nominee.id === id) ?? null) : null;
   const marks = categories.map((category) => {
     const winner = winners[category.id];
-    return !winner ? "p" : votes[category.id] === winner.nomineeId ? "y" : "n";
+    return !winner ? "p" : !votes[category.id] ? "o" : votes[category.id] === winner.nomineeId ? "y" : "n";
   });
   const announcedCategories = categories.filter((category) => winners[category.id]);
   const latest = [...announcedCategories]
