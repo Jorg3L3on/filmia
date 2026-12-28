@@ -466,6 +466,14 @@
   transform: scale(1.3);
 }
 
+/* The palest poster still leaves the text on it readable. */
+.jg-lavado::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(11 14 18 / 0.48);
+}
+
 /* A result's big number: white, nothing glows. */
 .jg-neon {
   color: #fff;

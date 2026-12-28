@@ -503,7 +503,7 @@
   font-size: calc(var(--p) * 20);
   line-height: 1.3;
   font-weight: 600;
-  color: var(--jg-oro-claro);
+  color: #f0f2f4;
 }
 
 [data-forma="tel"] .jg-dato-etiqueta {
@@ -904,7 +904,7 @@
 }
 
 .jg-sello[data-tono="final"] {
-  color: var(--jg-oro-claro);
+  color: #f0f2f4;
   box-shadow: inset 0 0 0 1.5px rgb(226 196 126 / 0.7), 0 calc(var(--p) * 8) calc(var(--p) * 24) rgb(0 0 0 / 0.5);
 }
 
@@ -1036,11 +1036,11 @@
 }
 
 .jg-comodin[data-grupo="reto"]:not(:disabled) .jg-ic {
-  color: #ff9466;
+  color: #f0f2f4;
 }
 
 .jg-comodin[data-grupo="cambio"]:not(:disabled) .jg-ic {
-  color: var(--jg-oro-claro);
+  color: #f0f2f4;
 }
 
 /* On a phone they sit at both sides of the bucket, over the turn bar. */
@@ -1198,7 +1198,7 @@ i.jg-reto-cara {
 
 /* The «función final» on the category card. */
 .jg-categoria-final {
-  color: var(--jg-oro-claro);
+  color: #f0f2f4;
 }
 
 .jg-categoria[data-final="true"] .jg-neon {
@@ -1225,7 +1225,7 @@ i.jg-reto-cara {
 
 .jg-turno-linea--oro {
   font-weight: 600;
-  color: var(--jg-oro-claro);
+  color: #f0f2f4;
 }
 
 .jg-turno b {
@@ -3445,7 +3445,7 @@ i.jg-reto-cara {
 }
 
 .jg-ajustes-salidas a {
-  color: var(--jg-mal);
+  color: #f0f2f4;
 }
 
 .jg-ajustes > footer > p {
@@ -3499,12 +3499,12 @@ i.jg-reto-cara {
   height: calc(var(--p) * 48);
   border-radius: 50%;
   background: #232a32;
-  color: var(--jg-oro-claro);
+  color: #f0f2f4;
 }
 
 .jg-reglamento li[data-regla="rebote"] > i,
 .jg-reglamento li[data-regla="comodines"] > i {
-  color: #ff9466;
+  color: #f0f2f4;
 }
 
 .jg-reglamento li b {
@@ -4304,4 +4304,9 @@ i.jg-reto-cara {
     flex: 0 1 320px;
     margin-left: auto;
   }
+}
+
+/* «Nominaciones» at 14 px is wider than a quarter of a phone. */
+@media (max-width: 480px) {
+  .jg-categorias { grid-template-columns: repeat(3, minmax(0, 1fr)) }
 }

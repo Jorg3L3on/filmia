@@ -457,7 +457,7 @@
   font-size: calc(var(--p) * 16);
   font-style: normal;
   font-weight: 600;
-  color: var(--jg-oro-claro);
+  color: #f0f2f4;
 }
 
 /* On a wide screen it takes the place of the foot, so both numbers stay in sight. */
@@ -1723,7 +1723,7 @@
   font-size: calc(var(--p) * 16);
   font-style: normal;
   font-weight: 600;
-  color: var(--jg-oro-claro);
+  color: #f0f2f4;
 }
 
 .jg-tira--grande {
@@ -1844,7 +1844,7 @@
 
 .jg-resultado-sigue a {
   font-weight: 600;
-  color: var(--jg-oro-claro);
+  color: #f0f2f4;
   white-space: nowrap;
 }
 

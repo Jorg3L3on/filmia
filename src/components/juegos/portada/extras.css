@@ -580,7 +580,7 @@ button.ex-hueco:not(:disabled):hover, a.ex-hueco:hover { background: rgb(255 255
 /* --- One page inside Extras (FIL-142) ------------------------------------------ */
 .ex-pagina { gap: 20px; max-width: 28rem; margin-inline: auto; padding-bottom: 40px }
 .ex-pagina-cabeza { display: flex; align-items: center; gap: 12px }
-.ex-pagina-cabeza h1 { font-size: 2rem; line-height: 1.08; overflow-wrap: anywhere }
+.ex-pagina-cabeza h1 { font-size: min(2rem, 11.5vw); line-height: 1.08; overflow-wrap: anywhere; hyphens: auto }
 .ex-rotulo { font-size: 0.875rem; line-height: 1.3; font-weight: 600; color: var(--ex-claro) }
 .ex-lema { font-size: 1.0625rem; line-height: 1.4; color: var(--ex-claro) }
 .ex-nota { font-size: 0.875rem; line-height: 1.45; color: var(--ex-claro) }
@@ -614,7 +614,7 @@ button.ex-hueco:not(:disabled):hover, a.ex-hueco:hover { background: rgb(255 255
 .ex-gente > li + li { border-top: 1px solid rgb(255 255 255 / 0.12) }
 .ex-gente .jg-mon, .ex-personas .jg-mon { display: block; flex: none; width: 44px; height: 44px }
 .ex-gente-texto { flex: 1; min-width: 0 }
-.ex-gente-texto > b { display: block; overflow: hidden; font-size: 1.0625rem; line-height: 1.25; font-weight: 600; text-overflow: ellipsis; white-space: nowrap }
+.ex-gente-texto > b { display: block; font-size: min(1.0625rem, 5.4vw); line-height: 1.25; font-weight: 600; overflow-wrap: anywhere }
 .ex-gente-texto > span { display: block; font-size: 0.875rem; line-height: 1.35; color: var(--ex-claro) }
 .ex-gente-lugar { flex: none; width: 1.4em; font-size: 1.125rem; text-align: center }
 .ex-gente-puntos { flex: none; font-size: 1.375rem; text-align: right }
@@ -634,7 +634,10 @@ button.ex-hueco:not(:disabled):hover, a.ex-hueco:hover { background: rgb(255 255
 
 /* Bingo: nine squares. */
 .ex-bingo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px }
-.ex-bingo a { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 100%; aspect-ratio: 1 / 1.12; overflow: hidden; border-radius: 18px; padding: 10px; font-size: 0.875rem; font-weight: 600; line-height: 1.22; overflow-wrap: anywhere; hyphens: auto }
+.ex-bingo > li { display: grid; min-width: 0 }
+/* As tall as a poster, and taller when large text needs it. */
+.ex-bingo > li::before { content: ""; grid-area: 1 / 1; padding-top: 112% }
+.ex-bingo a { position: relative; display: flex; flex-direction: column; justify-content: flex-end; grid-area: 1 / 1; min-width: 0; overflow: hidden; border-radius: 18px; padding: 10px; font-size: 0.875rem; font-weight: 600; line-height: 1.22; overflow-wrap: anywhere; hyphens: auto }
 .ex-bingo a[data-ticked="1"]::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.24) }
 .ex-bingo-velo { position: absolute; inset: 0; background: linear-gradient(0deg, rgb(8 10 13 / 0.92), rgb(8 10 13 / 0.6) 46%, transparent 84%) }
 .ex-bingo-si { display: grid; place-items: center; width: 24px; height: 24px; margin-bottom: 5px; border-radius: 50%; background: var(--ex-bien); color: #14181d }
@@ -677,7 +680,7 @@ button.ex-hueco:not(:disabled):hover, a.ex-hueco:hover { background: rgb(255 255
 .ex-gustos-poster { position: relative; display: block; width: 100%; aspect-ratio: 2 / 3; border-radius: 18px; overflow: hidden; box-shadow: 0 26px 50px -22px rgb(0 0 0 / 0.95), 0 0 0 1px rgb(255 255 255 / 0.1) }
 .ex-gustos > [data-tuya] .ex-gustos-poster { box-shadow: 0 0 0 3px #fff, 0 26px 50px -22px rgb(0 0 0 / 0.95) }
 .ex-gustos > [data-gusta] .ex-gustos-poster { box-shadow: 0 0 0 4px var(--ex-bien), 0 26px 50px -22px rgb(0 0 0 / 0.95) }
-.ex-gustos > [data-no] .ex-gustos-poster > * { opacity: 0.5 }
+.ex-gustos > [data-no] .ex-gustos-poster > :not(.ex-gustos-tuya) { opacity: 0.5 }
 .ex-gustos > [data-tuya="mal"] .ex-gustos-poster { box-shadow: 0 0 0 3px var(--ex-mal), 0 26px 50px -22px rgb(0 0 0 / 0.95) }
 .ex-gustos-tuya { position: absolute; left: 50%; bottom: 10px; translate: -50% 0; padding: 5px 12px; border-radius: 999px; background: rgb(255 255 255 / 0.94); color: #14181d; font-size: 0.875rem; font-weight: 600; white-space: nowrap }
 .ex-gustos-tuya[data-tono="bien"] { background: var(--ex-bien) }
@@ -710,4 +713,9 @@ button.ex-hueco:not(:disabled):hover, a.ex-hueco:hover { background: rgb(255 255
 @media (prefers-reduced-transparency: reduce) {
   .ex-panel:not(.ex-elegida) { background: #262d35 }
   .ex-vidrio.ex-elegida { background: #f3f4f5 }
+}
+
+/* La cuadrícula: while a title is being written the page is long enough to bring the search to the top. */
+@media (max-width: 767px) {
+  [data-cuadricula="juego"]:has([data-cuadricula="elegida"] input:focus, [data-abierto]) { padding-bottom: 72dvh }
 }

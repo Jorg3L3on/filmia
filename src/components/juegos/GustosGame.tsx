@@ -128,6 +128,12 @@ export const GustosGame = ({ initialView, rival }: { initialView: GustosView; ri
           {reveal.correct ? "Acertaste." : `No: ${rival.name} prefirió la otra.`}
         </p>
       ) : null}
+      {reveal && !view.finished ? (
+        // Above the count, so it is on screen without scrolling on a small phone.
+        <button type="button" onClick={() => setReveal(null)} className={cn("ex-cristal ex-boton is-libre w-full", focusRing)} data-gustos="siguiente">
+          Siguiente par
+        </button>
+      ) : null}
       {view.cancelled ? null : (
         <div className="ex-panel is-texto mt-auto flex flex-col gap-3">
           <span className="flex flex-wrap justify-between gap-x-3">
@@ -141,10 +147,6 @@ export const GustosGame = ({ initialView, rival }: { initialView: GustosView; ri
         <div className="ex-nota flex justify-center text-center">
           <AbreResultado ms={reveal ? 1800 : 0}>Contando tus aciertos…</AbreResultado>
         </div>
-      ) : reveal ? (
-        <button type="button" onClick={() => setReveal(null)} className={cn("ex-cristal ex-boton is-libre w-full", focusRing)} data-gustos="siguiente">
-          Siguiente par
-        </button>
       ) : null}
     </div>
   );

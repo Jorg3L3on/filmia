@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type FocusEvent } from "react";
 import { answerCuadriculaCell } from "@/app/actions/diarias";
 import { DiariaTitleSearch } from "@/components/juegos/DiariaTitleSearch";
 import { Encabezado } from "@/components/juegos/piezas/Encabezado";
@@ -157,6 +157,16 @@ export const CuadriculaGame = ({ initialView, initialCell = null }: { initialVie
   const targetRow = cell == null ? null : view.rows[Math.floor(cell / 3)]!;
   const targetCol = cell == null ? null : view.cols[cell % 3]!;
 
+  const elegida = useRef<HTMLDivElement>(null);
+  // The cell just tapped shows its search under the grid, whole.
+  useEffect(() => {
+    elegida.current?.scrollIntoView({ block: "nearest" });
+  }, [cell]);
+  /** Writing takes the search to the top: its results need the room the keyboard leaves. */
+  const sube = (event: FocusEvent<HTMLDivElement>) => {
+    if (event.target instanceof HTMLInputElement) event.currentTarget.scrollIntoView({ block: "start" });
+  };
+
   const send = (guess: TitleGuess) => {
     if (cell == null || pending) return;
     setPending(true);
@@ -198,7 +208,7 @@ export const CuadriculaGame = ({ initialView, initialCell = null }: { initialVie
       ) : (
         <>
           {targetRow && targetCol ? (
-            <div className="ex-panel is-texto flex flex-col gap-3" data-cuadricula="elegida">
+            <div ref={elegida} className="ex-panel is-texto flex scroll-mt-4 flex-col gap-3" onFocus={sube} data-cuadricula="elegida">
               <div className="flex flex-wrap gap-2">
                 <span className="ex-estado is-libre gap-1.5 !pl-1.5">
                   <TmdbPersonAvatar personId={targetRow.id} name={targetRow.name} profilePath={targetRow.profilePath ?? null} size={24} />
@@ -207,8 +217,8 @@ export const CuadriculaGame = ({ initialView, initialCell = null }: { initialVie
                 <span className="ex-estado is-libre">{targetCol.label}</span>
               </div>
               <DiariaTitleSearch
-                key={cell}
-                placeholder="Una película que cumpla las dos"
+                key={`${cell}-${view.step}`}
+                placeholder="Escribe el título"
                 label={`Película de ${targetRow.name}: ${targetCol.label}`}
                 disabled={pending}
                 onPick={send}

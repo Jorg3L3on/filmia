@@ -54,14 +54,11 @@ export const DiariaTitleSearch = ({
   }, [query]);
 
   const pick = (hit: Hit) => {
-    seq.current += 1;
-    setQuery("");
-    setHits([]);
-    setStatus("idle");
+    // What was typed stays until the answer is in: a new step remounts the field, a failed one finds it as it was.
     onPick({ tmdbId: hit.tmdbId, name: hit.name });
   };
 
-  const showList = query.trim().length >= 2 && hits.length > 0;
+  const showList = query.trim().length >= 2 && hits.length > 0 && !disabled;
 
   const words = query.trim().length >= 2;
 

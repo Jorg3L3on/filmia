@@ -45,13 +45,12 @@ export const TeTocaBlock = ({ items, now }: { items: TeTocaItem[]; now: Date }) 
   );
 };
 
-const STATE_LABEL: Record<MyRetoItem["state"], string> = {
+const STATE_LABEL: Record<Exclude<MyRetoItem["state"], "jugando">, string> = {
   esperando: "Esperando",
   "te-toca": "Te toca",
   ganaste: "Ganaste",
   perdiste: "Perdiste",
   empate: "Empate",
-  jugando: "A medias",
   cancelado: "Cancelado",
 };
 
@@ -68,9 +67,11 @@ export const MyRetosList = ({ items }: { items: MyRetoItem[] }) => (
               {RETO_JUEGOS[item.juego].name} · {item.line}
             </span>
           </span>
-          <span className="ex-estado" data-tono={item.state === "ganaste" ? "bien" : item.state === "perdiste" ? "mal" : undefined}>
-            {STATE_LABEL[item.state]}
-          </span>
+          {item.state === "jugando" ? null : (
+            <span className="ex-estado" data-tono={item.state === "ganaste" ? "bien" : item.state === "perdiste" ? "mal" : undefined}>
+              {STATE_LABEL[item.state]}
+            </span>
+          )}
         </Link>
         {item.state === "jugando" ? <DescartarDuelo retoId={item.retoId} nombre={item.otherName} /> : null}
       </li>
