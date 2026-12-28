@@ -66,24 +66,33 @@ export const SeriesStatusPanel = ({
   const handleStatus = (status: SeriesStatus) => {
     const nextStatus = value.status === status ? null : status;
     const listName = statusListName(nextStatus);
-    showToast({
-      title: nextStatus ? TOAST_COPY.seriesStatusUpdated : TOAST_COPY.seriesStatusCleared,
-      description: listName ? `También en ${listName}` : undefined,
-      poster,
-    });
+    if (nextStatus == null) {
+      setSeasonDraft("");
+    }
     run(
       {
         status: nextStatus,
         season: nextStatus == null ? null : value.season,
       },
-      () => setSeriesStatus(titleId, nextStatus == null ? "NONE" : nextStatus),
+      async () => {
+        await setSeriesStatus(titleId, nextStatus == null ? "NONE" : nextStatus);
+        showToast({
+          title: nextStatus ? TOAST_COPY.seriesStatusUpdated : TOAST_COPY.seriesStatusCleared,
+          description: listName ? `También en ${listName}` : undefined,
+          poster,
+        });
+      },
       "status",
     );
   };
 
   const handleClear = () => {
-    showToast({ title: TOAST_COPY.seriesStatusCleared, poster });
-    run({ status: null, season: null }, () => setSeriesStatus(titleId, "NONE"), "status");
+    setSeasonDraft("");
+    const save = async () => {
+      await setSeriesStatus(titleId, "NONE");
+      showToast({ title: TOAST_COPY.seriesStatusCleared, poster });
+    };
+    run({ status: null, season: null }, save, "status");
   };
 
   const handleSeason = (event: FormEvent<HTMLFormElement>) => {
@@ -98,7 +107,11 @@ export const SeriesStatusPanel = ({
       return;
     }
 
-    run({ ...value, season }, () => setSeriesSeason(titleId, formData), "season");
+    const save = async () => {
+      await setSeriesSeason(titleId, formData);
+      showToast({ title: TOAST_COPY.seriesStatusUpdated, description: season == null ? undefined : `Temporada ${season}`, poster });
+    };
+    run({ ...value, season }, save, "season");
   };
 
   return (

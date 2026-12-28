@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Suspense, use, useId, useState, type CSSProperties, type ReactNode } from "react";
+import { Suspense, use, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { saveTmdbTitleInLists } from "@/app/actions/lists";
 import { markTmdbTitleWatched, rateTmdbTitle } from "@/app/actions/title-preview";
 import { pinTonightFromFicha, pinTonightFromSearch } from "@/app/actions/tonight";
@@ -24,7 +24,7 @@ import { diaryDayLabel, diaryMonthHref, type DiaryLog } from "@/lib/title-previe
 import { showToast } from "@/lib/toast";
 import { addedToLists, TOAST_COPY, toastPoster } from "@/lib/toast-alerts";
 import { focusRing } from "@/lib/ui";
-import { useStickyOptimistic } from "@/lib/use-optimistic-action";
+import { actionErrorMessage, useStickyOptimistic } from "@/lib/use-optimistic-action";
 import { showDiaryToast } from "@/lib/quick-rate-toast";
 import { TrailerButton, type FichaTrailer } from "@/components/ficha/TrailerButton";
 
@@ -133,7 +133,7 @@ export const TitleFichaActions = ({
   // «Vi esto» saved: the stub tears off the button once (FIL-I46-2).
   const [tearKey, setTearKey] = useState(0);
   const [isPinning, setPinning] = useState(false);
-  const { value: state, error, isSaving, run } = useStickyOptimistic(
+  const { value: state, error, isSaving, run, setError } = useStickyOptimistic(
     { watched, inWatchlist, rating, review, pinned: pinnedTonight },
     sameActionState,
     `ficha:${titleId ?? `${snapshot?.kind}:${snapshot?.tmdbId}`}`,
@@ -223,12 +223,6 @@ export const TitleFichaActions = ({
     }
     const next = explicit ?? !state.inWatchlist;
     watchlistSpring.trigger();
-    showToast({
-      title: next ? TOAST_COPY.addedWatchlist : TOAST_COPY.removedWatchlist,
-      description: titleName,
-      poster,
-      action: { label: "Deshacer", onClick: () => handleToggleWatchlist(!next) },
-    });
     const save = async () => {
       if (ownedTitleId == null) {
         const result = await addTitleFromTmdb({
@@ -245,6 +239,13 @@ export const TitleFichaActions = ({
       } else {
         await removeFromWatchlistById(ownedTitleId);
       }
+      // The button already changed; the toast waits, so it never says yes to a save that failed.
+      showToast({
+        title: next ? TOAST_COPY.addedWatchlist : TOAST_COPY.removedWatchlist,
+        description: titleName,
+        poster,
+        action: { label: "Deshacer", onClick: () => latest.current.toggleWatchlist(!next) },
+      });
     };
     run({ ...state, inWatchlist: next }, save, "watchlist");
   };
@@ -257,13 +258,16 @@ export const TitleFichaActions = ({
 
   const handleSaveRating = (next: { rating: number | null; review: string }, undoing = false) => {
     const before = { rating: state.rating, review: state.review ?? "" };
-    setRatingOpen(false);
-    showToast({
-      title: TOAST_COPY.ratingSaved,
-      description: titleName,
-      poster,
-      action: undoing ? undefined : { label: "Deshacer", onClick: () => handleSaveRating(before, true) },
-    });
+    // The sheet stays open, with what was written, until the save lands.
+    const landed = () => {
+      setRatingOpen(false);
+      showToast({
+        title: TOAST_COPY.ratingSaved,
+        description: titleName,
+        poster,
+        action: undoing ? undefined : { label: "Deshacer", onClick: () => latest.current.saveRating(before, true) },
+      });
+    };
     const save = async () => {
       const formData = new FormData();
       if (next.rating != null) {
@@ -273,6 +277,7 @@ export const TitleFichaActions = ({
       if (ownedTitleId == null) {
         // Nothing to keep: no Title for an empty nota.
         if (next.rating == null && !next.review) {
+          setRatingOpen(false);
           return;
         }
         const result = await rateTmdbTitle(previewSnapshot(), formData);
@@ -280,12 +285,20 @@ export const TitleFichaActions = ({
           throw new Error(result.error);
         }
         becomeOwned(result.titleId);
+        landed();
         return;
       }
       await setTitleRating(ownedTitleId, formData);
+      landed();
     };
     run({ ...state, rating: next.rating, review: next.review || null }, save, "rating");
   };
+
+  // «Deshacer» is tapped seconds later: it must act on the title as it is then (a preview is already saved).
+  const latest = useRef({ toggleWatchlist: handleToggleWatchlist, saveRating: handleSaveRating });
+  useEffect(() => {
+    latest.current = { toggleWatchlist: handleToggleWatchlist, saveRating: handleSaveRating };
+  });
 
   /** Preview «Lista»: the Title is born in the confirmed lists. */
   const handleConfirmPreviewLists = async (selectedIds: string[]) => {
@@ -306,7 +319,10 @@ export const TitleFichaActions = ({
         description: titleName,
         poster,
       });
+      setListsOpen(false);
       becomeOwned(result.titleId);
+    } catch (caught) {
+      setListsError(actionErrorMessage(caught));
     } finally {
       setSavingLists(false);
     }
@@ -453,6 +469,7 @@ export const TitleFichaActions = ({
             type="button"
             onClick={() => {
               ratingSpring.trigger();
+              setError(null);
               setRatingOpen(true);
             }}
             aria-expanded={ratingOpen}
@@ -502,7 +519,7 @@ export const TitleFichaActions = ({
         </button>
       </div>
 
-      {error ? (
+      {error && !ratingOpen ? (
         <p role="alert" className="text-center text-sm text-danger sm:basis-full">
           {error}
         </p>
@@ -539,12 +556,12 @@ export const TitleFichaActions = ({
         posterPath={posterPath ?? snapshot?.posterPath}
         saveLabel={displayedWatched || !state.inWatchlist ? "Guardar en el diario" : WATCHLIST_SAVE_LABEL}
         onClose={() => setSeenOpen(false)}
-        onSaved={(isoDate, savedRating) => {
+        onSaved={(isoDate, savedRating, { review }) => {
           setSavedDate(isoDate);
           setSeenOptimistic(true);
           watchedSpring.trigger();
           setTearKey((key) => key + 1);
-          run({ ...state, watched: true, rating: savedRating }, async () => {});
+          run({ ...state, watched: true, inWatchlist: false, rating: savedRating, review }, async () => {});
         }}
         onError={() => setSeenOptimistic(false)}
         submit={async (formData) => {
@@ -554,9 +571,9 @@ export const TitleFichaActions = ({
               throw new Error(result.error);
             }
             becomeOwned(result.titleId, { watched: true });
-            return;
+            return null;
           }
-          await markTitleWatched(ownedTitleId, formData);
+          return markTitleWatched(ownedTitleId, formData);
         }}
       />
 
@@ -566,6 +583,7 @@ export const TitleFichaActions = ({
         rating={state.rating}
         review={state.review}
         pending={isSaving("rating")}
+        error={error}
         onClose={() => setRatingOpen(false)}
         onSave={(next) => handleSaveRating(next)}
       />

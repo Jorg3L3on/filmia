@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore, useTransition } from "react";
 import { setFilmiaListFollow } from "./actions";
+import { answerOr } from "@/lib/action-answer";
 
 /**
  * «Seguir» lives in two places on a Filmia list (the header, and the «⋯» menu once the header has
@@ -33,7 +34,7 @@ export const useFilmiaListFollow = (slug: string, initial: boolean) => {
     const next = !following;
     setError(null);
     startTransition(async () => {
-      const result = await setFilmiaListFollow(slug, next);
+      const result = await answerOr(() => setFilmiaListFollow(slug, next), (error) => ({ ok: false as const, error }));
       if (!result.ok) {
         setError(result.error);
         return;

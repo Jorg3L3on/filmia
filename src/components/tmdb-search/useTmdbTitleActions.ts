@@ -7,6 +7,7 @@ import { addTitleFromTmdb } from "@/app/actions/titles";
 import { pinTonightFromSearch } from "@/app/actions/tonight";
 import { removeFromWatchlistById } from "@/app/actions/watchlist";
 import type { SearchAddDestination, SearchPendingAction } from "@/components/tmdb-search/search-actions";
+import { answerOr } from "@/lib/action-answer";
 import { pulseNav } from "@/lib/fly-to-nav";
 import {
   diffListSelection,
@@ -116,7 +117,7 @@ export const useTmdbTitleActions = ({
       watched: destination === "watched" || Boolean(previous?.watched),
     });
     startAdd(async () => {
-      const outcome = await addTitleFromTmdb({
+      const outcome = await answerOr(() => addTitleFromTmdb({
         tmdbId: result.tmdbId,
         kind: result.kind,
         name: result.name,
@@ -126,7 +127,7 @@ export const useTmdbTitleActions = ({
         destination,
         addToWatchlist: destination === "watchlist",
         watchedAt: destination === "watched" ? watchedDate : null,
-      });
+      }), (error) => ({ ok: false as const, error }));
       setPendingKey(null);
       setPendingAction(null);
 
@@ -198,14 +199,14 @@ export const useTmdbTitleActions = ({
     setPendingKey(key);
     setPendingAction("tonight");
     startAdd(async () => {
-      const outcome = await pinTonightFromSearch({
+      const outcome = await answerOr(() => pinTonightFromSearch({
         tmdbId: result.tmdbId,
         kind: result.kind,
         name: result.name,
         originalName: result.originalName,
         year: result.year,
         posterPath: result.posterPath,
-      });
+      }), (error) => ({ ok: false as const, error }));
       setPendingKey(null);
       setPendingAction(null);
 
@@ -256,7 +257,7 @@ export const useTmdbTitleActions = ({
       setPendingKey(key);
       setPendingAction("lists");
       startAdd(async () => {
-        const outcome = await saveTmdbTitleInLists({
+        const outcome = await answerOr(() => saveTmdbTitleInLists({
           tmdb: {
             tmdbId: result.tmdbId,
             kind: result.kind,
@@ -267,7 +268,7 @@ export const useTmdbTitleActions = ({
           },
           add: diff.add,
           remove: diff.remove,
-        });
+        }), (error) => ({ ok: false as const, error }));
         setPendingKey(null);
         setPendingAction(null);
 

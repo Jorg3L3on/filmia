@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState, useState } from "react";
 import { setAiLimitsAction, type AiLimitsResult } from "@/app/actions/ai-admin";
+import { answerOr } from "@/lib/action-answer";
 import { AI_JOBS, AI_JOB_LABEL, MAX_TOKENS_CEILING, PER_RUN_CEILING, type AiLimits } from "@/lib/ai/limits";
 import { buttonClass, fieldClass } from "@/lib/ui";
 
@@ -14,7 +15,10 @@ const numberFormat = new Intl.NumberFormat("en-US");
  * checkbox and the numbers back to their first values after each save.
  */
 export function AiLimitsForm({ limits }: { limits: AiLimits }) {
-  const [state, action, pending] = useActionState<AiLimitsResult | null, FormData>(setAiLimitsAction, null);
+  const [state, action, pending] = useActionState<AiLimitsResult | null, FormData>(
+    (previous, formData) => answerOr(() => setAiLimitsAction(previous, formData), (error) => ({ ok: false, error })),
+    null,
+  );
   const saved = state?.ok ? state.limits : limits;
   const [limited, setLimited] = useState(saved.limited);
   return (

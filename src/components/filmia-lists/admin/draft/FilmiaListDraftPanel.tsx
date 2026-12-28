@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { requestFilmiaListDraftAction } from "@/app/actions/filmia-lists-draft";
+import { answerOr } from "@/lib/action-answer";
 import { cn } from "@/lib/cn";
 import { DRAFT_TEXT_MAX, DRAFT_TEXT_MIN, type DraftTitle } from "@/lib/filmia-lists/draft";
 import { buttonClass, fieldClass } from "@/lib/ui";
@@ -29,7 +30,7 @@ export const FilmiaListDraftPanel = ({
     startAsking(async () => {
       setMessage(null);
       setNotFound([]);
-      const outcome = await requestFilmiaListDraftAction(text);
+      const outcome = await answerOr(() => requestFilmiaListDraftAction(text), (message) => ({ ok: false as const, reason: "failed" as const, message }));
       if (!outcome.ok) {
         setMessage({ tone: "error", text: outcome.message });
         return;

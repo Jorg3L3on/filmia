@@ -26,6 +26,7 @@ import { CineIcon } from "@/components/cine/CineUi";
 import { ListItemOrderControls } from "@/components/ListItemOrderControls";
 import { PosterImage } from "@/components/PosterImage";
 import { Sheet, SheetHandle } from "@/components/Sheet";
+import { answerOr } from "@/lib/action-answer";
 import { startTopLabel, watchedOfYearCopy, YEAR_TOP_ADD_NUDGE, YEAR_TOP_MAX, yourTopLabel } from "@/lib/cine-top";
 import type { UserYearTop, WatchedOfYear } from "@/lib/cine-top-store";
 import { cn } from "@/lib/cn";
@@ -210,7 +211,7 @@ const YearTopBuilder = ({
   const save = () => {
     setError(null);
     startSave(async () => {
-      const result = await saveYearTop(year, picked);
+      const result = await answerOr(() => saveYearTop(year, picked), (error) => ({ ok: false as const, error }));
       if (!result.ok) {
         setError(result.error);
         return;

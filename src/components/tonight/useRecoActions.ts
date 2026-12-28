@@ -6,6 +6,7 @@ import { addTitleFromTmdb } from "@/app/actions/titles";
 import { pinTonightFromSearch } from "@/app/actions/tonight";
 import type { SearchAddDestination, SearchPendingAction } from "@/components/tmdb-search/search-actions";
 import type { CoverflowTitle } from "@/components/coverflow/types";
+import { answerOr } from "@/lib/action-answer";
 import { handoffKey, readFichaHandoffs } from "@/lib/ficha-handoff";
 import { pulseNav } from "@/lib/fly-to-nav";
 import { previewFichaHref } from "@/lib/title-preview";
@@ -62,7 +63,7 @@ export const useRecoActions = () => {
       setError(null);
       setPending({ id: card.id, action: destination });
       startTransition(async () => {
-        const outcome = await addTitleFromTmdb({
+        const outcome = await answerOr(() => addTitleFromTmdb({
           tmdbId: result.tmdbId,
           kind: result.kind,
           name: result.name,
@@ -71,7 +72,7 @@ export const useRecoActions = () => {
           posterPath: result.posterPath,
           destination,
           addToWatchlist: destination === "watchlist",
-        });
+        }), (error) => ({ ok: false as const, error }));
         setPending(null);
         if (!outcome.ok) {
           setError(outcome.error);
@@ -111,14 +112,14 @@ export const useRecoActions = () => {
       const result = fromCard(card);
       setPending({ id: card.id, action: "tonight" });
       startTransition(async () => {
-        const outcome = await pinTonightFromSearch({
+        const outcome = await answerOr(() => pinTonightFromSearch({
           tmdbId: result.tmdbId,
           kind: result.kind,
           name: result.name,
           originalName: result.originalName,
           year: result.year,
           posterPath: result.posterPath,
-        });
+        }), (error) => ({ ok: false as const, error }));
         setPending(null);
         if (!outcome.ok) {
           showActionError({
@@ -189,7 +190,7 @@ export const useRecoActions = () => {
   const markSeen = useCallback(
     async (card: CoverflowTitle, formData: FormData): Promise<string | null> => {
       const result = fromCard(card);
-      const outcome = await markTmdbTitleWatched(
+      const outcome = await answerOr(() => markTmdbTitleWatched(
         {
           tmdbId: result.tmdbId,
           kind: result.kind,
@@ -199,7 +200,7 @@ export const useRecoActions = () => {
           posterPath: result.posterPath,
         },
         formData,
-      );
+      ), (error) => ({ ok: false as const, error }));
       if (!outcome.ok) {
         return outcome.error;
       }

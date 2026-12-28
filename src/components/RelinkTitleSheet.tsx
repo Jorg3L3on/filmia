@@ -9,6 +9,7 @@ import { PosterImage } from "@/components/PosterImage";
 import { Sheet, SheetHandle } from "@/components/Sheet";
 import { useTmdbDiscoverSearch } from "@/components/tmdb-search/useTmdbDiscoverSearch";
 import type { TitleKind } from "@/db/enums";
+import { answerOr } from "@/lib/action-answer";
 import { cn } from "@/lib/cn";
 import { TITLE_KIND_LABEL } from "@/lib/labels";
 import { relinkCandidates } from "@/lib/relink-core";
@@ -112,14 +113,14 @@ const RelinkSheetBody = ({
     }
     setError(null);
     startTransition(async () => {
-      const result = await relinkTitle(titleId, {
+      const result = await answerOr(() => relinkTitle(titleId, {
         tmdbId: selected.tmdbId,
         kind: selected.kind,
         name: selected.name,
         originalName: selected.originalName,
         year: selected.year,
         posterPath: selected.posterPath,
-      });
+      }), (error) => ({ ok: false as const, error, existingTitleId: undefined }));
       if (!result.ok) {
         setError({ message: result.error, existingTitleId: result.existingTitleId });
         return;

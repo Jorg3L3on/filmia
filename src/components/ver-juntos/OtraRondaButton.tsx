@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { otraRonda } from "@/app/actions/ver-juntos";
+import { answerOr } from "@/lib/action-answer";
 import { NEXT_ROUND_SIZE, VER_JUNTOS_PATH } from "@/lib/ver-juntos/core";
 
 /** FIL-I68-6 · opens another round of new cards; if none are left it says so instead of an empty deck. */
@@ -19,7 +20,7 @@ export function OtraRondaButton({ roomId }: { roomId: string }) {
         className="min-h-11 rounded-full border px-4 py-3 text-sm font-medium disabled:opacity-60"
         onClick={() =>
           start(async () => {
-            const res = await otraRonda(roomId);
+            const res = await answerOr(() => otraRonda(roomId), () => ({ ok: false, started: false }));
             // `started` is false when the other person pressed first: the deck is there all the same.
             if (res.ok) router.push(`${VER_JUNTOS_PATH}/deslizar?sala=${roomId}`);
             else setEmpty(true);

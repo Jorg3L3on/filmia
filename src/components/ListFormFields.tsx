@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, type ReactNode } from "react";
+import { answerOr } from "@/lib/action-answer";
 import { LIST_DESCRIPTION_MAX, LIST_NAME_MAX } from "@/lib/text-limits";
 import { PendingSubmit } from "@/components/PendingSubmit";
 import type { ListFormState } from "@/lib/list-names";
@@ -23,7 +24,17 @@ export const ListFormFields = ({
   defaultDescription,
   header,
 }: ListFormFieldsProps) => {
-  const [state, formAction] = useActionState<ListFormState, FormData>(action, null);
+  const [state, formAction] = useActionState<ListFormState, FormData>(
+    (previous, formData) =>
+      answerOr(
+        () => action(previous, formData),
+        (error) => ({
+          error,
+          values: { name: String(formData.get("name") ?? ""), description: String(formData.get("description") ?? "") },
+        }),
+      ),
+    null,
+  );
   // React reinicia el formulario tras la acción: si hubo error, se conserva lo escrito.
   const name = fixed ? defaultName : (state?.values.name ?? defaultName);
   const description = state?.values.description ?? defaultDescription;

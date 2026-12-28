@@ -17,6 +17,7 @@ import {
   STUB_TAP_SLOP_PX,
   STUB_TEAR_PX,
 } from "@/lib/tonight/stub-gesture";
+import type { QueuePlace } from "@/lib/queue-place";
 import { focusRing } from "@/lib/ui";
 
 export { STUB_TEAR_PX };
@@ -56,7 +57,7 @@ type TicketStubProps = {
   breathe?: boolean;
   /** Fires once when the tear commits (light-leak hook). */
   onCommit?: () => void;
-  onSaved?: () => void;
+  onSaved?: (place: QueuePlace | null) => void;
   onError?: (message: string) => void;
   /** False when the caller already toasts the save error (the Hoy deck). */
   toastOnError?: boolean;
@@ -334,10 +335,10 @@ export const TicketStub = ({
           setOpen(false);
           reset();
         }}
-        onSaved={() => {
+        onSaved={(_watchedAt, _rating, { place }) => {
           setOpen(false);
           if (!saveSeen) {
-            onSaved?.();
+            onSaved?.(place);
           }
         }}
         onError={(message) => {
@@ -351,7 +352,7 @@ export const TicketStub = ({
                 if (error) {
                   throw new Error(error);
                 }
-                onSaved?.();
+                onSaved?.(null);
               }
             : undefined
         }

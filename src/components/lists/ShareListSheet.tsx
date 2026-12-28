@@ -4,6 +4,7 @@ import { useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { createInvite } from "@/app/actions/list-sharing";
 import { Sheet, SheetHandle } from "@/components/Sheet";
 import type { ListInviteKind, ListRole } from "@/db/enums";
+import { actionErrorMessage } from "@/lib/action-answer";
 import { cn } from "@/lib/cn";
 import {
   GROUP_MAX_USES_DEFAULT,
@@ -124,7 +125,7 @@ export const ShareListSheet = ({
     groupLink.current = null;
     showActionError({
       title: TOAST_COPY.couldNotCreateLink,
-      description: caught instanceof Error && caught.message ? caught.message : "No se pudo crear el enlace.",
+      description: actionErrorMessage(caught, "No se pudo crear el enlace."),
     });
   };
 

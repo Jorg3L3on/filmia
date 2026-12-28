@@ -20,15 +20,32 @@ const TARGETS: BedtimeTarget[] = ["weekday", "weekend"];
 
 export type NightEndsSaveStatus = "idle" | "saving" | "saved" | "error";
 
-/** Debounced save of the bedtime pair, shared by the Bienvenida and Perfil. */
-export const useNightEndsSave = () => {
+const sendNightEnds = (next: NightEnds) => {
+  const formData = new FormData();
+  formData.set("weekday", next.weekday);
+  formData.set("weekend", next.weekend);
+  return updateNightEnds(formData);
+};
+
+/**
+ * Debounced save of the bedtime pair, shared by the Bienvenida and Perfil. `onFailed` gives back the
+ * last pair that was saved, so the screen never keeps an hour that is not.
+ */
+export const useNightEndsSave = (saved?: NightEnds, onFailed?: (saved: NightEnds) => void) => {
   const [status, setStatus] = useState<NightEndsSaveStatus>("idle");
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const waiting = useRef<NightEnds | null>(null);
+  const lastSaved = useRef(saved);
 
   useEffect(
     () => () => {
       if (saveTimer.current) {
         clearTimeout(saveTimer.current);
+      }
+      // Left before the pause was over: the hour picked still goes out.
+      if (waiting.current) {
+        void sendNightEnds(waiting.current).catch(() => undefined);
+        waiting.current = null;
       }
     },
     [],
@@ -38,16 +55,20 @@ export const useNightEndsSave = () => {
     if (saveTimer.current) {
       clearTimeout(saveTimer.current);
     }
+    waiting.current = next;
     setStatus("saving");
     saveTimer.current = setTimeout(async () => {
-      const formData = new FormData();
-      formData.set("weekday", next.weekday);
-      formData.set("weekend", next.weekend);
+      waiting.current = null;
       try {
-        await updateNightEnds(formData);
+        await sendNightEnds(next);
+        lastSaved.current = next;
         setStatus("saved");
       } catch {
         setStatus("error");
+        // A newer hour is already on its way: that one decides.
+        if (lastSaved.current && !waiting.current) {
+          onFailed?.(lastSaved.current);
+        }
       }
     }, 350);
   };
@@ -61,7 +82,7 @@ export const nightEndsStatusCopy = (status: NightEndsSaveStatus) =>
     : status === "saved"
       ? "Guardado."
       : status === "error"
-        ? "No se pudo guardar."
+        ? "No se guardó. Revisa tu señal y elige la hora otra vez."
         : "Las madrugadas (antes de las 06:00) cuentan como la noche anterior.";
 
 type BedtimeDialProps = {
