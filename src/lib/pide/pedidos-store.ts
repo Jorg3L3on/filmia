@@ -1,5 +1,6 @@
 import { and, desc, eq, notInArray } from "drizzle-orm";
 import { db, paraTiPedido } from "@/db";
+import { cubiertasDe, type Antojo } from "@/lib/pide/antojos";
 import type { PideTitle } from "@/lib/pide/engine";
 import { addToPedido, PEDIDOS_KEEP, readStoredSteps, readStoredTitles, summaryOf, type Pedido, type PedidoSummary } from "@/lib/pide/pedidos";
 
@@ -10,12 +11,13 @@ import { addToPedido, PEDIDOS_KEEP, readStoredSteps, readStoredTitles, summaryOf
 
 const pedidoOf = (row: { id: string; steps: unknown; titles: unknown }): Pedido => ({ id: row.id, steps: readStoredSteps(row.steps), titles: readStoredTitles(row.titles) });
 
-/** The person's conversations, newest first, as the list and the chips draw them. */
-export const listPedidos = async (userId: string, sets: { excluded: ReadonlySet<string>; saved: ReadonlySet<string> }): Promise<PedidoSummary[]> => {
+/** The person's conversations, newest first, with the covers that are still theirs to watch. */
+export const listPedidos = async (userId: string, sets: { excluded: ReadonlySet<string>; saved: ReadonlySet<string> }): Promise<Antojo[]> => {
   const rows = await db.select().from(paraTiPedido).where(eq(paraTiPedido.userId, userId)).orderBy(desc(paraTiPedido.updatedAt)).limit(PEDIDOS_KEEP);
   return rows.map((row) => {
     const pedido = pedidoOf(row);
-    return summaryOf({ ...pedido, titles: pedido.titles.filter((title) => stays(title, sets.excluded)) }, row.updatedAt, sets.saved);
+    const titles = pedido.titles.filter((title) => stays(title, sets.excluded));
+    return { ...summaryOf({ ...pedido, titles }, row.updatedAt, sets.saved), covers: cubiertasDe(titles) };
   });
 };
 

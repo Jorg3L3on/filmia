@@ -88,6 +88,7 @@ export const loadAffinityLibrary = async (userId: string, now: Date) => {
         kind: catalog.kind,
         name: catalog.name,
         year: catalog.year,
+        posterPath: catalog.posterPath,
         imdbRating: catalog.imdbRating,
         imdbVotes: catalog.imdbVotes,
         tmdbGenres: catalog.tmdbGenres,

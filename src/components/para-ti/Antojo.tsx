@@ -1,44 +1,48 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { openPedido, removeAllPedidos, removePedido, saveParaTiPrefs } from "@/app/actions/para-ti";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { openPedido, pedidoListo, saveParaTiPrefs } from "@/app/actions/para-ti";
+import { BackDisc } from "@/components/BackDisc";
 import type { Platform } from "@/db/enums";
-import { ClockIcon } from "@/components/para-ti/icons";
+import { Filtros } from "@/components/para-ti/filas/Filtros";
+import { Luz } from "@/components/para-ti/filas/Luz";
+import { Atras } from "@/components/para-ti/filas/piezas";
+import { ClockIcon, SendIcon } from "@/components/para-ti/icons";
 import { asDecisionTitle, ParaTiCarta } from "@/components/para-ti/ParaTiCarta";
 import { ParaTiComposer, type ComposerMode } from "@/components/para-ti/ParaTiComposer";
 import { ParaTiDeck, type DeckSlide } from "@/components/para-ti/ParaTiDeck";
-import { ParaTiPedidos } from "@/components/para-ti/ParaTiPedidos";
+import { PedidoFila } from "@/components/para-ti/PedidoFila";
 import { streamPide } from "@/components/para-ti/stream";
 import { useDecision, type DecisionHost } from "@/components/para-ti/useDecision";
 import { actionErrorMessage } from "@/lib/action-answer";
 import { cn } from "@/lib/cn";
 import { latestOnly } from "@/lib/optimistic-saves";
+import { cubiertasDe, type Antojo } from "@/lib/pide/antojos";
 import { isFound, isMine, type PideTitle } from "@/lib/pide/engine";
-import { foundFirst, isPedidoId, pedidoChipLabel, type PedidoSummary } from "@/lib/pide/pedidos";
-import { kindFitsPrefs, kindOfPrefs, scopeOfPrefs, togglePref, type ParaTiPrefs } from "@/lib/pide/prefs";
-import { PIDE_SHOWN_MAX } from "@/lib/pide/request";
+import { foundFirst, isPedidoId, pedidoChipLabel, pedidoTrail } from "@/lib/pide/pedidos";
+import { kindFitsPrefs, kindOfPrefs, scopeOfPrefs, type ParaTiPrefs } from "@/lib/pide/prefs";
+import { PIDE_SHOWN_MAX, PIDE_TEXT_MAX } from "@/lib/pide/request";
 import { showActionError, TOAST_COPY } from "@/lib/toast-alerts";
-import { buttonClass, focusRing } from "@/lib/ui";
+import { buttonClass, focusRing, glassIconClass } from "@/lib/ui";
 
 /**
- * FIL-128 · Para ti, as a deck. It opens on «Hoy» (Claude's picks for today) drawn like Inicio's
- * deck: the card in the middle carries its IMDb score and where it streams, and says the rest
- * under it. Three switches on top decide what is in the deck («Mis plataformas», «Películas»,
- * «Series»), at once and remembered. Each thing the person asks is its own conversation, kept as
- * a chip on top and in «Tus pedidos», so asking for something else never loses the last one.
- * Asking can also be a search: when the person describes a title they cannot name, the one Claude
- * recognises leads its deck, marked, whatever the switches say.
+ * «Se me antoja»: the section of Para ti where the person asks Claude. It opens on one field and
+ * what they asked before; an ask opens its deck (FIL-128), drawn like Inicio's: the card in the
+ * middle carries its score and where it streams. Each thing asked is its own conversation, kept in
+ * «Tus pedidos». Asking can also be a search: when the person describes a title they cannot name,
+ * the one Claude recognises leads its deck, marked, whatever the switches say.
  */
 
 /** Each tap sends both filters: only the last one has to land, and never before an older one. */
 const savePrefs = latestOnly(saveParaTiPrefs);
 
-const HOY = "hoy";
 const GHOST = "fantasma";
 const END = "fin";
-const CHIPS_MAX = 6;
-const HOY_KIND_MIN = 3;
+
+/** Past asks on the section; the rest are in «Tus pedidos». */
+const RECIENTES = 6;
+const IDEAS = ["Corta y de risa", "Un thriller", "Para ver con mi mamá", "Una joya que casi nadie conoce", "Para llorar un poco"];
 
 const THINKING = ["Leyendo lo que te gusta…", "Pensando en qué te falta ver…", "Revisando dónde se puede ver en México…"];
 const AMBIENT = /^\d{1,3} \d{1,3} \d{1,3}$/;
@@ -47,7 +51,7 @@ type Run = { mode: "front" | "back"; count: number };
 
 type Thread = {
   id: string;
-  /** The person's words in order; empty for «Hoy». */
+  /** The person's words in order. */
   steps: string[];
   /** In the deck's order. */
   titles: PideTitle[];
@@ -64,9 +68,8 @@ type Thread = {
 type Props = {
   platforms: Platform[];
   aiOn: boolean;
-  hoy: PideTitle[] | null;
   prefs: ParaTiPrefs;
-  pedidos: PedidoSummary[];
+  pedidos: Antojo[];
   open: { id: string; steps: string[]; titles: PideTitle[] } | null;
   card: string | null;
 };
@@ -94,28 +97,23 @@ const foundLabel = (title: PideTitle, all: readonly PideTitle[]) => {
   return all.filter((item) => isFound(item) && (item.step ?? 0) === (title.step ?? 0)).length > 1 ? "Puede ser esta" : "La que buscas";
 };
 
-const urlFor = (threadId: string, card: string | undefined) => {
-  const params = new URLSearchParams();
-  if (threadId !== HOY) params.set("h", threadId);
+const urlFor = (threadId: string | null, card: string | undefined) => {
+  if (!threadId) return "/para-ti/antojo";
+  const params = new URLSearchParams({ h: threadId });
   if (card && card !== GHOST && card !== END) params.set("c", card);
-  const query = params.toString();
-  return query ? `/para-ti?${query}` : "/para-ti";
+  return `/para-ti/antojo?${params}`;
 };
 
-export const ParaTi = ({ platforms, aiOn, hoy, prefs: storedPrefs, pedidos: storedPedidos, open, card }: Props) => {
+export const SeMeAntoja = ({ platforms, aiOn, prefs: storedPrefs, pedidos: storedPedidos, open, card }: Props) => {
   const hasPlatforms = platforms.length > 0;
-  const [threads, setThreads] = useState<Record<string, Thread>>(() => ({
-    // Without today's picks the page is about to ask for them: it opens already waiting.
-    [HOY]: thread(HOY, { titles: hoy ?? [], run: hoy ? null : { mode: "back", count: 0 } }),
-    ...(open ? { [open.id]: thread(open.id, { steps: open.steps, titles: open.titles }) } : {}),
-  }));
-  const [activeId, setActiveId] = useState(open?.id ?? HOY);
-  const [cards, setCards] = useState<Record<string, string>>(() => (card ? { [open?.id ?? HOY]: card } : {}));
+  const [threads, setThreads] = useState<Record<string, Thread>>(() => (open ? { [open.id]: thread(open.id, { steps: open.steps, titles: open.titles }) } : {}));
+  /** The conversation on screen; null is the section itself: the field and what was asked before. */
+  const [activeId, setActiveId] = useState<string | null>(open?.id ?? null);
+  const [cards, setCards] = useState<Record<string, string>>(() => (card && open ? { [open.id]: card } : {}));
   const [prefs, setPrefs] = useState(storedPrefs);
   const [pedidos, setPedidos] = useState(storedPedidos);
   const [removed, setRemoved] = useState<Set<string>>(new Set());
   const [composer, setComposer] = useState<{ open: boolean; mode: ComposerMode }>({ open: false, mode: "nuevo" });
-  const [listOpen, setListOpen] = useState(false);
   const [thinking, setThinking] = useState(0);
 
   // What an answer that arrives later needs to read as it is then, not as it was when asked.
@@ -125,14 +123,12 @@ export const ParaTi = ({ platforms, aiOn, hoy, prefs: storedPrefs, pedidos: stor
   });
   /** The card each deck was brought to by an answer, not by the person: a better one may still take the middle. */
   const brought = useRef<Record<string, { key: string; found: boolean; rank: number } | undefined>>({});
-  const hoyStarted = useRef(false);
-  const kindsAsked = useRef(new Set<string>());
 
   const patch = useCallback((id: string, change: (before: Thread) => Thread) => {
     setThreads((all) => (all[id] ? { ...all, [id]: change(all[id]) } : all));
   }, []);
 
-  const upsertPedido = useCallback((pedido: PedidoSummary) => {
+  const upsertPedido = useCallback((pedido: Antojo) => {
     setPedidos((all) => [pedido, ...all.filter((item) => item.id !== pedido.id)]);
   }, []);
 
@@ -182,8 +178,9 @@ export const ParaTi = ({ platforms, aiOn, hoy, prefs: storedPrefs, pedidos: stor
         onDetails: (key, details) => patch(id, (before) => ({ ...before, titles: before.titles.map((item) => (item.key === key ? { ...item, ...details } : item)) })),
         onDone: (_source, pedido) => {
           if (!pedido) return;
-          upsertPedido(pedido);
+          upsertPedido({ ...pedido, covers: cubiertasDe(live.current.threads[id]?.titles ?? []) });
           patch(id, (before) => ({ ...before, unsent: null }));
+          void pedidoListo().catch(() => undefined);
         },
       });
       patch(id, (before) => ({ ...before, run: null, error: failed }));
@@ -205,10 +202,6 @@ export const ParaTi = ({ platforms, aiOn, hoy, prefs: storedPrefs, pedidos: stor
     (id: string) => {
       const of = live.current.threads[id];
       if (!of || of.run) return;
-      if (id === HOY) {
-        void run(HOY, asking({ text: "", hoy: true, more: of.titles.length > 0 }), "back", 0);
-        return;
-      }
       const last = of.steps[of.steps.length - 1] ?? "";
       const step = Math.max(0, of.steps.length - 1);
       if (of.unsent != null) {
@@ -220,25 +213,8 @@ export const ParaTi = ({ platforms, aiOn, hoy, prefs: storedPrefs, pedidos: stor
     [run, asking],
   );
 
-  // The first visit of the day: Claude makes today's picks (stored, so the next visit is instant).
-  useEffect(() => {
-    if (hoy || hoyStarted.current) return;
-    hoyStarted.current = true;
-    void run(HOY, asking({ text: "", hoy: true }), "back", 0);
-  }, [hoy, run, asking]);
-
-  const active = threads[activeId] ?? thread(activeId, { loaded: false });
-  const pending = active.run != null || !active.loaded;
-
-  // «Solo series» on a day made of films: today's deck asks for more of that kind, once.
-  useEffect(() => {
-    const today = threads[HOY];
-    const kind = kindOfPrefs(prefs);
-    if (!aiOn || activeId !== HOY || !today || today.run || today.error || today.titles.length === 0 || kind === "all" || kindsAsked.current.has(kind)) return;
-    if (today.titles.filter((title) => !removed.has(title.key) && kindFitsPrefs(title.kind, prefs)).length >= HOY_KIND_MIN) return;
-    kindsAsked.current.add(kind);
-    more(HOY);
-  }, [threads, prefs, removed, activeId, aiOn, more]);
+  const active = (activeId ? threads[activeId] : null) ?? thread(activeId ?? "", { loaded: false });
+  const pending = activeId != null && (active.run != null || !active.loaded);
 
   useEffect(() => {
     if (!pending) return;
@@ -257,30 +233,36 @@ export const ParaTi = ({ platforms, aiOn, hoy, prefs: storedPrefs, pedidos: stor
       showActionError({ title: "No pudimos abrir ese pedido", description: found && !found.ok ? found.error : "Revisa tu conexión e intenta otra vez." });
       setThreads((all) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== id)));
       if (found && !found.ok) setPedidos((all) => all.filter((item) => item.id !== id));
-      setActiveId((current) => (current === id ? HOY : current));
+      setActiveId((current) => (current === id ? null : current));
     },
     [],
   );
 
   const show = useCallback(
-    (id: string, push = true) => {
+    (id: string | null, push = true, at?: string) => {
       setActiveId(id);
-      if (push) window.history.pushState(null, "", urlFor(id, cards[id]));
-      if (id !== HOY && !live.current.threads[id]) void load(id);
+      if (id && at) setCards((all) => ({ ...all, [id]: at }));
+      if (push) {
+        window.history.pushState(null, "", urlFor(id, id ? (at ?? cards[id]) : undefined));
+        window.scrollTo({ top: 0 });
+      }
+      if (id && !live.current.threads[id]) void load(id);
     },
     [cards, load],
   );
 
   // The address says which conversation and which card: a reload or a shared link lands on both.
   useEffect(() => {
-    const url = urlFor(activeId, cards[activeId]);
-    if (`${window.location.pathname}${window.location.search}` !== url) window.history.replaceState(null, "", url);
+    const url = urlFor(activeId, activeId ? cards[activeId] : undefined);
+    // Only while this page is the one on screen: a link may already have moved the address on.
+    if (window.location.pathname === "/para-ti/antojo" && `${window.location.pathname}${window.location.search}` !== url) window.history.replaceState(null, "", url);
   }, [activeId, cards]);
 
   useEffect(() => {
     const back = () => {
+      if (window.location.pathname !== "/para-ti/antojo") return;
       const wanted = new URLSearchParams(window.location.search).get("h");
-      show(isPedidoId(wanted) ? wanted : HOY, false);
+      show(isPedidoId(wanted) ? wanted : null, false);
     };
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);
@@ -288,8 +270,7 @@ export const ParaTi = ({ platforms, aiOn, hoy, prefs: storedPrefs, pedidos: stor
 
   const ask = (text: string, mode: ComposerMode) => {
     setComposer((before) => ({ ...before, open: false }));
-    const today = (live.current.threads[HOY]?.titles ?? []).map(labelOf);
-    if (mode === "afinar" && activeId !== HOY && threads[activeId] && !threads[activeId].run) {
+    if (mode === "afinar" && activeId && threads[activeId] && !threads[activeId].run) {
       const of = threads[activeId];
       const steps = [...of.steps, text];
       patch(activeId, (before) => ({ ...before, steps, unsent: text }));
@@ -299,14 +280,14 @@ export const ParaTi = ({ platforms, aiOn, hoy, prefs: storedPrefs, pedidos: stor
     }
     const id = crypto.randomUUID();
     setThreads((all) => ({ ...all, [id]: thread(id, { steps: [text], unsent: text }) }));
-    upsertPedido({ id, steps: [text], count: 0, saved: 0, posters: [], updatedAt: new Date().toISOString() });
+    upsertPedido({ id, steps: [text], count: 0, saved: 0, posters: [], covers: [], updatedAt: new Date().toISOString() });
     setActiveId(id);
     window.history.pushState(null, "", urlFor(id, undefined));
-    void run(id, asking({ text, pedido: id, shown: today.slice(-PIDE_SHOWN_MAX) }), "front", 0);
+    window.scrollTo({ top: 0 });
+    void run(id, asking({ text, pedido: id }), "front", 0);
   };
 
-  const flip = (which: keyof ParaTiPrefs) => {
-    const next = togglePref(prefs, which);
+  const cambiar = (next: ParaTiPrefs) => {
     setPrefs(next);
     void savePrefs(next).catch((caught: unknown) => {
       setPrefs((current) => (current === next ? prefs : current));
@@ -328,24 +309,6 @@ export const ParaTi = ({ platforms, aiOn, hoy, prefs: storedPrefs, pedidos: stor
   );
   const decision = useDecision(host);
 
-  const forget = async (id: string) => {
-    // «Not found» is fine: one whose answer failed never reached the server and only lives here.
-    if (!(await removePedido(id).catch(() => null))) return false;
-    setPedidos((all) => all.filter((item) => item.id !== id));
-    setThreads((all) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== id)));
-    if (activeId === id) show(HOY);
-    return true;
-  };
-
-  const forgetAll = async () => {
-    const done = await removeAllPedidos().catch(() => null);
-    if (!done?.ok) return false;
-    setPedidos([]);
-    setThreads((all) => ({ [HOY]: all[HOY] ?? thread(HOY) }));
-    if (activeId !== HOY) show(HOY);
-    return true;
-  };
-
   // ── The deck ──────────────────────────────────────────────────────────────────────────
   const filterMine = prefs.mine && hasPlatforms;
   const inKind = active.titles.filter((title) => !removed.has(title.key) && (isFound(title) || kindFitsPrefs(title.kind, prefs)));
@@ -356,7 +319,7 @@ export const ParaTi = ({ platforms, aiOn, hoy, prefs: storedPrefs, pedidos: stor
   const hidden = filterMine && !active.showAll ? elsewhere : [];
   const visibleCount = inKind.length - hidden.length;
 
-  const openComposer = (mode?: ComposerMode) => setComposer({ open: true, mode: mode ?? (activeId === HOY ? "nuevo" : "afinar") });
+  const openComposer = (mode?: ComposerMode) => setComposer({ open: true, mode: mode ?? "afinar" });
 
   const slides: DeckSlide[] = [];
   const titleSlide = (title: PideTitle): DeckSlide => ({ id: title.key, type: "title", title, outside: outsideLabel(title, hasPlatforms), found: foundLabel(title, active.titles) });
@@ -385,89 +348,73 @@ export const ParaTi = ({ platforms, aiOn, hoy, prefs: storedPrefs, pedidos: stor
           breakdown={[rent > 0 ? `${rent} en renta` : null, other > 0 ? `${other} en ${other === 1 ? "otro servicio" : "otros servicios"}` : null].filter(Boolean).join(" · ")}
           shown={visibleCount}
           canAsk={aiOn}
-          canRetry={aiOn || activeId === HOY}
           onShowAll={() => {
             const first = elsewhere[0]?.key;
-            patch(activeId, (before) => ({ ...before, showAll: true }));
-            if (first) setCards((all) => ({ ...all, [activeId]: first }));
+            patch(active.id, (before) => ({ ...before, showAll: true }));
+            if (first) setCards((all) => ({ ...all, [active.id]: first }));
           }}
-          onMore={() => more(activeId)}
+          onMore={() => more(active.id)}
           onAsk={() => openComposer("nuevo")}
         />
       ),
     });
   }
 
-  const centerId = cards[activeId] ?? slides[0]?.id ?? null;
+  const centerId = cards[active.id] ?? slides[0]?.id ?? null;
   const center = slides.find((slide) => slide.id === centerId) ?? null;
   const centerTitle = center?.type === "title" ? center.title : null;
   const glow = centerTitle?.posterAmbient && AMBIENT.test(centerTitle.posterAmbient) ? centerTitle.posterAmbient : null;
 
-  const onActive = useCallback((id: string) => setCards((all) => (all[activeId] === id ? all : { ...all, [activeId]: id })), [activeId]);
+  const mazo = activeId ?? "";
+  const onActive = useCallback((id: string) => setCards((all) => (all[mazo] === id ? all : { ...all, [mazo]: id })), [mazo]);
   const onHold = useCallback((title: PideTitle) => decision.tonight(asDecisionTitle(title)), [decision]);
 
-  // ── The conversations on top ──────────────────────────────────────────────────────────
-  /** What its deck shows with the switches as they are: the number always matches the cards. */
-  const countOf = (id: string, fallback: number) => {
-    const of = threads[id];
-    return of?.loaded ? of.titles.filter((title) => fits(title, of, { threads, prefs, removed, hasPlatforms, cards })).length : fallback;
-  };
-  const chips = pedidos.filter((pedido, index) => index < CHIPS_MAX || pedido.id === activeId);
   const arrived = active.run?.count ?? 0;
-
-  const switches = (
-    <>
-      {hasPlatforms ? (
-        <button type="button" className={cn("cine-vidrio pt-chip", focusRing)} aria-pressed={prefs.mine} onClick={() => flip("mine")} data-para-ti="mis-plataformas">
-          Mis plataformas <span className="pt-chip-n">{platforms.length}</span>
-        </button>
-      ) : (
-        <Link href="/perfil" className={cn("cine-vidrio pt-chip", focusRing)} data-para-ti="elige-plataformas">
-          Elige tus plataformas
-        </Link>
-      )}
-      <span className="pt-filtros-tipo" role="group" aria-label="Qué buscar">
-        <button type="button" className={cn("cine-vidrio pt-chip", focusRing)} aria-pressed={prefs.movies} onClick={() => flip("movies")} data-para-ti="peliculas">
-          Películas
-        </button>
-        <button type="button" className={cn("cine-vidrio pt-chip", focusRing)} aria-pressed={prefs.series} onClick={() => flip("series")} data-para-ti="series">
-          Series
-        </button>
-      </span>
-    </>
+  const switches = <Filtros platforms={platforms} prefs={prefs} onChange={cambiar} />;
+  const reloj = (
+    <Link href="/para-ti/antojo/pedidos" prefetch={false} className={cn("cine-disco press-scale", focusRing)} aria-label="Tus pedidos" data-para-ti="tus-pedidos">
+      <ClockIcon />
+    </Link>
   );
 
-  return (
-    <div className="pt" style={glow ? ({ "--inicio-glow": glow } as CSSProperties) : undefined} data-para-ti="pagina" data-thread={activeId}>
-      <div className="pt-light" aria-hidden="true" />
-      <h1 className="sr-only">Para ti</h1>
-      <div className="pt-barra">
-        <div className="pt-top avatar-room">
-          <button type="button" className={cn("cine-disco pt-reloj press-scale", focusRing)} aria-label="Tus pedidos" aria-haspopup="dialog" onClick={() => setListOpen(true)} data-para-ti="tus-pedidos">
-            <ClockIcon />
-          </button>
-          <div className="pt-hilos" role="group" aria-label="Tus conversaciones">
-            <button type="button" className={cn("cine-vidrio pt-chip pt-hilo", focusRing)} aria-pressed={activeId === HOY} onClick={() => show(HOY)} data-para-ti="hilo">
-              {threads[HOY]?.run ? <span className="pt-hilo-vivo" aria-hidden="true" /> : null}
-              Hoy <span className="pt-chip-n">{countOf(HOY, 0)}</span>
-            </button>
-            {chips.map((pedido) => (
-              <button
-                key={pedido.id}
-                type="button"
-                className={cn("cine-vidrio pt-chip pt-hilo", focusRing)}
-                aria-pressed={activeId === pedido.id}
-                onClick={() => show(pedido.id)}
-                title={pedido.steps.join(" › ")}
-                data-para-ti="hilo"
-              >
-                {threads[pedido.id]?.run ? <span className="pt-hilo-vivo" aria-hidden="true" /> : null}
-                <span className="pt-hilo-text">«{pedidoChipLabel(pedido.steps)}»</span> <span className="pt-chip-n">{countOf(pedido.id, pedido.count)}</span>
-              </button>
-            ))}
-          </div>
+  if (!activeId) {
+    return (
+      <div className="fl" data-para-ti="antojo">
+        <Luz color={null} />
+        <div className="fl-arriba">
+          <BackDisc href="/para-ti" label="Volver a Para ti" />
+          {reloj}
         </div>
-        <div className="pt-filtros">{switches}</div>
+        <Preguntar aiOn={aiOn} onAsk={(text) => ask(text, "nuevo")}>
+          {switches}
+        </Preguntar>
+        <div className="pt-3">
+          {pedidos.filter((pedido) => pedido.covers.length > 0).slice(0, RECIENTES).map((pedido) => (
+            <PedidoFila key={pedido.id} pedido={pedido} onOpen={(at) => show(pedido.id, true, at)} />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="pt" style={glow ? ({ "--inicio-glow": glow } as CSSProperties) : undefined} data-para-ti="mazo" data-thread={activeId}>
+      <div className="pt-light" aria-hidden="true" />
+      <div className="pt-cabeza">
+        <a
+          href="/para-ti/antojo"
+          className={cn(glassIconClass, "size-11 shrink-0")}
+          aria-label="Volver a Se me antoja"
+          onClick={(event) => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            show(null);
+          }}
+        >
+          <Atras />
+        </a>
+        <h1 className="pt-cabeza-texto">«{pedidoTrail(active.steps.length > 0 ? active.steps : (pedidos.find((pedido) => pedido.id === activeId)?.steps ?? []))}»</h1>
+        {reloj}
       </div>
       <div className="pt-mazo">
         <ParaTiDeck slides={slides} activeId={centerId} onActive={onActive} onHold={onHold} deckKey={activeId} />
@@ -491,7 +438,7 @@ export const ParaTi = ({ platforms, aiOn, hoy, prefs: storedPrefs, pedidos: stor
             open={composer.open}
             onOpen={openComposer}
             onClose={() => setComposer((before) => ({ ...before, open: false }))}
-            refining={activeId === HOY || !threads[activeId] ? null : pedidoChipLabel(active.steps, 18)}
+            refining={threads[activeId] ? pedidoChipLabel(active.steps, 18) : null}
             mode={composer.mode}
             onMode={(mode) => setComposer({ open: true, mode })}
             onAsk={ask}
@@ -499,24 +446,70 @@ export const ParaTi = ({ platforms, aiOn, hoy, prefs: storedPrefs, pedidos: stor
             switches={switches}
           />
         ) : (
-          // In the field's own place: while Claude is paused there is nothing to write in.
-          <p className="pt-aviso" role="status" data-para-ti="en-pausa">
-            Claude está en pausa y por ahora no recibe pedidos. Mientras vuelve, esto sale de lo que mejor calificaste.
-          </p>
+          <EnPausa />
         )}
       </div>
-      <ParaTiPedidos
-        open={listOpen}
-        onClose={() => setListOpen(false)}
-        pedidos={pedidos}
-        activeId={activeId === HOY ? null : activeId}
-        onOpen={(id) => {
-          setListOpen(false);
-          show(id);
-        }}
-        onDelete={forget}
-        onDeleteAll={forgetAll}
-      />
+    </div>
+  );
+};
+
+/** In the field's own place: while Claude is paused there is nothing to write in. */
+const EnPausa = () => (
+  <p className="pt-aviso" role="status" data-para-ti="en-pausa">
+    Claude está en pausa y por ahora no recibe pedidos. Tus filas siguen en Para ti.
+  </p>
+);
+
+/** The section's own field: one line to ask, or to describe a title they cannot name. */
+const Preguntar = ({ aiOn, onAsk, children }: { aiOn: boolean; onAsk: (text: string) => void; children: ReactNode }) => {
+  const [text, setText] = useState("");
+  const field = useRef<HTMLInputElement>(null);
+  const words = text.trim();
+  return (
+    <div className="pt-6">
+      <h1 className="fl-h1 is-antojo fl-lado">¿Qué se te antoja?</h1>
+      {aiOn ? (
+        <>
+          <form
+            className="fl-lado mt-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (words) onAsk(words);
+            }}
+            data-para-ti="pedir"
+          >
+            <div className="cine-vidrio fl-campo">
+              <label htmlFor="antojo" className="sr-only">
+                Tu antojo
+              </label>
+              <input ref={field} id="antojo" value={text} onChange={(event) => setText(event.target.value)} maxLength={PIDE_TEXT_MAX} placeholder="Un antojo, o la que no recuerdas…" autoComplete="off" enterKeyHint="send" />
+              <button type="submit" className={cn("cine-disco press-scale", focusRing)} aria-label="Pedir" disabled={!words} data-para-ti="enviar">
+                <SendIcon />
+              </button>
+            </div>
+          </form>
+          <div className="fl-plataformas" role="group" aria-label="Ideas">
+            {IDEAS.map((idea) => (
+              <button
+                key={idea}
+                type="button"
+                className={cn("cine-vidrio is-chico fl-chip", focusRing)}
+                onClick={() => {
+                  setText(idea);
+                  field.current?.focus();
+                }}
+              >
+                {idea}
+              </button>
+            ))}
+          </div>
+          <div className="mt-5">{children}</div>
+        </>
+      ) : (
+        <div className="fl-lado mt-5 flex">
+          <EnPausa />
+        </div>
+      )}
     </div>
   );
 };
@@ -529,15 +522,13 @@ type CierreProps = {
   shown: number;
   /** Claude is working: asking for more, or for something else, makes sense. */
   canAsk: boolean;
-  /** Today's deck also comes without Claude, so it can always be tried again. */
-  canRetry: boolean;
   onShowAll: () => void;
   onMore: () => void;
   onAsk: () => void;
 };
 
 /** The deck's last card: what is left outside the person's platforms, or what to do next. */
-const Cierre = ({ error, hidden, breakdown, shown, canAsk, canRetry, onShowAll, onMore, onAsk }: CierreProps) => {
+const Cierre = ({ error, hidden, breakdown, shown, canAsk, onShowAll, onMore, onAsk }: CierreProps) => {
   const main = buttonClass({ className: "pt-panel-btn" });
   const other = buttonClass({ variant: "secondary", className: "pt-panel-btn" });
   if (error) {
@@ -546,7 +537,7 @@ const Cierre = ({ error, hidden, breakdown, shown, canAsk, canRetry, onShowAll, 
         <p className="pt-panel-titulo">No salió</p>
         <p className="pt-panel-text">{error}</p>
         <span className="pt-panel-acciones">
-          {canRetry ? (
+          {canAsk ? (
             <button type="button" className={main} onClick={onMore} data-deck-focus data-para-ti="reintentar">
               Reintentar
             </button>
