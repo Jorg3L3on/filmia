@@ -454,11 +454,11 @@ export const OnboardingFlow = ({
           </Button>
         </div>
         {step === "intro" ? (
-          <div className="mx-auto mt-1 flex w-full max-w-xl items-center justify-center gap-6">
-            <button type="button" onClick={() => leave()} className={btnLink}>
+          <div className="mx-auto mt-1 flex w-full max-w-xl items-center justify-center gap-3">
+            <button type="button" onClick={() => leave()} className={cn(btnLink, "px-2")}>
               Saltar a lo mínimo
             </button>
-            <button type="button" onClick={() => void answerOr(() => logoutUser(), (error) => showActionError({ title: TOAST_COPY.couldNotLeave, description: error }))} className={btnLink}>
+            <button type="button" onClick={() => void answerOr(() => logoutUser(), (error) => showActionError({ title: TOAST_COPY.couldNotLeave, description: error }))} className={cn(btnLink, "px-2")}>
               Salir
             </button>
           </div>

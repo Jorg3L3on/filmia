@@ -2627,12 +2627,12 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 
 /* Centered crystal alert (FIL-I29). Same glass as sheets; fade only, never a rise. */
 .glass-panel.glass-alert {
-  background-color: rgb(16 20 28 / 0.92);
+  background-color: rgb(20 24 28 / 0.92);
 }
 
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   .glass-panel.glass-alert {
-    background-color: rgb(16 20 28 / 0.8);
+    background-color: rgb(20 24 28 / 0.8);
   }
 }
 
@@ -4603,6 +4603,8 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 
 /* Poster tiles: white glass check (seen, queued) and star (favourite). */
 .year-tile {
+  /* «2 toques» is the gesture here: Safari must not keep the second one for its zoom. */
+  touch-action: manipulation;
   aspect-ratio: 2 / 3;
   isolation: isolate;
 }

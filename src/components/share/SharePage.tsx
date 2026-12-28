@@ -29,14 +29,14 @@ export const SharePage = ({
   return (
     <Root className="relative isolate min-h-dvh overflow-hidden bg-canvas text-paper">
       {backdropSrc ? (
-        <div className="absolute inset-x-0 top-0 -z-10 h-[70dvh] overflow-hidden [mask-image:linear-gradient(180deg,#000_45%,transparent)]" aria-hidden="true">
+        <div className="absolute inset-x-0 top-0 -z-10 h-[70dvh] overflow-hidden [mask-image:linear-gradient(180deg,transparent,#000_14%,#000_45%,transparent)]" aria-hidden="true">
           <Image
             src={backdropSrc}
             alt=""
             fill
             sizes="100vw"
             priority
-            className="object-cover object-[center_25%] opacity-35 blur-[2px]"
+            className="scale-105 object-cover object-[center_25%] opacity-35 blur-[2px]"
             unoptimized={isRemoteImage(backdropSrc)}
           />
           <div className="absolute inset-0 bg-gradient-to-b from-canvas/30 via-canvas/60 to-canvas" />
