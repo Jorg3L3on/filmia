@@ -211,6 +211,12 @@ describe("nav-origin/backAction", () => {
     const stack = visitAll(["/?lente=terror&carta=t7", "/titulos/a"]);
     assert.deepEqual(backAction(stack, 1), { kind: "push", href: "/?lente=terror&carta=t7" });
   });
+
+  it("something still being saved and an origin that would load from scratch: push it, keep the page (FIL-134)", () => {
+    const stack = visitAll(["/watchlist", "/titulos/a"]);
+    assert.deepEqual(backAction(stack, 4, { stay: true }), { kind: "push", href: "/watchlist" });
+    assert.deepEqual(backAction(stack, 4, { stay: false }), { kind: "back" });
+  });
 });
 
 describe("nav-origin/storage", () => {
