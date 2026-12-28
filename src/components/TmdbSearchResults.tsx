@@ -9,6 +9,7 @@ import { SearchPeopleRow } from "@/components/tmdb-search/SearchPeopleRow";
 import { SearchPosterTile } from "@/components/tmdb-search/SearchPosterTile";
 import type { SearchRowWiring } from "@/components/tmdb-search/SearchResultRow";
 import { WatchlistCountTicker } from "@/components/watchlist/WatchlistCountTicker";
+import { rowTitleClass } from "@/components/tmdb-search/estilos";
 import { cn } from "@/lib/cn";
 import { useSearchPeopleRow } from "@/components/tmdb-search/useSearchPeopleRow";
 import type { PersonHit } from "@/lib/person-filmography";
@@ -56,10 +57,7 @@ const dealStyle = (index: number) => ({ "--stagger": Math.min(index % SEARCH_PAG
 /** «Interestelar 2014» → the year to drop, if any. */
 export const trailingYear = (query: string) => /\s\d{4}$/.test(query.trim()) ? query.trim().slice(0, -4).trim() : null;
 
-const emptyChipClass = cn(
-  "press-scale tab-transition inline-flex h-10 items-center rounded-full border border-white/12 bg-white/[0.06] px-4 text-sm font-medium text-paper hover:border-white/40 hover:bg-white/10",
-  focusRing,
-);
+const emptyChipClass = cn("vidrio press-scale inline-flex h-11 items-center px-4 text-sm font-medium", focusRing);
 
 /**
  * Buscar's results as a wall of posters (FIL-I98). When one title clearly answers what was typed
@@ -124,14 +122,17 @@ export const TmdbSearchResults = ({
           ) : null}
           <header className="flex min-h-11 items-center justify-between gap-3">
             <div className="flex min-w-0 items-baseline gap-2.5">
-              <h2 id="buscar-resultados" className="text-[11px] font-medium uppercase tracking-[0.2em] text-mist">
+              <h2 id="buscar-resultados" className={rowTitleClass}>
                 Títulos
               </h2>
               {/* Stays mounted while a new search runs so the digits roll to the new count. */}
-              <p className="flex items-baseline gap-1.5 truncate text-xs text-paper/68" data-search-count>
+              <p className="flex items-baseline gap-1.5 truncate text-sm text-paper/75" data-search-count>
                 {isSearching ? <span className="buscar-shiny">Buscando…</span> : null}
-                <WatchlistCountTicker count={shown.length} noun={false} />
-                {denominator != null ? <span>de {denominator}</span> : null}
+                {/* The old count is not this search's: out of sight, still there for the digits to roll. */}
+                <span className={cn("flex items-baseline gap-1.5", isSearching && "invisible absolute")}>
+                  <WatchlistCountTicker count={shown.length} noun={false} />
+                  {denominator != null ? <span>de {denominator}</span> : null}
+                </span>
               </p>
             </div>
             {hasPlatforms ? (
@@ -172,7 +173,7 @@ export const TmdbSearchResults = ({
               })}
             </ul>
           ) : mine && !winner ? (
-            <div className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-6 text-center" data-search-mine-empty>
+            <div className="vidrio-panel space-y-3 px-4 py-6 text-center" data-search-mine-empty>
               <p className="text-sm leading-relaxed text-paper/80">
                 Ninguno de estos títulos está en tus plataformas{canLoadMore ? " por ahora" : ""}.
               </p>
@@ -206,19 +207,16 @@ export const TmdbSearchResults = ({
 
   if (hasSearched && error) {
     return (
-      <div className="space-y-3 rounded-2xl border border-danger-line bg-danger-well px-4 py-8 text-center sm:px-6">
-        <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-danger">
-          Corte
-        </p>
+      <div role="alert" className="vidrio-panel space-y-3 px-4 py-8 text-center sm:px-6">
         <h2 className="font-serif text-2xl text-paper">No se pudo buscar</h2>
         <p className="mx-auto max-w-md text-sm leading-relaxed text-fog">{error}</p>
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           {onRetry ? (
-            <Button type="button" variant="secondary" onClick={onRetry}>
+            <Button type="button" onClick={onRetry}>
               Reintentar
             </Button>
           ) : null}
-          <Button href="/watchlist" variant="ghost">
+          <Button href="/watchlist" variant="secondary">
             Ir a Quiero ver
           </Button>
         </div>

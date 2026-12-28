@@ -1,0 +1,53 @@
+/* Buscar's own rules that are not in globals.css (FIL-149). */
+
+/* The four chips fit on a 375 px phone; a longer list still scrolls. */
+.buscar-filtro.cine-vidrio.is-tipo {
+  padding-inline: 13px;
+}
+
+/* Over the poster while its ficha opens: only after a moment, and it never moves the layout. */
+.buscar-abriendo {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background: rgb(14 17 20 / 0.5);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-tab) var(--ease-out);
+}
+
+.buscar-abriendo[data-on] {
+  opacity: 1;
+  transition-delay: 150ms;
+}
+
+.buscar-abriendo-aro {
+  width: 28px;
+  height: 28px;
+  border: 2.5px solid rgb(255 255 255 / 0.28);
+  border-top-color: #fff;
+  border-radius: 999px;
+}
+
+.buscar-abriendo[data-on] .buscar-abriendo-aro {
+  animation: buscar-abriendo-gira 0.9s linear infinite;
+}
+
+@keyframes buscar-abriendo-gira {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .buscar-abriendo {
+    transition: none;
+  }
+
+  .buscar-abriendo[data-on] .buscar-abriendo-aro {
+    animation: none;
+  }
+}

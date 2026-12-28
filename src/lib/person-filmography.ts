@@ -564,37 +564,60 @@ export const resolvePersonQuery = <T extends Pick<DirectorHit, "name" | "profile
 export const PERSON_TIPO = "persona";
 export const isPersonTipo = (tipo: string | null | undefined) => tipo === PERSON_TIPO || tipo === "director";
 
-/** `/buscar?persona=…`: the person view, keeping what was typed for «atrás». */
+/** `?tipo=pelicula|serie`: the Películas and Series chips. */
+export const KIND_TIPO = { MOVIE: "pelicula", SERIES: "serie" } as const;
+
 /** `&ver=todas`: the person's «Ver las N» wall (FIL-99). */
 export const WALL_PARAM = "ver";
 export const WALL_VALUE = "todas";
 
+/** What Buscar was doing when a person was opened: it rides along, so «atrás» and a film logged from there keep it. */
+export type PersonSearchContext = {
+  query?: string | null;
+  /** The «Persona» filter is on: «atrás» lands on it. */
+  mode?: "titles" | "person" | null;
+  /** The Películas or Series chip. */
+  kind?: "ALL" | "MOVIE" | "SERIES";
+  /** Diario mode: the day being logged, and that a film from here goes to the Diario. */
+  watchedDate?: string | null;
+  watchedDestination?: boolean;
+};
+
+/** `/buscar?persona=…`: the person view, keeping what was typed for «atrás». */
 export const buildPersonSearchHref = ({
   personId,
   role,
   name,
   query,
   mode,
+  kind,
+  watchedDate,
+  watchedDestination,
 }: {
   personId: number;
   role: PersonRole;
   name?: string | null;
-  query?: string | null;
-  /** The «Persona» filter is on: «atrás» lands on it. */
-  mode?: "person" | null;
-}) => {
+} & PersonSearchContext) => {
   const params = new URLSearchParams();
   const q = query?.trim();
   if (q) {
     params.set("q", q);
   }
-  if (mode) {
+  if (mode === "person") {
     params.set("tipo", PERSON_TIPO);
+  } else if (kind && kind !== "ALL") {
+    params.set("tipo", KIND_TIPO[kind]);
   }
   params.set("persona", String(personId));
   params.set("rol", role);
   if (name?.trim()) {
     params.set("nombre", name.trim());
+  }
+  if (watchedDate) {
+    params.set("fecha", watchedDate);
+  }
+  if (watchedDestination) {
+    params.set("destino", "visto");
   }
   return `/buscar?${params.toString()}`;
 };

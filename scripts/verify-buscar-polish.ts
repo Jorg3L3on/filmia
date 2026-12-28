@@ -28,7 +28,7 @@ const add = read("src/components/TmdbSearchAdd.tsx");
 assert(add.includes("BuscarStart") && add.includes("useSearchRecents"), "Buscar opens on the start screen (Recientes + directors)");
 // FIL-I21-8: the start rows («Directores de tus favoritas», «Llegó a tu plataforma») always show when they have data; the empty card only without any.
 const start = read("src/components/tmdb-search/BuscarStart.tsx");
-assert(start.includes("recents.length === 0 && directors.length === 0 && arrivals.length === 0") && start.includes("<FavoriteDirectors directors={directors} />") && start.includes("<PlatformArrivalsRow arrivals={arrivals} />") && start.includes("Llegó a tu plataforma"), "Buscar start: both rows as start rows, empty card only when nothing");
+assert(start.includes("recents.length === 0 && directors.length === 0 && arrivals.length === 0") && start.includes("<FavoriteDirectors directors={directors}") && start.includes("<PlatformArrivalsRow arrivals={arrivals}") && start.includes("Llegó a tu plataforma"), "Buscar start: both rows as start rows, empty card only when nothing");
 assert(add.includes("arrivals={startArrivals}") && read("src/app/buscar/page.tsx").includes("getStartArrivals(userId)") && read("src/lib/buscar-start.ts").includes("loadUserPlatformArrivals"), "Buscar page loads the platform arrivals for the start screen");
 assert(add.includes("DockSearchField") || read("src/components/BottomNav.tsx").includes("DockSearchField") || add.includes("dockSearch"), "FIL-I3's dock field is still wired");
 const shortcuts = read("src/components/tmdb-search/SearchShortcuts.tsx");
@@ -44,6 +44,9 @@ const hold = read("src/components/tmdb-search/useHoldMenu.ts");
 assert(tile.includes("useHoldMenu(") && hold.includes("useLongPress") && hold.includes("onContextMenu"), "Holding (or right-clicking) a row opens the shortcuts");
 assert(add.includes("previewFichaHref") && add.includes("ownedFichaHref"), "Rows go to your ficha or the TMDB preview, keeping Diario mode");
 const hook = read("src/components/tmdb-search/useTmdbSearchAdd.ts");
+// FIL-149: with the old history state Next put the first address back after a save, and the search was gone.
+assert(hook.includes('window.history.replaceState(null, "", href)'), "The search's address is Next's own: it survives a save and «atrás»");
+assert(read("src/components/tmdb-search/useTmdbDiscoverSearch.ts").includes("if (!value.error)"), "A failed search is never kept: «Reintentar» asks again");
 assert(!hook.includes("handleOpen"), "Opening a ficha never creates a Title (the old FICHA button did)");
 assert(read("src/components/tmdb-search/SearchRowMenu.tsx").includes("createPortal"), "Mantener A: the menu is anchored over a blurred list");
 
@@ -63,6 +66,11 @@ const reduced = css.slice(css.indexOf(".buscar-shiny {"));
 assert(/prefers-reduced-motion: reduce\)\s*\{\s*\.buscar-shiny/.test(reduced), "Reduced motion stops the shiny text");
 assert(/prefers-reduced-motion: reduce\)\s*\{\s*\.buscar-entra,\s*\.buscar-vistazo\s*\{\s*animation: none/.test(css), "Reduced motion: the wall and the peek sheet appear in place");
 assert(/\.search-menu-panel\s*\{\s*animation: none/.test(reduced), "Reduced motion keeps the held-row menu still");
+assert(
+  (read("src/components/tmdb-search/SearchRowMenu.tsx").match(/search-menu fixed inset-0 z-\[80\] select-none/g) ?? []).length === 2 &&
+    read("src/components/tmdb-search/SearchRowMenu.tsx").includes("pressedInsideRef"),
+  "The hold that opens the menu selects nothing on iPhone and presses nothing when the finger lifts (FIL-149)",
+);
 assert(read("docs/motion.md").includes("buscar-filtro") && read("docs/motion.md").includes("buscar-vistazo"), "docs/motion.md documents the Buscar wall");
 
 // FIL-I22 · Buscar pulido (canvas https://claude.ai/artifact/FmK4trqhXrqydNESCz71aT).

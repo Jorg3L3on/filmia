@@ -236,10 +236,12 @@ const run = () => {
 
   const buscarError = read("src/app/buscar/error.tsx");
   assert(
-    buscarError.includes("danger-well") &&
+    // FIL-149: the same clear glass panel as the app's error page, no red box.
+    buscarError.includes("vidrio-panel") &&
       buscarError.includes('variant="secondary"') &&
-      buscarError.includes("Reintentar"),
-    "Buscar error uses danger-well + secondary Reintentar",
+      buscarError.includes("Reintentar") &&
+      buscarError.includes("Volver a Inicio"),
+    "Buscar error is the glass panel with Reintentar + Volver a Inicio",
   );
   assert(
     read("src/app/buscar/page.tsx").includes("TmdbSearchUnavailable") &&
@@ -249,9 +251,8 @@ const run = () => {
   const searchSkeletons = read("src/components/PageSkeletons.tsx");
   assert(
     searchSkeletons.includes("SearchResultsSkeleton") &&
-      searchSkeletons.includes("cn(skeletonWellClass") &&
       read("src/app/buscar/loading.tsx").includes("SearchBodySkeleton"),
-    "Buscar skeleton uses results well + route loading",
+    "Buscar skeleton keeps the results wall + route loading",
   );
   const searchResults = read("src/components/TmdbSearchResults.tsx");
   // FIL-I98: the results are a wall of poster tiles, not rows.
@@ -261,10 +262,10 @@ const run = () => {
       searchTile.includes("press-scale") &&
       searchTile.includes("line-clamp-2") &&
       searchResults.includes("buscar-entra") &&
-      searchResults.includes("danger-well") &&
+      searchResults.includes("vidrio-panel") &&
       searchResults.includes("Reintentar") &&
       searchResults.includes("SearchResultsSkeleton"),
-    "Buscar results use hover/press, danger-well retry, and in-flight skeleton",
+    "Buscar results use press, a glass retry card, and in-flight skeleton",
   );
   // FIL-I8: no preview sheet; the held row's menu carries the press/hover tokens.
   const rowMenu = read("src/components/tmdb-search/SearchRowMenu.tsx");

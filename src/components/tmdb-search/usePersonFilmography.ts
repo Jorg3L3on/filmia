@@ -29,10 +29,10 @@ export const usePersonFilmography = (
     }
     let cancelled = false;
     startLoad(async () => {
-      const outcome = await answerOr(() => loadPersonFilmography(personId, role), (error) => ({ ok: false as const, error }));
+      const outcome = await answerOr(() => loadPersonFilmography(personId, role), (error) => ({ ok: false as const, error, missing: false }));
       const value: PersonViewState = outcome.ok
         ? { kind: "ready", data: outcome.data }
-        : { kind: "error", error: outcome.error, personId, role, name: personName };
+        : { kind: "error", error: outcome.error, personId, role, name: personName, missing: outcome.missing };
       if (outcome.ok) {
         cache.set(key, value);
       }

@@ -96,6 +96,19 @@ export const useTmdbTitleActions = ({
     });
   };
 
+  const watchlistId = lists.find((list) => list.slug === "watchlist")?.id ?? null;
+
+  /** «Agregar a lista» opens with Quiero ver ticked, or not, as it was just left. */
+  const tickWatchlist = (titleId: string, ticked: boolean) => {
+    if (!watchlistId) {
+      return;
+    }
+    setListIndex((current) => {
+      const others = (current[titleId] ?? []).filter((id) => id !== watchlistId);
+      return { ...current, [titleId]: ticked ? [watchlistId, ...others] : others };
+    });
+  };
+
   const removeLocal = (result: TmdbCatalogResult) => {
     setCatalog((current) => {
       const next = new Map(current);
@@ -150,6 +163,9 @@ export const useTmdbTitleActions = ({
         inWatchlist: outcome.addedToWatchlist || destination === "watchlist",
         watched: outcome.markedWatched || destination === "watched",
       });
+      if (destination === "watchlist") {
+        tickWatchlist(outcome.titleId, true);
+      }
       const description = savedInFilmiaCopy(result.name, outcome.created);
       const poster = toastPoster(result.posterPath);
       const custom = destination === "watchlist" && watchlistToast ? await watchlistToast(result) : null;
@@ -185,6 +201,7 @@ export const useTmdbTitleActions = ({
         showActionError({ title: TOAST_COPY.couldNotSave, description: "Intenta de nuevo.", poster });
         return;
       }
+      tickWatchlist(previous.titleId, false);
       showToast({ title: TOAST_COPY.removedWatchlist, description: result.name, poster });
     });
   };
@@ -225,6 +242,7 @@ export const useTmdbTitleActions = ({
         inWatchlist: true,
         watched: Boolean(previous?.watched),
       });
+      tickWatchlist(outcome.titleId, true);
       setPinnedTitleId(outcome.titleId);
       setJustPinnedKey(key);
       pulseNav("today");
@@ -236,8 +254,6 @@ export const useTmdbTitleActions = ({
       });
     });
   };
-
-  const watchlistId = lists.find((list) => list.slug === "watchlist")?.id ?? null;
 
   /** «Agregar a lista»: upsert if needed, then apply the picked lists. Resolves `true` on success. */
   const handleSaveLists = (

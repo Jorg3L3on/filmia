@@ -9,6 +9,7 @@ import { Sheet, SheetHandle } from "@/components/Sheet";
 import { platformOf, type PersonStatusOf } from "@/components/tmdb-search/PersonCareer";
 import { backToClass, BackTo } from "@/components/tmdb-search/PersonHero";
 import type { SearchRowWiring } from "@/components/tmdb-search/SearchResultRow";
+import { OpeningLight } from "@/components/tmdb-search/OpeningLight";
 import { useHoldMenu } from "@/components/tmdb-search/useHoldMenu";
 import { BookmarkIcon, CheckIcon, SortIcon } from "@/components/watchlist/icons";
 import { cn } from "@/lib/cn";
@@ -59,13 +60,14 @@ const WallPoster = ({ film, today, statusOf, rows }: { film: CareerFilm; today: 
         <span className="block overflow-hidden rounded-[10px]">
           <PosterImage name={entry.name} posterPath={entry.posterPath} sizes="(min-width: 64rem) 160px, (min-width: 40rem) 20vw, 30vw" responsive />
         </span>
+        <OpeningLight />
         {where?.platform ? (
           <span className="absolute top-[7px] right-[7px] overflow-hidden rounded-[7px] shadow-[0_0_0_1.5px_rgb(14_17_20/0.9)]">
             <PlatformLogo platform={where.platform} size={24} className="rounded-[7px]" />
           </span>
         ) : null}
       </span>
-      <span className="flex items-center justify-between gap-1 text-[0.8125rem] leading-[1.125rem] text-paper/68">
+      <span className="flex items-center justify-between gap-1 text-sm leading-[1.125rem] text-paper/75">
         <span>{when}</span>
         {rating !== null ? (
           <span className="font-semibold text-star">★ {formatStarScore(rating)}</span>
@@ -112,7 +114,7 @@ const SortSheet = ({
   onShorts: (on: boolean) => void;
   total: number;
 }) => (
-  <Sheet open={open} onClose={onClose} label="Ordenar" panelClassName="persona-sheet">
+  <Sheet open={open} onClose={onClose} label="Ordenar">
     <div className="flex justify-center pt-2.5">
       <SheetHandle className="mb-0" />
     </div>
@@ -147,18 +149,24 @@ const SortSheet = ({
         >
           <span>
             <span className="block text-base text-paper">Incluir cortos</span>
-            <span className="block text-[0.8125rem] text-paper/68">
+            <span className="block text-sm text-paper/75">
               {shortCount} de sus {released} películas
             </span>
           </span>
-          <span className={cn("flex h-[1.875rem] w-[3.125rem] shrink-0 items-center rounded-full p-[3px] transition-colors", shorts ? "justify-end bg-paper" : "justify-start bg-white/20")} aria-hidden="true">
-            <span className={cn("size-6 rounded-full", shorts ? "bg-ink" : "bg-paper")} />
+          {/* The house switch (Perfil's): clear when off, white when on. */}
+          <span className={cn("vidrio relative inline-flex h-7 w-12 shrink-0 items-center", shorts && "vidrio-elegido")} aria-hidden="true">
+            <span
+              className={cn(
+                "inline-block size-[1.375rem] rounded-full shadow transition-transform duration-[var(--duration-hover)] ease-[var(--ease-out)]",
+                shorts ? "translate-x-[1.4375rem] bg-[#14181d]" : "translate-x-[0.1875rem] bg-paper",
+              )}
+            />
           </span>
         </button>
       ) : null}
-      <button type="button" onClick={onClose} className={cn("press-scale mt-5 h-[3.125rem] w-full rounded-full bg-paper text-base font-semibold text-ink", focusRing)}>
+      <Button type="button" size="lg" onClick={onClose} className="press-scale mt-5 w-full">
         {total === 1 ? "Ver 1 título" : `Ver ${total} títulos`}
-      </button>
+      </Button>
     </div>
   </Sheet>
 );
@@ -167,6 +175,14 @@ type WallChoice = { filter: WallFilter; sort: WallSort | null; shorts: boolean }
 
 /** What was chosen on each person's wall, for «atrás» from a ficha (this visit only). */
 const choices = new Map<string, WallChoice>();
+
+/** «Ver las N» opens on the N: the filter and the shorts start over, the order stays as you left it. */
+export const enterWall = (id: string) => {
+  const left = choices.get(id);
+  if (left) {
+    choices.set(id, { ...left, filter: "all", shorts: true });
+  }
+};
 
 /** «Ver las N»: every poster of the work, your platforms first. */
 export const PersonWall = ({
@@ -227,7 +243,7 @@ export const PersonWall = ({
             type="button"
             aria-haspopup="dialog"
             onClick={() => setSorting(true)}
-            className={cn("persona-glass press-scale inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold text-paper", focusRing)}
+            className={cn("vidrio press-scale inline-flex h-11 items-center gap-2 px-4 text-sm font-semibold", focusRing)}
           >
             <SortIcon />
             Ordenar
@@ -244,8 +260,8 @@ export const PersonWall = ({
               aria-pressed={filter === value}
               onClick={() => choose({ filter: value })}
               className={cn(
-                "h-11 shrink-0 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors duration-[var(--duration-hover)]",
-                filter === value ? "border-paper bg-paper text-ink" : "border-white/14 bg-black/30 text-paper hover:border-white/30",
+                "vidrio press-scale h-11 shrink-0 px-4 text-sm font-semibold whitespace-nowrap",
+                filter === value && "vidrio-elegido",
                 focusRing,
               )}
             >
