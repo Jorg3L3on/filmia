@@ -74,9 +74,9 @@ export const WatchlistStage = ({ ficha, onMarkSeen, onTonight, onMenu }: Watchli
             </SharedPoster>
           </Link>
           <div className="min-w-0 pb-1">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-accent">#{ficha.rank} en tu lista</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-fog">#{ficha.rank} en tu lista</p>
             <h2 className="mt-1 text-balance font-serif text-3xl leading-[1.05] text-paper">
-              <Link href={`/titulos/${ficha.id}`} className={cn("hover:text-accent", focusRing)}>
+              <Link href={`/titulos/${ficha.id}`} className={cn("hover:text-white", focusRing)}>
                 {ficha.name}
               </Link>
             </h2>

@@ -95,8 +95,8 @@ export const BackButton = ({
       className={cn(
         glassIconClass,
         showLabel
-          ? cn("back-pill back-pill-in h-10 max-w-[min(15rem,60vw)] text-sm font-semibold", collapsed && "is-collapsed")
-          : "size-10",
+          ? cn("back-pill back-pill-in h-11 max-w-[min(15rem,60vw)] text-sm font-semibold", collapsed && "is-collapsed")
+          : "size-11",
         className,
       )}
     >

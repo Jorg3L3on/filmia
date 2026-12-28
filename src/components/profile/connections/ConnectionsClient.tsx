@@ -106,7 +106,7 @@ const Badge = ({ tone, children }: { tone: "success" | "muted" | "accent"; child
     className={cn(
       "inline-block rounded-full px-2 py-0.5 text-xs font-medium",
       tone === "success" && "bg-success-well text-success",
-      tone === "accent" && "bg-accent/15 text-accent",
+      tone === "accent" && "bg-white/[0.12] text-white",
       tone === "muted" && "border border-line text-mist",
     )}
   >
@@ -304,7 +304,7 @@ const NewTokenForm = ({ onDone }: { onDone?: () => void }) => {
 
   if (created) {
     return (
-      <div className="space-y-3 rounded-2xl border border-accent/40 bg-accent/[0.06] p-4">
+      <div className="space-y-3 rounded-2xl border border-white/40 bg-white/[0.07] p-4">
         <p className="text-[15px] font-medium text-paper">Copia tu token ahora</p>
         <p className="text-sm text-fog">No lo volveremos a mostrar. Pégalo en Cursor como Bearer token.</p>
         <CopyField value={created.token} label="Token" />

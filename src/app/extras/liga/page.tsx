@@ -65,7 +65,7 @@ export default async function LigaPage({ searchParams }: { searchParams: Promise
             aria-current={item.id === tab ? "page" : undefined}
             className={cn(
               "flex min-h-10 items-center rounded-full border px-3.5 text-sm font-semibold",
-              item.id === tab ? "border-accent/60 bg-accent/15 text-accent" : "border-line bg-chrome text-fog",
+              item.id === tab ? "border-white/70 bg-white/[0.16] text-white" : "border-line bg-chrome text-fog",
               focusRing,
             )}
           >

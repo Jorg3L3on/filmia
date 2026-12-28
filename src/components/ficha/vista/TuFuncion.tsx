@@ -113,7 +113,7 @@ export const TuFuncion = ({
                 className={cn(
                   "size-10 rounded-full border text-sm font-semibold motion-safe:transition-colors",
                   draftRating === value
-                    ? "border-accent bg-accent text-ink"
+                    ? "border-white bg-white text-[#14181d]"
                     : "border-paper/20 text-paper hover:border-paper/50",
                   focusRing,
                 )}

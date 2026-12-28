@@ -20,7 +20,7 @@ import { focusRing } from "@/lib/ui";
 const optionClass = (selected: boolean) =>
   cn(
     "press-scale flex w-full flex-col items-start rounded-2xl border px-4 py-3 text-left transition",
-    selected ? "border-accent bg-accent/10" : "border-white/10 bg-white/[0.04] hover:bg-white/[0.07]",
+    selected ? "border-white/70 bg-white/[0.14]" : "border-white/10 bg-white/[0.04] hover:bg-white/[0.07]",
     focusRing,
   );
 

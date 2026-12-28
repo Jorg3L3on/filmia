@@ -22,9 +22,9 @@ type State = "idle" | "pending" | "unavailable" | "error";
 
 /** «Solicitud enviada» (FIL-I41-16): after the request, and on every later visit to the link. */
 export const JoinPendingCard = () => (
-  <div className="w-full max-w-sm space-y-4 rounded-3xl border border-accent/30 bg-accent/[0.08] px-5 py-6 shadow-[0_0_60px_-20px_var(--color-accent)]">
+  <div className="w-full max-w-sm space-y-4 rounded-3xl border border-white/20 bg-white/[0.06] px-5 py-6 shadow-[0_0_60px_-20px_var(--color-accent)]">
     <div className="space-y-1">
-      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">En espera</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-fog">En espera</p>
       <h2 className="font-serif text-xl text-paper">Solicitud enviada</h2>
       <p className="text-pretty text-sm text-fog">
         Te avisamos cuando te acepten. Mientras, la verás en Listas como pendiente.

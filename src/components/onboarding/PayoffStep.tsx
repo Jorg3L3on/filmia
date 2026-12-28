@@ -104,7 +104,7 @@ const PayoffCardView = ({ payload }: { payload: Extract<PayoffPayload, { kind: "
           <PosterImage name={card.name} posterPath={card.posterPath} priority sizes="128px" />
         </div>
         <div className="min-w-0 flex-1 space-y-1.5 pb-1">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-accent">Esta noche</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-fog">Esta noche</p>
           <h2 className="font-serif text-2xl leading-tight text-paper">{card.name}</h2>
           {meta ? <p className="text-sm text-fog">{meta}</p> : null}
           <div className="flex flex-wrap items-center gap-2 pt-1">

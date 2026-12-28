@@ -26,7 +26,7 @@ export const WatchlistClosingCard = ({ total, fitCount }: WatchlistClosingCardPr
     aria-label="Fin de la lista"
     className={cn(glassRowClass, "flex flex-col items-center gap-3 px-4 py-5 text-center")}
   >
-    <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-accent">Eso es todo</p>
+    <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-fog">Eso es todo</p>
     <p className="font-serif text-xl text-paper">
       {total} {total === 1 ? "título" : "títulos"}
       {fitCount !== null ? (

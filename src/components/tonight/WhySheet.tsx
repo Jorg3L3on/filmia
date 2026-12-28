@@ -87,7 +87,7 @@ export const WhySheet = ({ title, lens, onClose }: WhySheetProps) => {
                 <PosterImage name={title.name} posterPath={title.posterPath} sizes="44px" tmdbSize="w185" className="rounded-md" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
+                <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-fog">
                   <SparkIcon /> Por qué te la propongo
                 </p>
                 <h2 id={headingId} className="mt-1 line-clamp-2 font-serif text-2xl leading-tight text-paper">
@@ -100,7 +100,7 @@ export const WhySheet = ({ title, lens, onClose }: WhySheetProps) => {
           <ul className="space-y-4 px-5 pt-5" data-no-sheet-drag>
             {tonight.reasons.slice(0, 5).map((reason, index) => (
               <li key={`${reason.kind}-${index}`} className="flex items-start gap-3.5">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent/12 text-accent-hover">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.12] text-white">
                   <ReasonIcon kind={ICON[reason.kind] ?? "spark"} />
                 </span>
                 <div className="min-w-0">
@@ -113,7 +113,7 @@ export const WhySheet = ({ title, lens, onClose }: WhySheetProps) => {
             ))}
             {tonight.queueNote && !tonight.reasons.some((reason) => reason.kind === "note") ? (
               <li className="flex items-start gap-3.5">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent/12 text-accent-hover">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.12] text-white">
                   <ReasonIcon kind="note" />
                 </span>
                 <div className="min-w-0">

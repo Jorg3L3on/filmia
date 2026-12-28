@@ -151,12 +151,12 @@ export default async function WatchTogetherPage({
       </section>
 
       {chosen ? (
-        <div className="flex items-center gap-3 rounded-3xl border border-accent/30 bg-accent/[0.07] p-3">
+        <div className="flex items-center gap-3 rounded-3xl border border-white/20 bg-white/[0.06] p-3">
           <div className="w-11 shrink-0 overflow-hidden rounded-lg">
             <PosterImage name={chosen.name} posterPath={chosen.posterPath} tmdbSize="w185" sizes="44px" />
           </div>
           <p className="min-w-0 flex-1 text-sm text-paper">
-            <span className="block text-xs font-semibold uppercase tracking-[0.12em] text-accent">Vamos con esta</span>
+            <span className="block text-xs font-semibold uppercase tracking-[0.12em] text-fog">Vamos con esta</span>
             <span className="block truncate font-semibold">{chosen.name}</span>
           </p>
           <form action={clearTonight.bind(null, list.id)}>
@@ -271,7 +271,7 @@ const PickRow = ({ pick, rank, listId, hero }: { pick: GroupView; rank: number; 
     <li
       className={cn(
         "rounded-3xl border p-3",
-        film.chosen ? "border-accent/40 bg-accent/[0.06]" : "border-white/[0.08] bg-white/[0.03]",
+        film.chosen ? "border-white/40 bg-white/[0.07]" : "border-white/[0.08] bg-white/[0.03]",
       )}
     >
       <div className="flex gap-3">

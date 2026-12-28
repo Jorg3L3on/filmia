@@ -2,7 +2,7 @@ import { cn } from "@/lib/cn";
 import { weekBoxes, weekSummary, type WeekBoxState } from "./week";
 
 const BOX_CLASS: Record<WeekBoxState, string> = {
-  played: "border-accent bg-accent text-ink",
+  played: "border-white bg-white text-[#14181d]",
   missed: "border-line bg-transparent text-fog",
   today: "border-accent bg-transparent text-paper ring-2 ring-accent/40 ring-offset-2 ring-offset-[var(--canvas)]",
   later: "border-dashed border-white/20 bg-white/[0.02] text-fog/60",

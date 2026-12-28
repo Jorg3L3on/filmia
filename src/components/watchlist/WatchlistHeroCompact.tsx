@@ -94,9 +94,9 @@ export const WatchlistHeroCompact = ({ ficha, stamped, eyebrow, ranked, onMarkSe
         </Link>
 
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-accent">{eyebrow}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-fog">{eyebrow}</p>
           <h2 className="mt-1 text-balance font-serif text-[1.65rem] leading-[1.05] text-paper sm:text-4xl">
-            <Link href={`/titulos/${ficha.id}`} className={cn("hover:text-accent", focusRing)}>
+            <Link href={`/titulos/${ficha.id}`} className={cn("hover:text-white", focusRing)}>
               {ficha.name}
             </Link>
           </h2>

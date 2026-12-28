@@ -200,7 +200,7 @@ const Row = ({
     aria-pressed={pressed}
     className={cn("flex min-h-[60px] w-full items-center gap-3.5 rounded-2xl px-3 py-2.5 text-left transition-colors hover:bg-white/[0.05] disabled:opacity-60", focusRing)}
   >
-    <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", tone === "accent" ? "bg-accent/15 text-accent" : "bg-white/[0.07] text-paper")}>
+    <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", tone === "accent" ? "bg-white/[0.12] text-white" : "bg-white/[0.07] text-paper")}>
       <svg aria-hidden width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         {icon}
       </svg>

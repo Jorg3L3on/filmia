@@ -50,7 +50,7 @@ export const PeopleRail = ({ items }: { items: readonly PeopleRailItem[] }) => {
             onClick={() => setOpen(true)}
             aria-haspopup="dialog"
             className={cn(
-              "people-rail-more group -mx-1 inline-flex items-center gap-1.5 rounded-lg px-1 transition-colors hover:text-accent",
+              "people-rail-more group -mx-1 inline-flex items-center gap-1.5 rounded-lg px-1 transition-colors hover:text-white",
               focusRing,
             )}
           >

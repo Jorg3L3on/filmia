@@ -121,7 +121,7 @@ export const RetoPicker = ({
                   aria-hidden="true"
                   className={cn(
                     "flex size-6 shrink-0 items-center justify-center rounded-full border-2",
-                    on ? "border-accent bg-accent text-[#1c0c04]" : "border-line",
+                    on ? "border-white bg-white text-[#14181d]" : "border-line",
                   )}
                 >
                   {on ? (
@@ -151,7 +151,7 @@ export const RetoPicker = ({
                 onClick={() => setSeconds(option)}
                 className={cn(
                   "min-h-11 flex-1 rounded-full border px-2 text-sm font-semibold",
-                  seconds === option ? "border-accent bg-accent text-[#1c0c04]" : "border-line text-paper",
+                  seconds === option ? "border-white bg-white text-[#14181d]" : "border-line text-paper",
                   focusRing,
                 )}
               >

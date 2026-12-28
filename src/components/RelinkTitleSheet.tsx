@@ -149,7 +149,7 @@ const RelinkSheetBody = ({
       </div>
       <div className="flex items-start justify-between gap-3 border-b border-line px-5 pb-4">
         <div className="min-w-0 space-y-1">
-          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-accent">
+          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-fog">
             ¿No es esta?
           </p>
           <h2 id={headingId} className="font-serif text-2xl text-paper">
@@ -226,7 +226,7 @@ const RelinkSheetBody = ({
                     className={cn(
                       "card-physics press-scale flex w-full items-center gap-3 rounded-2xl border bg-well px-3 py-2.5 text-left disabled:opacity-60",
                       "transition-[border-color,background-color,opacity] duration-[var(--duration-hover)] ease-[var(--ease-out)]",
-                      isSelected ? "border-accent" : "border-line hover:border-accent/40",
+                      isSelected ? "border-accent" : "border-line hover:border-white/40",
                       focusRing,
                     )}
                   >
@@ -248,7 +248,7 @@ const RelinkSheetBody = ({
                       </span>
                     </span>
                     {isSelected ? (
-                      <span className="shrink-0 text-xs font-medium uppercase tracking-[0.12em] text-accent">
+                      <span className="shrink-0 text-xs font-medium uppercase tracking-[0.12em] text-fog">
                         Elegida
                       </span>
                     ) : null}

@@ -58,7 +58,7 @@ const rowClass = cn(
 );
 
 const Disc = ({ children }: { children: ReactNode }) => (
-  <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent ring-1 ring-accent/25">
+  <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-white/[0.12] text-white ring-1 ring-white/25">
     {children}
   </span>
 );
@@ -125,13 +125,13 @@ export const ListHeaderActions = ({ add, share, edit, membersHref, filters }: Li
         aria-haspopup="dialog"
         aria-expanded={panel === "menu"}
         aria-label={menuLabel}
-        className={cn(glassIconClass, "size-10")}
+        className={cn(glassIconClass, "size-11")}
       >
         <DotsIcon size={20} />
         {activeCount > 0 ? (
           <span
             aria-hidden="true"
-            className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold text-ink"
+            className="absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1 text-[11px] font-bold text-[#14181d]"
           >
             {activeCount}
           </span>

@@ -81,7 +81,7 @@ const run = () => {
   assert(view.includes("WatchlistEditingProvider") && !read("src/components/watchlist/WatchlistEditing.tsx").includes("WatchlistReorderButton"), "No round ⇅ button: Reordenar lives in the summary line and the Ordenar sheet");
   const header = read("src/components/watchlist/WatchlistHeader.tsx");
   assert(header.includes("Reordenar") && read("src/components/watchlist/WatchlistOrderSheet.tsx").includes("onReorder") && header.includes("Barajar otra vez") && header.includes("Limpiar filtros"), "Summary line: Limpiar filtros · Barajar otra vez · Reordenar");
-  assert(read("src/components/CatalogMoreFilters.tsx").includes('aria-label={') && read("src/components/CatalogMoreFilters.tsx").includes("max-sm:size-8"), "Filtros is a round icon button on the phone, labelled");
+  assert(read("src/components/CatalogMoreFilters.tsx").includes('aria-label={') && read("src/components/CatalogMoreFilters.tsx").includes("max-sm:size-11"), "Filtros is a round icon button on the phone, labelled");
   const cartelera = read("src/components/watchlist/WatchlistCartelera.tsx");
   assert(cartelera.includes("useWatchlistEditing()") && cartelera.includes("{isEditing ? (") && cartelera.includes("<WatchlistStickyBar paused={paused}"), "Cartelera shows the Reordenar bar only while editing, with the paused filters");
   assert(header.includes("qv-condensed") && css.includes(".qv-condensed[data-shown=\"true\"]") && /\.qv-condensed \{[^}]*height: 44px/.test(css), "Scrolling away leaves a 44 px bar with title, count, order and funnel");

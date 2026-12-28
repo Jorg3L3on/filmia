@@ -31,7 +31,7 @@ export const JuegosPushToggle = ({ initial }: { initial: boolean }) => {
   return (
     <ProfileRow
       icon={<JuegosIcon />}
-      iconClassName="bg-accent/15 text-accent"
+      iconClassName="bg-white/[0.12] text-white"
       label="Avisos de Extras"
       hint="Tu tanda de la semana · Lo nuevo en Extras"
       value={

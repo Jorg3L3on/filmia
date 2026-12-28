@@ -81,7 +81,7 @@ const OrderButton = ({
         focusRing,
         disabled
           ? "cursor-not-allowed opacity-35"
-          : "hover:border-accent hover:text-paper",
+          : "hover:border-white/50 hover:text-paper",
       )}
     >
       <svg

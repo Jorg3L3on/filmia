@@ -1,10 +1,10 @@
 import { cn } from "@/lib/cn";
 import { glassIconClass } from "@/lib/ui";
 
-/** Round glass header action at back-button size (40px), e.g. the Listas «+». */
+/** Round glass header action at back-button size (44px), e.g. the Listas «+». */
 export const segmentActionCompactClass = cn(
   glassIconClass,
-  "group/action size-10 text-accent hover:text-paper",
+  "group/action size-11",
 );
 
 export const SegmentPlusIcon = ({ className }: { className?: string }) => (

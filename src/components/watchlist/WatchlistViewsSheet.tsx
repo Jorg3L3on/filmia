@@ -120,7 +120,7 @@ export const WatchlistViewsSheet = ({
                 className={cn(
                   "press-scale flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-2xl border px-3 py-2 text-left transition-colors duration-[var(--duration-hover)]",
                   focusRing,
-                  current ? "border-accent/60 bg-accent/15" : "border-transparent hover:bg-white/5",
+                  current ? "border-white/70 bg-white/[0.16]" : "border-transparent hover:bg-white/5",
                 )}
               >
                 <span className="min-w-0 flex-1">
@@ -209,7 +209,7 @@ export const WatchlistViewsSheet = ({
                 focusRing,
               )}
             >
-              <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-accent/50 bg-accent/15 text-accent">
+              <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-white/70 bg-white/[0.16] text-white">
                 <BookmarkIcon size={16} />
               </span>
               <span className="min-w-0 flex-1">

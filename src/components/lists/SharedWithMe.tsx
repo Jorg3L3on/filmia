@@ -39,7 +39,7 @@ export const SharedWithMeSection = ({ shared }: { shared: SharedWithMe }) => {
                 </span>
               </span>
               {request.status === "PENDING" ? (
-                <span className="rounded-full border border-accent/30 bg-accent/10 px-2.5 py-1 text-[11px] font-semibold text-accent">
+                <span className="rounded-full border border-white/25 bg-white/[0.12] px-2.5 py-1 text-[11px] font-semibold text-white">
                   En espera
                 </span>
               ) : null}
@@ -93,7 +93,7 @@ export const OwnerRequestsNotice = ({ requests }: { requests: OwnerRequests }) =
         return (
           <li
             key={first.listId}
-            className="flex flex-wrap items-center gap-3 rounded-2xl border border-accent/25 bg-accent/[0.07] px-4 py-3"
+            className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/20 bg-white/[0.06] px-4 py-3"
           >
             <AvatarStack people={group.map((request) => ({ id: request.userId, name: request.name }))} />
             <span className="min-w-0 flex-1 text-sm text-paper">

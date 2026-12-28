@@ -99,7 +99,7 @@ export const FavoriteStep = ({ favorite, onFavorite, tmdbConfigured, headingRef 
             </span>
           </div>
           <div className="min-w-0 flex-1 space-y-1.5 pb-1">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">Tu favorita</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-fog">Tu favorita</p>
             <h2 className="font-serif text-xl leading-tight text-paper">{favorite.name}</h2>
             <p className="text-sm text-fog">
               {[favorite.year, TITLE_KIND_LABEL[favorite.kind]].filter(Boolean).join(" · ")}

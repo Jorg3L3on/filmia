@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 import { eyebrowClass, glassIconClass } from "@/lib/ui";
 
 /**
- * The one «atrás» of every sub-page (FIL-I44-17): a 40 px glass disc, 44 px to the touch (FIL-I25-4).
+ * The one «atrás» of every sub-page (FIL-I44-17): a 44 px glass disc.
  * PageHeader, Cine's sub-pages and ¿La viste? share it.
  */
 export const BackDisc = ({ href, label, className }: { href: string; label: string; className?: string }) => (
@@ -12,7 +12,7 @@ export const BackDisc = ({ href, label, className }: { href: string; label: stri
     aria-label={label}
     className={cn(
       glassIconClass,
-      "group size-10 shrink-0 after:absolute after:-inset-0.5 after:content-[''] hover:text-accent",
+      "group size-11 shrink-0",
       className,
     )}
   >

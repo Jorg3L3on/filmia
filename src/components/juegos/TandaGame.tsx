@@ -115,7 +115,7 @@ const TopBar = ({ eyebrow, title, onUndo, canUndo }: { eyebrow: string; title: s
       </svg>
     </Link>
     <div className="min-w-0 flex-1">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">{eyebrow}</p>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-fog">{eyebrow}</p>
       <h1 className="truncate font-serif text-[1.45rem] font-semibold leading-tight text-paper">{title}</h1>
     </div>
     {onUndo ? (

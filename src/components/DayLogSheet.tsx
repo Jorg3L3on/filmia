@@ -62,7 +62,7 @@ export const DayLogSheet = ({ open, isoDate, titles, onClose }: DayLogSheetProps
         <SheetHandle />
         <div className="flex w-full items-start justify-between gap-3 pt-1">
           <div className="min-w-0 space-y-1">
-            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-accent">
+            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-fog">
               Ese día
             </p>
             <h2 id={titleDomId} className="min-w-0 font-serif text-xl text-paper sm:text-2xl">
