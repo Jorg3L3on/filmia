@@ -1,12 +1,14 @@
 import Link from "next/link";
-import { ROOM_STATE_LABEL, roomScreenPath, type OpenRoom, type RoomState } from "@/lib/ver-juntos/core";
+import { cn } from "@/lib/cn";
+import { groupLabel, roomScreenPath, roomStateLabel, type OpenRoom, type RoomState } from "@/lib/ver-juntos/core";
+import { eyebrowClass, focusRing } from "@/lib/ui";
 
-/** The dot beside each step: the rooms that need you stand out. */
-const STATE_DOT: Record<RoomState, string> = {
-  "esperando-invitado": "bg-white/40",
-  votando: "bg-amber-400",
-  "esperando-al-otro": "bg-sky-400",
-  resultado: "bg-emerald-400",
+/** Full light when the room needs you, dim while it waits for someone else. */
+const YOUR_TURN: Record<RoomState, boolean> = {
+  "esperando-invitado": false,
+  votando: true,
+  "esperando-al-otro": false,
+  resultado: true,
 };
 
 /**
@@ -16,27 +18,34 @@ const STATE_DOT: Record<RoomState, string> = {
 export function OpenRooms({ rooms }: { rooms: OpenRoom[] }) {
   if (rooms.length === 0) return null;
   return (
-    <section aria-labelledby="tus-salas" className="mt-4 flex flex-col gap-3" data-salas-abiertas>
-      <h2 id="tus-salas" className="text-xs font-semibold uppercase tracking-wider opacity-60">
+    <section aria-labelledby="tus-salas" className="flex flex-col gap-3" data-salas-abiertas>
+      <h2 id="tus-salas" className={cn(eyebrowClass, "text-sm")}>
         Tus salas
       </h2>
-      <ul className="flex flex-col gap-2">
+      <ul className="vj-panel divide-y divide-white/10 overflow-hidden">
         {rooms.map((room) => (
           <li key={room.id}>
             <Link
               href={roomScreenPath(room.id)}
-              className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2"
+              className={cn(
+                "flex min-h-16 items-center gap-3 px-4 py-3 transition-colors duration-[var(--duration-hover)] hover:bg-white/10 active:bg-white/10 focus-visible:-outline-offset-2",
+                focusRing,
+              )}
               data-sala-abierta={room.state}
             >
-              <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${STATE_DOT[room.state]}`} />
+              <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full bg-white", YOUR_TURN[room.state] ? "" : "opacity-35")} />
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-sm font-medium">{room.partner ?? "Sin invitado aún"}</span>
-                <span className="text-xs opacity-70">
-                  {ROOM_STATE_LABEL[room.state]}
+                <span className="truncate text-base font-semibold text-paper">
+                  {room.group !== null ? groupLabel(room.group) : (room.partner ?? "Sin invitado aún")}
+                </span>
+                <span className="text-sm text-[#c3cad0]">
+                  {roomStateLabel(room)}
                   {room.round > 1 ? ` · ronda ${room.round}` : ""}
                 </span>
               </span>
-              <span aria-hidden className="text-lg opacity-50">›</span>
+              <svg viewBox="0 0 24 24" className="size-5 shrink-0 text-white/70" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m9 6 6 6-6 6" />
+              </svg>
             </Link>
           </li>
         ))}

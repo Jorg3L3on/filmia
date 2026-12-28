@@ -1,19 +1,20 @@
 import { DECK_SIZE } from "@/lib/ver-juntos/core";
 
 /** FIL-I83-4 · the notices of the swipe screen: each one says what happened and what to do. */
-export type Notice = { kind: "preparando" | "sin-titulos" | "pocos-titulos" | "sin-conexion" | "no-guardado"; title: string; body: string };
+export type Notice = { kind: "preparando" | "sin-titulos" | "pocos-titulos" | "sin-conexion" | "no-guardado" | "sin-sala"; title: string; body: string };
 
 /** How long an empty deck counts as «being prepared» before it means there were not enough titles. */
 export const PREPARING_MS = 60_000;
 /** Below this many cards the deck is short and the screen says so. */
 export const MIN_CARDS = 8;
 
-export const deckNotice = ({ cards, createdAt, now }: { cards: number; createdAt: Date; now: Date }): Notice | null => {
-  if (cards === 0 && now.getTime() - createdAt.getTime() < PREPARING_MS) {
+export const deckNotice = ({ cards, createdAt, now, round = 1 }: { cards: number; createdAt: Date; now: Date; round?: number }): Notice | null => {
+  // A later round without cards is being written: a round that finds none goes back to the one before.
+  if (cards === 0 && (round > 1 || now.getTime() - createdAt.getTime() < PREPARING_MS)) {
     return {
       kind: "preparando",
       title: `Preparando ${DECK_SIZE} tarjetas…`,
-      body: "Estamos juntando títulos para los dos. Esta pantalla se actualiza sola en unos segundos.",
+      body: "Estamos juntando títulos para ustedes. Esta pantalla se actualiza sola en unos segundos.",
     };
   }
   if (cards === 0) {
@@ -26,8 +27,8 @@ export const deckNotice = ({ cards, createdAt, now }: { cards: number; createdAt
   if (cards < MIN_CARDS) {
     return {
       kind: "pocos-titulos",
-      title: `Solo hay ${cards} tarjetas`,
-      body: "Pueden deslizarlas ya. Para la próxima, agrega más títulos a Quiero ver.",
+      title: cards === 1 ? "Solo hay 1 tarjeta" : `Solo hay ${cards} tarjetas`,
+      body: "Para la próxima, agrega más títulos a Quiero ver.",
     };
   }
   return null;
@@ -38,7 +39,7 @@ export const voteFailureNotice = ({ online, threw }: { online: boolean; threw: b
     ? {
         kind: "sin-conexion",
         title: "Sin conexión",
-        body: "Tu voto no se guardó. Revisa tu conexión y vuelve a tocar Sí o No; tus votos anteriores están guardados.",
+        body: "Tu respuesta no se guardó. Revisa tu conexión y vuelve a responder esta tarjeta; las anteriores están guardadas.",
       }
     : {
         kind: "no-guardado",

@@ -1,53 +1,74 @@
 "use server";
 
-import { eq } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
-import { db, verJuntosRooms } from "@/db";
+import { db } from "@/db";
+import { refreshAfterSave } from "@/lib/refresh-after-save";
 import { getLiveSessionUser, requireUserId } from "@/lib/session";
 import { newGuestKey } from "@/lib/ver-juntos/invite";
-import { GUEST_COOKIE, ROOM_TTL_HOURS, roomScreenPath, VER_JUNTOS_PATH, voterOf, type Voter } from "@/lib/ver-juntos/core";
+import { GUEST_COOKIE, ROOM_TTL_HOURS, roomScreenPath, VER_JUNTOS_PATH } from "@/lib/ver-juntos/core";
 import { notifyAfterYes } from "@/lib/ver-juntos/notify";
+import { closeRoom } from "@/lib/ver-juntos/close-store";
 import { createGroupRoom, joinGroupRoom } from "@/lib/ver-juntos/group-store";
 import { createRoom, joinRoom } from "@/lib/ver-juntos/rooms-store";
 import { startNextRound } from "@/lib/ver-juntos/round-store";
+import { loadSeat } from "@/lib/ver-juntos/seat";
 import { castVote, undoLastVote } from "@/lib/ver-juntos/votes";
 
-/** Who is voting in this room: the account or the guest cookie; never anyone else. */
-export const resolveRoomVoter = async (roomId: string): Promise<Voter | null> => {
-  const room = await db.query.verJuntosRooms.findFirst({ where: eq(verJuntosRooms.id, roomId) });
-  if (!room || room.expiresAt.getTime() <= Date.now()) return null;
-  const user = await getLiveSessionUser();
-  const guestKey = (await cookies()).get(GUEST_COOKIE)?.value ?? null;
-  return voterOf(room, { userId: user?.id ?? null, guestKey });
+/** Why a vote was not saved: the person is out of the room, or the card is no longer in play. */
+export type VoteAnswer = { ok: true } | { ok: false; reason: "sala" | "tarjeta" };
+
+/** The card, only while it is in the round the room is on. */
+const cardInPlay = async (roomId: string, round: number, cardId: string) => {
+  const card = await db.query.verJuntosCards.findFirst({ where: (c, { eq: is }) => is(c.id, cardId) });
+  return card?.roomId === roomId && card.round === round;
 };
 
-/** FIL-I68-4 · one yes/no on a card of the room's deck. */
-export const voteCard = async (roomId: string, cardId: string, yes: boolean): Promise<{ ok: boolean }> => {
-  const voter = await resolveRoomVoter(roomId);
-  if (!voter) return { ok: false };
-  const card = await db.query.verJuntosCards.findFirst({ where: (c, { eq: is }) => is(c.id, cardId) });
-  if (!card || card.roomId !== roomId) return { ok: false };
-  await castVote(cardId, voter, yes);
+/** FIL-I68-4 · one yes/no on a card of the room's deck. FIL-141: also in a group, and never on an earlier round. */
+export const voteCard = async (roomId: string, cardId: string, yes: boolean): Promise<VoteAnswer> => {
+  const seat = await loadSeat(roomId);
+  if (!seat) return { ok: false, reason: "sala" };
+  if (!(await cardInPlay(roomId, seat.round, cardId))) return { ok: false, reason: "tarjeta" };
+  try {
+    await castVote(cardId, seat.voter, yes === true);
+  } catch (error) {
+    // The other person came in and the cards were redone between the two queries.
+    if (!(await cardInPlay(roomId, seat.round, cardId))) return { ok: false, reason: "tarjeta" };
+    throw error;
+  }
   // The second yes on a card tells the other person that something matched (no title).
-  if (yes) after(() => notifyAfterYes(roomId, cardId, voter));
+  if (yes && !seat.group) {
+    const { voter } = seat;
+    after(() => notifyAfterYes(roomId, cardId, voter));
+  }
   return { ok: true };
 };
 
-/** FIL-I68-4 · take back the latest vote; returns the card to show again. */
-export const undoVote = async (roomId: string): Promise<{ cardId: string | null }> => {
-  const voter = await resolveRoomVoter(roomId);
-  if (!voter) return { cardId: null };
-  return { cardId: await undoLastVote(roomId, voter) };
+/** FIL-I68-4 · take back the vote on `cardId`; returns the card to show again. */
+export const undoVote = async (roomId: string, cardId: string): Promise<{ cardId: string | null }> => {
+  const seat = await loadSeat(roomId);
+  if (!seat) return { cardId: null };
+  return { cardId: await undoLastVote(roomId, seat.voter, cardId) };
 };
 
-/** FIL-I68-6 · open another round of 20 new cards once the result is in; either person may press it. */
-export const otraRonda = async (roomId: string): Promise<{ ok: boolean; started: boolean }> => {
-  const voter = await resolveRoomVoter(roomId);
-  if (!voter) return { ok: false, started: false };
-  const { started } = await startNextRound(roomId);
-  return { ok: true, started };
+/**
+ * FIL-I68-6 · open another round of 20 new cards once the result is in; either person may press it.
+ * `round` is the one the room is on now: when it is still the one on the screen there were no new titles left.
+ */
+export const otraRonda = async (roomId: string): Promise<{ ok: boolean; started: boolean; round: number }> => {
+  const seat = await loadSeat(roomId);
+  if (!seat || seat.group) return { ok: false, started: false, round: 0 };
+  const { started, round } = await startNextRound(roomId);
+  return { ok: true, started, round };
+};
+
+/** FIL-141 · «Cerrar sala»: only whoever opened it. On success it leaves for «Ver juntos». */
+export const closeRoomAction = async (roomId: string): Promise<{ ok: false }> => {
+  const userId = await requireUserId();
+  if (!(await closeRoom(roomId, userId))) return { ok: false };
+  refreshAfterSave();
+  redirect(VER_JUNTOS_PATH);
 };
 
 /** FIL-I68-2 · «Crear sala»: returns the link and the room; FIL-IDEA46 keeps the link for the room screen. */

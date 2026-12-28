@@ -1,6 +1,8 @@
-import Link from "next/link";
-import { SalaLinkActions } from "@/app/ver-juntos/sala/SalaLinkActions";
-import type { Voter } from "@/lib/ver-juntos/core";
+import { Button } from "@/components/Button";
+import { PageHeader } from "@/components/PageHeader";
+import { CloseRoom } from "@/components/ver-juntos/CloseRoom";
+import { InvitePanel } from "@/components/ver-juntos/InvitePanel";
+import { VER_JUNTOS_PATH, type Voter } from "@/lib/ver-juntos/core";
 
 /**
  * FIL-I83-2 · the screen of one room (`/ver-juntos/sala/[id]`): while nobody joined, the host sees
@@ -12,42 +14,41 @@ export function SalaScreen({
   voter,
   link,
   joined,
+  partner,
+  finished,
   action,
 }: {
   roomId: string;
   voter: Voter;
   link: string | null;
   joined: boolean;
+  /** First name of the other person, when they have an account. */
+  partner: string | null;
+  /** This person already answered every card. */
+  finished: boolean;
   action: { label: string; href: string };
 }) {
+  const other = partner ?? "La otra persona";
   return (
-    <main className="flex flex-col gap-4" data-sala-pantalla={roomId}>
-      <h1 className="text-2xl font-semibold">Tu sala</h1>
-      {link ? (
-        <section aria-labelledby="sala-enlace" className="flex flex-col gap-3 rounded-2xl border p-4" data-sala-enlace>
-          <h2 id="sala-enlace" className="text-sm font-semibold">Invita a una persona</h2>
-          <p className="text-xs opacity-70">Mándale este enlace. Sirve para una sola persona y caduca en 48 horas.</p>
-          <p className="break-all rounded-xl border px-3 py-2 text-xs" data-sala-enlace-texto>
-            {link}
-          </p>
-          <SalaLinkActions link={link} />
-        </section>
-      ) : null}
-      <p className="flex items-center gap-2 text-sm" data-sala-invitado={joined ? "entro" : "pendiente"} aria-live="polite">
-        <span aria-hidden className={`inline-block size-2 rounded-full ${joined ? "bg-emerald-500" : "bg-current opacity-40"}`} />
-        {joined
-          ? voter === "host"
-            ? "La otra persona ya entró."
-            : "Ya están los dos en la sala."
-          : "La otra persona aún no entra. Puedes empezar a deslizar ya."}
+    <div className="flex flex-col gap-5" data-sala-pantalla={roomId}>
+      <PageHeader title="Tu sala" backHref={VER_JUNTOS_PATH} backLabel="Volver a Ver juntos" />
+      <p className="flex items-center gap-2.5 text-base text-paper" data-sala-invitado={joined ? "entro" : "pendiente"} aria-live="polite">
+        <span aria-hidden className={`inline-block size-2.5 shrink-0 rounded-full bg-white ${joined ? "" : "opacity-35"}`} />
+        <span>
+          {joined
+            ? voter === "host"
+              ? `${other} ya entró.`
+              : `Estás en la sala con ${partner ?? "quien te invitó"}.`
+            : `${other} aún no entra.${finished ? "" : " Puedes empezar a deslizar ya."}`}
+        </span>
       </p>
-      <Link
-        href={action.href}
-        className="rounded-full bg-foreground px-4 py-3 text-center text-sm font-semibold text-background"
-        data-sala="entrar"
-      >
+      <Button href={action.href} size="lg" className="w-full" data-sala="entrar">
         {action.label}
-      </Link>
-    </main>
+      </Button>
+      {link ? (
+        <InvitePanel title="Invita a una persona" body="Mándale este enlace. Sirve para una sola persona y caduca en 48 horas." link={link} />
+      ) : null}
+      {voter === "host" ? <CloseRoom roomId={roomId} /> : null}
+    </div>
   );
 }

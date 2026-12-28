@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { shareOgUrl } from "@/lib/share-card";
-import Link from "next/link";
+import { Button } from "@/components/Button";
+import { cn } from "@/lib/cn";
 import { collectionCountLabel } from "@/lib/labels";
 import { redirect } from "next/navigation";
 import { PosterImage } from "@/components/PosterImage";
@@ -10,9 +11,10 @@ import { SharePage } from "@/components/share/SharePage";
 import { listAccessFor } from "@/lib/list-access";
 import { getInvitePreview, pendingRequestOf, pendingRequestThroughInvite } from "@/lib/list-invites";
 import { personFirstName } from "@/lib/person-avatar";
+import { listOfMemberByInvite } from "./ya-dentro";
 import { shareMetadataBase } from "@/lib/share";
 import { getLiveSessionUser } from "@/lib/session";
-import { posterFrame } from "@/lib/ui";
+import { cardClass, posterFrame } from "@/lib/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +32,9 @@ export const generateMetadata = async ({ params }: JoinPageProps): Promise<Metad
   const base = await shareMetadataBase();
   const preview = await getInvitePreview(token);
   if (!preview) {
-    return { title: "Enlace no disponible", robots: { index: false, follow: false } };
+    const user = await getLiveSessionUser();
+    const requested = user ? await pendingRequestThroughInvite(token, user.id) : null;
+    return { title: requested ? "Solicitud enviada" : "Enlace no disponible", robots: { index: false, follow: false } };
   }
   const { list } = preview;
   const owner = personFirstName(list.ownerName);
@@ -65,6 +69,9 @@ export default async function JoinListPage({ params }: JoinPageProps) {
   const shell = { embedded: true, hideFooter: Boolean(user) };
 
   if (!preview) {
+    // Already on the list: the link of the message keeps opening it, used up or not (FIL-141).
+    const listId = user ? await listOfMemberByInvite(token, user.id) : null;
+    if (listId) redirect(`/listas/${listId}`);
     // The one-time link was used by this user's own request (FIL-I41-16): show it as pending.
     const requested = user ? await pendingRequestThroughInvite(token, user.id) : null;
     if (requested) {
@@ -82,16 +89,16 @@ export default async function JoinListPage({ params }: JoinPageProps) {
     }
     return (
       <SharePage {...shell}>
-        <section className="w-full space-y-3 rounded-3xl border border-white/10 bg-white/[0.04] px-6 py-8 text-center">
+        <section className={cn(cardClass, "w-full space-y-4 px-6 py-8 text-center")}>
           <h1 className="font-serif text-2xl text-paper">Este enlace ya no sirve</h1>
-          <p className="text-pretty text-sm text-fog">
+          <p className="text-pretty text-sm text-[#c3cad0]">
             Puede que ya se haya usado, que haya vencido o que lo hayan apagado. Pídele un enlace nuevo a quien te lo
             mandó.
           </p>
           {user ? (
-            <Link href="/" className="inline-flex h-10 items-center rounded-full bg-white/10 px-5 text-sm font-semibold text-paper">
-              Ir a Hoy
-            </Link>
+            <Button href="/" variant="secondary">
+              Ir a Inicio
+            </Button>
           ) : null}
         </section>
       </SharePage>
@@ -126,7 +133,7 @@ export default async function JoinListPage({ params }: JoinPageProps) {
           </p>
           <h1 className="font-serif text-[2.25rem] leading-[1.05] tracking-[-0.02em] text-paper">{list.name}</h1>
           <p className="text-sm text-fog">{filmsLabel(list.total)}</p>
-          <p className="text-sm font-medium text-accent">{roleLine(invite.role)}</p>
+          <p className="text-sm font-medium text-paper">{roleLine(invite.role)}</p>
         </div>
         <JoinListActions
           token={token}

@@ -4,6 +4,7 @@ import { BottomNav } from "@/components/BottomNav";
 import { NavOriginTracker } from "@/components/NavOriginTracker";
 import { NavPrefetch } from "@/components/NavPrefetch";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
+import { GuestDock } from "@/components/ver-juntos/GuestDock";
 import { SiteHeader } from "@/components/SiteHeader";
 import { profileInitial } from "@/lib/profile-initial";
 import { auth } from "@/lib/session";
@@ -28,7 +29,7 @@ export const AppShell = async ({ children }: AppShellProps) => {
         <ServiceWorkerRegister />
       </>
     }
-    bottomNav={<BottomNav initial={initial} />}
+    bottomNav={user ? <BottomNav initial={initial} /> : <GuestDock><BottomNav initial={initial} /></GuestDock>}
   >
     {children}
   </AppChrome>
