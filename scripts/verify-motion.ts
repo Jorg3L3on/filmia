@@ -191,9 +191,8 @@ assert(
 );
 assert(
   read("src/components/TitleFichaActions.tsx").includes("cine-disco ficha-circle press-scale") &&
-    read("src/components/TitleFichaActions.tsx").includes("pinSpring.className") &&
-    motionDoc.includes(".tonight-pin"),
-  "«Ver esta noche»: glass circle with press scale; the moon springs only right after the tap; documented",
+    read("src/components/TitleFichaActions.tsx").includes("pinSpring.className"),
+  "«Ver esta noche»: glass circle with press scale; the moon springs only right after the tap",
 );
 assert(
   /\.person-card-in \{[^}]*genre-coverflow-title-in var\(--duration-stagger\) var\(--ease-out\)/.test(css) &&
@@ -237,18 +236,7 @@ assert(
   assert(topForm.includes("hidden") && topForm.includes("sm:block"), "One field on mobile: the top form is desktop only");
 }
 {
-  const footer = read("src/components/tonight/TonightFooter.tsx");
   const credits = read("src/components/watchlist/CreditsLine.tsx");
-  assert(
-    footer.includes("tonight-reason-split") &&
-      footer.includes("reasonPerson(") &&
-      footer.includes("buildPersonSearchHref") &&
-      (() => {
-        const split = footer.indexOf("tonight-reason-split");
-        return footer.indexOf("</button>", split) < footer.indexOf("<Link", split);
-      })(),
-    "Hoy «Dirigida por X»: X is a sibling link to Buscar (never a link inside the «Por qué» button)",
-  );
   assert(
     credits.includes("buildPersonSearchHref") && credits.includes("stopPropagation") && motionDoc.includes("«Dirigida por»"),
     "Quiero ver credits: each director links to the filmography without reaching the ficha's handlers; documented",

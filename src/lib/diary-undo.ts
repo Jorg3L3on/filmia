@@ -19,28 +19,6 @@ export const chainDiaryUndo = (clear: Promise<unknown>, restore: () => Promise<u
     () => undefined,
   );
 
-/** The mark that just created the diary row failed. Clear must not run. */
-export class PendingSaveError extends Error {
-  constructor() {
-    super("No se pudo quitar.");
-    this.name = "PendingSaveError";
-  }
-}
-
-/**
- * Runs `clear` only after an in-flight mark settles. The toast can still appear
- * before that clear finishes. A failed mark rejects and does not clear, so a
- * later Deshacer cannot restore a row that was never written.
- */
-export const clearAfterPendingSave = (
-  pendingSave: Promise<unknown> | null | undefined,
-  clear: () => Promise<unknown>,
-) =>
-  (pendingSave ?? Promise.resolve()).then(
-    () => clear(),
-    () => Promise.reject(new PendingSaveError()),
-  );
-
 export const showDiaryRemovedToast = ({
   clear,
   restore,

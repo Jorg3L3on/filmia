@@ -94,11 +94,6 @@ type MarkWatchedSheetProps = {
   /** Skip the generic «Marcada como vista» toast (the caller shows its own). */
   silent?: boolean;
   posterPath?: string | null;
-  /**
-   * No longer used: the sheet now stays open until the save lands and shows its error inside
-   * (UX-10). Kept so the mazo's callers compile unchanged.
-   */
-  toastOnError?: boolean;
   onClose: () => void;
   /** Called with the YYYY-MM-DD the user just confirmed, once the write has landed (UX-10). */
   onSaved?: (watchedAt: string, rating: number | null, saved: { review: string | null; place: QueuePlace | null }) => void;

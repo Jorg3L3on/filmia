@@ -139,9 +139,6 @@ const positiveInts = (value: unknown): number[] => {
   return ids;
 };
 
-/** `?genre=18&genre=878` or `?genre=18,878` → unique positive ints, in order. */
-export const parseGenreIds = positiveInts;
-
 export const parseWatchlistSort = (value: unknown): WatchlistSort | null => {
   const raw = last(value);
   return (WATCHLIST_SORTS as readonly string[]).includes(raw) ? (raw as WatchlistSort) : null;

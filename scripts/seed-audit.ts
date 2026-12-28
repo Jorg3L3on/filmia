@@ -609,7 +609,7 @@ const main = async () => {
   const { and, count, eq, inArray } = await import("drizzle-orm");
   const { createId } = await import("@paralleldrive/cuid2");
   const {
-    catalog, cinemaReleases, db, listItems, listMembers, lists, openedFichas, openedPeople, pickEvents, platformCatalogDays,
+    catalog, cinemaReleases, db, listItems, listMembers, lists, openedFichas, openedPeople, platformCatalogDays,
     platformCrawlRuns, savedViews, titles, users,
   } = await import("../src/db/index");
   const { crawlDay } = await import("../src/lib/recien-llego/crawl");
@@ -857,7 +857,7 @@ const main = async () => {
     throw new Error(`La vista ${NORMAL_VIEW.id} no es de Normal.`);
   }
 
-  // 4 · Cine · two upcoming premieres with «Avísame».
+  // 4 · Cine · two upcoming premieres.
   for (const premiere of PREMIERES) {
     const catalogId = await catalogFor(premiere.film);
     const inserted = await db
@@ -866,17 +866,6 @@ const main = async () => {
       .onConflictDoNothing()
       .returning({ catalogId: cinemaReleases.catalogId });
     if (inserted.length > 0) wrote("CinemaRelease");
-    const reminder = await db.query.pickEvents.findFirst({
-      where: and(eq(pickEvents.userId, NORMAL.id), eq(pickEvents.kind, "cine_avisame"), eq(pickEvents.catalogId, catalogId)),
-      columns: { id: true },
-    });
-    if (!reminder) {
-      await db.insert(pickEvents).values({
-        id: createId(), userId: NORMAL.id, titleId: null, catalogId, kind: "cine_avisame", lens: "cine",
-        createdAt: new Date("2026-11-01T12:00:00-06:00"),
-      });
-      wrote("PickEvent");
-    }
   }
 
   // 4b · Recién llegó (FIL-IDEA36): flatrate offers that appeared in the last 14 days.
@@ -1018,10 +1007,6 @@ const main = async () => {
     ).map((row) => [`${row.userId}:${row.kind}`, row.n]),
   );
   const [shared] = await db.select({ n: count() }).from(listMembers).where(eq(listMembers.userId, PAREJA.id));
-  const [reminders] = await db
-    .select({ n: count() })
-    .from(pickEvents)
-    .where(and(eq(pickEvents.userId, NORMAL.id), eq(pickEvents.kind, "cine_avisame")));
   const [views] = await db.select({ n: count() }).from(savedViews).where(eq(savedViews.userId, NORMAL.id));
 
   console.log(`Base: ${new URL(process.env.DATABASE_URL!).pathname.slice(1)} (local)`);
@@ -1040,7 +1025,7 @@ const main = async () => {
     );
   }
   console.log(`Listas de Filmia de ejemplo: ${FILMIA_SAMPLE_LISTS.map((list) => list.name).join(" · ")}.`);
-  console.log(`Normal: vistas guardadas ${views.n} · avisos de Cine ${reminders.n}. Pareja: miembro de ${shared.n} lista compartida (Qué vemos juntos).`);
+  console.log(`Normal: vistas guardadas ${views.n}. Pareja: miembro de ${shared.n} lista compartida (Qué vemos juntos).`);
   // Emails only: the passwords stay in this file, out of logs and evidence.
   console.log(`Entradas: ${accounts.map((account) => account.email).join(", ")} (contraseñas en scripts/seed-audit.ts).`);
   console.log(`Registro desde cero: usa ${REGISTRO_EMAIL} (no se crea).`);

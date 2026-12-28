@@ -18,8 +18,6 @@ export const titleSummaryFields = {
   url: z.string().describe("Ficha en Filmia."),
 };
 
-export const titleSummaryOutput = z.object(titleSummaryFields);
-
 export type TitleSummaryInput = {
   catalogId: string;
   titleId?: string | null;
@@ -59,7 +57,5 @@ export const personalFields = {
   my_rating: z.number().int().min(1).max(10).nullable().describe("Calificación de la persona, de 1 a 10 (5 estrellas = 10)."),
   watched_on: z.string().nullable().describe("Fecha en que la vio (YYYY-MM-DD)."),
 };
-
-export const ratingOrNull = (rating: number | null | undefined) => (rating == null ? null : rating);
 
 export { isoDay };

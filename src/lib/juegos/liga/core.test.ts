@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { weekKeyOf } from "@/lib/juegos/core";
 import {
   dailyPoints,
   daysLeftInWeek,
-  eventWeek,
   LIGA_POINTS,
   ligaDetail,
   rankLiga,
@@ -58,9 +58,8 @@ describe("La liga · rules (FIL-I55-3)", () => {
   it("Sunday 23:59 and Monday 00:01 in Mexico City are different weeks", () => {
     const sunday = new Date("2034-01-02T05:59:00Z"); // Sunday 1 Jan 2034, 23:59 (UTC−6)
     const monday = new Date("2034-01-02T06:01:00Z"); // Monday 2 Jan 2034, 00:01
-    const base = { userId: "ana", kind: "duelo", outcome: "ganado" } as const;
-    assert.equal(eventWeek({ ...base, at: sunday }), "2033-12-26");
-    assert.equal(eventWeek({ ...base, at: monday }), "2034-01-02");
+    assert.equal(weekKeyOf(sunday), "2033-12-26");
+    assert.equal(weekKeyOf(monday), "2034-01-02");
     const range = weekRange("2033-12-26");
     assert.ok(sunday < range.to && monday >= range.to);
   });

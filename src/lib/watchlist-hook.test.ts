@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { TonightQueueEntry, TonightReason, TonightTitle } from "@/lib/tonight/types";
-import { creditParts, formatCredits, isLatinName, reasonPerson } from "@/lib/watchlist-credits";
+import { creditParts, formatCredits, isLatinName } from "@/lib/watchlist-credits";
 import { chooseHook, fallbackReasons, fitHook } from "@/lib/watchlist-hook";
 
 const NOW = new Date(2026, 9, 5, 21, 40, 0);
@@ -170,17 +170,5 @@ describe("watchlist-credits", () => {
     ];
     assert.deepEqual(creditParts(series, "SERIES")?.leads, [{ id: 6, name: "Dan Erickson" }]);
     assert.equal(creditParts(series, "SERIES")?.verb, "Creada");
-  });
-
-  it("resolves Hoy's «Dirigida por» person from the reason's id, not its text", () => {
-    const scorsese = { id: 1032, name: "Martin Scorsese", role: "director" as const };
-    const schoonmaker = { id: 1033, name: "Someone Else", role: "director" as const };
-    const reason = (personId?: number) => ({ kind: "taste_person" as const, personId });
-    assert.deepEqual(reasonPerson(reason(1032), [schoonmaker, scorsese]), scorsese);
-    assert.equal(reasonPerson(reason(999), [scorsese]), null, "an id the card does not have is no link");
-    assert.deepEqual(reasonPerson(reason(), [scorsese]), scorsese, "old cached reason: the only lead");
-    assert.equal(reasonPerson(reason(), [scorsese, schoonmaker]), null, "old cached reason, two leads: no guess");
-    assert.equal(reasonPerson({ kind: "quality" }, [scorsese]), null);
-    assert.equal(reasonPerson(null, [scorsese]), null);
   });
 });

@@ -2,20 +2,6 @@ import type { TitleKind } from "@/db/schema";
 
 export type TmdbDiscoverSort = "popularity.desc" | "vote_count.desc" | "vote_average.desc";
 
-/**
- * TMDB series types for `with_type` on /discover/tv (TMDB's `type` field on a series):
- * 0 Documentary, 1 News, 2 Miniseries, 3 Reality, 4 Scripted, 5 Talk Show, 6 Video.
- */
-export const TMDB_TV_TYPE = {
-  documentary: 0,
-  news: 1,
-  miniseries: 2,
-  reality: 3,
-  scripted: 4,
-  talkShow: 5,
-  video: 6,
-} as const;
-
 export type TmdbDiscoverOptions = {
   /** MOVIE (default) → /discover/movie, SERIES → /discover/tv. */
   kind?: TitleKind;

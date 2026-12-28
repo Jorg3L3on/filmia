@@ -79,8 +79,6 @@ export const rankSeeds = <T extends SeedCandidate>(titles: readonly T[]): T[] =>
 export const PERSON_ROLES = ["director", "fotografia", "musica", "reparto"] as const;
 export type PersonRole = (typeof PERSON_ROLES)[number];
 
-export const isPersonRole = (value: unknown): value is PersonRole => PERSON_ROLES.includes(value as PersonRole);
-
 const CREW_JOB: Record<Exclude<PersonRole, "reparto">, string> = {
   director: "Director",
   fotografia: "Director of Photography",
@@ -186,8 +184,6 @@ export const pickEsenciales = (
 export type ThreadPersonRole = "director" | "dp" | "composer" | "cast";
 
 export type ThreadPerson = { id: number; name: string; role: ThreadPersonRole; profilePath?: string | null };
-
-export type ThreadFilm = { catalogId: string; name: string; people: readonly ThreadPerson[] };
 
 /** `Catalog.tmdbPeople` as Universo reads it: the roles above, anything else ignored. */
 export const parseThreadPeople = (value: unknown): ThreadPerson[] => {

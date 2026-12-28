@@ -19,12 +19,10 @@ import {
   chartPlatformsFor,
   chartSourceLine,
   defaultChartKind,
-  groupArrivalsByDay,
   parseChartSource,
   rankMovement,
   showsMovement,
   snapshotRows,
-  type ArrivalTitle,
   type ServiceChart,
 } from "./service-charts";
 
@@ -96,46 +94,6 @@ describe("service switcher", () => {
   it("opens on films, or on series when the platform has no films", () => {
     assert.equal(defaultChartKind("NETFLIX", charts), "MOVIE");
     assert.equal(defaultChartKind("MAX", charts), "SERIES");
-  });
-});
-
-describe("groupArrivalsByDay", () => {
-  const arrival = (catalogId: string, availableSince: string): ArrivalTitle => ({
-    catalogId,
-    tmdbId: 1,
-    kind: "MOVIE",
-    name: catalogId,
-    originalName: null,
-    year: 2026,
-    posterPath: null,
-    platform: "NETFLIX",
-    availableSince,
-  });
-  // 2026-11-10 22:00 in Mexico City.
-  const now = new Date("2026-11-11T04:00:00Z");
-
-  it("groups by Mexico City day, newest first, with HOY / AYER / weekday", () => {
-    const days = groupArrivalsByDay(
-      [
-        arrival("old", "2026-11-06T18:00:00Z"),
-        arrival("today-late", "2026-11-11T03:00:00Z"),
-        arrival("today", "2026-11-10T15:00:00Z"),
-        arrival("yesterday", "2026-11-09T20:00:00Z"),
-      ],
-      now,
-    );
-    assert.deepEqual(
-      days.map((day) => [day.day, day.label, day.dayOfMonth, day.titles.map((title) => title.catalogId)]),
-      [
-        ["2026-11-10", "HOY", 10, ["today-late", "today"]],
-        ["2026-11-09", "AYER", 9, ["yesterday"]],
-        ["2026-11-06", "VIE", 6, ["old"]],
-      ],
-    );
-  });
-
-  it("is empty without arrivals", () => {
-    assert.deepEqual(groupArrivalsByDay([], now), []);
   });
 });
 

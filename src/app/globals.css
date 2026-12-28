@@ -416,7 +416,6 @@ body {
 }
 
 /* Dock + segmented tabs: sliding glass pill. */
-.segment-indicator,
 .dock-indicator {
   transition:
     transform var(--duration-morph) var(--ease-out),
@@ -467,34 +466,9 @@ body {
     var(--glass-shadow-panel);
 }
 
-.tonight-pin,
-.tonight-pin.press-scale {
-  transition:
-    transform var(--duration-press) var(--spring),
-    background-color var(--duration-tab) var(--ease-out),
-    border-color var(--duration-tab) var(--ease-out),
-    box-shadow var(--duration-tab) var(--ease-out),
-    color var(--duration-tab) var(--ease-out),
-    opacity var(--duration-tab) var(--ease-out);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.28),
-    0 14px 30px -16px rgb(var(--accent-rgb) / 0.95);
-}
-
-.tonight-pin.is-done {
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.08),
-    0 0 24px -10px rgb(var(--accent-rgb) / 0.8);
-}
-
 .rail {
   scrollbar-width: none;
   -ms-overflow-style: none;
-}
-
-.month-list-row {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 64px;
 }
 
 /* Diary calendar day: soft glass tile (gradient + hairline ring + top highlight).
@@ -1793,172 +1767,6 @@ html[data-que-ver-grade="live"] body {
   }
 }
 
-/* --- Hoy: chapters and progress (FIL-I21-3) ----------------------------
- * One segment per lens under the rail, scaled to its cards; the current one fills with the
- * hero (transform only), colours switch by opacity, and «quedan N» counts the whole night.
- * Each segment is a 44 px-tall transparent button over a 2 px rail.
- * ---------------------------------------------------------------------- */
-.chapter-bar {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 0.3rem;
-}
-
-.chapter-bar-track {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  width: 200px;
-  height: 2px;
-}
-
-.chapter-bar-segment {
-  position: relative;
-  display: flex;
-  flex: 1 1 0;
-  min-width: 24px;
-  height: 44px;
-  margin-block: -21px;
-  align-items: center;
-  border: 0;
-  border-radius: 9999px;
-  background: transparent;
-  padding: 0;
-  cursor: pointer;
-}
-
-.chapter-bar-rail {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 2px;
-  border-radius: 2px;
-  background: rgb(255 255 255 / 0.14);
-  overflow: visible;
-}
-
-/* Past chapters: a 45 % white layer fades in over the rail (opacity, not colour). */
-.chapter-bar-rail::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: rgb(255 255 255 / 0.45);
-  opacity: 0;
-  transition: opacity var(--duration-morph) var(--ease-out);
-}
-
-.chapter-bar-segment.is-past .chapter-bar-rail::after {
-  opacity: 1;
-}
-
-.chapter-bar-fill {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--accent);
-  transform-origin: left center;
-  transition:
-    transform 280ms var(--ease-out),
-    opacity var(--duration-morph) var(--ease-out);
-}
-
-.chapter-bar-segment.is-past .chapter-bar-fill {
-  opacity: 0;
-}
-
-/* Last card of a chapter: the next segment breathes once («sigue»). */
-.chapter-bar-rail::before {
-  content: "";
-  position: absolute;
-  inset: -2px;
-  border-radius: 9999px;
-  box-shadow: 0 0 0 2px rgb(var(--accent-rgb) / 0.25);
-  opacity: 0;
-}
-
-.chapter-bar-segment.is-breathing .chapter-bar-rail::before {
-  animation: chapter-breath 900ms var(--ease-out) 1 both;
-}
-
-@keyframes chapter-breath {
-  0% {
-    opacity: 0;
-  }
-  35% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
-.chapter-bar-remaining {
-  font-size: 11px;
-  line-height: 1;
-  color: var(--fog);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Phone: two rows before the stage (header 48 + eyebrow/rail/bar ≈ 68 → stage at ~116 px). */
-@media (max-width: 639px) {
-  .tonight-sala .diario-que-ver-body {
-    gap: 0.1rem;
-  }
-
-  .tonight-sala .chapter-bar {
-    height: 9px;
-    margin-top: 0.1rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .chapter-bar-fill,
-  .chapter-bar-rail::after {
-    transition: none;
-  }
-
-  .chapter-bar-segment.is-breathing .chapter-bar-rail::before {
-    animation: none;
-  }
-}
-
-/* Mode toggle — chrome soft but readable (Qué ver / Historial at arm's length). */
-.diario-que-ver-shell .diario-mode-toggle {
-  border-color: rgb(255 255 255 / 0.1);
-  background: rgb(0 0 0 / 0.14);
-  opacity: 0.88;
-  transition:
-    opacity var(--duration-hover) var(--ease-out),
-    border-color var(--duration-hover) var(--ease-out),
-    background-color var(--duration-hover) var(--ease-out);
-}
-
-.diario-que-ver-shell .diario-mode-toggle:hover,
-.diario-que-ver-shell .diario-mode-toggle:focus-within {
-  opacity: 1;
-}
-
-.diario-que-ver-shell .diario-mode-toggle a[aria-selected="true"] {
-  color: var(--accent);
-}
-
-/* Sala: quiet the sliding pill (no aura glow over the poster grade). */
-.diario-que-ver-shell .diario-mode-toggle .segment-indicator {
-  background-image: none;
-  background-color: rgb(255 255 255 / 0.055);
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08);
-}
-
-.diario-que-ver-shell .diario-mode-toggle a:not([aria-selected="true"]) {
-  color: var(--fog);
-}
-
 /* SiteHeader plate — default chrome; Qué ver sala kills the seam under logo. */
 /* Glass header (MiCasa): frosted, hairline, accent-tinted float shadow. */
 header.site-header {
@@ -2301,33 +2109,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   animation: none;
 }
 
-.que-ver-deck-slide-next {
-  animation: que-ver-deck-in-right 220ms var(--ease-out) both;
-}
-
-.que-ver-deck-slide-prev {
-  animation: que-ver-deck-in-left 220ms var(--ease-out) both;
-}
-
-/* Genre switch from the edge: a short glide only — a blur/fade-in read as "loading". */
-@keyframes que-ver-deck-in-right {
-  from {
-    transform: translateX(3%);
-  }
-  to {
-    transform: translateX(0);
-  }
-}
-
-@keyframes que-ver-deck-in-left {
-  from {
-    transform: translateX(-3%);
-  }
-  to {
-    transform: translateX(0);
-  }
-}
-
 .cursor-inherit {
   cursor: inherit;
 }
@@ -2371,29 +2152,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 
 ::view-transition-image-pair(.morph) {
   animation-name: via-blur;
-}
-
-::view-transition-old(.diary-slide-left) {
-  animation: slide-out-left 320ms var(--ease-out) both;
-}
-
-::view-transition-new(.diary-slide-left) {
-  animation: slide-in-right 320ms var(--ease-out) both;
-}
-
-::view-transition-old(.diary-slide-right) {
-  animation: slide-out-right 320ms var(--ease-out) both;
-}
-
-::view-transition-new(.diary-slide-right) {
-  animation: slide-in-left 320ms var(--ease-out) both;
-}
-
-::view-transition-old(.diary-morph),
-::view-transition-new(.diary-morph) {
-  animation-duration: 320ms;
-  animation-timing-function: var(--ease-out);
-  animation-name: diary-morph-cross;
 }
 
 @keyframes stagger-enter {
@@ -2610,17 +2368,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   }
 }
 
-@keyframes diary-morph-cross {
-  from {
-    opacity: 0.35;
-    filter: blur(4px);
-  }
-  to {
-    opacity: 1;
-    filter: blur(0);
-  }
-}
-
 /* --- Esta noche (Hoy) ---------------------------------------------------
  * Talón de boleto bajo el héroe (drag down / tap → «Marqué visto»), sello
  * VISTO, vuelo del póster a la pestaña Perfil, razón y chips, reparto del mazo.
@@ -2700,74 +2447,11 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   }
 }
 
-.tonight-sala .coverflow-cinematic-stage {
-  --stub-room: 2.25rem;
-  /* The header gave 2 rem back (FIL-I21-3): the stage keeps it. */
-  height: calc(min(46dvh, calc(100dvh - 22.5rem)) - var(--stub-room));
-  min-height: calc(300px - var(--stub-room));
-  max-height: calc(520px - var(--stub-room));
-  margin-bottom: var(--stub-room);
-}
-
-/* iPhone SE / mini (≤ 700 px tall): hero at ~56 % of the stage (292 px tall). */
-@media (max-width: 767px) and (max-height: 700px) {
-  /* The sala already ends above the dock: main's 6 rem dock padding only made the page scroll ~20 px. */
-  body:has(.tonight-sala) .app-main {
-    /* The dock is 4 rem + its 0.75 rem float: 5 rem keeps the footer's last line above it (FIL-I44-13). */
-    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
-  }
-
-  .tonight-sala .coverflow-cinematic-stage {
-    /* 310 px of stage → hero ≈ 180 px (52 % of 343): the night line (26 px) keeps 20 px to the dock. */
-    height: calc(310px - var(--stub-room));
-    min-height: calc(310px - var(--stub-room));
-  }
-
-  .tonight-sala .tonight-footer {
-    gap: 0.25rem;
-  }
-
-  .tonight-sala .night-line {
-    height: 26px;
-    margin-top: 0;
-  }
-
-  .tonight-sala .night-line-labels {
-    top: 15px;
-  }
-}
-
-@media (min-width: 768px) {
-  .tonight-sala .coverflow-cinematic-stage {
-    /* Sized so the night line clears the fold on a 1280×800 screen (no page scroll). */
-    height: calc(min(50dvh, calc(100dvh - 23rem)) - var(--stub-room));
-    min-height: calc(320px - var(--stub-room));
-    max-height: calc(580px - var(--stub-room));
-  }
-}
-
-/*
- * Hoy fits the window: on desktop the top padding halves; everywhere the grade's bottom bleed
- * stays inside main's padding (it reached ~100 px past the content and made the page scroll).
- */
-@media (min-width: 640px) {
-  body:has(.tonight-sala) .app-main {
-    padding-top: 1rem;
-  }
-}
-
-.tonight-sala.diario-que-ver-shell[data-que-ver-grade="live"]::before,
-.tonight-sala.diario-que-ver-shell[data-que-ver-grade="live"]::after {
-  bottom: -1.5rem;
-}
-
-.coverflow-card.is-tonight.is-focused,
 .coverflow-card.has-stub.is-focused {
   /* The stub hangs below the card; the focused face has no blur to clip. */
   overflow: visible;
 }
 
-.coverflow-card.is-tonight .coverflow-card-face,
 .coverflow-card.is-holdable .coverflow-card-face {
   -webkit-touch-callout: none;
 }
@@ -2882,23 +2566,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   }
   40% {
     translate: 0 3px;
-  }
-  100% {
-    translate: 0 0;
-  }
-}
-
-/* First hero of the day: the stub dips 8 px at 1.2 s and comes back, teaching the pull (FIL-I21-2). */
-.coverflow-card.is-focused .ticket-stub.is-breathing {
-  animation: stub-breath 700ms var(--spring) 1200ms both;
-}
-
-@keyframes stub-breath {
-  0% {
-    translate: 0 0;
-  }
-  45% {
-    translate: 0 8px;
   }
   100% {
     translate: 0 0;
@@ -3185,56 +2852,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   }
 }
 
-.tonight-reason {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: min(100%, 22rem);
-  height: 26px;
-  padding: 0 10px 0 8px;
-  border-radius: 9999px;
-  border: 1px solid rgb(var(--accent-rgb) / 0.3);
-  background: rgb(var(--accent-rgb) / 0.12);
-  color: var(--accent-tint);
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    border-color var(--duration-hover) var(--ease-out),
-    background-color var(--duration-hover) var(--ease-out);
-}
-
-.tonight-reason:hover {
-  border-color: rgb(var(--accent-rgb) / 0.55);
-  background: rgb(var(--accent-rgb) / 0.18);
-}
-
-/* «Dirigida por X» (FIL-I3-6): same pill, the name is its own link (with a taller hit area). */
-.tonight-reason.tonight-reason-split {
-  cursor: default;
-}
-
-.tonight-reason-person {
-  position: relative;
-  min-width: 0;
-}
-
-.tonight-reason-person::after {
-  content: "";
-  position: absolute;
-  inset: -10px -6px;
-}
-
-/* Recommended card (FIL-I6-4): said under the card, not over the poster. No blur: the sala runs on slow phones too. */
-.reco-eyebrow {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--reco);
-}
-
 .tonight-chip {
   display: inline-flex;
   align-items: center;
@@ -3250,67 +2867,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   white-space: nowrap;
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
-}
-
-.tonight-chip.is-over {
-  border-color: rgb(240 179 90 / 0.45);
-}
-
-/* Quiero ver, riel A «Un riel que se ve» (FIL-I24-3, over FIL-I21-7): one native-scrolling row.
-   While there is more to the right (data-overflow) the end fades over 48 px and a «›» disc sits
-   on it; chips and the sort button are 36 px tall with a 44 px touch area (::before). */
-.filter-rail-fade {
-  padding-right: 4px;
-  scroll-padding-right: 48px;
-}
-
-.filter-rail-fade[data-overflow="right"] {
-  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent);
-  mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent);
-  padding-right: 48px;
-}
-
-.rail-chip-count {
-  font-variant-numeric: tabular-nums;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  opacity: 0.6;
-}
-
-.rail-chip-empty {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.rail-chip-empty:hover {
-  background-color: rgb(255 255 255 / 0.04);
-  color: var(--fog);
-}
-
-.rail-more {
-  position: absolute;
-  right: 2px;
-  top: 50%;
-  display: inline-flex;
-  width: 16px;
-  height: 16px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9999px;
-  margin-top: -8px;
-  background-color: rgb(255 255 255 / 0.16);
-  color: var(--paper);
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14);
-}
-
-.rail-more > svg {
-  transform: rotate(-90deg);
-}
-
-.rail-more::before {
-  content: "";
-  position: absolute;
-  inset: -14px -10px;
 }
 
 /* Perfil (FIL-I21-8): the initial in a circle with the app icon's orange → magenta. */
@@ -3395,269 +2951,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 @media (max-width: 639px) and (max-height: 760px) {
   .ficha-head:not(:has(.ficha-backdrop-a.is-photo)) .ficha-poster-a > * {
     width: 30vw;
-  }
-}
-
-/* --- Carta de cierre (FIL-I21-6) ----------------------------------------
- * The deck's last card: a glass face with the night's counters and the way out.
- * ---------------------------------------------------------------------- */
-.closing-card-face {
-  display: flex;
-  box-sizing: border-box;
-  padding: 22px 18px 18px;
-  background: linear-gradient(180deg, rgb(28 34 40 / 0.96), rgb(14 17 20 / 0.98));
-  border: 1px solid rgb(255 255 255 / 0.12);
-  color: var(--paper);
-  cursor: pointer;
-}
-
-.coverflow-card.is-closing.is-focused .closing-card-face {
-  cursor: default;
-}
-
-.closing-card-face.is-standalone {
-  width: min(62vw, 240px);
-  aspect-ratio: 2 / 3;
-  border-radius: 22px;
-  box-shadow: 0 30px 48px rgb(0 0 0 / 0.52);
-  cursor: default;
-}
-
-.closing-card-empty {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  justify-content: center;
-  padding: 1.5rem 0;
-}
-
-.closing-card-content {
-  display: flex;
-  flex: 1 1 auto;
-  min-width: 0;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.closing-card-eyebrow {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--accent);
-}
-
-.closing-card-title {
-  font-size: 1.45rem;
-  font-weight: 600;
-  line-height: 1.1;
-  text-wrap: balance;
-}
-
-.closing-card-counters {
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--fog);
-}
-
-.closing-card-counters.is-headline {
-  color: var(--paper);
-}
-
-.closing-card-bar {
-  display: flex;
-  gap: 3px;
-  width: 100%;
-  margin-top: 2px;
-}
-
-.closing-card-bar > span {
-  flex: 1 1 0;
-  height: 2px;
-  border-radius: 2px;
-  background: rgb(255 255 255 / 0.42);
-}
-
-.closing-card-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: auto;
-}
-
-.closing-card-primary,
-.closing-card-secondary {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 36px;
-  border-radius: 9999px;
-  font-size: 12px;
-  text-decoration: none;
-}
-
-.closing-card-primary {
-  border: 0;
-  background: var(--accent);
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.closing-card-secondary {
-  height: 34px;
-  border: 1px solid rgb(255 255 255 / 0.14);
-  background: rgb(0 0 0 / 0.3);
-  color: var(--paper);
-  font-weight: 500;
-}
-
-.closing-card-link {
-  align-self: center;
-  padding: 4px 8px;
-  font-size: 12px;
-  color: var(--fog);
-  text-decoration: none;
-}
-
-.closing-card-link:hover {
-  color: var(--paper);
-}
-
-/* --- Línea de la noche (FIL-I21-5) ---------------------------------------
- * 2 px track under the chips: start dot, accent fill to where the film ends (scaleX),
- * moon at bedtime, amber dashed tail for up to 30 min of overflow. Transform + opacity only.
- * ---------------------------------------------------------------------- */
-.night-line {
-  position: relative;
-  width: 100%;
-  max-width: 320px;
-  height: 30px;
-  margin-top: 2px;
-}
-
-.night-line-track {
-  position: absolute;
-  left: 5px;
-  right: 7px;
-  top: 7px;
-  height: 2px;
-  border-radius: 2px;
-  background: rgb(255 255 255 / 0.14);
-}
-
-.night-line-fill {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--accent);
-  transform-origin: left center;
-  animation: night-line-fill var(--duration-enter, 280ms) var(--ease-out) backwards;
-}
-
-@keyframes night-line-fill {
-  from {
-    transform: scaleX(0);
-  }
-}
-
-.night-line-tail {
-  position: absolute;
-  top: 0;
-  height: 2px;
-  border-radius: 2px;
-  background: repeating-linear-gradient(90deg, #f0b35a 0 4px, transparent 4px 7px);
-  animation: night-line-tail var(--duration-enter, 280ms) var(--ease-out) backwards;
-}
-
-@keyframes night-line-tail {
-  from {
-    opacity: 0;
-  }
-}
-
-.night-line-dot {
-  position: absolute;
-  top: -4px;
-  width: 10px;
-  height: 10px;
-  margin-left: -5px;
-  border-radius: 9999px;
-  background: var(--accent);
-  box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 0.25);
-}
-
-.night-line-dot.is-amber {
-  background: #f0b35a;
-  box-shadow: 0 0 0 3px rgb(240 179 90 / 0.25);
-}
-
-.night-line-mark {
-  position: absolute;
-  top: -5px;
-  width: 2px;
-  height: 12px;
-  margin-left: -1px;
-  border-radius: 2px;
-  background: var(--accent-tint);
-}
-
-.night-line-mark.is-amber {
-  background: #f0b35a;
-}
-
-.night-line-moon {
-  position: absolute;
-  top: -6px;
-  width: 14px;
-  height: 14px;
-  margin-left: -7px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--accent-tint);
-  background: var(--canvas);
-  border-radius: 9999px;
-}
-
-.night-line-labels {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 17px;
-  height: 13px;
-}
-
-.night-line-label {
-  position: absolute;
-  top: 0;
-  font-size: 11px;
-  line-height: 1;
-  white-space: nowrap;
-  color: var(--fog);
-  font-variant-numeric: tabular-nums;
-}
-
-.night-line-label.is-strong {
-  font-weight: 600;
-  color: var(--accent-tint);
-}
-
-.night-line-label.is-amber {
-  color: #f0b35a;
-}
-
-.night-line.is-past {
-  opacity: 0.85;
-}
-
-.night-line.is-past .night-line-moon {
-  color: var(--fog);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .night-line-fill,
-  .night-line-tail {
-    animation: none;
   }
 }
 
@@ -3755,14 +3048,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   .coverflow-card.is-cinematic.is-focused .coverflow-card-face {
     animation: none !important;
     transform: none;
-  }
-
-  .que-ver-deck-slide-next,
-  .que-ver-deck-slide-prev {
-    animation: none !important;
-    filter: none;
-    transform: none;
-    opacity: 1;
   }
 
   .ticket-stub,
@@ -4071,35 +3356,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   line-height: 1;
 }
 
-.cartelera-condensed-wrap {
-  display: grid;
-  grid-template-columns: 0fr;
-  min-width: 0;
-  transition: grid-template-columns var(--duration-tab) var(--ease-out);
-}
-
-.cartelera-condensed-wrap > * {
-  min-width: 0;
-  overflow: hidden;
-}
-
-[data-condensed="true"] .cartelera-condensed-wrap {
-  grid-template-columns: 1fr;
-}
-
-.cartelera-condensed-title {
-  transform: translateY(4px) scale(0.9);
-  opacity: 0;
-  transition:
-    transform var(--duration-tab) var(--ease-out),
-    opacity var(--duration-tab) var(--ease-out);
-}
-
-[data-condensed="true"] .cartelera-condensed-title {
-  transform: none;
-  opacity: 1;
-}
-
 .cartelera-stage-backdrop {
   -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
   mask-image: linear-gradient(to bottom, #000 55%, transparent);
@@ -4111,9 +3367,7 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   .ficha-title,
   .ficha-detail,
   .ficha-backdrop,
-  .num-ticker-col,
-  .cartelera-condensed-wrap,
-  .cartelera-condensed-title {
+  .num-ticker-col {
     transition: none !important;
   }
 
@@ -5117,23 +4371,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   }
 }
 
-/* «Ver esta noche»: a slow sheen twice after it lands (Shimmer Button), never a loop. */
-.ficha-tonight:not(.is-done)::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.38) 50%, transparent 65%);
-  transform: translateX(-100%);
-  animation: ficha-sheen 1.6s var(--ease-out) 1.2s 2 backwards;
-  pointer-events: none;
-}
-
-@keyframes ficha-sheen {
-  to {
-    transform: translateX(100%);
-  }
-}
-
 /* Entrance (Blur Fade): meta → title → chips → synopsis → actions, 60 ms apart. */
 .ficha-enter {
   animation: ficha-enter var(--duration-stagger) var(--ease-out) backwards;
@@ -5491,10 +4728,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   .person-face:hover .person-face-circle {
     transform: none;
   }
-
-  .ficha-tonight::after {
-    display: none;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -5512,19 +4745,8 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 }
 
 /* ---------------------------------------------------------------------------
- * Cine (FIL-I17): marquee bulbs, ticket stubs. Magenta is --cine; gold stays IMDb.
+ * Cine (FIL-I17): ticket stubs. Magenta is --cine; gold stays IMDb.
  * ------------------------------------------------------------------------- */
-
-
-@keyframes cine-bulb {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.35;
-  }
-}
 
 /* Ticket stub: notches on both sides, dashed tear line on the right. */
 .cine-stub {
@@ -5579,21 +4801,6 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 
 .cine-fade[data-fade~="right"] {
   --cine-fade-r: 40px;
-}
-
-.cine-dot-live {
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 9999px;
-  background: var(--cine);
-  box-shadow: 0 0 8px rgb(var(--cine-rgb) / 0.9);
-  animation: cine-bulb 2.4s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cine-dot-live {
-    animation: none;
-  }
 }
 
 /* --- Launch: mark and reveal (FIL-43, option A) -------------------------
@@ -7015,20 +6222,8 @@ html[data-ambient-paused] .film-grain,
   animation-delay: var(--cascade-delay);
 }
 
-.cascade-in.cascade-title {
-  --cascade-delay: var(--cascade-1);
-}
-
-.cascade-in.cascade-meta {
-  --cascade-delay: var(--cascade-2);
-}
-
 .cascade-in.cascade-item {
   --cascade-delay: calc(var(--cascade-3) + min(var(--cascade-i, 0), 7) * var(--cascade-step));
-}
-
-.cascade-in.cascade-last {
-  --cascade-delay: var(--cascade-last);
 }
 
 @keyframes cascade-rise {
@@ -7100,45 +6295,6 @@ html[data-que-ver-lite] .film-grain {
  * Rediseño cinemático · B · Hoy «La sala» y ficha «Secuencia de créditos» (FIL-I46-2)
  * ---------------------------------------------------------------------- */
 
-/* Sheen: a band of light crosses the hero; idle most of the cycle. Hero only. */
-.coverflow-card-sheen {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  overflow: hidden;
-  pointer-events: none;
-  opacity: 0;
-}
-
-.coverflow-card.is-focused .coverflow-card-sheen {
-  opacity: 1;
-}
-
-.coverflow-card-sheen::after {
-  content: "";
-  position: absolute;
-  inset: -10% auto -10% 0;
-  width: 55%;
-  background: linear-gradient(
-    105deg,
-    transparent 0%,
-    rgb(255 255 255 / 0.16) 45%,
-    rgb(255 255 255 / 0.26) 50%,
-    rgb(255 255 255 / 0.16) 55%,
-    transparent 100%
-  );
-  transform: translate3d(-130%, 0, 0);
-}
-
-.coverflow-card.is-focused .coverflow-card-sheen::after {
-  animation: hero-sheen var(--duration-sheen) var(--ease-cut) infinite;
-}
-
-.diario-que-ver-deck[data-still] .coverflow-card-sheen::after,
-html[data-ambient-paused] .coverflow-card-sheen::after {
-  animation-play-state: paused;
-}
-
 @keyframes hero-sheen {
   0% {
     transform: translate3d(-130%, 0, 0);
@@ -7149,53 +6305,6 @@ html[data-ambient-paused] .coverflow-card-sheen::after {
   100% {
     transform: translate3d(260%, 0, 0);
   }
-}
-
-/* «Ver esta noche» in the poster's colors glows in its second color, not the orange. */
-.tonight-pin[data-poster-colors] {
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.3),
-    0 14px 30px -16px var(--tonight-glow);
-}
-
-/* «+ Sesión doble»: a quiet pill under the night line. */
-.tonight-double {
-  display: inline-flex;
-  max-width: min(100%, 22rem);
-  min-height: 32px;
-  align-items: center;
-  gap: 6px;
-  padding: 0 12px;
-  border-radius: 9999px;
-  border: 1px dashed rgb(var(--accent-rgb) / 0.45);
-  background: rgb(var(--accent-rgb) / 0.08);
-  color: var(--paper);
-  font-size: 12px;
-}
-
-.tonight-ends-at {
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.2;
-  color: rgb(240 242 244 / 0.78);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Short phones: the pill would sit under the dock; «Sesión doble» lives in «···» there. */
-@media (max-height: 740px) {
-  .tonight-double {
-    display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .coverflow-card-sheen {
-    display: none;
-  }
-}
-
-html[data-que-ver-lite] .coverflow-card-sheen {
-  display: none;
 }
 
 /* Ficha «Secuencia de créditos»: the curtain parts over the backdrop, once. */
@@ -7284,39 +6393,6 @@ html[data-que-ver-lite] .coverflow-card-sheen {
 .rating-stars-cascade > :nth-child(4) { animation-delay: calc(3 * var(--star-step)); }
 .rating-stars-cascade > :nth-child(5) { animation-delay: calc(4 * var(--star-step)); }
 
-/* «Ver esta noche» confirmed: the clapper snaps shut and fades. */
-.clapper-snap {
-  position: absolute;
-  left: 14px;
-  top: 50%;
-  margin-top: -13px;
-  color: var(--paper);
-  pointer-events: none;
-  animation: clapper-out var(--duration-cut) var(--ease-out) var(--duration-morph) forwards;
-}
-
-.clapper-snap-arm {
-  transform-box: fill-box;
-  transform-origin: 0 100%;
-  animation: clapper-snap var(--duration-morph) var(--spring) backwards;
-}
-
-@keyframes clapper-snap {
-  from {
-    transform: rotate(-32deg);
-  }
-  to {
-    transform: rotate(0deg);
-  }
-}
-
-@keyframes clapper-out {
-  to {
-    opacity: 0;
-    transform: translate3d(0, -6px, 0);
-  }
-}
-
 /* «Vi esto» saved: two halves of a stub tear apart and fall. */
 .ficha-stub-tear {
   position: absolute;
@@ -7358,7 +6434,6 @@ html[data-que-ver-lite] .coverflow-card-sheen {
 
 @media (prefers-reduced-motion: reduce) {
   .ficha-curtain,
-  .clapper-snap,
   .ficha-stub-tear,
   .ficha-title-wipe::after {
     display: none;
@@ -7858,25 +6933,6 @@ li:nth-child(3n) > .universo-node::after {
   left: calc(50% + 3.5rem);
   transform: rotate(5deg);
   animation: inicio-fan-right var(--duration-fan) var(--spring) backwards var(--cascade-1);
-}
-
-.inicio-deck-card.is-far-left,
-.inicio-deck-card.is-far-right {
-  z-index: 1;
-  top: 2.75rem;
-  width: 5.375rem;
-  opacity: 0.5;
-  filter: brightness(0.7);
-}
-
-.inicio-deck-card.is-far-left {
-  left: calc(50% - 15.25rem);
-  transform: rotate(-9deg);
-}
-
-.inicio-deck-card.is-far-right {
-  left: calc(50% + 9.875rem);
-  transform: rotate(9deg);
 }
 
 /* One pass of light across the opener every few seconds; never a blur. */
@@ -11491,23 +10547,6 @@ html[data-que-ver-lite] .hoy-peek svg {
   height: min(26.25rem, calc(100dvh - 22.5rem));
   min-height: 14rem;
   aspect-ratio: 2 / 3;
-}
-
-/* ---------------------------------------------------------------------------
- * The result squares of the retos (FIL-I56-1): a square fills as its step resolves. The games
- * themselves are drawn in `components/juegos/*.css`.
- * ------------------------------------------------------------------------- */
-
-.juego-square {
-  transition:
-    background-color var(--duration-press) var(--ease-out),
-    box-shadow var(--duration-press) var(--ease-out);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .juego-square {
-    transition: opacity var(--duration-reduced) linear;
-  }
 }
 
 /*

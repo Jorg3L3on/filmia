@@ -11,7 +11,7 @@ import { Sheet, SheetHandle } from "@/components/Sheet";
 import { formatDaySheetParts } from "@/lib/dates";
 import { TitleKind } from "@/db/enums";
 import { cn } from "@/lib/cn";
-import { focusRing, glassIconClass } from "@/lib/ui";
+import { glassIconClass } from "@/lib/ui";
 
 type DayLogSheetProps = {
   open: boolean;
@@ -104,5 +104,3 @@ const CloseIcon = () => (
     <path strokeLinecap="round" d="M7 7l10 10M17 7 7 17" />
   </svg>
 );
-
-export const daySheetFocusRing = focusRing;

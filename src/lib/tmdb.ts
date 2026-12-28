@@ -484,7 +484,7 @@ export const searchTmdbMultiPage = async (query: string, page = 1): Promise<Tmdb
 export const searchTmdbMulti = async (query: string): Promise<TmdbCatalogResult[]> =>
   (await searchTmdbMultiPage(query)).results;
 
-export { TMDB_TV_TYPE, discoverTmdbParams, type TmdbDiscoverOptions, type TmdbDiscoverSort } from "@/lib/tmdb-discover-params";
+export { discoverTmdbParams, type TmdbDiscoverOptions, type TmdbDiscoverSort } from "@/lib/tmdb-discover-params";
 
 export type TmdbDiscoverResult = TmdbCatalogResult & {
   voteAverage: number | null;
@@ -600,9 +600,6 @@ export const searchTmdbTitles = async (
     ];
   });
 };
-
-/** `/search/movie` or `/search/tv` in en-US, first page. */
-export const searchTmdbTitlesEn = (query: string, kind: TitleKind) => searchTmdbTitles(query, kind, "en-US");
 
 export type TmdbRelatedKind = "recommendations" | "similar";
 

@@ -6,7 +6,6 @@ import {
   expiresLine,
   headToHead,
   headToHeadLine,
-  isRetoExpired,
   isRetoOpen,
   RETO_MS,
   retoNames,
@@ -19,9 +18,7 @@ describe("Retos: pure rules (FIL-I53-1)", () => {
     const sent = new Date("2031-01-01T12:00:00Z");
     const reto = { status: "abierto", expiresAt: new Date(sent.getTime() + RETO_MS) };
     assert.equal(isRetoOpen(reto, new Date(sent.getTime() + RETO_MS - 1)), true);
-    assert.equal(isRetoExpired(reto, new Date(sent.getTime() + RETO_MS - 1)), false);
     assert.equal(isRetoOpen(reto, new Date(sent.getTime() + RETO_MS)), false);
-    assert.equal(isRetoExpired(reto, new Date(sent.getTime() + RETO_MS)), true);
     assert.equal(expiresLine(reto.expiresAt, new Date(sent.getTime() + 17 * 3_600_000)), "Vence en 31 h");
     assert.equal(expiresLine(reto.expiresAt, new Date(sent.getTime() + RETO_MS - 5 * 60_000)), "Vence en 5 min");
   });

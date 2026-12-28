@@ -15,14 +15,6 @@ export type PersonRole = (typeof PERSON_ROLES)[number];
 export const isPersonRole = (value: unknown): value is PersonRole =>
   PERSON_ROLES.includes(value as PersonRole);
 
-export const PERSON_ROLE_LABEL: Record<PersonRole, string> = {
-  director: "Director",
-  reparto: "Reparto",
-  fotografia: "Dirección de fotografía",
-  guion: "Guion",
-  musica: "Música",
-};
-
 /**
  * Why a credit is not part of the work (FIL-I16-3): it goes to «Otras
  * apariciones» instead of the filmography.
@@ -380,29 +372,6 @@ export const menuRoles = (
         (!HOME_ONLY_ROLES.has(role) || home === undefined || home === role || most === role)),
   );
 };
-
-const plural = (count: number, one: string, many: string) =>
-  `${count} ${count === 1 ? one : many}`;
-
-/** «Director · 12 películas · 3 series», «Reparto · 40 títulos». */
-export const personRoleLine = (summary: Pick<PersonFilmography, "role" | "movies" | "series">) => {
-  const label = PERSON_ROLE_LABEL[summary.role];
-  if (summary.role !== "director") {
-    return `${label} · ${plural(summary.movies + summary.series, "título", "títulos")}`;
-  }
-  const parts = [label];
-  if (summary.movies > 0) {
-    parts.push(plural(summary.movies, "película", "películas"));
-  }
-  if (summary.series > 0) {
-    parts.push(plural(summary.series, "serie", "series"));
-  }
-  return parts.join(" · ");
-};
-
-/** «1992–2023», or one year. */
-export const personYearsLabel = (years: PersonFilmography["years"]) =>
-  !years ? null : years.from === years.to ? String(years.from) : `${years.from}–${years.to}`;
 
 /** Lowercase, no accents or punctuation, single spaces. */
 export const normalizePersonName = (value: string) =>

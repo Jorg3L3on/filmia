@@ -7,7 +7,6 @@ import {
   sagaBarSegments,
   sagaDecadeJumps,
   sagaProgressFrom,
-  sagaProgressLine,
   sagaTimelineKnots,
 } from "./progress-core";
 import type { Saga, SagaPart } from "./index";
@@ -34,14 +33,6 @@ describe("sagaProgressFrom", () => {
     ]);
     assert.deepEqual(progress.byTmdbId[274], { watched: true, inWatchlist: true });
     assert.equal(progress.watchedCount, 1);
-  });
-});
-
-describe("sagaProgressLine", () => {
-  it("says where you are in release order and how many you saw", () => {
-    const progress = sagaProgressFrom(hannibal, [{ tmdbId: 274, watched: true, inWatchlist: false }]);
-    assert.equal(sagaProgressLine(hannibal, progress), "Estás en la parte 2 de 4 · Viste 1");
-    assert.equal(sagaProgressLine(hannibal, EMPTY_SAGA_PROGRESS), "Estás en la parte 2 de 4 · Viste 0");
   });
 });
 

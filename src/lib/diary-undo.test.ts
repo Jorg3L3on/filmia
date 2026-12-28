@@ -6,9 +6,7 @@ import {
   DIARY_UNDO_FAILED,
   DIARY_UNDO_LABEL,
   DIARY_UNDO_MS,
-  PendingSaveError,
   chainDiaryUndo,
-  clearAfterPendingSave,
   showDiaryRemovedToast,
 } from "@/lib/diary-undo";
 import { dismissToast, getToasts } from "@/lib/toast";
@@ -109,31 +107,6 @@ describe("Quitar del diario undo", { concurrency: 1 }, () => {
     await flush();
     assert.equal(getToasts().some((item) => item.title === DIARY_REMOVED_TITLE), false);
     dismissDiary();
-  });
-
-  it("clears only after the in-flight mark, and skips the clear when that mark fails", async () => {
-    const order: string[] = [];
-    let release!: () => void;
-    const save = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    const clear = clearAfterPendingSave(save, async () => {
-      order.push("clear");
-    });
-    assert.deepEqual(order, []);
-    release();
-    await clear;
-    assert.deepEqual(order, ["clear"]);
-
-    let skipped = 0;
-    await assert.rejects(
-      clearAfterPendingSave(Promise.reject(new Error("guardar")), async () => {
-        skipped += 1;
-      }),
-      PendingSaveError,
-    );
-    assert.equal(skipped, 0);
-    assert.deepEqual(order, ["clear"]);
   });
 
   it("toasts when the restore itself fails", async () => {

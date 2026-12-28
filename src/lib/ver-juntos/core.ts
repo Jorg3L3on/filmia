@@ -1,8 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unused-vars -- skeleton: later steps use these parameters */
-/**
- * FIL-I68 «Ver juntos»: names and pure rules of the room for two. Skeleton: the functions
- * the later steps fill in are declared here with their final names and throw until then.
- */
+/** FIL-I68 «Ver juntos»: names and pure rules of the room for two. */
 
 import type { Platform } from "@/db/enums";
 
@@ -132,15 +128,6 @@ export const expiresAtOf = (from: Date) => new Date(from.getTime() + ROOM_TTL_HO
 
 export const isExpired = (expiresAt: Date, now: Date) => expiresAt.getTime() <= now.getTime();
 
-const notBuilt = (name: string): never => {
-  throw new Error(`ver-juntos: ${name} is built in a later step`);
-};
-
-/** Step 2: create a room and return its one-use link token. */
-export const createRoom = (_hostUserId: string): Promise<{ roomId: string; token: string }> => notBuilt("createRoom");
-/** Step 2: the guest opens the link; a used or expired one answers with a reason. */
-export const joinRoom = (_token: string): Promise<{ ok: true; roomId: string } | { ok: false; reason: "usado" | "caducado" | "no-existe" }> =>
-  notBuilt("joinRoom");
 /** Step 3 lives in `deck-store.ts` (`buildDeck`): it reads the database, so it stays out of this client-safe module. */
 /** Step 4 (votes.ts): `castVote` saves one vote, `undoLastVote` removes the voter's latest one. */
 /** Step 5 lives in `match.ts` (rules) and `match-store.ts` (`loadRoomResult`): never exposes a single vote of the other person. */
@@ -157,13 +144,3 @@ export const SAMPLE_OPEN_ROOMS: OpenRoom[] = [
   { id: "fil-idea46-sala-1", partner: null, group: null, state: "esperando-invitado", round: 1, expiresAt: "2026-12-20T12:00:00.000Z" },
   { id: "fil-idea46-sala-2", partner: GUEST_NAME, group: null, state: "votando", round: 1, expiresAt: "2026-12-20T12:00:00.000Z" },
 ];
-
-export const SAMPLE_PROGRESS: RoomProgress = { total: 24, mine: 9, theirs: 14, joined: true };
-
-export const SAMPLE_RESULT: RoomResult = {
-  compatibility: 72,
-  matches: [
-    { cardId: "fil-i68-1-card-1", title: "Película de ejemplo", year: 2021, posterPath: null, kind: "MOVIE", tmdbId: null, platformKey: "NETFLIX", platform: "Netflix" },
-  ],
-  closest: [],
-};

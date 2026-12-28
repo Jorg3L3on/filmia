@@ -5,7 +5,6 @@ import { Button } from "@/components/Button";
 import { OriginalTitle } from "@/components/OriginalTitle";
 import { PlatformLogo } from "@/components/PlatformLogo";
 import { ListDeckFooter } from "@/components/coverflow/ListDeckFooter";
-import { TonightFooter } from "@/components/tonight/TonightFooter";
 import { WatchProviderChips } from "@/components/WatchProvidersMx";
 import type { CoverflowTitle } from "@/components/coverflow/types";
 import { cn } from "@/lib/cn";
@@ -23,11 +22,11 @@ import type { Platform } from "@/db/enums";
 export type DeckFooterProps = {
   activeTitle: CoverflowTitle;
   isSheet: boolean;
-  footer: "full" | "watched" | "tonight" | "list";
+  footer: "full" | "watched" | "list";
   focusClassName?: string;
   /** List footer «⋯» → card menu. */
   onOpenMenu?: (title: CoverflowTitle) => void;
-  /** Kept for the cinematic «watched» footer; Esta noche fires the leak from the stub. */
+  /** Kept for the cinematic «watched» footer. */
   onSlideCommit?: () => void;
 };
 
@@ -70,10 +69,6 @@ export const DeckFooter = ({
 
   if (footer === "list") {
     return <ListDeckFooter title={activeTitle} className={focusClassName} onOpenMenu={onOpenMenu} />;
-  }
-
-  if (footer === "tonight") {
-    return <TonightFooter title={activeTitle} className={focusClassName} />;
   }
 
   if (footer === "watched") {

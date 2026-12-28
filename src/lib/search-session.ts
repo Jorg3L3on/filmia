@@ -119,30 +119,6 @@ export const clearSearchCache = () => {
   searchCache.clear();
 };
 
-export const createDebounced = <T extends unknown[]>(
-  fn: (...args: T) => void,
-  wait: number,
-) => {
-  let timer: ReturnType<typeof setTimeout> | null = null;
-
-  const cancel = () => {
-    if (timer !== null) {
-      clearTimeout(timer);
-      timer = null;
-    }
-  };
-
-  const run = (...args: T) => {
-    cancel();
-    timer = setTimeout(() => {
-      timer = null;
-      fn(...args);
-    }, wait);
-  };
-
-  return { run, cancel };
-};
-
 export const buildSearchHref = (
   query: string,
   extras: {

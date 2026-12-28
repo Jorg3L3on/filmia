@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { TONE_BAR } from "./rules";
-import { scoreToneRules, toneInputHash } from "./rules";
+import { scoreToneRules } from "./rules";
 
 const g = (...ids: number[]) => ids.map((id) => ({ id }));
 const k = (...names: string[]) => names.map((name) => ({ name }));
@@ -36,10 +36,8 @@ describe("Free tone reader (FIL-I62-1)", () => {
     assert.ok(scoreToneRules({ genres: g(878, 18), keywords: k("artificial intelligence", "philosophical") }).think >= TONE_BAR.think);
   });
 
-  it("is pure and its hash ignores keyword order and case", () => {
+  it("is pure", () => {
     const input = { genres: g(35), keywords: k("Sitcom", "hilarious") };
     assert.deepEqual(scoreToneRules(input), scoreToneRules(input));
-    assert.equal(toneInputHash(input), toneInputHash({ genres: g(35), keywords: k("hilarious", "sitcom") }));
-    assert.notEqual(toneInputHash(input), toneInputHash({ genres: g(18, 35), keywords: k("hilarious", "sitcom") }));
   });
 });

@@ -43,10 +43,6 @@ export const sagaProgressFrom = (saga: Saga, rows: readonly SagaProgressRow[]): 
   return { byTmdbId, watchedCount };
 };
 
-/** «Estás en la parte 2 de 4 · Viste 1». */
-export const sagaProgressLine = (saga: Saga, progress: SagaProgress) =>
-  `Estás en la parte ${saga.currentPart} de ${saga.parts.length} · Viste ${progress.watchedCount}`;
-
 export type SagaBarSegment = { tmdbId: number; state: "current" | "watched" | "pending" };
 
 /** One segment per part: the open film is «current» (naranja) even when watched. */

@@ -51,23 +51,6 @@ export const PLATFORM_SERVICE_LABEL: Record<Platform, string> = {
   LIONSGATE: "Lionsgate Play",
 };
 
-export const PLATFORM_WATCH_LABEL: Record<Platform, string> = {
-  NETFLIX: "Ver ahora en Netflix",
-  PRIME: "Ver ahora en Prime",
-  DISNEY: "Ver ahora en Disney+",
-  MAX: "Ver ahora en HBO Max",
-  APPLE: "Ver ahora en Apple TV+",
-  PARAMOUNT: "Ver ahora en Paramount+",
-  CRUNCHYROLL: "Ver ahora en Crunchyroll",
-  VIX: "Ver ahora en ViX",
-  CLARO: "Ver ahora en Claro",
-  MUBI: "Ver ahora en MUBI",
-  PLUTO: "Ver ahora en Pluto TV",
-  AMCPLUS: "Ver ahora en AMC+",
-  CURIOSITY: "Ver ahora en Curiosity Stream",
-  LIONSGATE: "Ver ahora en Lionsgate Play",
-};
-
 export const PLATFORM_CLASS: Record<Platform, string> = {
   NETFLIX: "bg-[#e50914] text-white",
   PRIME: "bg-[#00a8e1] text-[#041c2c]",

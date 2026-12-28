@@ -52,13 +52,6 @@ export const LaurelIcon = ({ size = 12 }: { size?: number }) => (
   </svg>
 );
 
-export const TvIcon = ({ size = 15 }: { size?: number }) => (
-  <svg {...base(size)}>
-    <rect x="3" y="5" width="18" height="12" rx="2" />
-    <path d="M8 21h8" />
-  </svg>
-);
-
 export const ChevronIcon = ({ size = 14 }: { size?: number }) => (
   <svg {...base(size)}>
     <path d="M6 9l6 6 6-6" />

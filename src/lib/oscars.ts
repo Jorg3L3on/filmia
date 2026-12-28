@@ -10,8 +10,6 @@ import { oscarsFor, type OscarIndex, type PersonOscarRecord } from "@/lib/oscars
 
 const INDEX = data as unknown as OscarIndex;
 
-export const oscarDataSource = () => INDEX.source;
-
 /** `nm…` → wins and lost nominations (newest first) and their count; null when the person has no Oscar nomination. */
 export const oscarsForImdbId = (imdbId: string | null | undefined): PersonOscarRecord | null =>
   oscarsFor(INDEX, imdbId);

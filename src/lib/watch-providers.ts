@@ -68,12 +68,6 @@ export const parseMxWatchProviders = (
   };
 };
 
-export const hasWatchProvidersData = (data: WatchProvidersMxData | null | undefined) =>
-  Boolean(
-    data &&
-      (data.flatrate.length > 0 || data.rent.length > 0 || data.buy.length > 0),
-  );
-
 export const isWatchProvidersCacheFresh = (fetchedAt: Date | null | undefined) => {
   if (!fetchedAt) {
     return false;

@@ -1,5 +1,4 @@
 import {
-  currentCategory,
   GRUPO_CATEGORIES,
   GRUPO_DUEL_POINTS,
   GRUPO_PHOTO_BONUS,
@@ -213,9 +212,6 @@ export const premiosOf = (state: GrupoState): Premio[] => {
 
 /** The categories still to come in this round. */
 export const despues = (state: GrupoState) => state.categories.slice(state.categoryIndex + 1).map((id) => GRUPO_CATEGORIES[id].label);
-
-/** The category's name on the table. */
-export const categoriaDe = (state: GrupoState) => GRUPO_CATEGORIES[currentCategory(state)];
 
 /** One rule of «Cómo se juega». */
 export type Regla = { key: "bote" | "clasico" | "rebote" | "dorada" | "comodines" | "final"; title: string; text: string };

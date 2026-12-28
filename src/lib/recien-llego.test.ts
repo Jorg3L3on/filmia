@@ -13,7 +13,6 @@ import {
   filterArrivals,
   isPremiere,
   orderArrivals,
-  pageOf,
   groupArrivals,
   pageNotice,
   parseRecienLlegoFilters,
@@ -111,24 +110,6 @@ describe("filterArrivals", () => {
       filterArrivals(rows, { platform: "MAX", kind: "MOVIE" }).map((row) => row.catalogId),
       ["c"],
     );
-  });
-});
-
-describe("pageOf", () => {
-  const rows = Array.from({ length: 30 }, (_, index) => arrival(`t${index}`));
-
-  it("shows the first pages and says how many are left", () => {
-    assert.deepEqual(
-      { shown: pageOf(rows, 1).shown.length, remaining: pageOf(rows, 1).remaining },
-      { shown: 12, remaining: 18 },
-    );
-    assert.equal(pageOf(rows, 3).shown.length, 30);
-    assert.equal(pageOf(rows, 3).remaining, 0);
-  });
-
-  it("treats a bad page number as the first page", () => {
-    assert.equal(pageOf(rows, 0).shown.length, 12);
-    assert.equal(pageOf(rows, Number.NaN).shown.length, 12);
   });
 });
 

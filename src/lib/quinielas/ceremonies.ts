@@ -58,6 +58,3 @@ export const ceremoniesInSeason = (today: string, ceremonies = listCeremonies())
     const window = ceremonyWindow(file);
     return window.from <= today && today <= window.to;
   });
-
-/** Every season window, for the Extras cartel (FIL-I51-8). */
-export const quinielaSeasons = (ceremonies = listCeremonies()) => ceremonies.map(ceremonyWindow);

@@ -196,14 +196,6 @@
   opacity: 0.6;
 }
 
-/* The small sign over a title. */
-.cr-rotulo {
-  color: var(--cr-rotulo);
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
 /* A step of a game: a box that draws nothing, so each step arrives as new. */
 .cr-paso {
   display: contents;
@@ -252,18 +244,6 @@
   }
 }
 
-@keyframes cr-golpe {
-  0% {
-    scale: 1.5;
-  }
-  45% {
-    scale: 0.95;
-  }
-  100% {
-    scale: 1;
-  }
-}
-
 @keyframes cr-brinca {
   0%,
   100% {
@@ -292,22 +272,6 @@
   40%,
   80% {
     rotate: 5deg;
-  }
-}
-
-@keyframes cr-late {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.4;
-  }
-}
-
-@keyframes cr-crece {
-  from {
-    scale: 0.4 1;
   }
 }
 
@@ -400,11 +364,6 @@
     animation-delay: var(--cr-espera, 0ms);
   }
 
-  .cr-golpe {
-    animation: cr-golpe var(--duration-pop) var(--ease-out) both;
-    animation-delay: var(--cr-espera, 0ms);
-  }
-
   /* A monstruito that gets it right hops once; one that misses, trembles. */
   .cr .jg-mon[data-gesto="ok"] {
     animation: cr-brinca 560ms var(--spring) both;
@@ -465,8 +424,7 @@
 @media (prefers-reduced-motion: reduce) {
   .cr-entra > *,
   .cr-sube,
-  .cr-sello,
-  .cr-golpe {
+  .cr-sello {
     animation: cr-funde var(--duration-reduced) linear both;
   }
 

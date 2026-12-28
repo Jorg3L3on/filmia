@@ -1,4 +1,3 @@
-import { FAVORITAS_SLUG } from "@/lib/list-slugs";
 import { correctedKeys, type Correction } from "@/lib/gusto/corrections";
 import {
   dimensionKeyOf,
@@ -320,8 +319,3 @@ export const withoutRepeats = (view: GustoView): GustoView => {
     }),
   };
 };
-
-/** Whether a liked-or-saved title counts toward the portrait at all (shared with FIL-I64-3). */
-export const isLikedOrSaved = (title: TonightTitle) =>
-  isSaved(title) ||
-  (title.watchedAt != null && ((title.rating ?? 0) >= 7 || title.listSlugs.includes(FAVORITAS_SLUG)));

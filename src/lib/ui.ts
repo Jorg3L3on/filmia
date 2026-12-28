@@ -57,11 +57,6 @@ export const btnSuccess = buttonClass({ variant: "success" });
 export const btnLink =
   `inline-flex min-h-11 items-center text-sm text-fog underline-offset-2 hover:text-paper hover:underline ${focusRing}`;
 
-export const iconButtonClass = cn(
-  "inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius-button)] text-fog hover:bg-well hover:text-paper",
-  focusRing,
-);
-
 const pillActionBase =
   "vidrio press-scale group inline-flex h-11 items-center gap-1.5 pl-3 pr-4 text-sm font-semibold";
 
@@ -86,25 +81,11 @@ export const glassRowClass =
  * restyle ad hoc. Base CSS lives in globals.css (.glass-panel, .liquid-glass*).
  */
 
-/** Frosted container: segmented frames, list rows, cards, sheets. Caller sets radius. */
-export const glassPanelClass = "glass-panel liquid-glass relative border";
-
 /** Round glass button: header back / actions, dock Buscar disc. Caller sets size (size-10 / size-12). */
 export const glassIconClass = cn(
   "vidrio press-scale inline-flex shrink-0 items-center justify-center backdrop-blur-md active:opacity-90 [&_svg:not([class*='size-'])]:size-5",
   focusRing,
 );
-
-/** Capsule holding several icon buttons (search · sort · ⋯). */
-export const glassGroupClass =
-  "flex h-10 shrink-0 items-center overflow-hidden rounded-full border border-white/20 bg-white/10 px-0.5 shadow-panel backdrop-blur-xl backdrop-saturate-150";
-
-export const glassGroupItemClass = cn(
-  "relative inline-flex size-9 items-center justify-center rounded-full text-paper/90 transition-[background-color,opacity] duration-[var(--duration-hover)] hover:bg-white/12 active:bg-white/16 [&_svg]:size-[1.15rem]",
-  focusRing,
-);
-
-export const glassGroupDividerClass = "mx-0.5 h-4 w-px bg-white/25";
 
 /** Active indicator behind the selected tab (tab bar, segmented tabs). */
 export const glassPillClass = "liquid-glass liquid-glass-pill rounded-full";
@@ -114,8 +95,6 @@ export const eyebrowClass =
 
 export const posterFrame =
   "overflow-hidden rounded-poster bg-well shadow-[0_10px_24px_rgba(0,0,0,0.45)]";
-
-export const posterRowClass = "flex gap-4";
 
 /** Every sheet layer sits above the mobile tab bar (z-50) so it never covers sheet actions. */
 export const sheetLayerClass: Record<SheetLayer, string> = {
