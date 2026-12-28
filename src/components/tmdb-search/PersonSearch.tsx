@@ -10,12 +10,13 @@ import { useNavLabel, useNavOrigin } from "@/components/NavOriginTracker";
 import { PersonCareer, type PersonStatusOf } from "@/components/tmdb-search/PersonCareer";
 import { PersonHero, PersonPhoto, PersonTopNav, ROLE_WORK, RoleSwitch, useScrolledPast } from "@/components/tmdb-search/PersonHero";
 import { PersonOscars } from "@/components/tmdb-search/PersonOscars";
-import { PersonWall } from "@/components/tmdb-search/PersonWall";
+import { enterWall, PersonWall } from "@/components/tmdb-search/PersonWall";
 import type { SearchRowWiring } from "@/components/tmdb-search/SearchResultRow";
+import { rowTitleClass } from "@/components/tmdb-search/estilos";
 import { cn } from "@/lib/cn";
 import { staggerStyle } from "@/lib/motion";
 import { pageKeyOf } from "@/lib/nav-origin";
-import { careerFilms, originLine, seeAllLabel, seenLine, wallTitle } from "@/lib/person-career";
+import { careerCountLine, careerFilms, originLine, seeAllLabel, wallTitle } from "@/lib/person-career";
 import {
   buildPersonSearchHref,
   departmentLabel,
@@ -33,9 +34,9 @@ import {
   type PersonSearchContext,
 } from "@/lib/person-filmography";
 import { buildSearchHref } from "@/lib/search-session";
-import { focusRing, glassPanelClass } from "@/lib/ui";
+import { focusRing } from "@/lib/ui";
 
-/** «David Fincher · Director — Ver filmografía ›» on top of Todos / Películas / Series. */
+/** «David Fincher · Dirección — Ver filmografía ›» on top of Todos / Películas / Series. */
 export const DirectorSuggestion = ({
   director,
   onOpen,
@@ -47,8 +48,7 @@ export const DirectorSuggestion = ({
     type="button"
     onClick={() => onOpen(director)}
     className={cn(
-      glassPanelClass,
-      "person-card-in press-scale flex w-full min-w-0 items-center gap-3 rounded-2xl px-3 py-2.5 text-left hover:border-white/40",
+      "vidrio-panel person-card-in press-scale flex w-full min-w-0 items-center gap-3 rounded-2xl px-3 py-2.5 text-left hover:border-white/40",
       focusRing,
     )}
   >
@@ -60,11 +60,11 @@ export const DirectorSuggestion = ({
     />
     <span className="min-w-0 flex-1">
       <span className="block truncate font-medium text-paper">
-        {director.name} <span className="font-normal text-fog">· Director</span>
+        {director.name} <span className="font-normal text-paper/75">· {ROLE_WORK.director}</span>
       </span>
-      <span className="block text-sm text-accent">Ver filmografía</span>
+      <span className="block text-sm text-paper/75">Ver filmografía</span>
     </span>
-    <span aria-hidden="true" className="shrink-0 text-accent">
+    <span aria-hidden="true" className="shrink-0 text-paper/75">
       ›
     </span>
   </button>
@@ -86,8 +86,8 @@ export const PersonPicker = ({
 }) => (
   <section className="space-y-3">
     <header className="flex items-end justify-between">
-      <h2 className="text-lg font-semibold text-paper">Personas</h2>
-      <p className="text-sm text-mist">{people.length}</p>
+      <h2 className={rowTitleClass}>Personas</h2>
+      <p className="text-sm text-paper/75">{people.length}</p>
     </header>
     <ul className="space-y-2">
       {[...people.filter((d) => !isObscure(d)), ...people.filter(isObscure)].map((person, index) => (
@@ -96,7 +96,7 @@ export const PersonPicker = ({
             type="button"
             onClick={() => onOpen(person)}
             className={cn(
-              "group card-physics press-scale flex w-full min-w-0 items-center gap-3 rounded-2xl border border-line bg-surface px-3 py-2.5 text-left hover:border-white/40",
+              "vidrio-panel group press-scale flex w-full min-w-0 items-center gap-3 rounded-2xl px-3 py-2.5 text-left hover:border-white/40",
               focusRing,
             )}
           >
@@ -107,12 +107,12 @@ export const PersonPicker = ({
               sizes="48px"
             />
             <span className="min-w-0 flex-1">
-              <span className={cn("line-clamp-2 font-medium leading-snug", isObscure(person) ? "text-fog" : "text-paper")}>
+              <span className={cn("line-clamp-2 font-medium leading-snug", isObscure(person) ? "text-paper/75" : "text-paper")}>
                 {person.name}
               </span>
-              <span className="block text-sm text-fog">{knownForLine(person)}</span>
+              <span className="block text-sm text-paper/75">{knownForLine(person)}</span>
             </span>
-            <span className="shrink-0 text-mist" aria-hidden="true">
+            <span className="shrink-0 text-paper/75" aria-hidden="true">
               ›
             </span>
           </button>
@@ -330,6 +330,8 @@ export const PersonView = ({
   } else {
     const wallHref = `${buildPersonSearchHref({ personId: state.data.person.id, role: state.data.role, name, ...search })}&${WALL_PARAM}=${WALL_VALUE}`;
     const onSeeAll = (event: MouseEvent) => {
+      // The button promises a number: the wall opens with all of them, whatever was filtered last time.
+      enterWall(id);
       if (embedded || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) {
         return;
       }
@@ -348,13 +350,13 @@ export const PersonView = ({
         rows={rows}
         footer={
           <div className="persona-footer">
-            <p className="text-[0.9375rem] leading-5 text-paper">{seenLine(seen, state.data.entries.length, state.data)}</p>
+            <p className="text-[0.9375rem] leading-5 text-paper">{careerCountLine(seen, state.data)}</p>
             {films.length > 1 || others.length > 0 ? (
               <Link
                 href={wallHref}
                 prefetch={false}
                 onClick={onSeeAll}
-                className={cn("persona-glass press-scale inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full pr-3 pl-[1.125rem] text-[0.90625rem] font-semibold text-paper", focusRing)}
+                className={cn("vidrio press-scale inline-flex h-11 shrink-0 items-center gap-1.5 pr-3 pl-[1.125rem] text-[0.90625rem] font-semibold", focusRing)}
               >
                 {seeAllLabel(films)}
                 <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -407,9 +409,9 @@ const OtherAppearances = ({
   const videos = entries.every((entry) => entry.aside === "video");
   const what = videos ? plural(entries.length, "videoclip", "videoclips") : plural(entries.length, "aparición", "apariciones");
   return (
-    <details className="group rounded-2xl border border-white/10 bg-black/20 px-4 py-3">
-      <summary className={cn("cursor-pointer list-none rounded-md text-sm text-paper/80 marker:hidden", focusRing)}>
-        <span className="flex items-center justify-between gap-3">
+    <details className="vidrio-panel group rounded-2xl px-4">
+      <summary className={cn("flex min-h-11 cursor-pointer list-none items-center rounded-md text-sm text-paper/80 marker:hidden", focusRing)}>
+        <span className="flex w-full items-center justify-between gap-3">
           <span>
             Otras apariciones · {entries.length} {what}
           </span>
@@ -418,17 +420,18 @@ const OtherAppearances = ({
           </svg>
         </span>
       </summary>
-      <ul className="mt-3 space-y-2">
+      <ul className="pb-3">
         {entries.map((entry) => (
           <li key={`${entry.kind}:${entry.tmdbId}`}>
             <Link
               href={rows.hrefFor(entry, statusOf(entry).titleId)}
               prefetch={false}
               onClick={() => rows.onOpen(entry)}
-              className={cn("flex min-h-11 items-center truncate rounded text-sm text-paper/80 hover:text-paper", focusRing)}
+              className={cn("flex min-h-11 items-center gap-2 rounded text-sm text-paper/80 hover:text-paper", focusRing)}
             >
-              {entry.name}
-              {entry.year ? <span className="text-paper/68"> · {entry.year}</span> : null}
+              {/* A long name takes two lines; the year is never what gets cut. */}
+              <span className="line-clamp-2 min-w-0">{entry.name}</span>
+              {entry.year ? <span className="shrink-0 text-paper/68">· {entry.year}</span> : null}
             </Link>
           </li>
         ))}

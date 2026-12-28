@@ -454,9 +454,9 @@ body {
 }
 
 .dock-field:focus-within {
-  border-color: rgb(var(--accent-rgb) / 0.6);
+  border-color: rgb(255 255 255 / 0.7);
   box-shadow:
-    0 0 0 3px rgb(var(--accent-rgb) / 0.18),
+    0 0 0 3px rgb(255 255 255 / 0.14),
     var(--glass-shadow-panel);
 }
 
@@ -5024,6 +5024,13 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
 }
 
 .search-menu-panel {
+  background: linear-gradient(180deg, rgb(40 46 54 / 0.9), rgb(22 26 31 / 0.94));
+  -webkit-backdrop-filter: blur(18px) saturate(120%);
+  backdrop-filter: blur(18px) saturate(120%);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.3),
+    inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    0 24px 60px rgb(0 0 0 / 0.7);
   transform-origin: top left;
   animation: search-menu-pop var(--duration-pop) var(--spring) both;
 }
@@ -5085,9 +5092,9 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   background: linear-gradient(160deg, #303841, #171b20);
   color: #b4bbc2;
   font-family: var(--font-serif);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
-  line-height: 16px;
+  line-height: 17px;
   text-align: center;
   overflow-wrap: anywhere;
 }
@@ -5107,8 +5114,8 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
   background: rgb(14 17 20 / 0.72);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
-  font-size: 11px;
-  line-height: 14px;
+  font-size: 13px;
+  line-height: 16px;
 }
 
 /* The wall's entrance: 8 px up and a breath of scale, 40 ms apart, 12 at most (the caller caps it). */
@@ -5189,7 +5196,8 @@ html[data-que-ver-lite] .coverflow-card.is-cinematic.is-focused .coverflow-card-
     inset 0 1px 1px rgb(255 255 255 / 0.3),
     inset 0 0 0 1px rgb(255 255 255 / 0.1),
     0 -18px 50px rgb(0 0 0 / 0.6);
-  animation: buscar-vistazo-in var(--duration-sheet) var(--ease-out) both;
+  /* backwards: once it is up, the finger can move it (FIL-149). */
+  animation: buscar-vistazo-in var(--duration-sheet) var(--ease-out) backwards;
 }
 
 @keyframes buscar-vistazo-lift {
@@ -6688,21 +6696,11 @@ body:has([data-persona-view]) {
   margin-inline: calc(50% - 50vw);
 }
 
-.persona-glass {
-  border: 1px solid rgb(255 255 255 / 0.12);
-  background-color: rgb(16 20 28 / 0.52);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
-  -webkit-backdrop-filter: blur(20px) saturate(120%);
-  backdrop-filter: blur(20px) saturate(120%);
-}
-
 .persona-roles {
-  background: rgb(12 10 9 / 0.55);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
-}
-
-.glass-panel.glass-sheet.persona-sheet {
-  background-color: rgb(42 36 32 / 0.97);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.11), rgb(255 255 255 / 0.045));
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.3),
+    inset 0 0 0 1px rgb(255 255 255 / 0.14);
 }
 
 /* The portrait: black and white, melting into the page on every side the name or a poster needs. */
@@ -7986,7 +7984,7 @@ html[data-que-ver-lite] .poster-sheen {
   width: 1.5px;
   height: 1.05em;
   margin-left: 1px;
-  background: var(--accent);
+  background: var(--paper);
   animation: caret-blink var(--duration-chase) steps(1, end) infinite;
 }
 
@@ -8008,7 +8006,7 @@ html[data-que-ver-lite] .poster-sheen {
   position: absolute;
   inset: -4px;
   border-radius: inherit;
-  background: conic-gradient(from 0deg, transparent 0deg, rgb(var(--accent-rgb) / 0.9) 70deg, transparent 140deg, transparent 360deg);
+  background: conic-gradient(from 0deg, transparent 0deg, rgb(255 255 255 / 0.9) 70deg, transparent 140deg, transparent 360deg);
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
   animation: director-ring-turn var(--duration-ambient-fast) linear infinite;

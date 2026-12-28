@@ -52,7 +52,7 @@ export const DockSearchField = () => {
     >
       <svg
         viewBox="0 0 24 24"
-        className="size-[1.125rem] shrink-0 text-mist"
+        className="size-[1.125rem] shrink-0 text-paper/75"
         fill="none"
         stroke="currentColor"
         strokeWidth={2}
@@ -84,7 +84,7 @@ export const DockSearchField = () => {
           autoCorrect="off"
           spellCheck={false}
           className={cn(
-            "w-full min-w-0 bg-transparent text-base text-paper outline-none placeholder:text-mist disabled:cursor-not-allowed",
+            "w-full min-w-0 bg-transparent text-base text-paper outline-none placeholder:text-paper/68 disabled:cursor-not-allowed",
             typing !== null && "placeholder:text-transparent",
           )}
         />
@@ -98,11 +98,13 @@ export const DockSearchField = () => {
             dockSearch.type("");
             inputRef.current?.focus();
           }}
-          className="press-scale flex size-8 shrink-0 items-center justify-center rounded-full bg-white/12 text-paper hover:bg-white/18"
+          className="press-scale -mr-1 flex size-11 shrink-0 items-center justify-center rounded-full text-paper"
         >
-          <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden="true">
-            <path d="M6 6l12 12M18 6 6 18" />
-          </svg>
+          <span className="flex size-8 items-center justify-center rounded-full bg-white/12">
+            <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </span>
         </button>
       ) : null}
     </form>

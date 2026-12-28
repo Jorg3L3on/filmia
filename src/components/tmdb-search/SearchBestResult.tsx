@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRef } from "react";
 import { PosterImage } from "@/components/PosterImage";
+import { OpeningLight } from "@/components/tmdb-search/OpeningLight";
 import { SharedPoster } from "@/components/SharedPoster";
 import { MatchText, SearchFactsBlock, SearchOriginalTitle } from "@/components/tmdb-search/SearchPosterTile";
 import { searchPosterKey, type SearchRowStatus, type SearchRowWiring } from "@/components/tmdb-search/SearchResultRow";
@@ -67,17 +68,18 @@ export const SearchBestResult = ({ result, titleId, status, rows, query }: Searc
               </span>
             )}
           </SharedPoster>
+          <OpeningLight />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="cine-rotulo">Mejor resultado</span>
+          <span className="text-sm font-semibold leading-5 text-paper/75">Mejor resultado</span>
           <span className="mt-1 line-clamp-3 font-serif text-[23px] leading-7 tracking-[-0.015em] text-pretty break-words text-paper">
             <MatchText parts={markMatch(result.name, query)} />
           </span>
-          <SearchOriginalTitle result={result} query={query} className="mt-0.5 font-serif text-[13px] leading-[17px] text-paper/80" />
+          <SearchOriginalTitle result={result} query={query} className="mt-0.5 font-serif text-sm leading-[18px] text-paper/80" />
           <SearchFactsBlock result={result} facts={facts} className="mt-1.5" />
         </span>
       </Link>
-      <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:max-w-md">
+      <div className="mt-3.5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2.5 sm:max-w-md">
         <button
           type="button"
           className={cn("cine-cristal is-buscar press-scale", focusRing)}

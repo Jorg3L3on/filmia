@@ -11,7 +11,7 @@ import { pathOf } from "@/lib/nav-origin";
 import { portraitTone, splitName } from "@/lib/person-career";
 import type { PersonRole } from "@/lib/person-filmography";
 import { tmdbProfileUrl } from "@/lib/tmdb-images";
-import { focusRing } from "@/lib/ui";
+import { focusRing, glassIconClass } from "@/lib/ui";
 
 /** Round TMDB profile photo; no photo, no placeholder. */
 export const PersonPhoto = ({
@@ -78,7 +78,7 @@ export const RoleSwitch = ({
         onClick={() => (option === role ? undefined : onSwitch(option))}
         className={cn(
           "h-11 rounded-full px-3 text-sm font-semibold whitespace-nowrap transition-colors duration-[var(--duration-hover)] min-[390px]:px-4",
-          option === role ? "bg-white/18 text-paper" : "text-paper/75 hover:text-paper",
+          option === role ? "vidrio-elegido" : "text-paper/85 hover:text-paper",
           focusRing,
         )}
       >
@@ -183,12 +183,12 @@ const ChevronLeft = () => (
 );
 
 /** The page's round glass button (back, search, close). */
-export const personaDiscClass = cn("persona-glass press-scale flex size-11 shrink-0 items-center justify-center rounded-full text-paper", focusRing);
+export const personaDiscClass = cn(glassIconClass, "size-11");
 
 /** A disc on phones; on wider screens the destination is written next to the arrow. */
 export const BackTo = ({ label }: { label: string }) => (
   <>
-    <span className="persona-glass flex size-11 shrink-0 items-center justify-center rounded-full text-paper sm:hidden">
+    <span className="vidrio flex size-11 shrink-0 items-center justify-center backdrop-blur-md sm:hidden">
       <ChevronLeft />
     </span>
     <span className="hidden h-11 min-w-0 items-center gap-1.5 text-[0.9375rem] text-paper/80 group-hover:text-paper sm:flex">

@@ -310,15 +310,16 @@ export const ListsBodySkeleton = ({ label = "Cargando listas" }: SkeletonProps) 
 
 export const SearchKindChipsSkeleton = () => (
   <div className="flex gap-2" aria-hidden="true">
-    <ShimmerBlock className="h-8 w-14 rounded-full" />
-    <ShimmerBlock className="h-8 w-20 rounded-full" />
-    <ShimmerBlock className="h-8 w-16 rounded-full" />
+    <ShimmerBlock className="h-11 w-16 rounded-full" />
+    <ShimmerBlock className="h-11 w-24 rounded-full" />
+    <ShimmerBlock className="h-11 w-20 rounded-full" />
+    <ShimmerBlock className="h-11 w-20 rounded-full" />
   </div>
 );
 
-/** Buscar «Fichas» rows: 56 px poster, serif title, meta, chevron (two columns on desktop). */
+/** Buscar's wall while it searches: three posters a row, straight on the page like the results. */
 export const SearchResultsSkeleton = ({ count = 9 }: { count?: number }) => (
-  <div className={cn(skeletonWellClass, "grid grid-cols-3 gap-x-2.5 gap-y-5 sm:grid-cols-4 lg:grid-cols-6 lg:gap-x-3.5")} aria-hidden="true">
+  <div className="grid grid-cols-3 gap-x-2.5 gap-y-5 sm:grid-cols-4 lg:grid-cols-6 lg:gap-x-3.5" aria-hidden="true">
     {Array.from({ length: count }, (_, index) => (
       <div key={index} className="space-y-2">
         <ShimmerBlock className="aspect-[2/3] w-full rounded-[10px]" />

@@ -10,6 +10,7 @@ import { EMPTY_BUSCAR_HISTORY, hasBuscarHistory, type BuscarHistory as BuscarHis
 import { groupByDecade, type DecadeTitle } from "@/lib/decades";
 import { BuscarHistory } from "@/components/tmdb-search/history/BuscarHistory";
 import { ARRIVAL_POSTER, DecadeExplorer, PosterWall, useNewArrivals } from "@/components/tmdb-search/BuscarStartExtras";
+import { captionClass, rowActionClass, rowTitleClass, subcaptionClass } from "@/components/tmdb-search/estilos";
 import { PLATFORM_SERVICE_LABEL } from "@/lib/labels";
 import { cn } from "@/lib/cn";
 import { staggerStyle } from "@/lib/motion";
@@ -47,7 +48,7 @@ const initialsOf = (name: string) =>
 const DirectorFace = ({ director, priority = false }: { director: StartDirector; priority?: boolean }) => {
   const src = tmdbProfileUrl(director.profilePath);
   return (
-    <span className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-chrome ring-1 ring-white/15 shadow-[0_12px_26px_-14px_rgb(0_0_0/0.9)] transition-[box-shadow] duration-[var(--duration-hover)] ease-[var(--ease-out)] group-hover:ring-accent/60">
+    <span className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-chrome ring-1 ring-white/15 shadow-[0_12px_26px_-14px_rgb(0_0_0/0.9)] transition-[box-shadow] duration-[var(--duration-hover)] ease-[var(--ease-out)] group-hover:ring-white/50">
       {src ? (
         <Image src={src} alt="" fill sizes="64px" className="object-cover" unoptimized priority={priority} />
       ) : (
@@ -88,14 +89,13 @@ export const BuscarStart = ({ recents, directors = [], arrivals = [], decades = 
       {recents.length > 0 ? (
         <section aria-labelledby="buscar-recientes" className="space-y-3">
           <div className="flex items-baseline justify-between">
-            <h2 id="buscar-recientes" className="text-[11px] font-medium uppercase tracking-[0.2em] text-mist">
+            <h2 id="buscar-recientes" className={rowTitleClass}>
               Recientes
             </h2>
             <button
               type="button"
               onClick={onClearRecents}
-              // A 44 px box around a small word (FIL-I22-5); the negative margin keeps the baseline where it was.
-              className={cn("-my-3 -mr-2 flex h-11 items-center rounded-md px-2 text-xs text-fog hover:text-paper", focusRing)}
+              className={rowActionClass}
             >
               Borrar
             </button>
@@ -107,12 +107,11 @@ export const BuscarStart = ({ recents, directors = [], arrivals = [], decades = 
                   type="button"
                   onClick={() => onPickRecent(query)}
                   className={cn(
-                    "press-scale flex h-10 max-w-full items-center gap-2 rounded-full border border-line bg-surface/70 px-4 text-sm text-paper",
-                    "transition-[border-color,background-color] duration-[var(--duration-hover)] ease-[var(--ease-out)] hover:border-white/40",
+                    "vidrio press-scale flex h-11 max-w-full items-center gap-2 px-4 text-sm",
                     focusRing,
                   )}
                 >
-                  <svg viewBox="0 0 24 24" className="size-3.5 shrink-0 text-mist" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" className="size-3.5 shrink-0 text-paper/75" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
                     <circle cx="12" cy="12" r="8" />
                     <path d="M12 8v4l3 2" />
                   </svg>
@@ -135,7 +134,7 @@ export const PlatformArrivalsRow = ({ arrivals, logDate }: { arrivals: StartArri
   const fresh = useNewArrivals(arrivals.map((arrival) => arrival.titleId));
   return (
   <section aria-labelledby="buscar-llegadas" className="space-y-3">
-    <h2 id="buscar-llegadas" className="text-[11px] font-medium uppercase tracking-[0.2em] text-mist">
+    <h2 id="buscar-llegadas" className={rowTitleClass}>
       Llegó a tu plataforma
     </h2>
     <ul className="rail rail-fade -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
@@ -157,8 +156,8 @@ export const PlatformArrivalsRow = ({ arrivals, logDate }: { arrivals: StartArri
                 <PlatformLogo platform={arrival.platform} size={20} className="rounded-[5px] shadow-[0_2px_8px_rgba(0,0,0,0.4)] ring-1 ring-white/25" />
               </span>
             </span>
-            <span className="line-clamp-2 text-xs leading-snug text-paper">{arrival.name}</span>
-            <span className="-mt-1.5 truncate text-[11px] text-mist">{PLATFORM_SERVICE_LABEL[arrival.platform]}</span>
+            <span className={captionClass}>{arrival.name}</span>
+            <span className={subcaptionClass}>{PLATFORM_SERVICE_LABEL[arrival.platform]}</span>
           </Link>
         </li>
       ))}
@@ -170,12 +169,12 @@ export const PlatformArrivalsRow = ({ arrivals, logDate }: { arrivals: StartArri
 /** The Director tab before typing: the directors of your favorites, one tap to their filmography. */
 export const FavoriteDirectors = ({ directors, search }: { directors: StartDirector[]; search?: PersonSearchContext }) => (
   <section aria-labelledby="buscar-directores" className="space-y-3">
-    <h2 id="buscar-directores" className="text-[11px] font-medium uppercase tracking-[0.2em] text-mist">
+    <h2 id="buscar-directores" className={rowTitleClass}>
       Directores de tus favoritas
     </h2>
     <ul className="rail rail-fade -mx-4 flex gap-1 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
       {directors.map((director, index) => (
-        <li key={director.id} className="person-card-in w-[5.5rem] shrink-0" style={staggerStyle(index)}>
+        <li key={director.id} className="person-card-in w-[6.25rem] shrink-0" style={staggerStyle(index)}>
           <Link
             href={buildPersonSearchHref({ personId: director.id, role: "director", name: director.name, ...search })}
             className={cn("group press-scale flex flex-col items-center gap-2 rounded-2xl px-1 py-1.5 text-center", focusRing)}
@@ -189,8 +188,8 @@ export const FavoriteDirectors = ({ directors, search }: { directors: StartDirec
             ) : (
               <DirectorFace director={director} priority={index < 8} />
             )}
-            <span className="line-clamp-2 text-xs leading-snug text-paper">{director.name}</span>
-            <span className="-mt-1.5 text-[11px] text-mist">
+            <span className={captionClass}>{director.name}</span>
+            <span className={cn(subcaptionClass, "max-w-full")}>
               {director.count === 1 ? "1 favorita" : `${director.count} favoritas`}
             </span>
           </Link>

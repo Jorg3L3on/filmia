@@ -315,7 +315,7 @@ export const TmdbSearchAdd = ({
           ) : null}
 
           {error && (mode === "person" ? people.length > 0 : visibleResults.length > 0) ? (
-            <p role="alert" className="rounded-xl border border-danger-line bg-danger-well px-3 py-2 text-sm text-danger">
+            <p role="alert" className="vidrio-aviso">
               {error}
             </p>
           ) : null}
@@ -341,15 +341,7 @@ export const TmdbSearchAdd = ({
             ) : personResolution?.kind === "choose" || (personResolution?.kind === "none" && !error) ? (
               <PersonMatches people={personResolution.kind === "choose" ? personResolution.hits : []} onOpen={openFound} />
             ) : hasSearched && error ? (
-              <TmdbSearchResults
-                results={[]}
-                catalog={catalog}
-                isSearching={false}
-                hasSearched
-                error={error}
-                rows={rows}
-                onRetry={handleSearch}
-              />
+              <TmdbSearchResults results={[]} catalog={catalog} isSearching={false} hasSearched error={error} rows={rows} onRetry={handleSearch} />
             ) : null
           ) : (
             <>
@@ -370,7 +362,7 @@ export const TmdbSearchAdd = ({
                 canLoadMore={canLoadMore}
                 isLoadingMore={isLoadingMore}
                 onLoadMore={loadMore}
-                hint={<p className="text-xs text-mist">Si no aparece, prueba con el título original o un año.</p>}
+                hint={<p className="text-sm text-paper/75">Si no aparece, prueba con el título original o un año.</p>}
                 query={settledQuery}
                 onSearchPeople={() => changeMode("person")}
                 onDropYear={onQueryChange}
@@ -422,7 +414,7 @@ export const TmdbSearchAdd = ({
         onPickLists={setListsFor}
         onSaveLists={handleSaveLists}
         onOpenFicha={(href) => router.push(href)}
-        peekQuery={mode === "titles" && !personPage ? settledQuery : null}
+        peekQuery={mode === "titles" && !personPage ? settledQuery : ""}
       />
 
       <p className="sr-only">{isSearching ? "Buscando" : isAdding ? "Guardando" : ""}</p>

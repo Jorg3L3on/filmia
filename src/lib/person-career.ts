@@ -88,6 +88,13 @@ export const seenLine = (seen: number, total: number, kinds: Kinds) => {
   return noun ? `Viste sus ${total} ${noun}s` : `Viste sus ${total} títulos`;
 };
 
+/** The seen line plus what is still to come, so it adds up to the number of «Ver las N» (FIL-149). */
+export const careerCountLine = (seen: number, data: Pick<PersonFilmography, "entries" | "upcoming"> & Kinds) => {
+  const line = seenLine(seen, data.entries.length, data);
+  const coming = data.upcoming.length > 0 ? `${data.upcoming.length} por estrenarse` : null;
+  return [line, coming].filter(Boolean).join(" · ") || null;
+};
+
 /** «Ver las 10», «Ver los 88» when films and series mix. */
 export const seeAllLabel = (films: readonly CareerFilm[]) => {
   if (films.length <= 1) return "Ver todo";

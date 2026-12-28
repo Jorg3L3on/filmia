@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { removeOpenedPeople, restoreOpenedPeople } from "@/app/actions/history-people";
+import { captionClass, rowActionClass, rowTitleClass, smallDiscClass, subcaptionClass } from "@/components/tmdb-search/estilos";
 import { actionErrorMessage } from "@/lib/action-answer";
 import type { RecentPerson } from "@/lib/history/types";
 import { cn } from "@/lib/cn";
@@ -28,7 +29,7 @@ const byOpenedAt = (a: RecentPerson, b: RecentPerson) => b.openedAt.localeCompar
 const Face = ({ person, priority }: { person: RecentPerson; priority: boolean }) => {
   const src = tmdbProfileUrl(person.profilePath);
   return (
-    <span className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-chrome ring-1 ring-white/15 shadow-[0_12px_26px_-14px_rgb(0_0_0/0.9)] transition-[box-shadow] duration-[var(--duration-hover)] ease-[var(--ease-out)] group-hover:ring-accent/60">
+    <span className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-chrome ring-1 ring-white/15 shadow-[0_12px_26px_-14px_rgb(0_0_0/0.9)] transition-[box-shadow] duration-[var(--duration-hover)] ease-[var(--ease-out)] group-hover:ring-white/50">
       {src ? (
         <Image src={src} alt="" fill sizes="64px" className="object-cover" unoptimized priority={priority} />
       ) : (
@@ -116,20 +117,20 @@ export const PeopleRow = ({ people, search }: { people: RecentPerson[]; search?:
   return (
     <section data-history="personas" id="buscar-historial-personas" aria-labelledby="buscar-historial-personas-titulo" className="space-y-3">
       <div className="flex items-baseline justify-between">
-        <h2 id="buscar-historial-personas-titulo" className="text-[11px] font-medium uppercase tracking-[0.2em] text-mist">
+        <h2 id="buscar-historial-personas-titulo" className={rowTitleClass}>
           Personas que viste
         </h2>
         <button
           type="button"
           onClick={clearAll}
-          className={cn("-my-3 -mr-2 flex h-11 items-center rounded-md px-2 text-xs text-fog hover:text-paper", focusRing)}
+          className={rowActionClass}
         >
           Borrar
         </button>
       </div>
-      <ul className="rail rail-fade -mx-4 flex gap-1 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+      <ul className="rail rail-fade -mx-4 -mt-1 flex gap-1 overflow-x-auto px-4 pt-2 pb-1 sm:mx-0 sm:px-0">
         {visible.map((person, index) => (
-          <li key={person.tmdbPersonId} className="person-card-in group/face relative w-[5.5rem] shrink-0" style={staggerStyle(index)}>
+          <li key={person.tmdbPersonId} className="person-card-in group/face relative w-[6.25rem] shrink-0" style={staggerStyle(index)}>
             <Link
               href={buildPersonSearchHref({
                 personId: person.tmdbPersonId,
@@ -140,23 +141,25 @@ export const PeopleRow = ({ people, search }: { people: RecentPerson[]; search?:
               className={cn("group press-scale flex flex-col items-center gap-2 rounded-2xl px-1 py-1.5 text-center", focusRing)}
             >
               <Face person={person} priority={index < 6} />
-              <span className="line-clamp-2 text-xs leading-snug text-paper">{person.name}</span>
-              <span className="-mt-1.5 text-[11px] text-mist">{person.roleLabel}</span>
+              <span className={captionClass}>{person.name}</span>
+              <span className={cn(subcaptionClass, "max-w-full")}>{person.roleLabel}</span>
             </Link>
             <button
               type="button"
               onClick={() => forget(person)}
               aria-label={`Quitar a ${person.name}`}
               className={cn(
-                "absolute right-0.5 top-0.5 flex size-7 items-center justify-center rounded-full border border-white/15 bg-[#0b0d10]/85 text-fog shadow-[0_4px_12px_rgb(0_0_0/0.5)] backdrop-blur",
-                "transition-[opacity,color] duration-[var(--duration-hover)] ease-[var(--ease-out)] hover:text-paper",
+                "absolute -top-2 right-0 flex size-11 items-center justify-center rounded-full",
+                "transition-opacity duration-[var(--duration-hover)] ease-[var(--ease-out)]",
                 "sm:opacity-0 sm:group-hover/face:opacity-100 sm:focus-visible:opacity-100",
                 focusRing,
               )}
             >
-              <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" aria-hidden="true">
-                <path d="M6 6l12 12M18 6L6 18" />
-              </svg>
+              <span className={smallDiscClass}>
+                <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </span>
             </button>
           </li>
         ))}

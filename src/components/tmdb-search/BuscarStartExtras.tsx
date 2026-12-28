@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { PosterImage } from "@/components/PosterImage";
 import type { StartArrival } from "@/lib/buscar-start";
+import { captionClass, rowTitleClass, subcaptionClass } from "@/components/tmdb-search/estilos";
 import { cn } from "@/lib/cn";
 import { groupByDecade, type DecadeTitle } from "@/lib/decades";
 import { useAmbientPause, useAtmosphereOn } from "@/lib/motion-atmosphere";
@@ -74,7 +75,7 @@ export const DecadeExplorer = ({ titles }: { titles: DecadeTitle[] }) => {
   const shelf = shelves.find((item) => item.decade === picked) ?? shelves[0]!;
   return (
     <section aria-labelledby="buscar-decadas" className="space-y-3" data-decades>
-      <h2 id="buscar-decadas" className="text-[11px] font-medium uppercase tracking-[0.2em] text-mist">
+      <h2 id="buscar-decadas" className={rowTitleClass}>
         Explora por década
       </h2>
       <div role="radiogroup" aria-label="Década" className="rail -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
@@ -88,13 +89,13 @@ export const DecadeExplorer = ({ titles }: { titles: DecadeTitle[] }) => {
               aria-checked={active}
               onClick={() => setPicked(item.decade)}
               className={cn(
-                "press-scale flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm",
-                active ? "border-white/70 bg-white/[0.16] text-white" : "border-line bg-surface/70 text-fog hover:text-paper",
+                "vidrio press-scale flex h-11 shrink-0 items-center gap-1.5 px-4 text-sm",
+                active && "vidrio-elegido",
                 focusRing,
               )}
             >
               <span className="font-serif">{item.label}</span>
-              <span className="text-xs tabular-nums text-mist">{item.titles.length}</span>
+              <span className={cn("tabular-nums", active ? "text-ink/75" : "text-paper/75")}>{item.titles.length}</span>
             </button>
           );
         })}
@@ -104,8 +105,8 @@ export const DecadeExplorer = ({ titles }: { titles: DecadeTitle[] }) => {
           <li key={title.id} className="cascade-in cascade-item w-[5.75rem] shrink-0" style={{ "--cascade-i": index } as CSSProperties}>
             <Link href={`/titulos/${title.id}`} className={cn("press-scale flex flex-col gap-1.5 rounded-xl p-0.5", focusRing)}>
               <PosterImage name={title.name} posterPath={title.posterPath} sizes={SHELF_POSTER.sizes} tmdbSize={SHELF_POSTER.tmdbSize} className="rounded-lg" />
-              <span className="line-clamp-2 text-xs leading-snug text-paper">{title.name}</span>
-              <span className="-mt-1 text-[11px] text-mist">{title.year}</span>
+              <span className={captionClass}>{title.name}</span>
+              <span className={subcaptionClass}>{title.year}</span>
             </Link>
           </li>
         ))}

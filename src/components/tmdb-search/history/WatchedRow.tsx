@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { PosterImage } from "@/components/PosterImage";
 import { ARRIVAL_POSTER } from "@/components/tmdb-search/BuscarStartExtras";
+import { captionClass, rowActionClass, rowTitleClass } from "@/components/tmdb-search/estilos";
 import { watchedDayLabel, watchedForKind } from "@/lib/history/watched-view";
 import type { RecentWatch } from "@/lib/history/types";
 import { cn } from "@/lib/cn";
@@ -27,13 +28,12 @@ export const WatchedRow = ({ watched }: { watched: RecentWatch[] }) => {
   return (
     <section data-history="vistas" id="buscar-historial-visto" aria-labelledby="buscar-historial-visto-titulo" className="space-y-3">
       <div className="flex items-baseline justify-between">
-        <h2 id="buscar-historial-visto-titulo" className="text-[11px] font-medium uppercase tracking-[0.2em] text-mist">
+        <h2 id="buscar-historial-visto-titulo" className={rowTitleClass}>
           Lo último que viste
         </h2>
         <Link
           href="/diario"
-          // A 44 px box around a small link; the negative margin keeps the baseline (as «Borrar»).
-          className={cn("-my-3 -mr-2 flex h-11 items-center rounded-md px-2 text-xs text-fog hover:text-paper", focusRing)}
+          className={rowActionClass}
         >
           Ver Diario
         </Link>
@@ -47,13 +47,13 @@ export const WatchedRow = ({ watched }: { watched: RecentWatch[] }) => {
                 <span className="relative block overflow-hidden rounded-xl ring-1 ring-white/10">
                   <PosterImage name={item.name} posterPath={item.posterPath} sizes={ARRIVAL_POSTER.sizes} tmdbSize={ARRIVAL_POSTER.tmdbSize} className="rounded-xl" />
                 </span>
-                <span className="line-clamp-2 text-xs leading-snug text-paper">{item.name}</span>
-                <span className="flex items-center justify-between gap-1 text-[11px]">
-                  <time dateTime={item.watchedAt} className="truncate uppercase tracking-[0.06em] text-mist">
+                <span className={captionClass}>{item.name}</span>
+                <span className="flex items-center justify-between gap-1 text-sm leading-[1.125rem]">
+                  <time dateTime={item.watchedAt} className="truncate text-paper/68">
                     {watchedDayLabel(item.watchedAt)}
                   </time>
                   <span className="shrink-0 text-star" aria-label={stars == null ? "Sin calificación" : `${stars} estrellas`}>
-                    {stars == null ? <span className="text-mist">—</span> : `★ ${stars.toFixed(1)}`}
+                    {stars == null ? <span className="text-paper/68">—</span> : `★ ${stars.toFixed(1)}`}
                   </span>
                 </span>
               </Link>

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  careerCountLine,
   careerFilms,
   careerLabel,
   careerStart,
@@ -90,6 +91,14 @@ describe("the counters", () => {
     assert.equal(seenLine(9, 9, { movies: 5, series: 4 }), "Viste sus 9 títulos");
     assert.equal(seenLine(1, 1, { movies: 1, series: 0 }), "Ya la viste");
     assert.equal(seenLine(0, 0, { movies: 0, series: 0 }), null);
+  });
+
+  it("the numbers of the line add up to the one on «Ver las N» (FIL-149)", () => {
+    const career = { ...data, movies: 5, series: 0 };
+    assert.equal(careerCountLine(2, career), "2 de 3 vistas · 2 por estrenarse");
+    assert.equal(seeAllLabel(careerFilms(data)), "Ver las 5");
+    assert.equal(careerCountLine(1, { ...career, upcoming: [], movies: 3 }), "1 de 3 vistas");
+    assert.equal(careerCountLine(0, { entries: [], upcoming: data.upcoming, movies: 2, series: 0 }), "2 por estrenarse");
   });
   it("names the wall's button", () => {
     assert.equal(seeAllLabel(films), "Ver las 5");

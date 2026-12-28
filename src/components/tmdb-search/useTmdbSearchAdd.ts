@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState, useTransition } from "react";
+import { currentPushSubscription, hasServiceWorker } from "@/components/ServiceWorkerRegister";
 import { retargetCurrentNav, useNavOrigin } from "@/components/NavOriginTracker";
 import { useTmdbDiscoverSearch } from "@/components/tmdb-search/useTmdbDiscoverSearch";
 import { useTmdbTitleActions } from "@/components/tmdb-search/useTmdbTitleActions";
@@ -10,7 +11,8 @@ import type { SelectableList } from "@/lib/list-selection";
 import type { TmdbCatalogResult } from "@/lib/tmdb";
 import type { UserTmdbEntry } from "@/lib/queries";
 import { pageKeyOf } from "@/lib/nav-origin";
-import { buildPersonSearchHref, type DirectorHit, type PersonRole, type PersonSearchContext } from "@/lib/person-filmography";
+import { buildPersonSearchHref, type DirectorHit, todayIso, type PersonRole, type PersonSearchContext } from "@/lib/person-filmography";
+import { premiereToast } from "@/lib/premiere-toast";
 import { buildSearchHref, type SearchKind, type SearchMode } from "@/lib/search-session";
 
 type UseTmdbSearchAddArgs = {
@@ -31,6 +33,15 @@ type UseTmdbSearchAddArgs = {
   initialMode?: SearchMode;
   /** `?tipo=pelicula|serie`: the chip survives a trip to a ficha and back. */
   initialKind?: SearchKind;
+};
+
+/** Push is on for this account on this device. */
+const pushOnThisDevice = async () => {
+  try {
+    return hasServiceWorker() && typeof Notification !== "undefined" && Notification.permission === "granted" && Boolean(await currentPushSubscription());
+  } catch {
+    return false;
+  }
 };
 
 /** A person being opened: painted from the tap while the server loads the filmography. */
@@ -130,6 +141,17 @@ export const useTmdbSearchAdd = ({
     memberships,
     pinnedTitleId: initialPinnedTitleId,
     onError: setError,
+    // A person's films bring their date: «Avísame» says what it did, not just «En Quiero ver».
+    watchlistToast: async (result: TmdbCatalogResult & { date?: string | null }) => {
+      const toast = premiereToast(result, todayIso(), await pushOnThisDevice());
+      return (
+        toast && {
+          title: toast.title,
+          description: toast.description,
+          ...(toast.needsPush ? { action: { label: "Perfil", onClick: () => router.push("/perfil#avisos") } } : {}),
+        }
+      );
+    },
   });
 
   /** The chip goes in the URL too, so «atrás» from a ficha lands on the same filtered results. */

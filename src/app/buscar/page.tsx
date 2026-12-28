@@ -1,3 +1,4 @@
+import "@/components/tmdb-search/buscar.css";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { SearchBodySkeleton } from "@/components/PageSkeletons";
