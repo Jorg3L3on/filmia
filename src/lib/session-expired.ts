@@ -1,5 +1,5 @@
 import { watchNavigationFailures } from "@/lib/connection-watch";
-import { keepSavesAlive } from "@/lib/saves-in-flight";
+import { keepSavesAlive, watchPageLeaving } from "@/lib/saves-in-flight";
 import { dismissToastsShownSince, setToastGate, showToast } from "@/lib/toast";
 import {
   SESSION_EXPIRED_BODY,
@@ -72,6 +72,7 @@ export const installSessionWatch = () => {
     return;
   }
   installed = true;
+  watchPageLeaving(window);
   // A failed navigation says «Conexión perdida» (UX-17); «Reintentar» loads the page it wanted.
   const original = watchNavigationFailures(
     keepSavesAlive(window.fetch.bind(window)),
