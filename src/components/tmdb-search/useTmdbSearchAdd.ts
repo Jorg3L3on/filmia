@@ -26,7 +26,7 @@ type UseTmdbSearchAddArgs = {
   memberships?: Record<string, string[]>;
   /** Title pinned for tonight when the page loaded («Ver esta noche»). */
   pinnedTitleId?: string | null;
-  /** `?tipo=director`: the «Director» chip is on. */
+  /** `?tipo=persona`: the «Persona» chip is on. */
   initialMode?: SearchMode;
   /** `?tipo=pelicula|serie`: the chip survives a trip to a ficha and back. */
   initialKind?: SearchKind;
@@ -86,7 +86,7 @@ export const useTmdbSearchAdd = ({
     settledQuery,
     results,
     director,
-    directors,
+    people,
     error,
     setError,
     hasSearched,
@@ -139,7 +139,7 @@ export const useTmdbSearchAdd = ({
   const [pendingPerson, setPendingPerson] = useState<PendingPerson | null>(null);
   const [isOpeningPerson, startOpenPerson] = useTransition();
 
-  /** Director card, «Ver filmografía» or a filmography link → the person view (a real history entry). */
+  /** A person card, «Ver filmografía» or a filmography link → the person view (a real history entry). */
   const openPerson = (hit: Pick<DirectorHit, "id" | "name" | "profilePath">, role: PersonRole = "director") => {
     setPendingPerson({ ...hit, role });
     startOpenPerson(() => {
@@ -149,7 +149,7 @@ export const useTmdbSearchAdd = ({
           role,
           name: hit.name,
           query,
-          mode: mode === "director" ? "director" : null,
+          mode: mode === "person" ? "person" : null,
         }),
       );
     });
@@ -166,7 +166,7 @@ export const useTmdbSearchAdd = ({
       role,
       name: hit.name,
       query,
-      mode: mode === "director" ? "director" : null,
+      mode: mode === "person" ? "person" : null,
     });
     setPendingPerson({ ...hit, role });
     startOpenPerson(() => {
@@ -199,7 +199,7 @@ export const useTmdbSearchAdd = ({
     changeMode,
     settledQuery,
     director,
-    directors,
+    people,
     pendingPerson: isOpeningPerson ? pendingPerson : null,
     openPerson,
     switchPersonRole,

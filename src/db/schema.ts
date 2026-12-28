@@ -84,6 +84,11 @@ export const users = pgTable(
      * (`Title.rating`) to whom they duel. Off by default; turning it off cancels open duels.
      */
     juegosNotas: boolean("juegosNotas").notNull().default(false),
+    /**
+     * FIL-128 · Para ti's switches, remembered: `{ mine, movies, series }` («Mis plataformas»,
+     * «Películas», «Series»). Empty means all three on.
+     */
+    paraTiPrefs: jsonb("paraTiPrefs").notNull().default({}),
     createdAt: timestamp("createdAt", { precision: 3, mode: "date" })
       .notNull()
       .defaultNow(),
@@ -700,6 +705,27 @@ export const paraTiHoy = pgTable("ParaTiHoy", {
   titles: jsonb("titles").notNull().default([]),
   createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
 });
+
+/**
+ * FIL-128 · «Tus pedidos»: what a person asked Para ti and what Claude proposed, so they can come
+ * back to it. `steps` are their words in order (the ask, then each refine); `titles` are the
+ * cards, each with the step that brought it. Only the last 30 per person are kept, and they can
+ * delete one or all. Never logged, never shared.
+ */
+export const paraTiPedido = pgTable(
+  "ParaTiPedido",
+  {
+    id: text("id").primaryKey(),
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    steps: jsonb("steps").notNull().default([]),
+    titles: jsonb("titles").notNull().default([]),
+    createdAt: timestamp("createdAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updatedAt", { precision: 3, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [index("ParaTiPedido_userId_updatedAt_idx").on(table.userId, table.updatedAt)],
+);
 
 /**
  * FIL-95 · Claude's last answer to a Para ti request, kept a few hours per person. `hash` is a

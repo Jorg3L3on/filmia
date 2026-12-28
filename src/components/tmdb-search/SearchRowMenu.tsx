@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
 import { PosterImage } from "@/components/PosterImage";
+import { MatchText, SearchFactsBlock, SearchOriginalTitle } from "@/components/tmdb-search/SearchPosterTile";
 import { SearchResultRowBody, type SearchRowStatus } from "@/components/tmdb-search/SearchResultRow";
 import { cn } from "@/lib/cn";
+import { markMatch } from "@/lib/search-match";
 import type { SearchResultFacts } from "@/lib/search-result-facts";
 import type { TmdbCatalogResult } from "@/lib/tmdb";
 import { diaryDayLabel } from "@/lib/title-preview";
@@ -42,6 +44,11 @@ type SearchRowMenuProps = {
   lift?: ReactNode;
   /** Second line under «Quiero ver» (Cine: «Te avisamos el jue 22 oct» for an upcoming film). */
   watchlistHint?: string | null;
+  /**
+   * Buscar's wall (FIL-I98): instead of the anchored menu, a sheet rises from the bottom with
+   * the title's whole data and the same shortcuts. `query` is marked in the title.
+   */
+  peek?: { query: string } | null;
 };
 
 const MENU_WIDTH = 262;
@@ -50,6 +57,8 @@ const GAP = 10;
 /** The dock and the safe area at the bottom of a phone; on /buscar the dock sits at the top, so only the safe area (FIL-I22-7). */
 const BOTTOM_CLEARANCE = 96;
 const BOTTOM_CLEARANCE_DOCK_ON_TOP = 40;
+/** Vistazo: the air between the lifted poster and the sheet (and the top of the screen). */
+const PEEK_GAP = 18;
 
 /** Below the row when it fits, above it otherwise; always inside the viewport. */
 const menuPosition = (anchor: DOMRect, items: number, bottomClearance: number): CSSProperties => {
@@ -67,7 +76,8 @@ const menuPosition = (anchor: DOMRect, items: number, bottomClearance: number): 
 /**
  * Mantener A «Menú anclado» (FIL-I8): the held row lifts over the blurred list
  * and a glass menu opens under it with the shortcuts the old preview sheet
- * had. Tapping outside, Escape or scrolling closes it.
+ * had. Tapping outside, Escape or scrolling closes it. With `peek` (Buscar's poster wall,
+ * FIL-I98) the held poster lifts and a sheet with the title's data rises instead.
  */
 export const SearchRowMenu = ({
   target,
@@ -86,8 +96,10 @@ export const SearchRowMenu = ({
   onOpenFicha,
   lift,
   watchlistHint = null,
+  peek = null,
 }: SearchRowMenuProps) => {
   const menuRef = useRef<HTMLDivElement>(null);
+  const liftRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
   const bottomClearance = pathname?.startsWith("/buscar") ? BOTTOM_CLEARANCE_DOCK_ON_TOP : BOTTOM_CLEARANCE;
   /**
@@ -124,6 +136,19 @@ export const SearchRowMenu = ({
       window.removeEventListener("resize", onClose);
     };
   }, [target, onClose]);
+
+  // Vistazo: a poster held low on the screen would end under the sheet, so it rises to sit just above it.
+  useLayoutEffect(() => {
+    const sheet = menuRef.current;
+    const lifted = liftRef.current;
+    if (!target || !peek || !sheet || !lifted) {
+      return;
+    }
+    // offsetTop: where the sheet rests, not where its entrance animation has it now.
+    const room = sheet.offsetTop - PEEK_GAP;
+    const rise = Math.min(0, Math.max(room - target.anchor.bottom, PEEK_GAP - target.anchor.top));
+    lifted.style.setProperty("--vistazo-sube", `${rise}px`);
+  }, [target, peek]);
 
   if (!target || typeof document === "undefined") {
     return null;
@@ -175,25 +200,99 @@ export const SearchRowMenu = ({
       <PosterImage name={result.name} posterPath={result.posterPath} sizes="240px" responsive className="rounded-2xl" />
     ) : null);
 
+  const scrim = (
+    <div
+      className="search-menu-scrim absolute inset-0"
+      aria-hidden="true"
+      onPointerDown={(event: PointerEvent) => {
+        scrimPointerRef.current = event.pointerId;
+      }}
+      onPointerCancel={() => {
+        scrimPointerRef.current = null;
+      }}
+      onClick={() => {
+        // Only a click whose pointer began on the scrim closes (not the release of the opening hold).
+        if (scrimPointerRef.current !== null) {
+          scrimPointerRef.current = null;
+          onClose();
+        }
+      }}
+    />
+  );
+
+  if (peek) {
+    return createPortal(
+      <div className="search-menu fixed inset-0 z-[80]" data-search-peek>
+        {scrim}
+        <div
+          ref={liftRef}
+          aria-hidden="true"
+          className="search-menu-lift is-poster pointer-events-none fixed"
+          style={{ top: anchor.top, left: anchor.left, width: anchor.width, height: anchor.height }}
+        >
+          {lift ?? <PosterImage name={result.name} posterPath={result.posterPath} sizes="240px" responsive />}
+        </div>
+        <div
+          ref={menuRef}
+          role="dialog"
+          aria-modal="true"
+          tabIndex={-1}
+          aria-label={`Vistazo de ${result.name}`}
+          className="buscar-vistazo fixed inset-x-0 bottom-0 mx-auto flex w-full max-w-[30rem] flex-col rounded-t-[1.75rem] px-5 pt-2.5 pb-[calc(1rem+env(safe-area-inset-bottom))] outline-none sm:bottom-6 sm:rounded-[1.75rem]"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <span aria-hidden="true" className="mx-auto mb-3 block h-1 w-9 rounded-full bg-white/25" />
+          <p className="font-serif text-[22px] leading-7 tracking-[-0.015em] text-pretty text-paper">
+            <MatchText parts={markMatch(result.name, peek.query)} />
+          </p>
+          <SearchOriginalTitle result={result} query={peek.query} className="mt-0.5 font-serif text-[13px] leading-5 text-paper/80" />
+          <SearchFactsBlock result={result} facts={facts} className="mt-1.5" />
+          <div className="mt-4 grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              className={cn("cine-cristal is-buscar press-scale", focusRing)}
+              aria-pressed={inWatchlist}
+              aria-disabled={inWatchlist || watched || undefined}
+              onClick={inWatchlist || watched ? undefined : onWatchlist}
+              data-peek-action="watchlist"
+            >
+              <BookmarkIcon filled={inWatchlist} />
+              <span className="truncate">{inWatchlist ? "En Quiero ver" : "Quiero ver"}</span>
+            </button>
+            <button
+              type="button"
+              className={cn("cine-cristal is-buscar press-scale", focusRing)}
+              aria-pressed={watched && !logMode}
+              aria-disabled={(watched && !logMode) || undefined}
+              onClick={watched && !logMode ? undefined : onWatched}
+              data-peek-action="watched"
+            >
+              {logMode || watched ? <CheckIcon /> : <EyeIcon />}
+              <span className="truncate">{logMode ? "Registrar vista" : watched ? "La viste" : "Vi esto"}</span>
+            </button>
+          </div>
+          <div className="-mx-2 mt-2.5 border-t border-white/10 pt-1.5">
+            {canPin ? (
+              <MenuItem
+                label={pinned ? "Fijada para esta noche" : "Ver esta noche"}
+                icon={<MoonIcon filled={pinned} />}
+                disabled={pinned}
+                onSelect={onPin}
+                role="button"
+              />
+            ) : null}
+            <MenuItem label="Agregar a una lista" icon={<ListIcon />} onSelect={onLists} role="button" />
+            <MenuItem label="Abrir la ficha" icon={<ArrowIcon />} onSelect={onOpenFicha} role="button" />
+          </div>
+        </div>
+      </div>,
+      document.body,
+    );
+  }
+
   return createPortal(
     <div className="search-menu fixed inset-0 z-[80]">
-      <div
-        className="search-menu-scrim absolute inset-0"
-        aria-hidden="true"
-        onPointerDown={(event: PointerEvent) => {
-          scrimPointerRef.current = event.pointerId;
-        }}
-        onPointerCancel={() => {
-          scrimPointerRef.current = null;
-        }}
-        onClick={() => {
-          // Only a click whose pointer began on the scrim closes (not the release of the opening hold).
-          if (scrimPointerRef.current !== null) {
-            scrimPointerRef.current = null;
-            onClose();
-          }
-        }}
-      />
+      {scrim}
       {lifted ? (
         <div
           aria-hidden="true"
@@ -234,7 +333,10 @@ const MenuItem = ({
   tone,
   disabled = false,
   onSelect,
+  role = "menuitem",
 }: {
+  /** The peek sheet is a dialog, not a menu: its rows are plain buttons. */
+  role?: "menuitem" | "button";
   label: string;
   hint?: string | null;
   icon: ReactNode;
@@ -244,7 +346,7 @@ const MenuItem = ({
 }) => (
   <button
     type="button"
-    role="menuitem"
+    role={role === "menuitem" ? role : undefined}
     disabled={disabled}
     onClick={onSelect}
     className={cn(

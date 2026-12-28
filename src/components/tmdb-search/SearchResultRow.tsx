@@ -1,8 +1,6 @@
 "use client";
 
-import Link from "next/link";
 import type { ReactNode } from "react";
-import { AffinityChip } from "@/components/affinity/AffinityChip";
 import { ImdbBadge } from "@/components/ImdbBadge";
 import { PlatformLogo } from "@/components/PlatformLogo";
 import { PosterImage } from "@/components/PosterImage";
@@ -13,47 +11,22 @@ import { cn } from "@/lib/cn";
 import { formatRuntime, formatStarScore, PLATFORM_SERVICE_LABEL, TITLE_KIND_LABEL } from "@/lib/labels";
 import type { SearchAddDestination, SearchPendingAction } from "@/components/tmdb-search/search-actions";
 import type { SearchMenuVia } from "@/components/tmdb-search/SearchRowMenu";
-import { useHoldMenu } from "@/components/tmdb-search/useHoldMenu";
 import type { SearchResultFacts } from "@/lib/search-result-facts";
 import type { TmdbCatalogResult } from "@/lib/tmdb";
 import { diaryDayLabel } from "@/lib/title-preview";
-import { focusRing, glassRowClass } from "@/lib/ui";
 
 /** Where the title already is in the user's Filmia. */
 export type SearchRowStatus = "watched" | "watchlist" | null;
 
 /**
- * Diario mode (FIL-I22-3): the row's chevron becomes a 40 px check that logs
- * the viewing on `date` without opening the ficha; `logged` once it did here.
+ * Diario mode (FIL-I22-3): a 40 px check on the result logs the viewing on
+ * `date` without opening the ficha; `logged` once it did here.
  */
 export type SearchRowLog = {
   date: string | null;
   logged: boolean;
   pending: boolean;
   onLog: () => void;
-};
-
-type SearchResultRowProps = {
-  result: TmdbCatalogResult;
-  /** Local title id: the poster flies to the ficha (SharedPoster) when set. */
-  titleId?: string | null;
-  /** Extra meta after «año · tipo» (e.g. the character in a cast filmography). */
-  detail?: ReactNode;
-  status?: SearchRowStatus;
-  /** IMDb, award, runtime and platform from the shared Catalog (FIL-I8-4); `pending` while it fills. */
-  facts?: SearchResultFacts | null;
-  /** The ficha: the user's own, or the preview by TMDB (FIL-I8). */
-  href: string;
-  /** Tap: the row is leaving for its ficha (Buscar remembers the query). */
-  onOpen?: (result: TmdbCatalogResult) => void;
-  /** Long press / right click: the shortcuts menu, anchored to this row; `via` says touch or not. */
-  onMenu?: (result: TmdbCatalogResult, anchor: DOMRect, via: SearchMenuVia) => void;
-  /** Diario mode: the check that logs this row on the day (FIL-I22-3). */
-  log?: SearchRowLog | null;
-  /** Tonight's pin (FIL-I22-5): the row says «Esta noche» without opening the menu. */
-  pinned?: boolean;
-  /** The first rows of a result list: their posters are the page's LCP (FIL-I44-20). */
-  priority?: boolean;
 };
 
 /** How Buscar wires every row (results, filmographies): where it goes, what holding it does. */
@@ -74,96 +47,9 @@ export type SearchRowWiring = {
   savingFor?: (result: TmdbCatalogResult) => SearchPendingAction | null;
 };
 
-
 /** Poster key for the morph: the local title, else the film (the ficha preview uses the same). */
 export const searchPosterKey = (result: Pick<TmdbCatalogResult, "kind" | "tmdbId">, titleId?: string | null) =>
   titleId && !titleId.startsWith("pending:") ? titleId : `tmdb-${result.kind}-${result.tmdbId}`;
-
-/**
- * One Buscar result, «Fichas» direction with row A «Línea de datos» (FIL-I8):
- * glass row, serif title, «año · duración · tipo · género», then IMDb · premio ·
- * plataforma, and where it already lives in your Filmia. The whole row is the
- * link to the ficha; holding it opens the shortcuts.
- */
-export const SearchResultRow = ({
-  result,
-  titleId,
-  detail,
-  status = null,
-  facts = null,
-  href,
-  onOpen,
-  onMenu,
-  log = null,
-  pinned = false,
-  priority = false,
-}: SearchResultRowProps) => {
-  const { ref, holdProps } = useHoldMenu(result, onMenu);
-
-  const link = (
-    <Link
-      ref={ref}
-      href={href}
-      prefetch={false}
-      data-search-row={`${result.kind}:${result.tmdbId}`}
-      onClick={() => onOpen?.(result)}
-      {...holdProps}
-      className={cn(
-        glassRowClass,
-        "group card-physics press-scale flex w-full min-w-0 select-none items-center gap-3 p-2.5 text-left [-webkit-touch-callout:none]",
-        "transition-[border-color,background-color] duration-[var(--duration-hover)] ease-[var(--ease-out)] hover:border-accent/40",
-        status === "watchlist" && "border-accent/30",
-        // Diario: room for the check button that sits over the row's right edge.
-        log && "pr-14",
-        focusRing,
-      )}
-    >
-      <SearchResultRowBody
-        result={result}
-        titleId={titleId}
-        detail={detail}
-        status={status}
-        facts={facts}
-        loggedOn={log?.logged ? log.date : undefined}
-        pinned={pinned}
-        chevron={!log}
-        morph
-        priority={priority}
-      />
-    </Link>
-  );
-
-  if (!log) {
-    return link;
-  }
-  // A button cannot live inside the link: it floats over the row's right edge instead.
-  const day = diaryDayLabel(log.date);
-  return (
-    <span className="relative block">
-      {link}
-      <button
-        type="button"
-        aria-label={log.logged ? `Registrada · ${day}` : `Registrar vista · ${day}`}
-        aria-pressed={log.logged}
-        disabled={log.logged || log.pending}
-        onClick={log.onLog}
-        data-search-log={log.logged ? "done" : log.pending ? "pending" : "ready"}
-        className={cn(
-          "press-scale absolute top-1/2 right-2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full transition-[background-color,color] duration-[var(--duration-hover)]",
-          log.logged
-            ? "bg-success text-ink"
-            : "bg-success-well text-success hover:bg-success/25",
-          log.pending && "animate-pulse",
-          focusRing,
-        )}
-      >
-        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="m5 12.5 4.5 4.5 9.5-10" />
-        </svg>
-      </button>
-    </span>
-  );
-};
 
 /** The row's content; the menu's lifted copy reuses it without the link or the morph. */
 export const SearchResultRowBody = ({
@@ -177,7 +63,19 @@ export const SearchResultRowBody = ({
   chevron = true,
   morph = false,
   priority = false,
-}: Pick<SearchResultRowProps, "result" | "titleId" | "detail" | "status" | "facts" | "pinned" | "priority"> & {
+}: {
+  result: TmdbCatalogResult;
+  /** Local title id: the poster flies to the ficha (SharedPoster) when set. */
+  titleId?: string | null;
+  /** Extra meta after «año · tipo» (e.g. the character in a cast filmography). */
+  detail?: ReactNode;
+  status?: SearchRowStatus;
+  /** IMDb, award, runtime and platform from the shared Catalog (FIL-I8-4); `pending` while it fills. */
+  facts?: SearchResultFacts | null;
+  /** Tonight's pin (FIL-I22-5): the row says «Esta noche» without opening the menu. */
+  pinned?: boolean;
+  /** The first rows of a list: their posters are the page's LCP (FIL-I44-20). */
+  priority?: boolean;
   /** Diario: the day this row was just logged on (null = today); the pill says «Registrada · día». */
   loggedOn?: string | null;
   /** The trailing chevron; Diario rows put their check button there instead. */
@@ -273,23 +171,12 @@ const SearchFactsLine = ({ facts }: { facts: SearchResultFacts | null }) => {
   if (facts.imdbRating != null) {
     first.push(<ImdbBadge key="imdb" rating={facts.imdbRating} compact />);
   }
-  // «Para ti» (FIL-I9): a watched film shows your rating, never a prediction.
   if (facts.watched?.rating != null) {
     first.push(
       <span key="mine" className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-semibold text-star">
         ★ {formatStarScore(facts.watched.rating)}
         <span className="font-normal text-fog">tu nota</span>
       </span>,
-    );
-  } else if (facts.affinity) {
-    first.push(
-      <AffinityChip
-        key="affinity"
-        level={facts.affinity.level}
-        label={facts.affinity.label}
-        lowConfidence={facts.affinity.lowConfidence}
-        className="shrink-0"
-      />,
     );
   }
   if (facts.awardLabel) {

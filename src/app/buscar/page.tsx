@@ -17,7 +17,7 @@ import {
   getUserTmdbIndex,
 } from "@/lib/queries";
 import { parseOptionalIsoDate } from "@/lib/dates";
-import { parseSearchKind } from "@/lib/search-session";
+import { parseSearchKind, parseSearchMode } from "@/lib/search-session";
 import { requireUserId } from "@/lib/session";
 import { getPinnedTonightTitleId } from "@/lib/tonight-store";
 
@@ -40,7 +40,7 @@ type SearchParams = {
 const single = (value: string | string[] | undefined) =>
   typeof value === "string" ? value : undefined;
 
-/** `?persona=<tmdbPersonId>&rol=director|reparto|fotografia` → the person view. */
+/** `?persona=<tmdbPersonId>&rol=director|reparto|fotografia|guion|musica` → the person view. */
 const loadPersonView = async (params: SearchParams): Promise<PersonViewState | null> => {
   const personId = Number(single(params.persona));
   if (!Number.isInteger(personId) || personId <= 0) {
@@ -117,7 +117,7 @@ const SearchBody = async ({
       lists={lists.map(({ id, name, slug }) => ({ id, name, slug }))}
       memberships={memberships}
       pinnedTitleId={pinnedTitleId}
-      initialMode={single(params.tipo) === "director" ? "director" : "titles"}
+      initialMode={parseSearchMode(params.tipo)}
       initialKind={parseSearchKind(params.tipo)}
       person={person}
       startDirectors={startDirectors}

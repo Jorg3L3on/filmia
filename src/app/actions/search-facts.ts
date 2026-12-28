@@ -133,7 +133,11 @@ const fetchProvidersOne = async (item: SearchFactsItem, seed?: CatalogSeed) => {
 const lookupFacts = async (
   items: SearchFactsItem[],
   limit: number,
-  { providers = false, person }: { providers?: boolean; person?: { id: number; role: PersonRole } } = {},
+  {
+    providers = false,
+    everyone = false,
+    person,
+  }: { providers?: boolean; /** Also for a user with no platforms picked. */ everyone?: boolean; person?: { id: number; role: PersonRole } } = {},
 ): Promise<Record<string, SearchResultFacts>> => {
   const userId = await requireUserId();
   const wanted = items.filter(isItem).slice(0, limit);
@@ -208,7 +212,7 @@ const lookupFacts = async (
     scheduleAfterResponse(() => Promise.all(queued.map(enrichOne)).then(() => undefined));
   }
 
-  if (providers && platforms.length > 0) {
+  if (providers && (everyone || platforms.length > 0)) {
     // «En mis plataformas» (FIL-I30-1): a film never checked against TMDB asks for its MX
     // availability after the response; one going through OMDb above gets it there too.
     const enriching = (key: string) => inFlight.has(key);
@@ -253,9 +257,14 @@ export const getStoredCatalogHits = async (query: string) => {
   return searchStoredCatalog(query);
 };
 
-/** Buscar row A (FIL-I8-4): IMDb, award, runtime, genre and MX platform for the results. */
+/**
+ * Buscar's results (FIL-I8-4): IMDb, award, runtime, genre and MX platform. The wall shows the
+ * platform on every poster (FIL-I98), so a title never checked against TMDB gets its MX
+ * availability fetched after the response, as a filmography does; here for every user, since
+ * the poster names the platform even when it is not one of yours.
+ */
 export const getSearchResultFacts = async (items: SearchFactsItem[]) =>
-  lookupFacts(items, SEARCH_FACTS_LOOKUP_LIMIT);
+  lookupFacts(items, SEARCH_FACTS_LOOKUP_LIMIT, { providers: true, everyone: true });
 
 /**
  * A person's filmography (FIL-I16-1): the whole work at once, because «Lo

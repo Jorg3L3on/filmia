@@ -5,31 +5,21 @@ import { closeLocalPg } from "@/db/local-pg";
 import {
   getRecentPeople,
   historyRoleLabel,
-  onlyDirectors,
   PEOPLE_KEEP,
   recordOpenedPersonFor,
   removeOpenedPeopleFor,
   restoreOpenedPeopleFor,
   toRecentPerson,
 } from "@/lib/history/people";
-import type { RecentPerson } from "@/lib/history/types";
 import { describeWithDb } from "@/lib/test-support/local-db";
 import { seeder } from "@/lib/test-support/seed";
-
-const person = (id: number, role: RecentPerson["role"], label: string): RecentPerson => ({
-  tmdbPersonId: id,
-  name: `Persona ${id}`,
-  profilePath: null,
-  role,
-  roleLabel: label,
-  openedAt: new Date(Date.UTC(2026, 11, 1, 12, 0, id)).toISOString(),
-});
 
 describe("«Personas que viste» labels and filter (FIL-I81-3)", () => {
   it("names the role under the face", () => {
     assert.equal(historyRoleLabel("director"), "Dirección");
     assert.equal(historyRoleLabel("guion"), "Guion");
     assert.equal(historyRoleLabel("fotografia"), "Fotografía");
+    assert.equal(historyRoleLabel("musica"), "Música");
   });
 
   it("says Actriz or Actor from TMDB's gender, Reparto when it is unknown", () => {
@@ -37,11 +27,6 @@ describe("«Personas que viste» labels and filter (FIL-I81-3)", () => {
     assert.equal(historyRoleLabel("reparto", 2), "Actor");
     assert.equal(historyRoleLabel("reparto", 0), "Reparto");
     assert.equal(historyRoleLabel("reparto"), "Reparto");
-  });
-
-  it("keeps only directors under the Director chip", () => {
-    const people = [person(1, "director", "Dirección"), person(2, "reparto", "Actriz"), person(3, "guion", "Guion"), person(4, "director", "Dirección")];
-    assert.deepEqual(onlyDirectors(people).map((p) => p.tmdbPersonId), [1, 4]);
   });
 
   it("falls back to the role's label and to Reparto for an unknown role", () => {
@@ -95,7 +80,7 @@ describeWithDb("«Personas que viste» on the database (FIL-I81-3)", () => {
     assert.deepEqual((await getRecentPeople(userId)).map((p) => p.tmdbPersonId), before.map((p) => p.tmdbPersonId));
   });
 
-  it("Borrar under the Director chip removes only directors", async () => {
+  it("Borrar by role removes only the people opened in that role", async () => {
     await recordOpenedPersonFor(userId, { tmdbPersonId: 101, name: "Directora", profilePath: null, role: "director", roleLabel: "Dirección" }, at(500));
     const removed = await removeOpenedPeopleFor(userId, { role: "director" });
     assert.deepEqual(removed.map((p) => p.tmdbPersonId), [101]);

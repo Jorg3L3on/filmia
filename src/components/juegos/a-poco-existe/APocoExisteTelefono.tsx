@@ -36,7 +36,8 @@ import {
  * plays with `send`; it keeps nothing but what is being typed. One thing per screen.
  */
 
-type Send = (action: ApeAction) => void;
+/** Sends one play. When it can tell, it answers whether the play was saved. */
+type Send = (action: ApeAction) => void | Promise<boolean>;
 
 /** With this little time left, a finished film that was not sent goes out by itself. */
 const AUTO_SEND_MS = 1500;
@@ -79,12 +80,16 @@ const Escribir = ({
     if (!ready || gone.current) return;
     gone.current = true;
     setSent(true);
-    send({ type: "invent", title, plot });
-    // When it arrives this form is replaced by the next one; if it never does, let them try again.
-    retry.current = setTimeout(() => {
+    const otraVez = () => {
+      if (retry.current) clearTimeout(retry.current);
       gone.current = false;
       setSent(false);
-    }, RETRY_MS);
+    };
+    // When it arrives this form is replaced by the next one; if it never does, let them try again.
+    retry.current = setTimeout(otraVez, RETRY_MS);
+    void Promise.resolve(send({ type: "invent", title, plot })).then((saved) => {
+      if (saved === false) otraVez();
+    });
   };
   useEffect(
     () => () => {

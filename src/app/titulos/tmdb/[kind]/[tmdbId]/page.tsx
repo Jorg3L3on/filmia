@@ -15,7 +15,6 @@ import { TitleSynopsis } from "@/components/TitleSynopsis";
 import type { ReactNode } from "react";
 import type { CatalogRow } from "@/db";
 import { ensurePosterAmbient } from "@/lib/catalog-enrich";
-import { fichaAffinity } from "@/lib/affinity-store";
 import type { TmdbTitleExtras } from "@/lib/tmdb";
 import {
   getOwnedTitleIdByTmdb,
@@ -44,8 +43,6 @@ import { getWatchProvidersForTitle } from "@/lib/watch-providers-cache";
 import { getFichaSaga } from "@/lib/saga/store";
 import { SagaPillSlot, SagaSection } from "@/components/ficha/saga/SagaSection";
 import {
-  AffinitySlot,
-  affinityRowOf,
   CinemaSlot,
   heroProps,
   TitlePeopleBlock,
@@ -146,13 +143,6 @@ const TitlePreview = async ({
   const providersPromise = getWatchProvidersForTitle(title);
   const cinemaPromise = getCinemaRelease(title.catalogId);
   const platformsPromise = getUserStreamingPlatforms();
-  // «Para ti» (FIL-I9) once the row has its genres, keywords and people (same lookup as the chips).
-  const affinity = (
-    <AffinitySlot
-      promise={fullPromise.then((full) => fichaAffinity(userId, affinityRowOf(full)))}
-      titleName={title.name}
-    />
-  );
   const trailerPromise = getFichaTrailer({
     tmdbId,
     kind,
@@ -179,14 +169,13 @@ const TitlePreview = async ({
         <FichaTopBar
           trailing={fichaTrailing(title, diaryLog ? <DiaryDayChip log={diaryLog} /> : undefined)}
         />
-        <Suspense fallback={<TitleHero {...heroProps(title, null, { posterKey, imdbPending: pending, affinity, cinema, saga })} />}>
+        <Suspense fallback={<TitleHero {...heroProps(title, null, { posterKey, imdbPending: pending, cinema, saga })} />}>
           <PreviewHero
             title={title}
             extrasPromise={extrasPromise}
             fullPromise={fullPromise}
             posterKey={posterKey}
             pending={pending}
-            affinity={affinity}
             cinema={cinema}
             saga={saga}
           />
@@ -242,7 +231,6 @@ const PreviewHero = async ({
   fullPromise,
   posterKey,
   pending,
-  affinity,
   cinema,
   saga,
 }: {
@@ -251,20 +239,18 @@ const PreviewHero = async ({
   fullPromise: Promise<PreviewTitle>;
   posterKey: string;
   pending: boolean;
-  affinity: ReactNode;
   cinema: ReactNode;
   saga: ReactNode;
 }) => {
   const extras = await extrasPromise;
   return (
     <Suspense
-      fallback={<TitleHero {...heroProps(title, extras, { posterKey, imdbPending: pending, affinity, cinema, saga })} />}
+      fallback={<TitleHero {...heroProps(title, extras, { posterKey, imdbPending: pending, cinema, saga })} />}
     >
       <PreviewHeroFull
         extras={extras}
         fullPromise={fullPromise}
         posterKey={posterKey}
-        affinity={affinity}
         cinema={cinema}
         saga={saga}
       />
@@ -276,17 +262,15 @@ const PreviewHeroFull = async ({
   extras,
   fullPromise,
   posterKey,
-  affinity,
   cinema,
   saga,
 }: {
   extras: TmdbTitleExtras;
   fullPromise: Promise<PreviewTitle>;
   posterKey: string;
-  affinity: ReactNode;
   cinema: ReactNode;
   saga: ReactNode;
-}) => <TitleHero {...heroProps(await fullPromise, extras, { posterKey, affinity, cinema, saga })} />;
+}) => <TitleHero {...heroProps(await fullPromise, extras, { posterKey, cinema, saga })} />;
 
 const PreviewSynopsis = async ({ extrasPromise }: { extrasPromise: Promise<TmdbTitleExtras> }) => (
   <TitleSynopsis text={(await extrasPromise).overview ?? null} />

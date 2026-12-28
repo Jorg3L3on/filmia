@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { APocoExistePantalla } from "@/components/juegos/a-poco-existe/APocoExistePantalla";
 import { APocoExisteTelefono } from "@/components/juegos/a-poco-existe/APocoExisteTelefono";
 import type { ApeAction } from "@/lib/juegos/a-poco-existe/core";
@@ -29,13 +30,29 @@ export const APocoExisteSalaTelefono = ({
   vista,
   ahora,
   enviar,
-}: PropsTelefono<ApeVistaButaca, ApeAction>) => (
-  <APocoExisteTelefono
-    view={vista}
-    offset={desfase(ahora)}
-    // A play that does not count changes nothing, and the room says when there is no connection.
-    send={(action) => void enviar(action)}
-    sinElenco
-    sinCabeza
-  />
-);
+}: PropsTelefono<ApeVistaButaca, ApeAction>) => {
+  const paso = vista.phase === "vote" || vista.phase === "reveal" ? `${vista.phase}:${vista.card.n}` : vista.phase;
+  /** Why the last play was not saved, while its step is still on screen. */
+  const [aviso, setAviso] = useState<{ paso: string; texto: string } | null>(null);
+  return (
+    <>
+      <APocoExisteTelefono
+        view={vista}
+        offset={desfase(ahora)}
+        // A play that does not count changes nothing; one that could not be saved is said below.
+        send={async (action) => {
+          const respuesta = await enviar(action);
+          setAviso(respuesta.ok ? null : { paso, texto: respuesta.error });
+          return respuesta.ok;
+        }}
+        sinElenco
+        sinCabeza
+      />
+      {aviso?.paso === paso ? (
+        <p className="sl-error" role="alert">
+          {aviso.texto}
+        </p>
+      ) : null}
+    </>
+  );
+};

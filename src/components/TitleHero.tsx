@@ -37,8 +37,6 @@ type TitleHeroProps = {
   watched: boolean;
   /** Kept for callers; the ficha no longer tints with the poster (FIL-I93-4). */
   posterAmbient?: string | null;
-  /** «Para ti» (FIL-I9): streamed chip next to the IMDb one (unwatched films only). */
-  affinity?: ReactNode;
   /** «● En cines · Horarios ›» / «Llega el jue 22 oct» (FIL-I23-3): streamed, first among the notes. */
   cinema?: ReactNode;
   /** «Saga Alien · parte 2 de 5» (FIL-I77): streamed, under the ratings; nothing without a saga. */
@@ -71,7 +69,6 @@ export const TitleHero = ({
   rating,
   reaction = null,
   watched,
-  affinity,
   cinema,
   saga,
 }: TitleHeroProps) => {
@@ -133,7 +130,6 @@ export const TitleHero = ({
               <span className="shimmer inline-block h-7 w-32 rounded-full" aria-hidden="true" />
             </>
           ) : null}
-          {affinity}
           {!hasScores && !imdbPending ? (
             imdbHref ? (
               // We have no score, but IMDb has the page: open it there (FIL-61).

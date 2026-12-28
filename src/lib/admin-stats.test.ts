@@ -4,7 +4,8 @@ import { after, before, describe, it } from "node:test";
 import { createId } from "@paralleldrive/cuid2";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { lists } from "@/db";
+import { eq } from "drizzle-orm";
+import { apiUsage, lists } from "@/db";
 import { db } from "@/db";
 import { closeLocalPg } from "@/db/local-pg";
 import { AdminPanel } from "@/components/admin/AdminPanel";
@@ -143,5 +144,17 @@ describeWithDb("Admin · counts on fixtures (FIL-I37-3)", () => {
     const usage = await loadApiUsage();
     assert.ok(usage);
     assert.equal(usage[0].omdb, before + 2);
+  });
+
+  it("two instances adding at once: every count lands (FIL-116)", async () => {
+    const day = "2001-01-01";
+    const stored = () => db.query.apiUsage.findFirst({ where: eq(apiUsage.day, day) });
+    await db.delete(apiUsage).where(eq(apiUsage.day, day));
+    try {
+      await Promise.all(Array.from({ length: 10 }, (_, index) => bumpApiUsage("tmdb", day, index + 1)));
+      assert.equal((await stored())?.count, 55);
+    } finally {
+      await db.delete(apiUsage).where(eq(apiUsage.day, day));
+    }
   });
 });

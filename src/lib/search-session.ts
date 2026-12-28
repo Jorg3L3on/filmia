@@ -1,8 +1,11 @@
-import type { DirectorHit } from "@/lib/person-filmography";
+import { isPersonTipo, PERSON_TIPO, type DirectorHit, type PersonHit } from "@/lib/person-filmography";
 import type { TmdbCatalogResult } from "@/lib/tmdb";
 
-/** Buscar searches titles (Todos / Películas / Series) or directors (`?tipo=director`). */
-export type SearchMode = "titles" | "director";
+/** Buscar searches titles (Todos / Películas / Series) or people (`?tipo=persona`; `director` is its old name). */
+export type SearchMode = "titles" | "person";
+
+export const parseSearchMode = (tipo: string | string[] | undefined | null): SearchMode =>
+  isPersonTipo(Array.isArray(tipo) ? tipo[0] : tipo) ? "person" : "titles";
 
 /** Titles-mode chip (Todos / Películas / Series), kept in `?tipo=pelicula|serie` so Back restores it. */
 export type SearchKind = "ALL" | "MOVIE" | "SERIES";
@@ -34,7 +37,7 @@ export const liveSearchState = (
   const tipo = params.get("tipo") ?? undefined;
   return {
     query: params.get("q") ?? fallback.query,
-    mode: tipo === "director" ? ("director" as const) : ("titles" as const),
+    mode: parseSearchMode(tipo),
     kind: parseSearchKind(tipo),
   };
 };
@@ -48,8 +51,8 @@ export type CachedSearch = {
   error: string | null;
   /** Titles mode: the director whose name is what was typed («Ver filmografía»). */
   director?: DirectorHit | null;
-  /** Director mode: the people found. */
-  directors?: DirectorHit[];
+  /** Persona mode: the people found. */
+  people?: PersonHit[];
   /** Titles mode (FIL-I22-4): TMDB pages loaded so far, how many there are, and the count of titles. */
   pages?: number;
   totalPages?: number;
@@ -67,7 +70,7 @@ export const normalizeSearchQuery = (value: string) =>
 
 export const searchCacheKey = (value: string, mode: SearchMode = "titles") => {
   const key = normalizeSearchQuery(value).toLowerCase();
-  return key && mode === "director" ? `director:${key}` : key;
+  return key && mode === "person" ? `person:${key}` : key;
 };
 
 export const readSearchCache = (
@@ -156,8 +159,8 @@ export const buildSearchHref = (
   if (trimmed) {
     next.set("q", trimmed);
   }
-  if (extras.mode === "director") {
-    next.set("tipo", "director");
+  if (extras.mode === "person") {
+    next.set("tipo", PERSON_TIPO);
   } else if (extras.kind && extras.kind !== "ALL") {
     next.set("tipo", KIND_PARAM[extras.kind]);
   }

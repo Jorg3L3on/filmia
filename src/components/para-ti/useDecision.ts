@@ -6,13 +6,13 @@ import { dismissFromParaTi, seenFromParaTi, undoDismissFromParaTi, undoSaveFromP
 import { addTitleFromTmdb } from "@/app/actions/titles";
 import { pinTonightFromSearch } from "@/app/actions/tonight";
 import { pulseNav } from "@/lib/fly-to-nav";
-import type { ShelfTitle } from "@/lib/shelf-title";
+import type { TitleKind } from "@/db/enums";
 import { showToast } from "@/lib/toast";
 import { showActionError, TOAST_COPY, toastPoster } from "@/lib/toast-alerts";
 
 const TONIGHT_PIN_HREF = "/";
 
-const tmdbInput = (title: ShelfTitle) => ({
+const tmdbInput = (title: DecisionTitle) => ({
   tmdbId: title.tmdbId,
   kind: title.kind,
   name: title.name,
@@ -21,12 +21,15 @@ const tmdbInput = (title: ShelfTitle) => ({
   posterPath: title.posterPath,
 });
 
+/** A title as the actions need it; `catalogId` is its Para ti key (`M603`). */
+export type DecisionTitle = { catalogId: string; tmdbId: number; kind: TitleKind; name: string; year: number | null; posterPath: string | null };
+
 /** What the actions need from the page: take a title out and put it back. */
 export type DecisionHost = { remove: (key: string) => void; restore: (key: string) => void };
 
 /**
- * Decidir's actions on a title (FIL-I65-5, kept for FIL-I66). Each takes it off the page at once,
- * says so in a toast with «Deshacer», and puts it back on a failure.
+ * Para ti's actions on a card (FIL-I65-5, kept for FIL-I66 and FIL-128). Each takes it off the
+ * deck at once, says so in a toast with «Deshacer», and puts it back on a failure.
  */
 
 export const useDecision = (host: DecisionHost) => {
@@ -34,16 +37,16 @@ export const useDecision = (host: DecisionHost) => {
   const [busy, setBusy] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
-  const fail = (title: ShelfTitle, heading: string, error: unknown) => {
+  const fail = (title: DecisionTitle, heading: string, error: unknown) => {
     host.restore(title.catalogId);
     showActionError({ title: heading, description: typeof error === "string" ? error : TOAST_COPY.connectionLostDetail, poster: toastPoster(title.posterPath) });
   };
-  const undoFailed = (title: ShelfTitle) => {
+  const undoFailed = (title: DecisionTitle) => {
     host.remove(title.catalogId);
     showActionError({ title: TOAST_COPY.couldNotUndo, description: TOAST_COPY.retryHint, poster: toastPoster(title.posterPath) });
   };
 
-  const run = (title: ShelfTitle, work: () => Promise<void>, after?: () => void) => {
+  const run = (title: DecisionTitle, work: () => Promise<void>, after?: () => void) => {
     if (busy) return;
     setBusy(title.catalogId);
     host.remove(title.catalogId);
@@ -57,7 +60,7 @@ export const useDecision = (host: DecisionHost) => {
     });
   };
 
-  const save = (title: ShelfTitle, after?: () => void) =>
+  const save = (title: DecisionTitle, after?: () => void) =>
     run(
       title,
       async () => {
@@ -89,7 +92,7 @@ export const useDecision = (host: DecisionHost) => {
       after,
     );
 
-  const tonight = (title: ShelfTitle, after?: () => void) =>
+  const tonight = (title: DecisionTitle, after?: () => void) =>
     run(
       title,
       async () => {
@@ -110,7 +113,7 @@ export const useDecision = (host: DecisionHost) => {
       after,
     );
 
-  const seen = (title: ShelfTitle, after?: () => void) =>
+  const seen = (title: DecisionTitle, after?: () => void) =>
     run(
       title,
       async () => {
@@ -141,7 +144,7 @@ export const useDecision = (host: DecisionHost) => {
       after,
     );
 
-  const dismiss = (title: ShelfTitle, after?: () => void) =>
+  const dismiss = (title: DecisionTitle, after?: () => void) =>
     run(
       title,
       async () => {

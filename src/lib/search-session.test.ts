@@ -3,7 +3,9 @@ import { afterEach, describe, it } from "node:test";
 import {
   SEARCH_CACHE_TTL_MS,
   buildSearchHref,
+  liveSearchState,
   parseSearchKind,
+  parseSearchMode,
   clearSearchCache,
   createDebounced,
   normalizeSearchQuery,
@@ -35,14 +37,14 @@ describe("search cache", () => {
     assert.equal(readSearchCache("   ", 1), null);
   });
 
-  it("keeps titles and director searches of the same words apart", () => {
+  it("keeps titles and person searches of the same words apart", () => {
     const fincher = { id: 7467, name: "David Fincher", profilePath: null, popularity: 4 };
     writeSearchCache("fincher", { results: [], error: null, director: fincher }, 1_000);
-    writeSearchCache("fincher", { results: [], error: null, directors: [fincher] }, 1_000, "director");
-    assert.equal(searchCacheKey("Fincher", "director"), "director:fincher");
+    writeSearchCache("fincher", { results: [], error: null, people: [{ ...fincher, department: "Directing" }] }, 1_000, "person");
+    assert.equal(searchCacheKey("Fincher", "person"), "person:fincher");
     assert.equal(readSearchCache("fincher", 1_000)?.director?.id, 7467);
-    assert.equal(readSearchCache("fincher", 1_000)?.directors, undefined);
-    assert.equal(readSearchCache("fincher", 1_000, "director")?.directors?.length, 1);
+    assert.equal(readSearchCache("fincher", 1_000)?.people, undefined);
+    assert.equal(readSearchCache("fincher", 1_000, "person")?.people?.length, 1);
   });
 });
 
@@ -58,8 +60,8 @@ describe("buildSearchHref", () => {
     );
   });
 
-  it("marks the director mode with tipo=director", () => {
-    assert.equal(buildSearchHref("fincher", { mode: "director" }), "/buscar?q=fincher&tipo=director");
+  it("marks the person mode with tipo=persona", () => {
+    assert.equal(buildSearchHref("fincher", { mode: "person" }), "/buscar?q=fincher&tipo=persona");
     assert.equal(buildSearchHref("fincher", { mode: "titles" }), "/buscar?q=fincher");
   });
 });
@@ -96,13 +98,26 @@ describe("search-session/kind chip in the URL", () => {
     assert.equal(buildSearchHref("Dune", { kind: "MOVIE" }), "/buscar?q=Dune&tipo=pelicula");
     assert.equal(buildSearchHref("Dune", { kind: "SERIES" }), "/buscar?q=Dune&tipo=serie");
     assert.equal(buildSearchHref("Dune", { kind: "ALL" }), "/buscar?q=Dune");
-    assert.equal(buildSearchHref("fincher", { mode: "director", kind: "MOVIE" }), "/buscar?q=fincher&tipo=director");
+    assert.equal(buildSearchHref("fincher", { mode: "person", kind: "MOVIE" }), "/buscar?q=fincher&tipo=persona");
   });
 
   it("parses ?tipo= back into the chip", () => {
     assert.equal(parseSearchKind("pelicula"), "MOVIE");
     assert.equal(parseSearchKind(["serie"]), "SERIES");
     assert.equal(parseSearchKind("director"), "ALL");
+    assert.equal(parseSearchKind("persona"), "ALL");
     assert.equal(parseSearchKind(undefined), "ALL");
+  });
+
+  it("reads the «Persona» filter from ?tipo=persona, and from its old name ?tipo=director (FIL-131)", () => {
+    assert.equal(parseSearchMode("persona"), "person");
+    assert.equal(parseSearchMode("director"), "person");
+    assert.equal(parseSearchMode(["persona"]), "person");
+    assert.equal(parseSearchMode("pelicula"), "titles");
+    assert.equal(parseSearchMode(undefined), "titles");
+    const fallback = { query: "", mode: "titles" as const, kind: "ALL" as const };
+    assert.equal(liveSearchState("?q=pitt&tipo=persona", fallback).mode, "person");
+    assert.equal(liveSearchState("?q=fincher&tipo=director", fallback).mode, "person");
+    assert.equal(liveSearchState("?q=dune&tipo=serie", fallback).mode, "titles");
   });
 });

@@ -121,14 +121,22 @@ describeWithDb("the game room in the database (FIL-107)", () => {
     assert.deepEqual(await salas.manda(clave, { pantalla: true, userId: otro }, { t: "listos" }, T0), { ok: false, error: "Solo quien abrió la sala puede hacer eso." });
   });
 
-  it("seats six people who come in at the same moment, each in their own place", async () => {
+  const OCHO = ["Ana", "Beto", "Caro", "Dani", "Eli", "Fer", "Gil", "Hugo"];
+
+  it("seats eight people who come in at the same moment, each in their own place", async () => {
     const clave = await abre();
-    const nombres = ["Ana", "Beto", "Caro", "Dani", "Eli", "Fer"];
-    const entradas = await Promise.all(nombres.map((nombre) => salas.entra(clave, { nombre }, null, T0)));
-    assert.ok(entradas.every((entrada) => entrada.ok));
+    const entradas = await Promise.all(OCHO.map((nombre) => salas.entra(clave, { nombre }, null, T0)));
+    assert.deepEqual(entradas.map((entrada) => (entrada.ok ? "ok" : entrada.error)), OCHO.map(() => "ok"));
     const sala = await foto(clave, pantalla);
-    assert.deepEqual(sala.butacas.map((butaca) => butaca.seat), [0, 1, 2, 3, 4, 5]);
-    assert.equal(new Set(sala.butacas.map((butaca) => butaca.nombre)).size, 6);
+    assert.deepEqual(sala.butacas.map((butaca) => butaca.seat), [0, 1, 2, 3, 4, 5, 6, 7]);
+    assert.deepEqual(sala.butacas.map((butaca) => butaca.nombre).sort(), OCHO);
+  });
+
+  it("nine at the same moment: eight come in and the ninth hears the room is full", async () => {
+    const clave = await abre();
+    const entradas = await Promise.all([...OCHO, "Ines"].map((nombre) => salas.entra(clave, { nombre }, null, T0)));
+    assert.deepEqual(entradas.flatMap((entrada) => (entrada.ok ? [] : [entrada.error])), ["La sala está llena: caben 8."]);
+    assert.equal((await foto(clave, pantalla)).butacas.length, 8);
   });
 
   it("is full at eight", async () => {
@@ -176,6 +184,46 @@ describeWithDb("the game room in the database (FIL-107)", () => {
     assert.equal(vistaDe(despues).fin, true);
     assert.equal(despues.version, antes.version + 3);
     assert.equal(vistaDe(await foto(clave, { token: gente[1]!.token }, T0 + 20)).mio, 2, "each phone sees its own answer only");
+  });
+
+  const partidaDeOcho = async () => {
+    const clave = await abre();
+    const gente = [];
+    for (const nombre of OCHO) gente.push(await entra(clave, nombre));
+    assert.ok((await salas.manda(clave, { pantalla: true, userId: host }, { t: "listos" }, T0)).ok);
+    return { clave, gente };
+  };
+
+  it("keeps the eight answers when eight phones answer at the same moment", async () => {
+    const { clave, gente } = await partidaDeOcho();
+    const respuestas = await Promise.all(gente.map((cada, index) => salas.juega(clave, cada.token, { di: index + 1 }, T0 + 10)));
+    assert.deepEqual(respuestas.map((respuesta) => (respuesta.ok ? vistaDe(respuesta.foto).mio : respuesta.error)), [1, 2, 3, 4, 5, 6, 7, 8]);
+    assert.equal(vistaDe(await foto(clave, pantalla, T0 + 11)).dichos, 8);
+  });
+
+  it("says so when an answer could not be saved: nobody hears ok and loses it", async () => {
+    const { clave, gente } = await partidaDeOcho();
+    // One try each: of eight at the same moment some lose, and every one of those must be told.
+    const respuestas = await Promise.all(gente.map((cada, index) => creaSalas([JUEGO], { intentos: 1 }).juega(clave, cada.token, { di: index + 1 }, T0 + 10)));
+    const guardadas = respuestas.filter((respuesta) => respuesta.ok).length;
+    assert.equal(vistaDe(await foto(clave, pantalla, T0 + 11)).dichos, guardadas);
+    for (const respuesta of respuestas) assert.ok(respuesta.ok || respuesta.error === "No se pudo. Intenta de nuevo.");
+  });
+
+  it("a room too busy to write refuses the move, changes nothing and still shows itself", async () => {
+    const { clave, gente } = await partidaDeOcho();
+    const ocupada = creaSalas([JUEGO], { intentos: 0 });
+    const no = { ok: false, error: "No se pudo. Intenta de nuevo." };
+    const host8 = { pantalla: true, userId: host };
+    const antes = await foto(clave, pantalla, T0 + 5);
+    assert.deepEqual(await ocupada.juega(clave, gente[0]!.token, { di: 1 }, T0 + 10), no);
+    assert.deepEqual(await ocupada.manda(clave, host8, { t: "sigue", version: antes.version }, T0 + 10), no);
+    assert.deepEqual(await ocupada.manda(clave, host8, { t: "saca", butaca: gente[0]!.id }, T0 + 10), no);
+    assert.deepEqual(await ocupada.sale(clave, gente[1]!.token, T0 + 10), no);
+    const vista = await ocupada.foto(clave, host8, T0 + 10);
+    assert.ok(vista.ok, "a screen that asks never loses the room over someone else's write");
+    assert.equal(vista.foto.version, antes.version);
+    assert.ok(vista.foto.butacas.every((butaca) => !butaca.fuera), "whoever could not be taken out is still in, to try again");
   });
 
   it("refuses an answer without a seat, and one from someone who came in after the start", async () => {

@@ -1,25 +1,31 @@
-import { and, desc, eq, gte, isNotNull } from "drizzle-orm";
-import { catalog, db, pickEvents, titles, users } from "@/db";
+import { and, desc, eq, gte, inArray, isNotNull } from "drizzle-orm";
+import { catalog, db, pickEvents, titles, users, type CatalogRow } from "@/db";
 import type { Platform, TitleKind } from "@/db/enums";
-import { findOrCreateCatalog } from "@/lib/catalog";
-import { scheduleCatalogEnrichment } from "@/lib/catalog-enrich";
+import { scheduleAfterResponse } from "@/lib/after-response";
+import { catalogIdFor, findCatalogByTmdb, findOrCreateCatalog } from "@/lib/catalog";
+import { enrichCatalog, ensurePosterAmbient, fillCatalogScore } from "@/lib/catalog-enrich";
+import { genreLine } from "@/lib/inicio/marquesina";
 import { loadPortraitSource } from "@/lib/gusto/jobs-store";
 import { parsePortrait } from "@/lib/gusto/portrait";
 import { loadUserTaste } from "@/lib/gusto/store";
 import { PLATFORM_SERVICE_LABEL } from "@/lib/labels";
-import { titleKeyOf, type PideDeps, type PideTitle } from "@/lib/pide/engine";
-import { whereToWatch, type TmdbHit } from "@/lib/pide/match";
+import { NO_DETAILS, titleKeyOf, type PideDeps, type PideDetails, type PideTitle } from "@/lib/pide/engine";
+import { streamingPlatformsOf, whereToWatch, type TmdbHit } from "@/lib/pide/match";
+import { parseParaTiPrefs } from "@/lib/pide/prefs";
 import type { PideContext, PideLibrary } from "@/lib/pide/request";
+import { isLegacyAmbient } from "@/lib/poster-ambient";
 import { matchWatchProviderPlatform, parseStoredStreamingPlatforms } from "@/lib/streaming-platforms";
 import { getTmdbRelated, searchTmdbTitles } from "@/lib/tmdb";
 import { persistWatchProviders } from "@/lib/watch-providers-cache";
 import { fetchMxWatchProviders } from "@/lib/watch-providers-fetch";
 import { parseStoredWatchProviders, type WatchProvidersMxData } from "@/lib/watch-providers";
+import { withTimeout } from "@/lib/with-timeout";
 
 /**
  * FIL-I66-1 · Para ti's request over Postgres and TMDB: the person's library and sets, the titles
  * that reached their platforms lately, live search and availability, and the catalog rows the
- * rest of Filmia needs (Guardar, Ya la vi, the ficha).
+ * rest of Filmia needs (Guardar, Ya la vi, the ficha). FIL-128: the same rows give each card its
+ * scores, runtime, genres and poster colour.
  */
 
 const RECENT_DAYS = 60;
@@ -48,7 +54,7 @@ export const loadPideSets = async (userId: string) => {
       .from(pickEvents)
       .innerJoin(catalog, eq(catalog.id, pickEvents.catalogId))
       .where(and(eq(pickEvents.userId, userId), eq(pickEvents.kind, "less_like"), isNotNull(pickEvents.catalogId))),
-    db.query.users.findFirst({ where: eq(users.id, userId), columns: { streamingPlatforms: true } }),
+    db.query.users.findFirst({ where: eq(users.id, userId), columns: { streamingPlatforms: true, paraTiPrefs: true } }),
   ]);
   const excluded = new Set<string>();
   const saved = new Set<string>();
@@ -58,7 +64,7 @@ export const loadPideSets = async (userId: string) => {
     else saved.add(key);
   }
   for (const row of dismissed) excluded.add(titleKeyOf(row.kind, row.tmdbId));
-  return { excluded, saved, platforms: parseStoredStreamingPlatforms(user?.streamingPlatforms) };
+  return { excluded, saved, platforms: parseStoredStreamingPlatforms(user?.streamingPlatforms), prefs: parseParaTiPrefs(user?.paraTiPrefs) };
 };
 
 /** Titles that reached the person's platforms in the last two months: Claude cannot know them. */
@@ -113,16 +119,80 @@ export const livePideDeps = (sets: Awaited<ReturnType<typeof loadPideSets>>, ask
   return { deps, seenProviders };
 };
 
-/** Shared catalog rows for what is shown, so Guardar, Ya la vi and the ficha find them. */
-export const ensurePideCatalog = async (shown: readonly PideTitle[], providers: ReadonlyMap<string, WatchProvidersMxData>) => {
-  await Promise.all(
-    shown.map(async (title) => {
-      const { row, created } = await findOrCreateCatalog({ tmdbId: title.tmdbId, kind: title.kind, name: title.name, year: title.year, posterPath: title.posterPath });
-      const data = providers.get(title.key);
-      if (data) await persistWatchProviders(row.id, data).catch(() => undefined);
-      if (created) scheduleCatalogEnrichment(row);
-    }),
-  );
+type DetailRow = Pick<CatalogRow, "tmdbGenres" | "runtimeMinutes" | "imdbRating" | "rtScore" | "metascore" | "posterAmbient">;
+
+/** What a card draws, from the shared row. The old indigo reserve is not a poster's colour. */
+export const detailsOfRow = (row: DetailRow): PideDetails => ({
+  genre: genreLine(Array.isArray(row.tmdbGenres) ? (row.tmdbGenres as Array<{ name: string }>) : []),
+  runtimeMinutes: row.runtimeMinutes ?? null,
+  imdbRating: row.imdbRating ?? null,
+  rtScore: row.rtScore ?? null,
+  metascore: row.metascore ?? null,
+  posterAmbient: row.posterAmbient && !isLegacyAmbient(row.posterAmbient) ? row.posterAmbient : null,
+});
+
+/** A card waits this long for its extras; a slower lookup still finishes and shows on the next visit. */
+const DETAILS_WAIT_MS = 7000;
+
+const isBare = (row: CatalogRow) => !row.imdbId && row.runtimeMinutes == null && (!Array.isArray(row.tmdbGenres) || row.tmdbGenres.length === 0);
+
+/**
+ * The shared catalog row for a title that is shown, so Guardar, Ya la vi and the ficha find it,
+ * and what its card draws (FIL-128). A row nobody filled yet is filled now from TMDB and OMDb, the
+ * same lookup a save does, once per film for everyone; one that only lacks its score asks OMDb.
+ */
+export const settlePideTitle = async (title: PideTitle, providers: ReadonlyMap<string, WatchProvidersMxData>): Promise<PideDetails> => {
+  const { row, created } = await findOrCreateCatalog({ tmdbId: title.tmdbId, kind: title.kind, name: title.name, year: title.year, posterPath: title.posterPath });
+  const data = providers.get(title.key);
+  if (data) await persistWatchProviders(row.id, data).catch(() => undefined);
+  const work: Array<Promise<unknown>> = [];
+  if (created || isBare(row)) work.push(enrichCatalog(row, created ? {} : { onlyMissing: row as Record<string, unknown> }));
+  else {
+    if (row.imdbRating == null && row.imdbId) work.push(fillCatalogScore(row));
+    if (!row.posterAmbient || isLegacyAmbient(row.posterAmbient)) work.push(ensurePosterAmbient(row));
+  }
+  if (work.length === 0) return detailsOfRow(row);
+  const all = Promise.all(work.map((item) => item.catch(() => undefined)));
+  // A slow lookup is not dropped: it finishes once the answer is out.
+  scheduleAfterResponse(async () => void (await all));
+  await withTimeout(all, DETAILS_WAIT_MS, null);
+  return detailsOfRow((await findCatalogByTmdb(title.tmdbId, title.kind)) ?? row);
+};
+
+/**
+ * Stored titles as they are today (FIL-128): what the catalog learned since (a score, the poster's
+ * colour) and whether each one is in Quiero ver now. One query for the whole deck.
+ */
+export const refreshPideTitles = async (stored: readonly PideTitle[], saved: ReadonlySet<string>): Promise<PideTitle[]> => {
+  if (stored.length === 0) return [];
+  const ids = stored.map((title) => catalogIdFor(title.kind, title.tmdbId));
+  const rows = await db
+    .select({
+      id: catalog.id,
+      tmdbGenres: catalog.tmdbGenres,
+      runtimeMinutes: catalog.runtimeMinutes,
+      imdbRating: catalog.imdbRating,
+      rtScore: catalog.rtScore,
+      metascore: catalog.metascore,
+      posterAmbient: catalog.posterAmbient,
+    })
+    .from(catalog)
+    .where(inArray(catalog.id, ids));
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return stored.map((title) => {
+    const row = byId.get(catalogIdFor(title.kind, title.tmdbId));
+    const fresh = row ? detailsOfRow(row) : NO_DETAILS;
+    return {
+      ...title,
+      saved: saved.has(title.key),
+      genre: fresh.genre ?? title.genre,
+      runtimeMinutes: fresh.runtimeMinutes ?? title.runtimeMinutes,
+      imdbRating: fresh.imdbRating ?? title.imdbRating,
+      rtScore: fresh.rtScore ?? title.rtScore,
+      metascore: fresh.metascore ?? title.metascore,
+      posterAmbient: fresh.posterAmbient ?? title.posterAmbient,
+    };
+  });
 };
 
 const SEEDS = 6;
@@ -154,11 +224,31 @@ export const runPideFallback = async (userId: string, deps: PideDeps, kind: Pide
   const ranked = [...tally.values()].sort((a, b) => b.votes - a.votes || b.hit.popularity - a.hit.popularity).slice(0, 24);
   const out: PideTitle[] = [];
   for (const { hit, from } of ranked) {
-    const where = whereToWatch(await deps.providers(hit.tmdbId, hit.kind).catch(() => null), deps.platforms);
+    const data = await deps.providers(hit.tmdbId, hit.kind).catch(() => null);
+    const where = whereToWatch(data, deps.platforms);
     if (!where) continue;
     const key = titleKeyOf(hit.kind, hit.tmdbId);
-    out.push({ key, tmdbId: hit.tmdbId, kind: hit.kind, name: hit.name, year: hit.year, posterPath: hit.posterPath, why: `Porque te gustó ${from}.`, where, saved: deps.saved.has(key), rank: rank++ });
+    const title: PideTitle = {
+      key,
+      tmdbId: hit.tmdbId,
+      kind: hit.kind,
+      name: hit.name,
+      year: hit.year,
+      posterPath: hit.posterPath,
+      why: `Porque te gustó ${from}.`,
+      where,
+      saved: deps.saved.has(key),
+      rank: rank++,
+      platforms: streamingPlatformsOf(data, deps.platforms),
+      ...NO_DETAILS,
+    };
+    out.push(title);
     if (out.length >= 12) break;
+  }
+  // The card's extras, all at once: the fallback answers in one go anyway.
+  if (deps.details) {
+    const read = deps.details;
+    await Promise.all(out.map(async (title) => Object.assign(title, (await read(title).catch(() => null)) ?? {})));
   }
   return out;
 };

@@ -8,8 +8,8 @@ import type { PersonRole } from "@/lib/person-filmography";
 const cache = new Map<string, PersonViewState>();
 
 /**
- * Client-side filmography for the Director chip's clear match (the URL stays
- * `?q=…&tipo=director`). Cached per person and role for the session.
+ * Client-side filmography for the «Persona» filter's clear match (the URL stays
+ * `?q=…&tipo=persona`). Cached per person and role for the session.
  */
 export const usePersonFilmography = (
   person: { id: number; name: string } | null,

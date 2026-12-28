@@ -10,7 +10,7 @@ import { HISTORY_ROW_SIZE, type HistoryPersonRole, type RecentPerson } from "@/l
 /** Rows kept per user; older ones are trimmed on write. */
 export const PEOPLE_KEEP = 60;
 
-export const HISTORY_PERSON_ROLES = ["director", "reparto", "fotografia", "guion"] as const satisfies readonly HistoryPersonRole[];
+export const HISTORY_PERSON_ROLES = ["director", "reparto", "fotografia", "guion", "musica"] as const satisfies readonly HistoryPersonRole[];
 
 export const isHistoryPersonRole = (value: unknown): value is HistoryPersonRole =>
   HISTORY_PERSON_ROLES.includes(value as HistoryPersonRole);
@@ -20,7 +20,7 @@ const TMDB_WOMAN = 1;
 const TMDB_MAN = 2;
 
 /**
- * The word under the face: «Dirección», «Guion», «Fotografía», and for the cast «Actriz» or
+ * The word under the face: «Dirección», «Guion», «Fotografía», «Música», and for the cast «Actriz» or
  * «Actor» when TMDB knows, «Reparto» when it does not.
  */
 export const historyRoleLabel = (role: HistoryPersonRole, gender: number | null = null): string => {
@@ -31,14 +31,12 @@ export const historyRoleLabel = (role: HistoryPersonRole, gender: number | null 
       return "Guion";
     case "fotografia":
       return "Fotografía";
+    case "musica":
+      return "Música";
     case "reparto":
       return gender === TMDB_WOMAN ? "Actriz" : gender === TMDB_MAN ? "Actor" : "Reparto";
   }
 };
-
-/** «Director» in Buscar's chips keeps only the people opened as directors. */
-export const onlyDirectors = (people: readonly RecentPerson[]): RecentPerson[] =>
-  people.filter((person) => person.role === "director");
 
 type OpenedPersonRow = typeof openedPeople.$inferSelect;
 
@@ -102,7 +100,7 @@ export const recordOpenedPersonFor = async (userId: string, person: OpenedPerson
 };
 
 /**
- * ✕ on one face (ids) or «Borrar» on the row (no ids, or directors only under the Director chip).
+ * ✕ on one face (ids) or «Borrar» on the row (no ids; `role` narrows it to the people opened in one role).
  * Answers what it removed so «Deshacer» can put it back as it was.
  */
 export const removeOpenedPeopleFor = async (

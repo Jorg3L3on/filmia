@@ -254,13 +254,13 @@ const run = () => {
     "Buscar skeleton uses results well + route loading",
   );
   const searchResults = read("src/components/TmdbSearchResults.tsx");
-  const searchRow = read("src/components/tmdb-search/SearchResultRow.tsx");
+  // FIL-I98: the results are a wall of poster tiles, not rows.
+  const searchTile = read("src/components/tmdb-search/SearchPosterTile.tsx");
   assert(
-    searchResults.includes("SearchResultRow") &&
-      searchRow.includes("card-physics") &&
-      searchRow.includes("press-scale") &&
-      searchRow.includes("line-clamp-2") &&
-      searchResults.includes("staggerStyle") &&
+    searchResults.includes("SearchPosterTile") &&
+      searchTile.includes("press-scale") &&
+      searchTile.includes("line-clamp-2") &&
+      searchResults.includes("buscar-entra") &&
       searchResults.includes("danger-well") &&
       searchResults.includes("Reintentar") &&
       searchResults.includes("SearchResultsSkeleton"),
@@ -269,13 +269,14 @@ const run = () => {
   // FIL-I8: no preview sheet; the held row's menu carries the press/hover tokens.
   const rowMenu = read("src/components/tmdb-search/SearchRowMenu.tsx");
   assert(
-    rowMenu.includes("role=\"menuitem\"") && rowMenu.includes("var(--duration-hover)") && searchRow.includes("press-scale"),
-    "Buscar's held-row menu and rows keep the press/hover tokens",
+    rowMenu.includes('"menuitem"') && rowMenu.includes("var(--duration-hover)") && searchTile.includes("press-scale"),
+    "Buscar's held-row menu and tiles keep the press/hover tokens",
   );
   assert(
     read("src/components/EmptyState.tsx").includes('variant === "buscar"') &&
-      // FIL-I22-5: Buscar's chips grew to 40 px with their own classes; they keep the tab-transition token.
-      read("src/components/tmdb-search/TmdbKindFilterChips.tsx").includes("tab-transition") &&
+      // FIL-I98: Buscar's chips are clear glass (44 px); their change keeps the tab duration token.
+      read("src/components/tmdb-search/TmdbKindFilterChips.tsx").includes("buscar-filtro") &&
+      /\.buscar-filtro\.cine-vidrio \{[^}]*var\(--duration-tab\)/.test(read("src/app/globals.css")) &&
       read("src/components/catalog-filters/filter-ui.tsx").includes("tab-transition"),
     "Buscar empty uses well; kind chips keep the tab-transition token",
   );
