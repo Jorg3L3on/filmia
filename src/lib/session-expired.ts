@@ -1,5 +1,5 @@
 import { CONNECTION_TOAST_KEY, goWhenOnline, watchNavigationFailures } from "@/lib/connection-watch";
-import { keepSavesAlive } from "@/lib/saves-in-flight";
+import { keepSavesAlive, watchPageLeaving } from "@/lib/saves-in-flight";
 import { dismissToastByKey, dismissToastsShownSince, setToastGate, showToast } from "@/lib/toast";
 import {
   SESSION_EXPIRED_BODY,
@@ -75,6 +75,7 @@ export const installSessionWatch = () => {
     return;
   }
   installed = true;
+  watchPageLeaving(window);
   // A failed navigation says «Conexión perdida» (UX-17); «Reintentar» loads the page it wanted.
   const plain = window.fetch.bind(window);
   const go = goWhenOnline(plain, (path) => window.location.assign(path));

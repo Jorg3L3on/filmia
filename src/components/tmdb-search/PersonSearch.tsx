@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from "react";
-import { recordOpenedPerson } from "@/app/actions/history-people";
+import { noteOpened } from "@/lib/history/note-opened";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
 import { useNavLabel, useNavOrigin } from "@/components/NavOriginTracker";
@@ -252,7 +252,7 @@ export const PersonView = ({
     if (openedId === null || openedRole === null || !openedName) {
       return;
     }
-    void recordOpenedPerson({ tmdbPersonId: openedId, name: openedName, profilePath: openedPhoto, role: openedRole, roleLabel: null }).catch(() => undefined);
+    noteOpened({ person: { tmdbPersonId: openedId, name: openedName, profilePath: openedPhoto, role: openedRole, roleLabel: null } });
   }, [openedId, openedName, openedPhoto, openedRole]);
 
   // Phones: the portrait runs under the status bar; its scrim comes back once the name is gone.
