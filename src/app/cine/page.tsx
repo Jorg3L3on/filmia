@@ -1,12 +1,13 @@
 import { Suspense } from "react";
 import { loadCineActions } from "@/app/cine/cine-data";
 import { BestOfYearSection } from "@/components/cine/BestOfYear";
+import { CambioProvider } from "@/components/cine/Cambio";
 import { Cartelera } from "@/components/cine/Cartelera";
 import { CineActionsProvider } from "@/components/cine/CineActions";
 import { CINE_UPDATE_HOUR_LABEL, StaleNotice } from "@/components/cine/CineParts";
 import { CinePageSkeleton, CineSkeleton } from "@/components/cine/CineSkeleton";
 import { CineIcon } from "@/components/cine/CineUi";
-import { EsperasVacias, LasQueEsperas } from "@/components/cine/LasQueEsperas";
+import { Esperas } from "@/components/cine/LasQueEsperas";
 import { ProximosJueves } from "@/components/cine/ProximosJueves";
 import { YaEnCasa } from "@/components/cine/YaEnCasa";
 import { getCineLastRunAt, getHomeArrivals, getNowShowing, getUpcoming, getWatchlistCinema, type CineFilm } from "@/lib/cine";
@@ -62,7 +63,7 @@ const CineBody = async ({ searchParams }: { searchParams: Promise<SearchParams> 
   const header = (
     <header className="min-w-0">
       <h1 className="font-serif text-[34px] font-semibold leading-none tracking-[-0.02em] text-paper lg:text-[44px]">Cine</h1>
-      <p className="mt-[5px] text-[13px] text-[#dfe3e7] lg:mt-2 lg:text-[15px]">{formatLongDay(today)}</p>
+      <p className="mt-[5px] text-sm text-[#dfe3e7] lg:mt-2 lg:text-[15px]">{formatLongDay(today)}</p>
       {stale ? (
         <div className="mt-1.5">
           <StaleNotice label={stale} />
@@ -85,21 +86,23 @@ const CineBody = async ({ searchParams }: { searchParams: Promise<SearchParams> 
           <div data-cine="cartelera">
             {header}
             <div className="cine-boleto-vacio">
-              <CineIcon name="ticket" className="size-11 text-accent-hover" />
+              <CineIcon name="ticket" className="size-11 text-[#e6e9ec]" />
               <h2 className="mt-4 text-balance font-serif text-[25px] font-semibold leading-[1.1] tracking-[-0.02em]">La cartelera llega en la mañana</h2>
               <p className="mt-2.5 text-pretty text-sm text-[#c4cad1]">Lo que está en los cines de México, cada día. {CINE_UPDATE_HOUR_LABEL}.</p>
             </div>
           </div>
         )}
 
-        {waiting.length > 0 ? <LasQueEsperas films={dress(waiting)} today={today} /> : tickets.length === 0 ? <EsperasVacias /> : null}
+        <Esperas films={dress(waiting)} today={today} invite={tickets.length === 0} />
 
         {weeks.length > 0 ? <ProximosJueves weeks={weeks} today={today} horizonYear={upcomingHorizon(today).slice(0, 4)} /> : null}
 
         <YaEnCasa films={dress(home).map((film) => ({ ...film, onMine: mine.has(film.catalogId) }))} mine={platforms} />
 
-        <Suspense fallback={<CineSkeleton sections={1} marquee={false} label="Cargando lo mejor del año" />}>
-          <BestOfYearSection userId={actions.userId} year={topYear} />
+        <Suspense fallback={<CineSkeleton sections={1} header={false} label="Cargando lo mejor del año" />}>
+          <CambioProvider value={String(topYear)}>
+            <BestOfYearSection userId={actions.userId} year={topYear} />
+          </CambioProvider>
         </Suspense>
       </div>
     </CineActionsProvider>

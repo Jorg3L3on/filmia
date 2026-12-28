@@ -131,9 +131,9 @@ describe("top year", () => {
   });
 
   it("names a short top by its size", () => {
-    assert.equal(yourTopLabel(2025), "Lo mejor de 2025");
-    assert.equal(yourTopLabel(2026), "Lo mejor de 2026");
-    assert.equal(yourTopLabel(2026), "Lo mejor de 2026");
+    assert.equal(yourTopLabel(2025), "Tu lista de 2025");
+    assert.equal(yourTopLabel(2026), "Tu lista de 2026");
+    assert.equal(yourTopLabel(2026), "Tu lista de 2026");
   });
 });
 

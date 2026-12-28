@@ -1,8 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { HitArea } from "@/components/HitArea";
 import { useState } from "react";
 import { HorariosSheet } from "@/components/cine/HorariosSheet";
+import { PUSH_SETTINGS_HREF, seekPushSettings, usePushHere } from "@/components/cine/usePushHere";
+import { TURN_ON_ALERTS } from "@/lib/cine-visible-alert";
 import { premiereWeekdayLabel } from "@/lib/cine-alerts";
 import { formatShortDay, ticketStub } from "@/lib/cine-core";
 import { cn } from "@/lib/cn";
@@ -19,22 +22,30 @@ type CinemaChipProps = {
 /**
  * The cinema in the ficha hero (FIL-I23-3), next to «Tráiler»: «● En cines · Horarios ›» opens a
  * sheet with the two chains' carteleras (no city, no showtimes: FIL-I17); before the premiere
- * the chip says «Llega el jue 22 oct» and, with the film in Quiero ver, «te avisamos el jueves».
+ * the chip says «Llega el jue 22 oct» and, with the film in Quiero ver, «Te avisamos el jueves» (or how to turn the notices on).
  */
 export const CinemaChip = ({ release, inWatchlist, today, titleName }: CinemaChipProps) => {
   const [open, setOpen] = useState(false);
+  const push = usePushHere();
 
   if (release.status === "upcoming") {
     return (
       <>
-        <span className="inline-flex h-7 items-center rounded-full border border-cine/70 px-2.5 text-xs font-semibold text-cine">
+        <span className="vidrio inline-flex h-8 items-center px-3 text-sm font-semibold">
           Llega el {ticketStub(release.mxReleaseDate).weekday.toLowerCase()} {formatShortDay(release.mxReleaseDate)}
         </span>
         {inWatchlist ? (
-          <span className="inline-flex h-7 items-center gap-1 rounded-full bg-success/15 px-2.5 text-[11px] font-semibold text-success">
-            <BellGlyph />
-            te avisamos {premiereWeekdayLabel(release.mxReleaseDate, today)}
-          </span>
+          push === false ? (
+            <Link href={PUSH_SETTINGS_HREF} onClick={seekPushSettings} className={cn("vidrio vidrio-toque inline-flex h-8 items-center gap-1.5 px-3 text-sm font-semibold", focusRing)}>
+              <BellGlyph />
+              {TURN_ON_ALERTS}
+            </Link>
+          ) : (
+            <span className={cn("vidrio inline-flex h-8 items-center gap-1.5 px-3 text-sm font-semibold", push === null && "invisible")}>
+              <BellGlyph />
+              Te avisamos {premiereWeekdayLabel(release.mxReleaseDate, today)}
+            </span>
+          )
         ) : null}
       </>
     );
@@ -47,11 +58,11 @@ export const CinemaChip = ({ release, inWatchlist, today, titleName }: CinemaChi
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         className={cn(
-          "relative inline-flex h-7 items-center gap-1.5 rounded-full bg-cine pl-2.5 pr-2 text-xs font-semibold text-ink shadow-[0_0_14px_rgb(var(--cine-rgb)/0.45)] transition-transform active:scale-[0.97]",
+          "vidrio press-scale inline-flex h-8 items-center gap-1.5 pl-3 pr-2.5 text-sm font-semibold",
           focusRing,
         )}
       >
-        <span className="size-1.5 rounded-full bg-ink" aria-hidden="true" />
+        <span className="size-1.5 rounded-full bg-white" aria-hidden="true" />
         En cines
         <span className="font-normal opacity-70" aria-hidden="true">
           ·

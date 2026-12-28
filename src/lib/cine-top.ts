@@ -169,8 +169,8 @@ export const parseForceYear = (value: string | null, today: string) => {
 export const yearTopSlug = (year: number) => `top-${year}`;
 export const yearTopName = (year: number) => `Mi top de ${year}`;
 
-/** «Lo mejor de 2026», whatever its length (FIL-I89). */
-export const yourTopLabel = (year: number) => `Lo mejor de ${year}`;
+/** Your own list, next to IMDb's «Lo mejor de 2026»: two blocks never share a name (FIL-151). */
+export const yourTopLabel = (year: number) => `Tu lista de ${year}`;
 
 export type YearTopPick = { titleId: string; watched: boolean; year: number | null; kind: "MOVIE" | "SERIES" };
 

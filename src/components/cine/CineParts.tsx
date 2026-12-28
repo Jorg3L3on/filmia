@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { BackDisc } from "@/components/PageHeader";
 import type { CSSProperties, ReactNode } from "react";
+import { CineHeading } from "@/components/cine/CineUi";
 import { FadeRail } from "@/components/cine/FadeRail";
 import { ticketStub } from "@/lib/cine-core";
 import { cn } from "@/lib/cn";
@@ -21,73 +21,22 @@ export const cineLinkClass = cn(
   focusRing,
 );
 
-const LONG_DATE = new Intl.DateTimeFormat("es-MX", {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  timeZone: "America/Mexico_City",
-});
-
-const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
-
-/** «Cine» + today, under a row of marquee lights. */
-export const CineMarquee = ({
-  title = "Cine",
-  subtitle,
-  backHref,
-  now = new Date(),
-}: {
-  title?: string;
-  subtitle?: string;
-  backHref?: string;
-  now?: Date;
-}) => (
-  <header className="space-y-3">
-    <MarqueeBulbs />
-    <div className="flex items-start gap-3">
-      {backHref ? <BackDisc href={backHref} label="Volver a Cine" className="mt-0.5" /> : null}
-      <div className="min-w-0">
-        <h1 className="cine-glow cine-neon-on font-serif text-[2.25rem] leading-none text-paper sm:text-5xl">{title}</h1>
-        <p className="mt-1.5 text-sm text-fog">{subtitle ?? capitalize(LONG_DATE.format(now))}</p>
-      </div>
+/** The top of Cine's sub-pages: the same title as Cine, with the way back. */
+export const CineHeader = ({ title, subtitle, backHref }: { title: string; subtitle: string; backHref: string }) => (
+  <header className="flex items-start gap-3">
+    <BackDisc href={backHref} label="Volver a Cine" />
+    <div className="min-w-0 pt-1">
+      {/* Never wider than the screen, however large the reader's letters are. */}
+      <h1 className="font-serif text-[min(2.125rem,calc((100vw-5.5rem)/6.9))] font-semibold leading-[1.05] tracking-[-0.02em] text-paper lg:text-[44px]">{title}</h1>
+      <p className="mt-1.5 text-sm text-[#dfe3e7] lg:text-[15px]">{subtitle}</p>
     </div>
   </header>
 );
 
-/** Section heading with its «Ver todo ›». */
-export const CineSection = ({
-  id,
-  title,
-  aside,
-  moreHref,
-  moreLabel = "Ver todo",
-  children,
-}: {
-  id: string;
-  title: string;
-  aside?: ReactNode;
-  moreHref?: string;
-  moreLabel?: string;
-  children: ReactNode;
-}) => (
-  <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-20 space-y-3.5">
-    {/* P1 (FIL-I23-4): the aside reads whole on a second line; «Ver todo» keeps its place with a 44 px zone. */}
-    <div className="flex items-baseline justify-between gap-3">
-      <div className="min-w-0">
-        <h2 id={`${id}-h`} className="font-serif text-[1.375rem] leading-tight text-paper">
-          {title}
-        </h2>
-        {aside ? <p className="mt-0.5 text-[11px] leading-snug text-mist">{aside}</p> : null}
-      </div>
-      {moreHref ? (
-        <Link
-          href={moreHref}
-          className={cn("-my-3 shrink-0 py-3 text-sm font-medium text-cine transition-opacity hover:opacity-80", focusRing)}
-        >
-          {moreLabel} <span aria-hidden="true">›</span>
-        </Link>
-      ) : null}
-    </div>
+/** A section of the sub-pages, with Cine's own heading. */
+export const CineSection = ({ id, title, aside, children }: { id: string; title: string; aside?: string; children: ReactNode }) => (
+  <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-20 space-y-4">
+    <CineHeading id={`${id}-h`} title={title} aside={aside} />
     {children}
   </section>
 );
@@ -97,8 +46,8 @@ export const TicketStub = ({ day, className }: { day: string; className?: string
   const stub = ticketStub(day);
   return (
     <span className={cn("cine-stub", className)}>
-      <span className="text-[10px] font-semibold tracking-[0.16em] text-cine">{stub.weekday}</span>
-      <span className="font-serif text-2xl leading-none">{stub.day}</span>
+      <span className="text-sm font-semibold leading-[18px] text-[#dfe3e7]">{stub.weekday}</span>
+      <span className="font-serif text-[1.75rem] font-semibold leading-none tabular-nums">{stub.day}</span>
     </span>
   );
 };
@@ -131,7 +80,7 @@ export const CINE_UPDATE_HOUR_LABEL = "Se actualiza a las 4:00";
 
 /** «Actualizado hace 3 h · Se actualiza a las 4:00» when the cron missed a run (P8: text only, Jorge 21 oct). */
 export const StaleNotice = ({ label }: { label: string }) => (
-  <p className="flex items-center gap-2 text-xs text-mist" role="status">
+  <p className="flex items-center gap-2 text-sm text-[#c4cad1]" role="status">
     <span>{label}</span>
     <span aria-hidden="true">·</span>
     <span>{CINE_UPDATE_HOUR_LABEL}</span>

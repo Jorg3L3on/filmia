@@ -379,7 +379,8 @@ const run = () => {
   const pageHeader = read("src/components/PageHeader.tsx");
   assert(
     pageHeader.includes("sm:w-auto") &&
-      (pageHeader.includes("press-scale") || pageHeader.includes("glassIconClass")) &&
+      pageHeader.includes("BackDisc") &&
+      read("src/components/BackDisc.tsx").includes("glassIconClass") &&
       pageHeader.includes("sm:gap-4"),
     "PageHeader actions wrap full-width on mobile with press back",
   );
@@ -479,8 +480,7 @@ const run = () => {
     "ListForm submit uses press/hover; fields in well; PageHeader kept",
   );
   assert(
-    (read("src/components/PageHeader.tsx").includes("press-scale") ||
-      read("src/components/PageHeader.tsx").includes("glassIconClass")) &&
+    read("src/components/BackDisc.tsx").includes("glassIconClass") &&
       read("src/components/AppChrome.tsx").includes("safe-area-inset-bottom"),
     "PageHeader keeps press back; chrome safe-area",
   );

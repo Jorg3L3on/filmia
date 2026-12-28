@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 import { PosterImage } from "@/components/PosterImage";
-import { currentPushSubscription, hasServiceWorker } from "@/components/ServiceWorkerRegister";
+import { PUSH_SETTINGS_HREF, pushOnThisDevice, seekPushSettings, usePushHere } from "@/components/cine/usePushHere";
 import { SearchShortcuts } from "@/components/tmdb-search/SearchShortcuts";
 import type { SearchMenuTarget, SearchMenuVia } from "@/components/tmdb-search/SearchRowMenu";
 import type { SearchRowStatus } from "@/components/tmdb-search/SearchResultRow";
@@ -28,7 +28,12 @@ type CineActionsValue = {
   forget: (film: CineFilm) => void;
   /** An add is on its way for this film. */
   pendingFor: (film: CineFilm) => boolean;
+  /** This device gets the notices; null until it answers. */
+  push: boolean | null;
 };
+
+/** Long enough to read three lines and reach «Perfil». */
+const PUSH_TOAST_MS = 9000;
 
 const CineActionsContext = createContext<CineActionsValue | null>(null);
 
@@ -40,6 +45,7 @@ const fallback: CineActionsValue = {
   remind: () => {},
   forget: () => {},
   pendingFor: () => false,
+  push: null,
 };
 
 export const useCineActions = () => useContext(CineActionsContext) ?? fallback;
@@ -54,18 +60,6 @@ const toResult = (film: CineFilm): TmdbCatalogResult => ({
   backdropPath: null,
   overview: null,
 });
-
-/** Push on for this account on this device: permission granted and a live subscription. */
-const pushOnThisDevice = async () => {
-  try {
-    if (!hasServiceWorker() || typeof Notification === "undefined" || Notification.permission !== "granted") {
-      return false;
-    }
-    return Boolean(await currentPushSubscription());
-  } catch {
-    return false;
-  }
-};
 
 /**
  * Cine's posters behave like Buscar's results (FIL-I17-4): a tap opens the ficha — yours when
@@ -86,6 +80,7 @@ export const CineActionsProvider = ({
   children: ReactNode;
 }) => {
   const router = useRouter();
+  const push = usePushHere();
   /** The films held so far, so the menu hint and the toast know the premiere day (FIL-I23-2). */
   const filmsRef = useRef(new Map<number, CineFilm>());
   const actions = useTmdbTitleActions({
@@ -105,7 +100,9 @@ export const CineActionsProvider = ({
       return {
         title: toast.title,
         description: toast.description,
-        ...(toast.needsPush ? { action: { label: "Perfil", onClick: () => router.push("/perfil#avisos") } } : {}),
+        ...(toast.needsPush
+          ? { action: { label: "Perfil", onClick: () => { seekPushSettings(); router.push(PUSH_SETTINGS_HREF); } }, durationMs: PUSH_TOAST_MS }
+          : {}),
       };
     },
   });
@@ -137,17 +134,9 @@ export const CineActionsProvider = ({
       filmsRef.current.set(film.tmdbId, film);
       actions.handleAdd(toResult(film), "watchlist");
     },
-    forget: (film) => {
-      const watchlistId = lists.find((list) => list.slug === "watchlist")?.id;
-      if (!watchlistId) {
-        return;
-      }
-      const result = toResult(film);
-      // A film saved on this visit is not in the membership index yet: count Quiero ver in anyway.
-      const others = actions.listIdsFor(result).filter((id) => id !== watchlistId);
-      void actions.handleSaveLists(result, [watchlistId, ...others], others);
-    },
+    forget: (film) => actions.handleRemoveWatchlist(toResult(film)),
     pendingFor: (film) => actions.pendingKey === tmdbCatalogKey(film.tmdbId, "MOVIE"),
+    push,
   };
 
   return (
@@ -175,7 +164,7 @@ export const CineActionsProvider = ({
         onOpenFicha={(href) => router.push(href)}
         watchlistHintFor={(result) => {
           const film = filmsRef.current.get(result.tmdbId);
-          return film ? watchlistAlertHint(film, mxToday()) : null;
+          return film ? watchlistAlertHint(film, mxToday(), push) : null;
         }}
         liftFor={(result) => (
           <div className={`${posterFrame} h-full shadow-[0_24px_60px_rgb(0_0_0/0.7)]`}>

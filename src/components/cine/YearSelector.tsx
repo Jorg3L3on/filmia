@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+import { useCambio } from "@/components/cine/Cambio";
+import { yearHref } from "@/components/cine/YearLinks";
 import { useRailFade } from "@/components/cine/useRailFade";
 import { topYearOptions } from "@/lib/cine-top";
 import { cn } from "@/lib/cn";
@@ -9,10 +11,11 @@ import { focusRing } from "@/lib/ui";
 
 /**
  * Year chips (FIL-I23-1): the active one is centred when the rail mounts or the year changes
- * (no animation), both edges fade when there is more, and each 36 px chip has a 44 px hit zone.
+ * (no animation) and both edges fade when there is more.
  * `hrefTemplate` keeps the page (Cine or the full top): `{year}` is replaced.
  */
 export const YearSelector = ({ year, today, hrefTemplate }: { year: number; today: string; hrefTemplate: string }) => {
+  const { shown, onLink } = useCambio(String(year));
   const railRef = useRef<HTMLElement>(null);
   useRailFade(railRef);
 
@@ -27,21 +30,22 @@ export const YearSelector = ({ year, today, hrefTemplate }: { year: number; toda
 
   return (
     <nav ref={railRef} aria-label="Año" className="rail cine-fade relative -mx-4 flex gap-2 overflow-x-auto px-4 py-1">
-      {topYearOptions(today).map((option) => (
-        <Link
-          key={option}
-          href={hrefTemplate.replace("{year}", String(option))}
-          scroll={false}
-          aria-current={option === year ? "page" : undefined}
-          className={cn(
-            "relative inline-flex h-9 shrink-0 items-center rounded-full px-3 text-sm tabular-nums transition-colors before:absolute before:inset-x-0 before:-inset-y-1 before:content-['']",
-            option === year ? "bg-cine font-semibold text-ink" : "bg-white/[0.06] text-fog hover:text-paper",
-            focusRing,
-          )}
-        >
-          {option}
-        </Link>
-      ))}
+      {topYearOptions(today).map((option) => {
+        const chosen = String(option) === shown;
+        const href = yearHref(hrefTemplate, option);
+        return (
+          <Link
+            key={option}
+            href={href}
+            scroll={false}
+            onClick={onLink(String(option), href)}
+            aria-current={chosen ? "page" : undefined}
+            className={cn("vidrio inline-flex h-11 shrink-0 items-center px-4 text-sm font-semibold tabular-nums", chosen && "vidrio-elegido", focusRing)}
+          >
+            {option}
+          </Link>
+        );
+      })}
     </nav>
   );
 };
