@@ -7,6 +7,7 @@ import { POSTER } from "@/components/juegos/asi-le-pusieron/Pantalla";
 import { FinalTelefono } from "@/components/juegos/sala/Final";
 import { MarcadorTelefono } from "@/components/juegos/sala/Marcador";
 import { Espera, butacaDe, enLista, nombresDe } from "@/components/juegos/sala/Piezas";
+import { useBorrador } from "@/components/juegos/sala/useBorrador";
 import { useAviso } from "@/components/juegos/sala/useSala";
 import "@/components/juegos/asi-le-pusieron/asi.css";
 import { INVENTO_MAXIMO, type Accion, type Vista } from "@/lib/juegos/asi-le-pusieron/core";
@@ -84,7 +85,7 @@ const Paso = ({ vista, yo, butacas, enviar }: PropsTelefono<Vista, Accion>): Rea
 
     case "inventa":
       if (vista.mio) return <Espera yo={yo} gesto="ok" titulo="Listo" texto={faltan(vista.faltan)} />;
-      return <Inventa key={vista.ronda} vista={vista} manda={manda} error={error} />;
+      return <Inventa key={vista.ronda} paso={`asi:${yo.id}:${vista.parte}:${vista.ronda}:${vista.peli.mx}`} vista={vista} manda={manda} error={error} />;
 
     case "vota": {
       if (!vista.puedo) return <Espera yo={yo} titulo="Te toca mirar" texto="No hay otros inventos entre los que puedas escoger. Mira la pantalla." />;
@@ -126,8 +127,8 @@ const Paso = ({ vista, yo, butacas, enviar }: PropsTelefono<Vista, Accion>): Rea
   }
 };
 
-const Inventa = ({ vista, manda, error }: { vista: Extract<Vista, { paso: "inventa" }>; manda: (accion: Accion) => Promise<void>; error: React.ReactNode }) => {
-  const [texto, setTexto] = useState("");
+const Inventa = ({ paso, vista, manda, error }: { paso: string; vista: Extract<Vista, { paso: "inventa" }>; manda: (accion: Accion) => Promise<void>; error: React.ReactNode }) => {
+  const [texto, setTexto] = useBorrador(paso, INVENTO_MAXIMO);
   const [ocupado, setOcupado] = useState(false);
 
   const envia = async (evento?: FormEvent) => {
