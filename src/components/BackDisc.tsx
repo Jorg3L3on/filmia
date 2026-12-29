@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { MouseEvent } from "react";
-import { markBackNavigation } from "@/components/NavOriginTracker";
+import { markBackNavigation } from "@/lib/back-visit";
 import { discGoesBack } from "@/lib/back-disc";
 import { cn } from "@/lib/cn";
 import { readNavStack } from "@/lib/nav-origin";

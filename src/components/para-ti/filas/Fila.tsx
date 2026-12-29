@@ -70,7 +70,7 @@ export const Fila = memo(function Fila({ fila, titles, grande = false, priority 
   const seen = titles.filter((title) => title.seen).length;
   const sizes = grande ? "(min-width: 64rem) 232px, 158px" : "(min-width: 64rem) 168px, 112px";
   return (
-    <section className={cn("fl-fila", grande && "is-grande")} aria-labelledby={id} data-fila={fila.key} data-familia={fila.familia}>
+    <section className={cn("fl-fila", grande && "is-grande")} aria-labelledby={id} data-nav-anchor={`fila:${fila.key}`} data-fila={fila.key} data-familia={fila.familia}>
       <div className="fl-cabeza">
         <Link href={filaHref(fila)} prefetch={false} className={cn("fl-cabeza-ir", focusRing)}>
           <Izquierda fila={fila} seen={seen} />

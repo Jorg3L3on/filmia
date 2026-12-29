@@ -153,15 +153,16 @@
 .fl-fila {
   position: relative;
   padding-top: 28px;
-  /* Rows far from the screen are not painted; each keeps its place. */
+  /* Rows far from the screen are not painted; each keeps its place. The size is the row's without
+     its padding, which the browser adds: a wrong guess moves the page under the person (FIL-162). */
   content-visibility: auto;
-  contain-intrinsic-size: auto 262px;
+  contain-intrinsic-size: auto 232px;
 }
 
 .fl-fila.is-grande {
   --portada: 9.875rem;
   --hueco: 14px;
-  contain-intrinsic-size: auto 335px;
+  contain-intrinsic-size: auto 301px;
 }
 
 .fl-filas > .fl-fila {
@@ -422,7 +423,7 @@
 /* ── «¿Ya la viste?» ── */
 .fl-fila.fl-pregunta {
   padding: 40px var(--lado) 0;
-  contain-intrinsic-size: auto 238px;
+  contain-intrinsic-size: auto 198px;
 }
 
 .fl-pregunta-caja {
@@ -682,13 +683,13 @@
 
   .fl-fila {
     padding-top: 40px;
-    contain-intrinsic-size: auto 372px;
+    contain-intrinsic-size: auto 320px;
   }
 
   .fl-fila.is-grande {
     --portada: 14.5rem;
     --hueco: 16px;
-    contain-intrinsic-size: auto 470px;
+    contain-intrinsic-size: auto 416px;
   }
 
   .fl-fila[data-familia="ruta"] {
