@@ -23,8 +23,11 @@ export const isHoldingScroll = () => release !== null;
 /** Lets go of the page, for another page that takes over. */
 export const releaseScroll = () => release?.();
 
-/** `target` is read every frame: the row being held may still be moving. */
-export const holdScroll = (target: () => number, host: ScrollHost = window) => {
+/**
+ * `target` is read every frame: the row being held may still be moving. `maxMs` ends the hold even if
+ * the page keeps moving: some scrolling (VoiceOver, a scrollbar) gives no sign that it is the user's.
+ */
+export const holdScroll = (target: () => number, maxMs = HOLD_MAX_MS, host: ScrollHost = window) => {
   releaseScroll();
   let stopped = false;
   const stop = () => {
@@ -52,7 +55,7 @@ export const holdScroll = (target: () => number, host: ScrollHost = window) => {
     const now = host.performance.now();
     const there = Math.abs(host.scrollY - goal) < 2;
     stillSince = moved || !there ? null : (stillSince ?? now);
-    if ((stillSince != null && now - stillSince > HOLD_STILL_MS) || now - started > HOLD_MAX_MS) {
+    if ((stillSince != null && now - stillSince > HOLD_STILL_MS) || now - started > maxMs) {
       stop();
       return;
     }

@@ -42,7 +42,7 @@ describe("holdScroll", () => {
 
   it("a new page stays at the top when Safari puts the list's height back", () => {
     const { host, state, run } = page();
-    holdScroll(() => 0, host);
+    holdScroll(() => 0, HOLD_MAX_MS, host);
     run(50);
     state.scrollY = 1200;
     run(FRAME_MS);
@@ -51,7 +51,7 @@ describe("holdScroll", () => {
 
   it("lets go once the page has been still, counting from the last move", () => {
     const { host, state, run } = page();
-    holdScroll(() => 0, host);
+    holdScroll(() => 0, HOLD_MAX_MS, host);
     run(HOLD_STILL_MS - 100);
     state.scrollY = 1200;
     run(HOLD_STILL_MS - 100);
@@ -66,7 +66,7 @@ describe("holdScroll", () => {
   for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) {
     it(`the user wins at once (${type})`, () => {
       const { host, state, run, user } = page();
-      holdScroll(() => 0, host);
+      holdScroll(() => 0, HOLD_MAX_MS, host);
       run(50);
       user(type);
       state.scrollY = 300;
@@ -76,12 +76,25 @@ describe("holdScroll", () => {
     });
   }
 
+  it("ends at its limit even while something keeps moving the page", () => {
+    const { host, state, run } = page();
+    holdScroll(() => 0, HOLD_STILL_MS, host);
+    for (let ms = 0; ms <= HOLD_STILL_MS; ms += 50) {
+      state.scrollY += 40;
+      run(50);
+    }
+    assert.equal(isHoldingScroll(), false);
+    state.scrollY = 300;
+    run(100);
+    assert.equal(state.scrollY, 300);
+  });
+
   it("the next page replaces the hold of the one before", () => {
     const { host, state, run } = page();
-    holdScroll(() => 4000, host);
+    holdScroll(() => 4000, HOLD_MAX_MS, host);
     run(50);
     assert.equal(state.scrollY, 4000);
-    holdScroll(() => 0, host);
+    holdScroll(() => 0, HOLD_MAX_MS, host);
     run(100);
     assert.equal(state.scrollY, 0);
     assert.equal(isHoldingScroll(), true);
@@ -89,7 +102,7 @@ describe("holdScroll", () => {
 
   it("waits for a list that is still loading, and gives up in the end", () => {
     const { host, state, run } = page(0, 500);
-    holdScroll(() => 4000, host);
+    holdScroll(() => 4000, HOLD_MAX_MS, host);
     run(2000);
     assert.equal(state.scrollY, 500);
     state.height = 9000;

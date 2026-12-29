@@ -3,7 +3,7 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
 import { backVisitDone, isBackVisit } from "@/lib/back-visit";
-import { holdScroll, isHoldingScroll, releaseScroll } from "@/lib/hold-scroll";
+import { HOLD_STILL_MS, holdScroll, isHoldingScroll, releaseScroll } from "@/lib/hold-scroll";
 import {
   backAction,
   backLabel,
@@ -139,7 +139,7 @@ const visitCurrent = () => {
     // Safari may put the previous page's height back a few ms later, which lands a shorter page at its
     // end (FIL-164). A link to a part of the page («/perfil#tu-filmia») goes to that part instead.
     if (!window.location.hash) {
-      holdScroll(() => 0);
+      holdScroll(() => 0, HOLD_STILL_MS);
     }
   }
   return href;
