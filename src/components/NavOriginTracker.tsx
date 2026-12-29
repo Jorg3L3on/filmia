@@ -3,6 +3,7 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
 import { backVisitDone, isBackVisit } from "@/lib/back-visit";
+import { HOLD_STILL_MS, holdScroll, isHoldingScroll, releaseScroll } from "@/lib/hold-scroll";
 import {
   backAction,
   backLabel,
@@ -26,13 +27,8 @@ import { hasSavesInFlight } from "@/lib/saves-in-flight";
 
 const EMPTY: NavEntry[] = [];
 const SCROLL_SAVE_MS = 150;
-const RESTORE_MAX_MS = 6000;
-/** Hold the position past the ficha unfold (420 ms) so scroll anchoring cannot drift it. */
-const RESTORE_HOLD_MS = 700;
 
 let stack: NavEntry[] | null = null;
-/** While a restore runs, clamped scroll events (content still streaming) must not overwrite the target. */
-let restoring = false;
 const listeners = new Set<() => void>();
 /** Pages shown since the last full page load: going back to any other one loads it from scratch. */
 const shownHere = new Set<string>();
@@ -102,40 +98,7 @@ const restoreScroll = (entry: NavEntry) => {
     const node = anchor ? document.querySelector(anchor.selector) : null;
     return node ? window.scrollY + node.getBoundingClientRect().top - anchor!.offset : y;
   };
-  let stopped = false;
-  restoring = true;
-  const events = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
-  const stop = () => {
-    stopped = true;
-    restoring = false;
-    for (const event of events) {
-      window.removeEventListener(event, stop);
-    }
-  };
-  for (const event of events) {
-    window.addEventListener(event, stop, { passive: true, once: true });
-  }
-  const started = performance.now();
-  // The hold counts from the last time the place moved, not from the start: a long page takes longer
-  // than that to load, and its rows still slide in after arriving (FIL-162).
-  let stillSince: number | null = null;
-  const tick = () => {
-    if (stopped) {
-      return;
-    }
-    const goal = Math.max(0, target());
-    const moved = Math.abs(window.scrollY - goal) >= 2;
-    window.scrollTo(0, goal);
-    const now = performance.now();
-    const there = Math.abs(window.scrollY - goal) < 2;
-    stillSince = moved || !there ? null : (stillSince ?? now);
-    if ((stillSince != null && now - stillSince > RESTORE_HOLD_MS) || now - started > RESTORE_MAX_MS) {
-      stop();
-      return;
-    }
-    window.requestAnimationFrame(tick);
-  };
-  window.requestAnimationFrame(tick);
+  holdScroll(target);
 };
 
 let reloadChecked = false;
@@ -161,6 +124,9 @@ const visitCurrent = () => {
   }
   const reloaded = kind === "none" && isReload();
   const current = next.at(-1);
+  if (kind === "push" || kind === "pop") {
+    releaseScroll();
+  }
   if (restored) {
     restoreScroll(restored);
   } else if (reloaded && current) {
@@ -170,6 +136,11 @@ const visitCurrent = () => {
     // A new page starts at the top. Next skips its own scroll when the
     // loading skeleton of a short page already sits in the clamped viewport.
     window.scrollTo(0, 0);
+    // Safari may put the previous page's height back a few ms later, which lands a shorter page at its
+    // end (FIL-164). A link to a part of the page («/perfil#tu-filmia») goes to that part instead.
+    if (!window.location.hash) {
+      holdScroll(() => 0, HOLD_STILL_MS);
+    }
   }
   return href;
 };
@@ -195,7 +166,8 @@ export const NavOriginTracker = () => {
     let timer: number | null = null;
     const save = () => {
       timer = null;
-      if (restoring) {
+      // Clamped scroll events (content still streaming) must not overwrite the place being held.
+      if (isHoldingScroll()) {
         return;
       }
       // A sheet locks the page (overflow hidden on <html>) and scrollY reads 0: keep the last real value.
