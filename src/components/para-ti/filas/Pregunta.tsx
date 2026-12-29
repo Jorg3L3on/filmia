@@ -40,7 +40,7 @@ export const Pregunta = ({ clave, title }: { clave: string; title: FilaTitulo })
   };
 
   return (
-    <section className="fl-fila fl-pregunta" aria-label={`¿Ya viste ${title.name}?`} data-fila={clave} data-familia="pregunta">
+    <section className="fl-fila fl-pregunta" aria-label={`¿Ya viste ${title.name}?`} data-nav-anchor={`fila:${clave}`} data-fila={clave} data-familia="pregunta">
       {answer ? (
         <div className="cine-vidrio fl-respondida" role="status">
           <span className="fl-semilla">

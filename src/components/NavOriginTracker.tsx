@@ -2,6 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
+import { backVisitDone, isBackVisit } from "@/lib/back-visit";
 import {
   backAction,
   backLabel,
@@ -29,14 +30,6 @@ const RESTORE_MAX_MS = 6000;
 const RESTORE_HOLD_MS = 700;
 
 let stack: NavEntry[] | null = null;
-/** When the last real back happened (popstate, or the back button): only then may a visit pop. */
-let backAt = Number.NEGATIVE_INFINITY;
-const BACK_WINDOW_MS = 2000;
-const isBackVisit = () => performance.now() - backAt < BACK_WINDOW_MS;
-/** The back button calls this right before it navigates. */
-export const markBackNavigation = () => {
-  backAt = performance.now();
-};
 /** While a restore runs, clamped scroll events (content still streaming) must not overwrite the target. */
 let restoring = false;
 const listeners = new Set<() => void>();
@@ -116,14 +109,20 @@ const restoreScroll = (entry: NavEntry) => {
     window.addEventListener(event, stop, { passive: true, once: true });
   }
   const started = performance.now();
+  // The hold counts from the last time the place moved, not from the start: a long page takes longer
+  // than that to load, and its rows still slide in after arriving (FIL-162).
+  let stillSince: number | null = null;
   const tick = () => {
     if (stopped) {
       return;
     }
     const goal = Math.max(0, target());
+    const moved = Math.abs(window.scrollY - goal) >= 2;
     window.scrollTo(0, goal);
-    const elapsed = performance.now() - started;
-    if ((Math.abs(window.scrollY - goal) < 2 && elapsed > RESTORE_HOLD_MS) || elapsed > RESTORE_MAX_MS) {
+    const now = performance.now();
+    const there = Math.abs(window.scrollY - goal) < 2;
+    stillSince = moved || !there ? null : (stillSince ?? now);
+    if ((stillSince != null && now - stillSince > RESTORE_HOLD_MS) || now - started > RESTORE_MAX_MS) {
       stop();
       return;
     }
@@ -149,7 +148,7 @@ const visitCurrent = () => {
   shownHere.add(pageKeyOf(href));
   const back = isBackVisit();
   const { stack: next, restored, kind } = recordVisit(load(), href, { back });
-  if (back && kind !== "none") backAt = Number.NEGATIVE_INFINITY;
+  if (back && kind !== "none") backVisitDone();
   if (JSON.stringify(next) !== JSON.stringify(stack)) {
     commit(next);
   }
@@ -210,8 +209,6 @@ export const NavOriginTracker = () => {
     };
     // A tap that navigates: save the exact position before Next scrolls the new page to the top.
     const onClickCapture = () => save();
-    const onPopState = () => markBackNavigation();
-    window.addEventListener("popstate", onPopState);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("click", onClickCapture, true);
     window.addEventListener("pagehide", save);
@@ -219,7 +216,6 @@ export const NavOriginTracker = () => {
       if (timer != null) {
         window.clearTimeout(timer);
       }
-      window.removeEventListener("popstate", onPopState);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("click", onClickCapture, true);
       window.removeEventListener("pagehide", save);

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, type MouseEvent } from "react";
-import { markBackNavigation, useNavOrigin } from "@/components/NavOriginTracker";
+import { useNavOrigin } from "@/components/NavOriginTracker";
+import { markBackNavigation } from "@/lib/back-visit";
 import { cn } from "@/lib/cn";
 import { HOME_ENTRY, pathOf, type NavEntry } from "@/lib/nav-origin";
 import { glassIconClass } from "@/lib/ui";
