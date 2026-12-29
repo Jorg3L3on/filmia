@@ -19,6 +19,7 @@ import {
   type NavAnchor,
   type NavEntry,
 } from "@/lib/nav-origin";
+import { isPageSwap } from "@/lib/page-swap";
 import { hasSavesInFlight } from "@/lib/saves-in-flight";
 
 /* Tab-scoped store over sessionStorage (see src/lib/nav-origin.ts for the rules). */
@@ -63,6 +64,12 @@ const commit = (next: NavEntry[], notify = true) => {
 export const retargetCurrentNav = (href: string) => {
   commit(retargetTop(load(), href), false);
 };
+
+/** How the page `href` got here, for recordVisit. */
+const arrival = (from: readonly NavEntry[], href: string) => ({
+  back: isBackVisit(),
+  swapped: isPageSwap(from.at(-1)?.href, href),
+});
 
 const currentHref = () => `${window.location.pathname}${window.location.search}`;
 
@@ -146,9 +153,9 @@ const isReload = () => {
 const visitCurrent = () => {
   const href = currentHref();
   shownHere.add(pageKeyOf(href));
-  const back = isBackVisit();
-  const { stack: next, restored, kind } = recordVisit(load(), href, { back });
-  if (back && kind !== "none") backVisitDone();
+  const how = arrival(load(), href);
+  const { stack: next, restored, kind } = recordVisit(load(), href, how);
+  if (how.back && kind !== "none") backVisitDone();
   if (JSON.stringify(next) !== JSON.stringify(stack)) {
     commit(next);
   }
@@ -252,12 +259,13 @@ export const useNavOrigin = () => {
   const query = useSearchParams().toString();
   const current = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   // The query matters: Buscar's person view is a page of its own (pageKeyOf).
-  const settled = recordVisit(current, query ? `${pathname}?${query}` : pathname, { back: isBackVisit() }).stack;
+  const href = query ? `${pathname}?${query}` : pathname;
+  const settled = recordVisit(current, href, arrival(current, href)).stack;
   return {
     origin: navOrigin(settled),
     label: backLabel(settled),
     action: () => {
-      const { stack: visited } = recordVisit(load(), currentHref(), { back: isBackVisit() });
+      const { stack: visited } = recordVisit(load(), currentHref(), arrival(load(), currentHref()));
       const target = navOrigin(visited);
       const loadsFromScratch = target != null && !shownHere.has(pageKeyOf(target.href));
       return backAction(visited, window.history.length, { stay: loadsFromScratch && hasSavesInFlight() });

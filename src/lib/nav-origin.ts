@@ -5,6 +5,7 @@
  *
  * Rules for each location change:
  * - same page, new query (Hoy's lens/card, Buscar's chip) → the top entry's href is replaced;
+ * - a page that took the top's place in the browser (a redirect, `router.replace`) → it takes the top;
  * - the page right below the top, reached by Back, the iOS edge swipe or the back button → pop;
  * - anything else → push.
  */
@@ -111,8 +112,14 @@ export type VisitResult = {
  * `back`: this visit came from a real back (browser, iOS edge swipe, the back button). Only then
  * does reaching the page right below the top pop; a link to it (a list opened again from Inicio
  * after Listas → list → Inicio) is a new visit, so that page's origin is where the tap was.
+ *
+ * `swapped`: this page took the top's place on the same step (isPageSwap), so the top is gone.
  */
-export const recordVisit = (stack: readonly NavEntry[], href: string, { back = true }: { back?: boolean } = {}): VisitResult => {
+export const recordVisit = (
+  stack: readonly NavEntry[],
+  href: string,
+  { back = true, swapped = false }: { back?: boolean; swapped?: boolean } = {},
+): VisitResult => {
   if (!isTrackedHref(href)) {
     return { stack: [...stack], restored: null, kind: "none" };
   }
@@ -127,6 +134,10 @@ export const recordVisit = (stack: readonly NavEntry[], href: string, { back = t
     return { stack: [...stack.slice(0, -1), { ...top, href }], restored: null, kind: "replace" };
   }
   const below = stack.at(-2);
+  if (swapped) {
+    const rest = stack.slice(0, below && pageKeyOf(below.href) === pageKeyOf(href) ? -2 : -1);
+    return { stack: [...rest, { href, label: defaultNavLabel(href) }], restored: null, kind: "push" };
+  }
   if (back && below && pageKeyOf(below.href) === pageKeyOf(href)) {
     const back = { ...below, href };
     return { stack: [...stack.slice(0, -2), back], restored: back, kind: "pop" };
